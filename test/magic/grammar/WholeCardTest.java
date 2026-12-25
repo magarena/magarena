@@ -11,7 +11,9 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 import java.util.Random;
 import java.util.stream.Collectors;
@@ -35,6 +37,8 @@ public class WholeCardTest {
 
     /** rules text for the script in comparisonDetectsChangesInGroovy */
     public static String groovyText;
+
+    private static final Map<String, Script> COMPILED = new HashMap<>();
 
     @BeforeClass
     public static void setUp() {
@@ -90,10 +94,7 @@ public class WholeCardTest {
         assertNone("not unique", failures);
     }
 
-    /**
-     * The game can load every card with the grammar, without leaving any part of the text to the regex.
-     * Leaves out Groovy code.
-     */
+    /** The game can load every card with the grammar, without leaving any part of the text to the regex. */
     @Test
     public void everyCardIsBuiltWithoutRegex() throws Exception {
         final List<String> failures = new ArrayList<>();
@@ -103,7 +104,7 @@ public class WholeCardTest {
             for (final File script : scripts) {
                 final Properties properties = FileIO.toProp(script);
                 try {
-                    loadWithGrammar(script, properties.getProperty("ability"), properties.getProperty("effect"));
+                    loadWithGrammar(script, properties.getProperty("ability"), properties.getProperty("effect"), compileGroovy(script));
                 } catch (final Exception e) {
                     failures.add(script.getName() + " " + e + "\n    " + Arrays.stream(e.getStackTrace()).limit(6).collect(Collectors.toList()));
                 }
@@ -218,7 +219,11 @@ public class WholeCardTest {
         if (value != null) {
             final String names = value.isEmpty() ? script.getName().replace(".txt", "") : value;
             for (final String name : names.split("\\s*;\\s*")) {
-                groovy.add(getShell().parse(new File(GrammarTesting.SCRIPTS, CardDefinitions.getCanonicalName(name) + ".groovy")));
+                final String file = CardDefinitions.getCanonicalName(name) + ".groovy";
+                if (!COMPILED.containsKey(file)) {
+                    COMPILED.put(file, getShell().parse(new File(GrammarTesting.SCRIPTS, file)));
+                }
+                groovy.add(COMPILED.get(file));
             }
         }
         return groovy;
