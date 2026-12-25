@@ -212,12 +212,16 @@ final class StaticGrammar {
             "<Card> in <CardZone>",
             "<SpellType> and <SpellType> card in <CardZone>",
             "time it was kicked",
+            "player",
+            "color among permanents you control",
+            "<PermanentCore> , <PermanentCore> , and <PermanentCore> you control",
             "basic land type among lands you control"
         );
         g.rule("CardZone", "your hand", "your graveyard", "all graveyards", "your opponents' graveyards");
     }
 
     private static void amounts(final Grammar g) {
+        g.rule("ItsOrSelfs", "its", "sn's");
         g.rule("Amounts",
             "the number of <SomeOfGroup>",
             "the number of <SomeOfGroup> on the battlefield",
@@ -228,6 +232,12 @@ final class StaticGrammar {
             "the number of basic land types among lands you control",
             "the number of <Cards> in <CardZone>",
             "the number of <SpellType> and <SpellType> cards in <CardZone>",
+            "the number of <Cards> named <Name> in <CardZone>",
+            "the greatest power among creatures you control",
+            "the highest converted mana cost among permanents you control",
+            "<ItsOrSelfs> power",
+            "<ItsOrSelfs> toughness",
+            "your devotion to <Color>",
             "your life total"
         );
     }

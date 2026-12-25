@@ -1,10 +1,9 @@
 package magic.model.event;
 
-import java.util.regex.Matcher;
-
 import magic.model.MagicCopyable;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
+import magic.model.RuleMatch;
 import magic.model.choice.MagicChoice;
 import magic.model.choice.MagicChoiceFactory;
 import magic.model.condition.MagicCondition;
@@ -12,7 +11,7 @@ import magic.model.target.MagicTargetPicker;
 
 public class MagicSourceEvent implements MagicCopyable, MagicEventFactory {
     private final MagicRuleEventAction rule;
-    private final Matcher matcher;
+    private final RuleMatch matcher;
     private final MagicCondition ifCond;
     private final MagicChoiceFactory choiceFact;
     private final MagicTargetPicker<?> picker;
@@ -21,7 +20,7 @@ public class MagicSourceEvent implements MagicCopyable, MagicEventFactory {
 
     public MagicSourceEvent(
         final MagicRuleEventAction aRule,
-        final Matcher aMatcher,
+        final RuleMatch aMatcher,
         final MagicCondition aIfCond,
         final MagicChoiceFactory aChoiceFact,
         final MagicTargetPicker<?> aPicker,

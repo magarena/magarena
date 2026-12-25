@@ -4,13 +4,13 @@ import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Matcher;
 
 import magic.model.MagicAbility;
 import magic.model.MagicAbilityList;
 import magic.model.MagicColor;
 import magic.model.MagicSubType;
 import magic.model.MagicType;
+import magic.model.RuleMatch;
 
 public class PermanentSpecParser {
     public final int[] pt;
@@ -29,7 +29,7 @@ public class PermanentSpecParser {
 
     public static final String DURATION = "(?<duration> until end of turn)?";
 
-    public PermanentSpecParser(final Matcher matcher) {
+    public PermanentSpecParser(final RuleMatch matcher) {
         final String ptStr = matcher.group("pt") != null ? matcher.group("pt") :
                              matcher.group("pt2") != null ? matcher.group("pt2") :
                              null;

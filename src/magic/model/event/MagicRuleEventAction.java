@@ -28,6 +28,7 @@ import magic.model.MagicPlayer;
 import magic.model.MagicPlayerState;
 import magic.model.MagicSource;
 import magic.model.MagicType;
+import magic.model.RuleMatch;
 import magic.model.action.AddStaticAction;
 import magic.model.action.AddTriggerAction;
 import magic.model.action.AddTurnTriggerAction;
@@ -135,11 +136,11 @@ public enum MagicRuleEventAction {
         ARG.WORDRUN + " unless you " + ARG.COST
     ) {
         @Override
-        public String getEffect(final Matcher matcher) {
+        public String getEffect(final RuleMatch matcher) {
             return ARG.wordrun(matcher);
         }
         @Override
-        public String getCost(final Matcher matcher) {
+        public String getCost(final RuleMatch matcher) {
             return ARG.cost(matcher);
         }
         @Override
@@ -151,11 +152,11 @@ public enum MagicRuleEventAction {
             return true;
         }
         @Override
-        public String getEventDesc(final Matcher matcher, final String playerRule, final String contextRule) {
+        public String getEventDesc(final RuleMatch matcher, final String playerRule, final String contextRule) {
             return "PN may$ " + mayTense(personalize(getCost(matcher))) + " If PN doesn't, " + contextRule + ".";
         }
         @Override
-        public MagicChoiceFactory getChoiceFactory(final Matcher matcher, final MagicChoice choice) {
+        public MagicChoiceFactory getChoiceFactory(final RuleMatch matcher, final MagicChoice choice) {
             // penalty effect cannot have a choice as MagicMayChoice only prompts for choice in "Yes" case
             if (choice.isValid()) {
                 throw new RuntimeException("penalty effect should not have choice: \"" + getEffect(matcher) + "\"");
@@ -171,11 +172,11 @@ public enum MagicRuleEventAction {
         "you may " + ARG.MAY_COST + "\\. if you do, " + ARG.EFFECT
     ) {
         @Override
-        public String getEffect(final Matcher matcher) {
+        public String getEffect(final RuleMatch matcher) {
             return ARG.effect(matcher);
         }
         @Override
-        public String getCost(final Matcher matcher) {
+        public String getCost(final RuleMatch matcher) {
             return ARG.cost(matcher);
         }
         @Override
@@ -183,11 +184,11 @@ public enum MagicRuleEventAction {
             return true;
         }
         @Override
-        public String getEventDesc(final Matcher matcher, final String playerRule, final String contextRule) {
+        public String getEventDesc(final RuleMatch matcher, final String playerRule, final String contextRule) {
             return "PN may$ " + mayTense(personalize(getCost(matcher))) + ". If PN does, " + contextRule;
         }
         @Override
-        public MagicChoiceFactory getChoiceFactory(final Matcher matcher, final MagicChoice choice) {
+        public MagicChoiceFactory getChoiceFactory(final RuleMatch matcher, final MagicChoice choice) {
             return (source, player, ref) -> {
                 return new MagicMayChoice(
                     MagicMessage.replaceName(capitalize(getCost(matcher)) + "? If you do, " + getEffect(matcher), source, player, ref),
@@ -200,11 +201,11 @@ public enum MagicRuleEventAction {
         "you may " + ARG.COST + "\\. if you don't, " + ARG.EFFECT
     ) {
         @Override
-        public String getEffect(final Matcher matcher) {
+        public String getEffect(final RuleMatch matcher) {
             return ARG.effect(matcher);
         }
         @Override
-        public String getCost(final Matcher matcher) {
+        public String getCost(final RuleMatch matcher) {
             return ARG.cost(matcher);
         }
         @Override
@@ -216,11 +217,11 @@ public enum MagicRuleEventAction {
             return true;
         }
         @Override
-        public String getEventDesc(final Matcher matcher, final String playerRule, final String contextRule) {
+        public String getEventDesc(final RuleMatch matcher, final String playerRule, final String contextRule) {
             return "PN may$ " + mayTense(personalize(getCost(matcher))) + ". If PN doesn't, " + contextRule;
         }
         @Override
-        public MagicChoiceFactory getChoiceFactory(final Matcher matcher, final MagicChoice choice) {
+        public MagicChoiceFactory getChoiceFactory(final RuleMatch matcher, final MagicChoice choice) {
             // penalty effect cannot have a choice as MagicMayChoice only prompts for choice in "Yes" case
             if (choice.isValid()) {
                 throw new RuntimeException("penalty effect should not have choice: \"" + getEffect(matcher) + "\"");
@@ -236,7 +237,7 @@ public enum MagicRuleEventAction {
         "you may " + ARG.EFFECT
     ) {
         @Override
-        public String getEffect(final Matcher matcher) {
+        public String getEffect(final RuleMatch matcher) {
             return ARG.effect(matcher);
         }
         @Override
@@ -244,11 +245,11 @@ public enum MagicRuleEventAction {
             return true;
         }
         @Override
-        public String getEventDesc(final Matcher matcher, final String playerRule, final String contextRule) {
+        public String getEventDesc(final RuleMatch matcher, final String playerRule, final String contextRule) {
             return "PN may$ " + mayTense(contextRule);
         }
         @Override
-        public MagicChoiceFactory getChoiceFactory(final Matcher matcher, final MagicChoice choice) {
+        public MagicChoiceFactory getChoiceFactory(final RuleMatch matcher, final MagicChoice choice) {
             final String pnMayChoice = capitalize(getEffect(matcher)).replaceFirst("\\.", "?");
             return (source, player, ref) -> {
                 return new MagicMayChoice(
@@ -262,11 +263,11 @@ public enum MagicRuleEventAction {
         ARG.MAY_COST + "\\. if you do, " + ARG.EFFECT
     ) {
         @Override
-        public String getEffect(final Matcher matcher) {
+        public String getEffect(final RuleMatch matcher) {
             return ARG.effect(matcher);
         }
         @Override
-        public String getCost(final Matcher matcher) {
+        public String getCost(final RuleMatch matcher) {
             return ARG.cost(matcher);
         }
     },
@@ -274,11 +275,11 @@ public enum MagicRuleEventAction {
         ARG.COST + "\\. if you can't, " + ARG.EFFECT
     ) {
         @Override
-        public String getEffect(final Matcher matcher) {
+        public String getEffect(final RuleMatch matcher) {
             return ARG.effect(matcher);
         }
         @Override
-        public String getCost(final Matcher matcher) {
+        public String getCost(final RuleMatch matcher) {
             return ARG.cost(matcher);
         }
         @Override
@@ -292,7 +293,7 @@ public enum MagicRuleEventAction {
         "Modal"
     ) {
         @Override
-        public MagicChoice getChoice(final Matcher matcher) {
+        public MagicChoice getChoice(final RuleMatch matcher) {
             final MagicSourceEvent e1 = MagicRuleEventAction.create(matcher.group("effect1"));
             final MagicSourceEvent e2 = MagicRuleEventAction.create(matcher.group("effect2"));
             final MagicSourceEvent e3 = MagicRuleEventAction.create(matcher.group("effect3"));
@@ -301,7 +302,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicSourceEvent e1 = MagicRuleEventAction.create(matcher.group("effect1"));
             final MagicSourceEvent e2 = MagicRuleEventAction.create(matcher.group("effect2"));
             final MagicSourceEvent e3 = MagicRuleEventAction.create(matcher.group("effect3"));
@@ -315,7 +316,7 @@ public enum MagicRuleEventAction {
         "Modal"
     ) {
         @Override
-        public MagicChoice getChoice(final Matcher matcher) {
+        public MagicChoice getChoice(final RuleMatch matcher) {
             final MagicSourceEvent e1 = MagicRuleEventAction.create(matcher.group("effect1"));
             final MagicSourceEvent e2 = MagicRuleEventAction.create(matcher.group("effect2"));
             final MagicSourceEvent e3 = MagicRuleEventAction.create(matcher.group("effect3"));
@@ -323,7 +324,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicSourceEvent e1 = MagicRuleEventAction.create(matcher.group("effect1"));
             final MagicSourceEvent e2 = MagicRuleEventAction.create(matcher.group("effect2"));
             final MagicSourceEvent e3 = MagicRuleEventAction.create(matcher.group("effect3"));
@@ -336,14 +337,14 @@ public enum MagicRuleEventAction {
         "Modal"
     ) {
         @Override
-        public MagicChoice getChoice(final Matcher matcher) {
+        public MagicChoice getChoice(final RuleMatch matcher) {
             final MagicSourceEvent e1 = MagicRuleEventAction.create(matcher.group("effect1"));
             final MagicSourceEvent e2 = MagicRuleEventAction.create(matcher.group("effect2"));
             return new MagicOrChoice(e1.getChoice(), e2.getChoice());
         }
 
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicSourceEvent e1 = MagicRuleEventAction.create(matcher.group("effect1"));
             final MagicSourceEvent e2 = MagicRuleEventAction.create(matcher.group("effect2"));
             return (game, event) -> event.executeModalEvent(game, e1, e2);
@@ -356,7 +357,7 @@ public enum MagicRuleEventAction {
         "Destroy"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -375,7 +376,7 @@ public enum MagicRuleEventAction {
         "Destroy"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -394,7 +395,7 @@ public enum MagicRuleEventAction {
         "Destroy"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 final Collection<MagicPermanent> targets = ARG.permanents(event, matcher, filter);
@@ -408,7 +409,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        protected MagicTargetPicker<?> getPicker(final Matcher matcher) {
+        protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
             return matcher.group("noregen") == null ? MagicDestroyTargetPicker.Destroy : MagicDestroyTargetPicker.DestroyNoRegen;
         }
     },
@@ -419,7 +420,7 @@ public enum MagicRuleEventAction {
         "Counter"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicManaCost cost = MagicManaCost.create(matcher.group("cost"));
             final MagicTargetFilter<MagicItemOnStack> filter = ARG.itemsParse(matcher);
             return (game, event) -> {
@@ -440,7 +441,7 @@ public enum MagicRuleEventAction {
         "Counter"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicItemOnStack> filter = ARG.itemsParse(matcher);
             return (game, event) -> {
                 for (final MagicItemOnStack item : ARG.items(event, matcher, filter)) {
@@ -456,7 +457,7 @@ public enum MagicRuleEventAction {
         "Counter"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicItemOnStack> filter = ARG.itemsParse(matcher);
             return (game, event) -> {
                 for (final MagicItemOnStack item : ARG.items(event, matcher, filter)) {
@@ -473,7 +474,7 @@ public enum MagicRuleEventAction {
         "Flicker"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -498,7 +499,7 @@ public enum MagicRuleEventAction {
         "Flicker"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final List<MagicPlayMod> mods = ARG.mods(matcher);
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
@@ -525,7 +526,7 @@ public enum MagicRuleEventAction {
         "Flicker"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -562,7 +563,7 @@ public enum MagicRuleEventAction {
         "Exile"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPlayer> filter = ARG.playersParse(matcher);
             return (game, event) -> {
                 for (final MagicPlayer it : ARG.players(event, matcher, filter)) {
@@ -581,7 +582,7 @@ public enum MagicRuleEventAction {
         "Exile"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicCard> filter = ARG.cardsParse(matcher);
             return (game, event) -> {
                 for (final MagicCard it : ARG.cards(event, matcher, filter)) {
@@ -595,7 +596,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        protected MagicTargetPicker<?> getPicker(final Matcher matcher) {
+        protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
             if (matcher.group("choice") != null) {
                 if (matcher.group("choice").contains("your")) {
                     return MagicGraveyardTargetPicker.ExileOwn;
@@ -615,7 +616,7 @@ public enum MagicRuleEventAction {
         "Exile"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent perm : ARG.permanents(event, matcher, filter)) {
@@ -635,7 +636,7 @@ public enum MagicRuleEventAction {
         "Exile"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent perm : ARG.permanents(event, matcher, filter)) {
@@ -655,7 +656,7 @@ public enum MagicRuleEventAction {
         "Remove"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent perm : ARG.permanents(event, matcher, filter)) {
@@ -671,7 +672,7 @@ public enum MagicRuleEventAction {
         "Damage"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicAmount count = MagicAmountParser.build(ARG.wordrun(matcher));
             final MagicTargetFilter<MagicTarget> filter = ARG.targetsParse(matcher);
             return (game, event) -> {
@@ -688,7 +689,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        protected MagicTargetPicker<?> getPicker(final Matcher matcher) {
+        protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
             final MagicAmount count = MagicAmountParser.build(ARG.wordrun(matcher));
             return new MagicDamageTargetPicker(count);
         }
@@ -700,12 +701,12 @@ public enum MagicRuleEventAction {
         "Damage"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return DamageEqual.getAction(matcher);
         }
 
         @Override
-        protected MagicTargetPicker<?> getPicker(final Matcher matcher) {
+        protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
             return DamageEqual.getPicker(matcher);
         }
     },
@@ -716,12 +717,12 @@ public enum MagicRuleEventAction {
         "Damage"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return DamageEqual.getAction(matcher);
         }
 
         @Override
-        protected MagicTargetPicker<?> getPicker(final Matcher matcher) {
+        protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
             return DamageEqual.getPicker(matcher);
         }
     },
@@ -732,7 +733,7 @@ public enum MagicRuleEventAction {
         "Damage"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicAmount count = ARG.amountObj(matcher);
             final int amount2 = ARG.amount2(matcher);
             final MagicTargetFilter<MagicTarget> filter1 = ARG.targetsParse(matcher);
@@ -750,7 +751,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        protected MagicTargetPicker<?> getPicker(final Matcher matcher) {
+        protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
             return DamageGroup.getPicker(matcher);
         }
     },
@@ -761,7 +762,7 @@ public enum MagicRuleEventAction {
         "Damage"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicAmount count = ARG.amountObj(matcher);
             final MagicTargetFilter<MagicTarget> filter1 = ARG.targetsParse(matcher);
             final MagicTargetFilter<MagicTarget> filter2 = ARG.targets2Parse(matcher);
@@ -778,7 +779,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        protected MagicTargetPicker<?> getPicker(final Matcher matcher) {
+        protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
             return DamageGroup.getPicker(matcher);
         }
     },
@@ -791,7 +792,7 @@ public enum MagicRuleEventAction {
         "Damage"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicAmount count = ARG.amountObj(matcher);
             final MagicTargetFilter<MagicTarget> filter = ARG.targetsParse(matcher);
             return (game, event) -> {
@@ -819,7 +820,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        protected MagicTargetPicker<?> getPicker(final Matcher matcher) {
+        protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
             return DamageGroup.getPicker(matcher);
         }
     },
@@ -830,7 +831,7 @@ public enum MagicRuleEventAction {
         "Damage"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicAmount count = ARG.amountObj(matcher);
             final MagicTargetFilter<MagicTarget> filter = ARG.targetsParse(matcher);
             return (game, event) -> {
@@ -842,7 +843,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        protected MagicTargetPicker<?> getPicker(final Matcher matcher) {
+        protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
             final MagicAmount count = ARG.amountObj(matcher);
             return new MagicDamageTargetPicker(count);
         }
@@ -861,7 +862,7 @@ public enum MagicRuleEventAction {
         "Fight"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return (game, event) -> event.processTargetPermanent(game, (final MagicPermanent other) -> {
                 final MagicPermanent it = ARG.itPermanent(event, matcher);
                 game.doAction(new DealDamageAction(it, other, it.getPower()));
@@ -870,7 +871,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        protected MagicTargetPicker<?> getPicker(final Matcher matcher) {
+        protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
             if (matcher.group("sn") != null) {
                 return new MagicDamageTargetPicker(MagicAmountFactory.SN_Power);
             } else if (matcher.group("rn") != null) {
@@ -888,7 +889,7 @@ public enum MagicRuleEventAction {
         "Prevent"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicAmount count = ARG.amountObj(matcher);
             final MagicTargetFilter<MagicTarget> filter = ARG.targetsParse(matcher);
             return (game, event) -> {
@@ -913,7 +914,7 @@ public enum MagicRuleEventAction {
         "Prevent"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -933,7 +934,7 @@ public enum MagicRuleEventAction {
         "Prevent"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicTarget> filter = ARG.targetsParse(matcher);
             return (game, event) -> {
                 if (matcher.group("group1") != null) {
@@ -965,7 +966,7 @@ public enum MagicRuleEventAction {
         "Prevent"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 if (matcher.group("group") != null) {
@@ -988,7 +989,7 @@ public enum MagicRuleEventAction {
         "Prevent"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicTarget> filter = ARG.targetsParse(matcher);
             return (game, event) -> {
                 if (matcher.group("group1") != null) {
@@ -1020,7 +1021,7 @@ public enum MagicRuleEventAction {
         "Prevent"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 if (matcher.group("group") != null) {
@@ -1042,7 +1043,7 @@ public enum MagicRuleEventAction {
         "Emblem"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPlayer> filter = ARG.playersParse(matcher);
             final MagicAbilityList abilityList = MagicAbility.getAbilityList(ARG.any(matcher));
             return (game, event) -> {
@@ -1058,7 +1059,7 @@ public enum MagicRuleEventAction {
         "Draw"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicAmount amount1 = ARG.amountObj(matcher);
             final MagicAmount amount2 = ARG.amount2Obj(matcher);
             final MagicAmount eachCount = ARG.each(matcher);
@@ -1079,7 +1080,7 @@ public enum MagicRuleEventAction {
         "Draw"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return (game, event) -> game.doAction(new AddTriggerAction(
                 AtUpkeepTrigger.YouDraw(
                     event.getSource(),
@@ -1095,7 +1096,7 @@ public enum MagicRuleEventAction {
         "Draw"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicAmount cardCount = ARG.amountObj(matcher);
             final MagicAmount eachCount = ARG.each(matcher);
             final MagicTargetFilter<MagicPlayer> filter = ARG.playersParse(matcher);
@@ -1116,7 +1117,7 @@ public enum MagicRuleEventAction {
         "Draw"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final int amount1 = ARG.amount(matcher);
             final int amount2 = ARG.amount2(matcher);
             final boolean isRandom = matcher.group("random") != null;
@@ -1140,7 +1141,7 @@ public enum MagicRuleEventAction {
         "Discard"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicAmount cardCount = ARG.amountObj(matcher);
             final MagicAmount eachCount = ARG.each(matcher);
             final boolean isRandom = matcher.group("random") != null;
@@ -1167,7 +1168,7 @@ public enum MagicRuleEventAction {
         "Discard"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPlayer> filter = ARG.playersParse(matcher);
             return (game, event) -> {
                 for (final MagicPlayer it : ARG.players(event, matcher, filter)) {
@@ -1183,7 +1184,7 @@ public enum MagicRuleEventAction {
         "-Life"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicAmount amount1 = ARG.amountObj(matcher);
             final MagicAmount amount2 = ARG.amount2Obj(matcher);
             final MagicAmount eachCount = ARG.each(matcher);
@@ -1211,7 +1212,7 @@ public enum MagicRuleEventAction {
         "-Life"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicAmount amount = ARG.amountObj(matcher);
             final MagicAmount count = ARG.each(matcher);
             final MagicTargetFilter<MagicPlayer> filter = ARG.playersParse(matcher);
@@ -1240,7 +1241,7 @@ public enum MagicRuleEventAction {
         "+Life"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicAmount lifeCount = ARG.amountObj(matcher);
             final MagicAmount eachCount = ARG.each(matcher);
             final MagicTargetFilter<MagicPlayer> filter = ARG.playersParse(matcher);
@@ -1263,7 +1264,7 @@ public enum MagicRuleEventAction {
         "-Life"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicAmount amount = ARG.amountObj(matcher);
             final MagicAmount eachCount = ARG.each(matcher);
             final MagicTargetFilter<MagicPlayer> filter = ARG.playersParse(matcher);
@@ -1284,7 +1285,7 @@ public enum MagicRuleEventAction {
         "=Life"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final int amount = ARG.amount(matcher);
             final MagicTargetFilter<MagicPlayer> filter = ARG.playersParse(matcher);
             return (game, event) -> {
@@ -1302,7 +1303,7 @@ public enum MagicRuleEventAction {
         "Pump"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final String[] pt = ARG.ptStr(matcher);
             final MagicAmount powerCount = MagicAmountParser.build(pt[0]);
             final MagicAmount toughnessCount = MagicAmountParser.build(pt[1]);
@@ -1332,12 +1333,12 @@ public enum MagicRuleEventAction {
         "Weaken"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return Pump.getAction(matcher);
         }
 
         @Override
-        protected MagicTargetPicker<?> getPicker(final Matcher matcher) {
+        protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
             final String[] pt = ARG.ptStr(matcher);
             final MagicAmount eachCount = ARG.each(matcher);
             final MagicAmount toughnessCounter = pt[1].equalsIgnoreCase("-x") ? eachCount : MagicAmountParser.build(pt[1]);
@@ -1350,7 +1351,7 @@ public enum MagicRuleEventAction {
         "Pump"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return Pump.getAction(matcher);
         }
     },
@@ -1359,7 +1360,7 @@ public enum MagicRuleEventAction {
         MagicTargetHint.Positive
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final String[] pt = ARG.ptStr(matcher);
             final MagicAmount powerCounter = MagicAmountParser.build(pt[0]);
             final MagicAmount toughnessCounter = MagicAmountParser.build(pt[1]);
@@ -1376,17 +1377,17 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        public MagicTiming getTiming(final Matcher matcher) {
+        public MagicTiming getTiming(final RuleMatch matcher) {
             return GainAbility.getTiming(matcher);
         }
 
         @Override
-        protected MagicTargetPicker<?> getPicker(final Matcher matcher) {
+        protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
             return GainAbility.getPicker(matcher);
         }
 
         @Override
-        public String getName(final Matcher matcher) {
+        public String getName(final RuleMatch matcher) {
             return GainAbility.getName(matcher);
         }
     },
@@ -1395,22 +1396,22 @@ public enum MagicRuleEventAction {
         MagicTargetHint.Positive
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return PumpGain.getAction(matcher);
         }
 
         @Override
-        public MagicTiming getTiming(final Matcher matcher) {
+        public MagicTiming getTiming(final RuleMatch matcher) {
             return GainAbility.getTiming(matcher);
         }
 
         @Override
-        protected MagicTargetPicker<?> getPicker(final Matcher matcher) {
+        protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
             return GainAbility.getPicker(matcher);
         }
 
         @Override
-        public String getName(final Matcher matcher) {
+        public String getName(final RuleMatch matcher) {
             return GainAbility.getName(matcher);
         }
     },
@@ -1419,22 +1420,22 @@ public enum MagicRuleEventAction {
         MagicTargetHint.Positive
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return PumpGain.getAction(matcher);
         }
 
         @Override
-        public MagicTiming getTiming(final Matcher matcher) {
+        public MagicTiming getTiming(final RuleMatch matcher) {
             return GainAbility.getTiming(matcher);
         }
 
         @Override
-        protected MagicTargetPicker<?> getPicker(final Matcher matcher) {
+        protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
             return GainAbility.getPicker(matcher);
         }
 
         @Override
-        public String getName(final Matcher matcher) {
+        public String getName(final RuleMatch matcher) {
             return GainAbility.getName(matcher);
         }
     },
@@ -1443,12 +1444,12 @@ public enum MagicRuleEventAction {
         MagicTiming.Removal
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return PumpGain.getAction(matcher);
         }
 
         @Override
-        public String getName(final Matcher matcher) {
+        public String getName(final RuleMatch matcher) {
             return GainAbility.getName(matcher);
         }
     },
@@ -1457,12 +1458,12 @@ public enum MagicRuleEventAction {
         MagicTiming.Removal
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return PumpGain.getAction(matcher);
         }
 
         @Override
-        public String getName(final Matcher matcher) {
+        public String getName(final RuleMatch matcher) {
             return GainAbility.getName(matcher);
         }
     },
@@ -1470,7 +1471,7 @@ public enum MagicRuleEventAction {
         "put " + ARG.AMOUNT + " " + ARG.WORD1 + " counter(s)? on " + ARG.PERMANENTS
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicAmount count = ARG.amountObj(matcher);
             final MagicCounterType counterType = MagicCounterType.getCounterRaw(ARG.word1(matcher));
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
@@ -1488,7 +1489,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        public MagicTargetHint getHint(final Matcher matcher) {
+        public MagicTargetHint getHint(final RuleMatch matcher) {
             final MagicCounterType counterType = MagicCounterType.getCounterRaw(ARG.word1(matcher));
             if (counterType.getName().contains("-") || counterType.getScore() < 0) {
                 return MagicTargetHint.Negative;
@@ -1498,7 +1499,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        protected MagicTargetPicker<?> getPicker(final Matcher matcher) {
+        protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
             final MagicCounterType counterType = MagicCounterType.getCounterRaw(ARG.word1(matcher));
             if (counterType.getName().contains("-")) {
                 final String[] pt = counterType.getName().split("/");
@@ -1511,7 +1512,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        public MagicTiming getTiming(final Matcher matcher) {
+        public MagicTiming getTiming(final RuleMatch matcher) {
             final MagicCounterType counterType = MagicCounterType.getCounterRaw(ARG.word1(matcher));
             if (counterType.getName().contains("-")) {
                 return MagicTiming.Removal;
@@ -1521,7 +1522,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        public String getName(final Matcher matcher) {
+        public String getName(final RuleMatch matcher) {
             return "+Counters";
         }
     },
@@ -1537,7 +1538,7 @@ public enum MagicRuleEventAction {
         "-Counters"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicAmount count = ARG.amountObj(matcher);
             final MagicCounterType counterType = MagicCounterType.getCounterRaw(ARG.word1(matcher));
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
@@ -1560,7 +1561,7 @@ public enum MagicRuleEventAction {
         "-Counters"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicCounterType counterType = MagicCounterType.getCounterRaw(ARG.word1(matcher));
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
@@ -1582,7 +1583,7 @@ public enum MagicRuleEventAction {
         "Bolster"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final int amount = ARG.amount(matcher);
             return (game, event) -> {
                 game.addEvent(new MagicBolsterEvent(event, amount));
@@ -1605,7 +1606,7 @@ public enum MagicRuleEventAction {
         "Reanimate"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final List<MagicPlayMod> mods = ARG.mods(matcher);
             return (game, event) -> game.doAction(new ReanimateAction(
                 event.getSourceCard(),
@@ -1644,7 +1645,7 @@ public enum MagicRuleEventAction {
         "Return"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final int amount = ARG.amount(matcher);
             final MagicTargetFilter<MagicCard> filter = MagicTargetFilterFactory.Card(ARG.wordrun(matcher) + " from your graveyard");
             return (game, event) -> {
@@ -1667,7 +1668,7 @@ public enum MagicRuleEventAction {
         "Return"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicCard> filter = ARG.cardsParse(matcher);
             return (game, event) -> {
                 for (final MagicCard it : ARG.cards(event, matcher, filter)) {
@@ -1685,7 +1686,7 @@ public enum MagicRuleEventAction {
         "Reclaim"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicCard> filter = ARG.cardsParse(matcher);
             return (game, event) -> {
                 for (final MagicCard it : ARG.cards(event, matcher, filter)) {
@@ -1703,7 +1704,7 @@ public enum MagicRuleEventAction {
         "Tuck"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicCard> filter = ARG.cardsParse(matcher);
             return (game, event) -> {
                 for (final MagicCard it : ARG.cards(event, matcher, filter)) {
@@ -1721,7 +1722,7 @@ public enum MagicRuleEventAction {
         "Bounce"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -1738,7 +1739,7 @@ public enum MagicRuleEventAction {
         "Bounce"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -1758,7 +1759,7 @@ public enum MagicRuleEventAction {
         "Bounce"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -1778,7 +1779,7 @@ public enum MagicRuleEventAction {
         "Bounce"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -1795,7 +1796,7 @@ public enum MagicRuleEventAction {
         "Bounce"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -1810,7 +1811,7 @@ public enum MagicRuleEventAction {
         "Reveal"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final int n = ARG.amount(matcher);
             final MagicTargetFilter<MagicCard> filter = MagicTargetFilterFactory.Card(ARG.wordrun(matcher) + " from your library");
             final MagicLocationType restLocation = matcher.group("graveyard") != null ? MagicLocationType.Graveyard : MagicLocationType.BottomOfOwnersLibrary;
@@ -1835,7 +1836,7 @@ public enum MagicRuleEventAction {
         "Reveal"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final int amount = ARG.amount(matcher);
             final MagicTargetFilter<MagicCard> filter = MagicTargetFilterFactory.Card(ARG.wordrun(matcher) + " from your library");
             return (game, event) -> game.addEvent(MagicTutorTopEvent.reveal(event, amount, filter));
@@ -1847,7 +1848,7 @@ public enum MagicRuleEventAction {
         "Search"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetChoice choice = new MagicTargetChoice(getHint(matcher), matcher.group("card") + " from your library");
             return (game, event) -> game.addEvent(new MagicSearchToLocationEvent(
                 event,
@@ -1863,7 +1864,7 @@ public enum MagicRuleEventAction {
         "Search"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicCard> filter = MagicTargetFilterFactory.Card(matcher.group("card") + " from your library");
             final int amount = ARG.amount(matcher);
             return (game, event) -> game.addEvent(new MagicSearchToLocationEvent(
@@ -1884,7 +1885,7 @@ public enum MagicRuleEventAction {
         "Search"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetChoice choice = new MagicTargetChoice(getHint(matcher), matcher.group("card") + " from your library");
             return (game, event) -> game.addEvent(new MagicSearchToLocationEvent(
                 event,
@@ -1900,7 +1901,7 @@ public enum MagicRuleEventAction {
         "Search"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetChoice choice = new MagicTargetChoice(getHint(matcher), matcher.group("card") + " from your library");
             return (game, event) -> game.addEvent(new MagicSearchToLocationEvent(
                 event,
@@ -1915,7 +1916,7 @@ public enum MagicRuleEventAction {
         "Search"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetChoice choice = new MagicTargetChoice(getHint(matcher), matcher.group("card") + " from your library");
             final List<MagicPlayMod> mods = ARG.mods(matcher);
             return (game, event) -> game.addEvent(new MagicSearchOntoBattlefieldEvent(
@@ -1931,7 +1932,7 @@ public enum MagicRuleEventAction {
         "Search"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return SearchLibraryToBattlefield.getAction(matcher);
         }
     },
@@ -1941,7 +1942,7 @@ public enum MagicRuleEventAction {
         "Search"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final int amount = ARG.amount(matcher);
             final MagicTargetFilter<MagicCard> filter = MagicTargetFilterFactory.Card(matcher.group("card") + " from your library");
             final List<MagicPlayMod> mods = ARG.mods(matcher);
@@ -1963,7 +1964,7 @@ public enum MagicRuleEventAction {
         "Put"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetChoice choice = new MagicTargetChoice(getHint(matcher), matcher.group("card"));
             final List<MagicPlayMod> mods = ARG.mods(matcher);
             return (game, event) -> game.addEvent(new MagicPutOntoBattlefieldEvent(
@@ -1981,7 +1982,7 @@ public enum MagicRuleEventAction {
         "Reanimate"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final List<MagicPlayMod> mods = ARG.mods(matcher);
             final MagicTargetFilter<MagicCard> filter = ARG.cardsParse(matcher);
             return (game, event) -> {
@@ -2003,7 +2004,7 @@ public enum MagicRuleEventAction {
         "Reanimate"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return Reanimate.getAction(matcher);
         }
     },
@@ -2023,7 +2024,7 @@ public enum MagicRuleEventAction {
         "Tap"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -2044,7 +2045,7 @@ public enum MagicRuleEventAction {
         "Tap"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -2065,7 +2066,7 @@ public enum MagicRuleEventAction {
         "Tap"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -2082,7 +2083,7 @@ public enum MagicRuleEventAction {
         "Paralyze"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -2102,7 +2103,7 @@ public enum MagicRuleEventAction {
         "Paralyze"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -2119,7 +2120,7 @@ public enum MagicRuleEventAction {
         "Untap"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -2129,7 +2130,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        public MagicCondition[] getConditions(final Matcher matcher) {
+        public MagicCondition[] getConditions(final RuleMatch matcher) {
             return matcher.group("sn") != null ?
                 new MagicCondition[]{new MagicArtificialCondition(MagicCondition.TAPPED_CONDITION)} :
                 MagicActivation.NO_COND;
@@ -2141,7 +2142,7 @@ public enum MagicRuleEventAction {
         "Token"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             final List<MagicPlayMod> mods = ARG.mods(matcher);
             return (game, event) -> {
@@ -2161,7 +2162,7 @@ public enum MagicRuleEventAction {
         "Token"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicAmount tokenCount = ARG.amountObj(matcher);
             final MagicAmount eachCount = ARG.each(matcher);
             final String tokenName = matcher.group("name").replace("tokens", "token");
@@ -2191,7 +2192,7 @@ public enum MagicRuleEventAction {
         "Mill"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicAmount count = ARG.amountObj(matcher);
             final MagicTargetFilter<MagicPlayer> filter = ARG.playersParse(matcher);
             return (game, event) -> {
@@ -2209,7 +2210,7 @@ public enum MagicRuleEventAction {
         "MillUntil"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicAmount count = ARG.amountObj(matcher);
             final MagicTargetFilter<MagicPlayer> filter = ARG.playersParse(matcher);
             final MagicType cardType = ARG.cardType(matcher);
@@ -2228,7 +2229,7 @@ public enum MagicRuleEventAction {
         "Silence"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPlayer> filter = ARG.playersParse(matcher);
             return (game, event) -> {
                 for (final MagicPlayer it : ARG.players(event, matcher, filter)) {
@@ -2250,7 +2251,7 @@ public enum MagicRuleEventAction {
         "Manifest"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final int amount = ARG.amount(matcher);
             return (game, event) -> game.doAction(new ManifestAction(event.getPlayer(), amount));
         }
@@ -2267,7 +2268,7 @@ public enum MagicRuleEventAction {
         "Sacrifice"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -2282,7 +2283,7 @@ public enum MagicRuleEventAction {
         "Sacrifice"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -2298,7 +2299,7 @@ public enum MagicRuleEventAction {
         "Sacrifice"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             if (matcher.group("pn") != null && ARG.wordrun(matcher).equalsIgnoreCase("it")) {
                 // there is nothing to choose, but only its controller can sacrifice it
                 return (game, event) -> {
@@ -2334,7 +2335,7 @@ public enum MagicRuleEventAction {
         "Scry"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return (game, event) -> game.addEvent(new MagicScryEvent(event));
         }
     },
@@ -2344,7 +2345,7 @@ public enum MagicRuleEventAction {
         "Surveil"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return (game, event) -> game.addEvent(new MagicSurveilEvent(event));
         }
     },
@@ -2354,7 +2355,7 @@ public enum MagicRuleEventAction {
         "Scry"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return (game, event) -> game.addEvent(MagicScryEvent.Pseudo(event));
         }
     },
@@ -2365,7 +2366,7 @@ public enum MagicRuleEventAction {
         "Look"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final int amount = ARG.amount(matcher);
             final MagicTargetFilter<MagicCard> filter = MagicTargetFilterFactory.Card(ARG.wordrun(matcher) + " from your library");
             return (game, event) -> game.addEvent(MagicTutorTopEvent.look(event, amount, filter));
@@ -2377,7 +2378,7 @@ public enum MagicRuleEventAction {
         "Look"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final int n = ARG.amount(matcher);
             final int h = ARG.amount2(matcher);
             return (game, event) -> game.addEvent(MagicTutorTopEvent.toBottom(event, n, h));
@@ -2389,7 +2390,7 @@ public enum MagicRuleEventAction {
         "Look"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final int n = ARG.amount(matcher);
             final int h = ARG.amount2(matcher);
             return (game, event) -> game.addEvent(MagicTutorTopEvent.toGraveyard(event, n, h));
@@ -2402,7 +2403,7 @@ public enum MagicRuleEventAction {
         "Lose"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPlayer> filter = ARG.playersParse(matcher);
             return (game, event) -> {
                 for (final MagicPlayer it : ARG.players(event, matcher, filter)) {
@@ -2418,7 +2419,7 @@ public enum MagicRuleEventAction {
         "Lose"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return (game, event) -> {
                 game.doAction(new AddTriggerAction(
                     AtYourUpkeepTrigger.PayOrLose(
@@ -2437,7 +2438,7 @@ public enum MagicRuleEventAction {
         "Win"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPlayer> filter = ARG.playersParse(matcher);
             return (game, event) -> {
                 for (final MagicPlayer it : ARG.players(event, matcher, filter)) {
@@ -2453,7 +2454,7 @@ public enum MagicRuleEventAction {
         "Scry"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final int amount = Integer.parseInt(matcher.group("amount"));
             return (final MagicGame game, final MagicEvent event) -> {
                 game.addEvent(new MagicScryXEvent(event.getSource(),event.getPlayer(),amount));
@@ -2467,7 +2468,7 @@ public enum MagicRuleEventAction {
         "Look"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return (final MagicGame game, final MagicEvent event) -> {
                 event.processTargetPlayer(game, (final MagicPlayer player) -> {
                     game.doAction(new MagicRevealAction(player.getHand()));
@@ -2484,7 +2485,7 @@ public enum MagicRuleEventAction {
         "Regen"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -2494,7 +2495,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        public MagicCondition[] getConditions(final Matcher matcher) {
+        public MagicCondition[] getConditions(final RuleMatch matcher) {
             return matcher.group("sn") != null ?
                 new MagicCondition[]{MagicCondition.CAN_REGENERATE_CONDITION} :
                 MagicActivation.NO_COND;
@@ -2508,7 +2509,7 @@ public enum MagicRuleEventAction {
         "Switch"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -2544,7 +2545,7 @@ public enum MagicRuleEventAction {
         "Attach"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -2559,7 +2560,7 @@ public enum MagicRuleEventAction {
         "Face Down"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -2574,7 +2575,7 @@ public enum MagicRuleEventAction {
         "Face Up"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -2595,7 +2596,7 @@ public enum MagicRuleEventAction {
         "Transform"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -2624,7 +2625,7 @@ public enum MagicRuleEventAction {
         "Detain"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -2641,7 +2642,7 @@ public enum MagicRuleEventAction {
         "Goad"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -2663,7 +2664,7 @@ public enum MagicRuleEventAction {
         "Monstrous"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final int amount = ARG.amount(matcher);
             return (game, event) -> {
                 final MagicPermanent SN = event.getPermanent();
@@ -2675,7 +2676,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        public MagicCondition[] getConditions(final Matcher matcher) {
+        public MagicCondition[] getConditions(final RuleMatch matcher) {
             return new MagicCondition[]{
                 MagicCondition.NOT_MONSTROUS_CONDITION,
             };
@@ -2693,7 +2694,7 @@ public enum MagicRuleEventAction {
         };
 
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return EVENT_ACTION;
         }
     },
@@ -2703,7 +2704,7 @@ public enum MagicRuleEventAction {
         "Investigate"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return (game, event) -> game.doAction(new PlayTokenAction(event.getPlayer(), CardDefinitions.getToken("colorless Clue artifact token")));
         }
     },
@@ -2711,7 +2712,7 @@ public enum MagicRuleEventAction {
         "you become the monarch"
     ){
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return (game, event) -> game.doAction(new BecomeMonarchAction(event.getPlayer()));
         }
     },
@@ -2721,7 +2722,7 @@ public enum MagicRuleEventAction {
         "Block"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -2736,7 +2737,7 @@ public enum MagicRuleEventAction {
         "Color"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) ->
                 game.addEvent(new MagicEvent(
@@ -2765,7 +2766,7 @@ public enum MagicRuleEventAction {
         "Land"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) ->
                 game.addEvent(new MagicBecomesChosenBasicLand(
@@ -2781,7 +2782,7 @@ public enum MagicRuleEventAction {
         "Polymorph"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final PermanentSpecParser spec = new PermanentSpecParser(matcher);
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
@@ -2807,12 +2808,12 @@ public enum MagicRuleEventAction {
         "Becomes"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return Becomes.getAction(matcher);
         }
 
         @Override
-        public MagicCondition[] getConditions(final Matcher matcher) {
+        public MagicCondition[] getConditions(final RuleMatch matcher) {
             return Becomes.getConditions(matcher);
         }
     },
@@ -2822,12 +2823,12 @@ public enum MagicRuleEventAction {
         "Becomes"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return Becomes.getAction(matcher);
         }
 
         @Override
-        public MagicCondition[] getConditions(final Matcher matcher) {
+        public MagicCondition[] getConditions(final RuleMatch matcher) {
             return Becomes.getConditions(matcher);
         }
     },
@@ -2837,7 +2838,7 @@ public enum MagicRuleEventAction {
         "Becomes"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final PermanentSpecParser spec = new PermanentSpecParser(matcher);
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
@@ -2857,7 +2858,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        public MagicCondition[] getConditions(final Matcher matcher) {
+        public MagicCondition[] getConditions(final RuleMatch matcher) {
             return matcher.group("sn") != null ?
                 new MagicCondition[]{MagicCondition.NOT_EXCLUDE_COMBAT_CONDITION} :
                 MagicActivation.NO_COND;
@@ -2870,7 +2871,7 @@ public enum MagicRuleEventAction {
         "Protection"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -2888,27 +2889,27 @@ public enum MagicRuleEventAction {
         MagicTargetHint.Positive
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return GainAbility.getAction(matcher);
         }
 
         @Override
-        public MagicTiming getTiming(final Matcher matcher) {
+        public MagicTiming getTiming(final RuleMatch matcher) {
             return GainAbility.getTiming(matcher);
         }
 
         @Override
-        protected MagicTargetPicker<?> getPicker(final Matcher matcher) {
+        protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
             return GainAbility.getPicker(matcher);
         }
 
         @Override
-        public String getName(final Matcher matcher) {
+        public String getName(final RuleMatch matcher) {
             return GainAbility.getName(matcher);
         }
 
         @Override
-        public MagicCondition[] getConditions(final Matcher matcher) {
+        public MagicCondition[] getConditions(final RuleMatch matcher) {
             return GainAbility.getConditions(matcher);
         }
     },
@@ -2917,7 +2918,7 @@ public enum MagicRuleEventAction {
         MagicTargetHint.Positive
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicAbilityList abilityList = MagicAbility.getAbilityList(matcher.group("ability"));
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             final boolean duration = matcher.group("ueot") != null ? MagicStatic.UntilEOT : MagicStatic.Forever;
@@ -2929,7 +2930,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        public MagicTiming getTiming(final Matcher matcher) {
+        public MagicTiming getTiming(final RuleMatch matcher) {
             final MagicAbility ability = MagicAbility.getAbilityList(matcher.group("ability")).getFirst();
             switch (ability) {
                 case Haste:
@@ -2944,7 +2945,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        protected MagicTargetPicker<?> getPicker(final Matcher matcher) {
+        protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
             final MagicAbility ability = MagicAbility.getAbilityList(matcher.group("ability")).getFirst();
             switch (ability) {
                 case Deathtouch:
@@ -2968,12 +2969,12 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        public String getName(final Matcher matcher) {
+        public String getName(final RuleMatch matcher) {
             return "+" + capitalize(matcher.group("ability"));
         }
 
         @Override
-        public MagicCondition[] getConditions(final Matcher matcher) {
+        public MagicCondition[] getConditions(final RuleMatch matcher) {
             if (matcher.group("sn") != null) {
                 final MagicAbility ability = MagicAbility.getAbilityList(matcher.group("ability")).getFirst();
                 return new MagicCondition[]{
@@ -2991,7 +2992,7 @@ public enum MagicRuleEventAction {
         "Can't Block"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 final int pIdx = event.getPlayer().getIndex();
@@ -3011,7 +3012,7 @@ public enum MagicRuleEventAction {
         ARG.PERMANENTS + " (?<ability>(can('t)?|attack(s)?) .+?)( this turn)?"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicAbilityList abilityList = MagicAbility.getAbilityList(matcher.group("ability"));
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
@@ -3034,7 +3035,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        public MagicTiming getTiming(final Matcher matcher) {
+        public MagicTiming getTiming(final RuleMatch matcher) {
             final MagicAbility ability = MagicAbility.getAbilityList(matcher.group("ability")).getFirst();
             switch (ability) {
                 case CannotAttack:
@@ -3049,7 +3050,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        protected MagicTargetPicker<?> getPicker(final Matcher matcher) {
+        protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
             final MagicAbility ability = MagicAbility.getAbilityList(matcher.group("ability")).getFirst();
             switch (ability) {
                 case CannotAttack:
@@ -3068,7 +3069,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        public MagicTargetHint getHint(final Matcher matcher) {
+        public MagicTargetHint getHint(final RuleMatch matcher) {
             final MagicAbility ability = MagicAbility.getAbility(matcher.group("ability"));
             if (ability.getName().contains("be blocked")) {
                 return MagicTargetHint.Positive;
@@ -3078,12 +3079,12 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        public String getName(final Matcher matcher) {
+        public String getName(final RuleMatch matcher) {
             return capitalize(matcher.group("ability"));
         }
 
         @Override
-        public MagicCondition[] getConditions(final Matcher matcher) {
+        public MagicCondition[] getConditions(final RuleMatch matcher) {
             return GainAbility.getConditions(matcher);
         }
     },
@@ -3092,7 +3093,7 @@ public enum MagicRuleEventAction {
         MagicTargetHint.Negative
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicAbilityList abilityList = MagicAbility.getAbilityList(matcher.group("ability"));
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             final boolean duration = matcher.group("ueot") != null ? MagicStatic.UntilEOT : MagicStatic.Forever;
@@ -3104,23 +3105,23 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        public MagicTiming getTiming(final Matcher matcher) {
+        public MagicTiming getTiming(final RuleMatch matcher) {
             return GainAbility.getTiming(matcher);
         }
 
         @Override
-        protected MagicTargetPicker<?> getPicker(final Matcher matcher) {
+        protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
             final MagicAbility ability = MagicAbility.getAbilityList(matcher.group("ability")).getFirst();
             return new MagicLoseAbilityTargetPicker(ability);
         }
 
         @Override
-        public String getName(final Matcher matcher) {
+        public String getName(final RuleMatch matcher) {
             return "-" + capitalize(matcher.group("ability"));
         }
 
         @Override
-        public MagicCondition[] getConditions(final Matcher matcher) {
+        public MagicCondition[] getConditions(final RuleMatch matcher) {
             if (matcher.group("sn") != null) {
                 final MagicAbility ability = MagicAbility.getAbilityList(matcher.group("ability")).getFirst();
                 return new MagicCondition[]{
@@ -3135,7 +3136,7 @@ public enum MagicRuleEventAction {
         ARG.IT + " assigns no combat damage this turn"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return (game, event) -> {
                 game.doAction(ChangeStateAction.Set(
                     ARG.itPermanent(event, matcher),
@@ -3152,7 +3153,7 @@ public enum MagicRuleEventAction {
         "Control"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -3175,7 +3176,7 @@ public enum MagicRuleEventAction {
         "Control"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -3198,7 +3199,7 @@ public enum MagicRuleEventAction {
         "Control"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -3221,7 +3222,7 @@ public enum MagicRuleEventAction {
         "Control"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final boolean duration = matcher.group("ueot") != null ? MagicStatic.UntilEOT : MagicStatic.Forever;
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
@@ -3237,13 +3238,13 @@ public enum MagicRuleEventAction {
         "Clash"
     ) {
         @Override
-        public MagicChoice getChoice(final Matcher matcher) {
+        public MagicChoice getChoice(final RuleMatch matcher) {
             final MagicSourceEvent e = MagicRuleEventAction.create(matcher.group("effect"));
             return e.getChoice();
         }
 
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicSourceEvent e = MagicRuleEventAction.create(matcher.group("effect"));
             final MagicEventAction act = e.getAction();
             return (game, event) -> MagicClashEvent.EventAction(act).executeEvent(game, event);
@@ -3253,7 +3254,7 @@ public enum MagicRuleEventAction {
         "Flip a coin\\.( If you win the flip, (?<win>.*?))?( If you lose the flip, (?<lose>.*))?"
     ) {
         @Override
-        public MagicChoice getChoice(final Matcher matcher) {
+        public MagicChoice getChoice(final RuleMatch matcher) {
             final String[] alts = {"win", "lose"};
             for (final String alt : alts) {
                 final String effect = matcher.group(alt);
@@ -3268,7 +3269,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicEventAction winAction = matcher.group("win") != null ?
                 MagicRuleEventAction.create(matcher.group("win")).getAction() :
                 MagicEventAction.NONE;
@@ -3281,7 +3282,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        public MagicTiming getTiming(final Matcher matcher) {
+        public MagicTiming getTiming(final RuleMatch matcher) {
             final MagicSourceEvent e = matcher.group("win") != null ?
                 MagicRuleEventAction.create(matcher.group("win")) :
                 MagicRuleEventAction.create(matcher.group("lose"));
@@ -3289,7 +3290,7 @@ public enum MagicRuleEventAction {
         }
 
         @Override
-        public String getName(final Matcher matcher) {
+        public String getName(final RuleMatch matcher) {
             final MagicSourceEvent e = matcher.group("win") != null ?
                 MagicRuleEventAction.create(matcher.group("win")) :
                 MagicRuleEventAction.create(matcher.group("lose"));
@@ -3303,7 +3304,7 @@ public enum MagicRuleEventAction {
         "Poison"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final int amount = ARG.amount(matcher);
             final MagicTargetFilter<MagicPlayer> filter = ARG.playersParse(matcher);
             return (game, event) -> {
@@ -3320,7 +3321,7 @@ public enum MagicRuleEventAction {
         "Energy"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final int amount = ARG.energy(matcher);
             final MagicAmount eachCount = ARG.each(matcher);
             final MagicTargetFilter<MagicPlayer> filter = ARG.playersParse(matcher);
@@ -3340,7 +3341,7 @@ public enum MagicRuleEventAction {
         "Experience"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final int amount = ARG.amount(matcher);
             final MagicTargetFilter<MagicPlayer> filter = ARG.playersParse(matcher);
             return (game, event) -> {
@@ -3357,7 +3358,7 @@ public enum MagicRuleEventAction {
         "+Turn"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final int amount = ARG.amount(matcher);
             final MagicTargetFilter<MagicPlayer> filter = ARG.playersParse(matcher);
             return (game, event) -> {
@@ -3375,7 +3376,7 @@ public enum MagicRuleEventAction {
         "Cast"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicCard> filter = ARG.cardsParse(matcher);
             final MagicLocationType from = MagicLocationType.create(ARG.cards(matcher));
             final MagicLocationType to = matcher.group("exile") != null ? MagicLocationType.Exile : MagicLocationType.Graveyard;
@@ -3395,7 +3396,7 @@ public enum MagicRuleEventAction {
         "ascend"
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return (game, event) -> {
                 if (!event.getPlayer().hasState(MagicPlayerState.CitysBlessing) &&
                         event.getPlayer().getNrOfPermanents() >= 10) {
@@ -3409,7 +3410,7 @@ public enum MagicRuleEventAction {
         "adapt " + ARG.NUMBER
     ) {
         @Override
-        public MagicEventAction getAction(final Matcher matcher) {
+        public MagicEventAction getAction(final RuleMatch matcher) {
             return (game, event) -> {
                 final int n = ARG.number(matcher);
                 final MagicPermanent permanent = event.getPermanent();
@@ -3497,7 +3498,7 @@ public enum MagicRuleEventAction {
         return pattern.matcher(rule).matches();
     }
 
-    public final MagicTargetPicker<?> getTargetPicker(final Matcher matcher) {
+    public final MagicTargetPicker<?> getTargetPicker(final RuleMatch matcher) {
         try {
             return matcher.group("choice") != null ? getPicker(matcher) : MagicDefaultTargetPicker.create();
         } catch (IllegalArgumentException e) {
@@ -3505,23 +3506,23 @@ public enum MagicRuleEventAction {
         }
     }
 
-    protected MagicTargetPicker<?> getPicker(final Matcher matcher) {
+    protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
         return picker;
     }
 
-    public MagicEventAction getAction(final Matcher matcher) {
+    public MagicEventAction getAction(final RuleMatch matcher) {
         return action;
     }
 
-    public MagicTiming getTiming(final Matcher matcher) {
+    public MagicTiming getTiming(final RuleMatch matcher) {
         return timing;
     }
 
-    public String getName(final Matcher matcher) {
+    public String getName(final RuleMatch matcher) {
         return name;
     }
 
-    public MagicTargetHint getHint(final Matcher matcher) {
+    public MagicTargetHint getHint(final RuleMatch matcher) {
         return hint;
     }
 
@@ -3529,7 +3530,7 @@ public enum MagicRuleEventAction {
         return !pattern.toString().contains("sn");
     }
 
-    public MagicChoice getChoice(final Matcher matcher) {
+    public MagicChoice getChoice(final RuleMatch matcher) {
         try {
             return matcher.group("choice") != null  ? new MagicTargetChoice(getHint(matcher), matcher.group("choice")) :
                    matcher.group("tpchoice") != null ? new MagicTargetChoice(getHint(matcher), matcher.group("tpchoice")) :
@@ -3539,15 +3540,15 @@ public enum MagicRuleEventAction {
         }
     }
 
-    public MagicCondition[] getConditions(final Matcher matcher) {
+    public MagicCondition[] getConditions(final RuleMatch matcher) {
         return MagicActivation.NO_COND;
     }
 
-    public String getEffect(final Matcher matcher) {
+    public String getEffect(final RuleMatch matcher) {
         return "";
     }
 
-    public String getCost(final Matcher matcher) {
+    public String getCost(final RuleMatch matcher) {
         return "";
     }
 
@@ -3559,13 +3560,13 @@ public enum MagicRuleEventAction {
         return false;
     }
 
-    public MagicChoiceFactory getChoiceFactory(final Matcher matcher, final MagicChoice choice) {
+    public MagicChoiceFactory getChoiceFactory(final RuleMatch matcher, final MagicChoice choice) {
         return (source, player, ref) -> {
             return choice;
         };
     }
 
-    public String getEventDesc(final Matcher matcher, final String playerRule, final String contextRule) {
+    public String getEventDesc(final RuleMatch matcher, final String playerRule, final String contextRule) {
         return capitalize(playerRule);
     }
 
@@ -3582,13 +3583,13 @@ public enum MagicRuleEventAction {
         return Character.toUpperCase(text.charAt(0)) + text.substring(1);
     }
 
-    public Matcher matched(final String rule) {
+    public RuleMatch matched(final String rule) {
         final Matcher matcher = pattern.matcher(rule);
         final boolean matches = matcher.matches();
         if (!matches) {
             throw new RuntimeException("unknown effect: \"" + rule + "\"");
         }
-        return matcher;
+        return RuleMatch.of(matcher);
     }
 
     static final Pattern TARGET_REFERENCE = Pattern.compile("\\*([^*]+)\\*");
@@ -3697,7 +3698,8 @@ public enum MagicRuleEventAction {
         }
     }
 
-    private static String renameThisThat(final String text) {
+    /** Replaces "this creature" by SN and "that creature" by RN. */
+    public static String renameThisThat(final String text) {
         final String replaceThis = text.replaceAll("\\b(T|t)his " + ARG.THING + "( |\\.|'s|\\b)" + ARG.EVENQUOTES, "SN$3");
 
         // only perform 'that' replacement for part of text before before first occurrence of 'target'
@@ -3733,7 +3735,7 @@ public enum MagicRuleEventAction {
 
         // handle effect with cost
         final MagicRuleEventAction costRuleAction = match(ruleWithoutIf);
-        final Matcher costMatcher = costRuleAction.matched(ruleWithoutIf);
+        final RuleMatch costMatcher = costRuleAction.matched(ruleWithoutIf);
 
         // handle actual effect
         final String innerEffect = costRuleAction.getEffect(costMatcher);
@@ -3741,14 +3743,33 @@ public enum MagicRuleEventAction {
         final String effect = ruleWithoutMay.replaceFirst("^have ", "");
 
         final MagicRuleEventAction ruleAction = innerEffect.isEmpty() ? costRuleAction : match(effect);
-        final Matcher matcher = innerEffect.isEmpty() ? costMatcher : ruleAction.matched(effect);
+        final RuleMatch matcher = innerEffect.isEmpty() ? costMatcher : ruleAction.matched(effect);
+
+        return assemble(part, ifCond, costRuleAction, costMatcher, ruleWithoutMay, ruleAction, matcher);
+    }
+
+    /** Creates an effect that consists of just the given action, arguments include the complete text. */
+    public static MagicSourceEvent create(final MagicRuleEventAction ruleAction, final RuleMatch arguments) {
+        final String text = arguments.group();
+        return assemble(new String[]{text}, MagicCondition.NONE, ruleAction, arguments, text, ruleAction, arguments);
+    }
+
+    private static MagicSourceEvent assemble(
+        final String[] part,
+        final MagicCondition ifCond,
+        final MagicRuleEventAction costRuleAction,
+        final RuleMatch costMatcher,
+        final String ruleWithoutMay,
+        final MagicRuleEventAction ruleAction,
+        final RuleMatch matcher
+    ) {
+        final String rule = part[0];
 
         // action may be composed from rule and riders
         final MagicEventAction action = computeEventAction(ruleAction.getAction(matcher), part);
 
         final MagicTargetPicker<?> picker = ruleAction.getTargetPicker(matcher);
         final MagicChoice choice = ruleAction.getChoice(matcher);
-        final String pnMayChoice = capitalize(ruleWithoutMay).replaceFirst("\\.", "?");
 
         final String contextRule = personalize(addChoiceIndicator(choice, concat(ruleWithoutMay, part)));
         final String playerRule = personalize(addChoiceIndicator(choice, concat(rule, part)));

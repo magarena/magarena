@@ -473,12 +473,22 @@ public enum MagicTargetFilterParser {
     public abstract MagicTargetFilter<?> toTargetFilter(final Matcher arg);
 
     public static final MagicTargetFilter<?> build(final String text) {
+        final MagicTargetFilterParser rule = match(text);
+        if (rule == null) {
+            throw new ScriptParseException("unknown target filter \"" + text + "\"");
+        }
+        final Matcher matcher = rule.matcher(text);
+        matcher.matches();
+        return rule.toTargetFilter(matcher);
+    }
+
+    /** the first rule for the text, or null if there is none */
+    static MagicTargetFilterParser match(final String text) {
         for (final MagicTargetFilterParser rule : values()) {
-            final Matcher matcher = rule.matcher(text);
-            if (matcher.matches()) {
-                return rule.toTargetFilter(matcher);
+            if (rule.matcher(text).matches()) {
+                return rule;
             }
         }
-        throw new ScriptParseException("unknown target filter \"" + text + "\"");
+        return null;
     }
 }

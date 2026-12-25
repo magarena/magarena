@@ -2905,7 +2905,11 @@ public class MagicTargetFilterFactory {
             default:
         }
         final String withSuffix = prefix + " permanent";
-        if (!withSuffix.equals(arg)) {
+        // the rule for any permanent would look for the prefix by itself again, without end
+        final boolean isRepeated = prefix.equals(arg) &&
+            !single.containsKey(withSuffix) &&
+            MagicTargetFilterParser.match(withSuffix) == MagicTargetFilterParser.Permanent;
+        if (!withSuffix.equals(arg) && !isRepeated) {
             @SuppressWarnings("unchecked")
             final MagicTargetFilter<MagicPermanent> filter = (MagicPermanentFilterImpl)singleOrNone(withSuffix);
             if (filter != NONE) {

@@ -34,7 +34,7 @@ final class ActivatedGrammar {
 
         g.terminal("Loyalty", Terminal.token(s -> s.matches("[+\u2212]?[0-9]+"), "+1", "0", "\u22123"));
         g.terminal("LoyaltyEffect", Terminal.tail(s -> true, "draw a card."));
-        g.labelled(START, ActivatedBuilder.Kind.Loyalty, "<Loyalty> : <LoyaltyEffect>");
+        g.labelled(START, ActivatedBuilder.Kind.Loyalty, "<Loyalty> : <effect:LoyaltyEffect>");
     }
 
     private static void mana(final Grammar g) {

@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -22,6 +23,7 @@ import magic.model.MagicSource;
 import magic.model.RuleMatch;
 import magic.model.event.MagicActivation;
 import magic.model.event.MagicRegularCostEvent;
+import magic.model.event.MagicRuleEventAction;
 
 /**
  * Compares objects by structure, including the values captured by lambdas. Two
@@ -30,6 +32,9 @@ import magic.model.event.MagicRegularCostEvent;
  */
 final class ObjectGraph {
     private static final Map<Class<?>, List<Field>> FIELDS = new HashMap<>();
+
+    private static final Pattern GROUP_NAME = Pattern.compile("\\(\\?<([a-zA-Z][a-zA-Z0-9]*)>");
+    private static final Set<String> EFFECT_ARGUMENTS = effectArguments();
 
     private final Map<Object, Object> seen = new IdentityHashMap<>();
 
@@ -54,6 +59,9 @@ final class ObjectGraph {
         if (a instanceof List && b instanceof List) {
             // which kind of list it is does not matter
             return diffArray(((List<?>)a).toArray(), ((List<?>)b).toArray(), path);
+        }
+        if (a instanceof RuleMatch && b instanceof RuleMatch && a.getClass() != b.getClass()) {
+            return diffArguments((RuleMatch)a, (RuleMatch)b, path);
         }
         if (a == null || b == null || a.getClass() != b.getClass()) {
             return path + ": " + describe(a) + " vs " + describe(b);
@@ -165,6 +173,50 @@ final class ObjectGraph {
             }
         }
         return null;
+    }
+
+    /** The arguments of an effect, one from a regex and the other from a grammar. */
+    private static String diffArguments(final RuleMatch a, final RuleMatch b, final String path) {
+        final String text = same(a.group(), b.group(), path);
+        if (text != null) {
+            return text;
+        }
+        for (final String name : EFFECT_ARGUMENTS) {
+            final String argument = same(argument(a, name), argument(b, name), path + ".group(" + name + ")");
+            if (argument != null) {
+                return argument;
+            }
+        }
+        return null;
+    }
+
+    private static String argument(final RuleMatch match, final String name) {
+        try {
+            final String argument = match.group(name);
+            // a regex may include the space before it and the period after it
+            return argument == null ? null : argument.trim().replaceFirst("\\.$", "");
+        } catch (final IllegalArgumentException ex) {
+            // there is no such group in the regex
+            return null;
+        }
+    }
+
+    /** the names of all groups in the regex of any effect */
+    private static Set<String> effectArguments() {
+        final Set<String> names = new TreeSet<>();
+        try {
+            final Field pattern = MagicRuleEventAction.class.getDeclaredField("pattern");
+            pattern.setAccessible(true);
+            for (final MagicRuleEventAction action : MagicRuleEventAction.values()) {
+                final Matcher group = GROUP_NAME.matcher(pattern.get(action).toString());
+                while (group.find()) {
+                    names.add(group.group(1));
+                }
+            }
+        } catch (final ReflectiveOperationException ex) {
+            throw new AssertionError(ex);
+        }
+        return names;
     }
 
     private static String same(final Object a, final Object b, final String path) {

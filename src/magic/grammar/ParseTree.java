@@ -56,6 +56,17 @@ final class ParseTree implements RuleMatch {
         return capture(name);
     }
 
+    /** all captured direct children by name */
+    Map<String, ParseTree> children() {
+        final Map<String, ParseTree> captured = new HashMap<>();
+        for (int i = 0; i < children.size(); i++) {
+            if (production.getCapture(i) != null) {
+                captured.put(production.getCapture(i), children.get(i));
+            }
+        }
+        return captured;
+    }
+
     /** text of all captured direct children by name */
     Map<String, String> captures() {
         final Map<String, String> captures = new HashMap<>();

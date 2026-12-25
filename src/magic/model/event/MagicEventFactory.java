@@ -1,5 +1,9 @@
 package magic.model.event;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
 import magic.model.MagicCopyable;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
@@ -32,16 +36,29 @@ public interface MagicEventFactory {
     }
 
     public static MagicEventFactory create(final String text) {
+        final List<String> versions = getVersions(text);
+        return versions.size() == 1 ?
+            MagicRuleEventAction.create(text) :
+            new MagicPlayerTriggerEvent(MagicRuleEventAction.create(versions.get(0)), MagicRuleEventAction.create(versions.get(1)));
+    }
+
+    /**
+     * An effect that refers to what "that player" has is replaced by two, the first is
+     * for when that player is you and the second for when it is an opponent.
+     */
+    public static List<String> getVersions(final String text) {
         if (text.contains("that player controls")) {
-            final MagicSourceEvent youVersion = MagicRuleEventAction.create(text.replace("that player controls", "you control"));
-            final MagicSourceEvent oppVersion = MagicRuleEventAction.create(text.replace("that player controls", "an opponent controls"));
-            return new MagicPlayerTriggerEvent(youVersion, oppVersion);
+            return Arrays.asList(
+                text.replace("that player controls", "you control"),
+                text.replace("that player controls", "an opponent controls")
+            );
         } else if (text.contains("that player's graveyard")) {
-            final MagicSourceEvent youVersion = MagicRuleEventAction.create(text.replace("that player's graveyard", "your graveyard"));
-            final MagicSourceEvent oppVersion = MagicRuleEventAction.create(text.replace("that player's graveyard", "an opponent's graveyard"));
-            return new MagicPlayerTriggerEvent(youVersion, oppVersion);
+            return Arrays.asList(
+                text.replace("that player's graveyard", "your graveyard"),
+                text.replace("that player's graveyard", "an opponent's graveyard")
+            );
         } else {
-            return MagicRuleEventAction.create(text);
+            return Collections.singletonList(text);
         }
     }
 }

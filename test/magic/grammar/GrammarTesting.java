@@ -17,10 +17,13 @@ import java.util.concurrent.FutureTask;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import magic.model.MagicAbility;
 import magic.model.MagicCardDefinition;
+import magic.model.event.MagicEventFactory;
+import magic.model.event.MagicRuleEventAction;
 import magic.utility.FileIO;
 
 /** What the tests of all grammars have in common. */
@@ -74,6 +77,8 @@ final class GrammarTesting {
 
     private static final Pattern TRIGGER = Pattern.compile("(when|whenever|at) |[I, ]+ \u2014 ", Pattern.CASE_INSENSITIVE);
     private static final Pattern ACTIVATED = Pattern.compile("[^\"\u2018]+: .*");
+
+    private static final Pattern QUOTED = Pattern.compile("\"([^\"]+)\"");
 
     private GrammarTesting() {}
 
@@ -141,6 +146,56 @@ final class GrammarTesting {
         final Consumer<String> visitor
     ) {
         assertGeneratedHaveOneParse(grammar, start, grammar.getReachable(start), parser, visitor);
+    }
+
+    /**
+     * Every distinct effect of a card script, including those of abilities that are given
+     * by another ability or effect. Not all of them are given to MagicRuleEventAction like this.
+     */
+    static Set<String> loadEffects() {
+        final Set<String> effects = new TreeSet<>();
+        for (final File file : SCRIPTS.listFiles((dir, name) -> name.endsWith(".txt"))) {
+            final String effect = FileIO.toProp(file).getProperty("effect");
+            if (effect != null) {
+                addEffect(effect, effects);
+            }
+        }
+        for (final String text : loadAbilities()) {
+            addEffectsOfAbility(text, effects);
+        }
+        return effects;
+    }
+
+    private static void addEffect(final String text, final Set<String> effects) {
+        // only some triggers replace the text by its versions
+        effects.add(MagicRuleEventAction.renameThisThat(text));
+        for (final String version : MagicEventFactory.getVersions(text)) {
+            effects.add(MagicRuleEventAction.renameThisThat(version));
+        }
+        addQuoted(text, effects);
+    }
+
+    private static void addQuoted(final String text, final Set<String> effects) {
+        final Matcher quoted = QUOTED.matcher(text);
+        while (quoted.find()) {
+            addEffectsOfAbility(MagicAbility.renameThis(quoted.group(1)), effects);
+        }
+    }
+
+    private static void addEffectsOfAbility(final String text, final Set<String> effects) {
+        final List<ParseTree> trees = AbilityGrammar.parse(text);
+        if (trees.isEmpty()) {
+            // an ability inside of an effect may be one that the game does not have
+            return;
+        }
+        final ParseTree ability = trees.get(0).child("ability");
+        final ParseTree statement = ability.child("statement");
+        final String effect = (statement != null ? statement : ability).capture("effect");
+        if (effect != null) {
+            addEffect(effect, effects);
+        } else {
+            addQuoted(text, effects);
+        }
     }
 
     /**
