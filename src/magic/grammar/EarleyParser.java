@@ -35,9 +35,12 @@ final class EarleyParser {
         final int n = tokens.size();
         final List<List<Item>> chart = new ArrayList<>();
         final List<Set<Item>> seen = new ArrayList<>();
+        // the items at each position by the rule they need next, as searching the chart for them is slow
+        final List<Map<String, List<Item>>> waiting = new ArrayList<>();
         for (int i = 0; i <= n; i++) {
             chart.add(new ArrayList<>());
             seen.add(new HashSet<>());
+            waiting.add(new HashMap<>());
         }
         final Set<Span> completed = new HashSet<>();
 
@@ -52,16 +55,18 @@ final class EarleyParser {
                     // there are no empty rules, so the chart at origin is final
                     final String lhs = item.production.getLhs();
                     if (completed.add(new Span(lhs, item.origin, pos))) {
-                        for (final Item waiting : chart.get(item.origin)) {
-                            if (!waiting.isComplete() && waiting.next().equals(lhs)) {
-                                add(chart, seen, pos, waiting.advance());
-                            }
+                        for (final Item parent : waiting.get(item.origin).getOrDefault(lhs, Collections.emptyList())) {
+                            add(chart, seen, pos, parent.advance());
                         }
                     }
                 } else if (grammar.isRule(item.next())) {
-                    for (final Production production : grammar.getProductions(item.next())) {
-                        add(chart, seen, pos, new Item(production, 0, pos));
+                    final List<Item> parents = waiting.get(pos).computeIfAbsent(item.next(), symbol -> new ArrayList<>());
+                    if (parents.isEmpty()) {
+                        for (final Production production : grammar.getProductions(item.next())) {
+                            add(chart, seen, pos, new Item(production, 0, pos));
+                        }
                     }
+                    parents.add(item);
                 } else {
                     final int end = scan(tokens, item.next(), pos);
                     if (end != -1) {
