@@ -1,0 +1,57 @@
+package magic.grammar;
+
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Predicate;
+
+/** A symbol that matches input directly, either one token or all of the remaining text. */
+final class Terminal {
+    private final Predicate<String> accepts;
+    private final boolean tail;
+    private final List<String> samples;
+
+    private Terminal(final Predicate<String> aAccepts, final boolean aTail, final Collection<String> aSamples) {
+        accepts = aAccepts;
+        tail = aTail;
+        samples = Arrays.asList(aSamples.toArray(new String[0]));
+    }
+
+    /** one token out of a fixed vocabulary, ignoring case */
+    static Terminal words(final Collection<String> words) {
+        final Set<String> lower = new TreeSet<>();
+        for (final String word : words) {
+            lower.add(word.toLowerCase(Locale.ENGLISH));
+        }
+        return new Terminal(lower::contains, false, lower);
+    }
+
+    /** one token accepted by a predicate, which is given the token in lower case */
+    static Terminal token(final Predicate<String> accepts, final String... samples) {
+        return new Terminal(accepts, false, Arrays.asList(samples));
+    }
+
+    /** all of the remaining text, for parts of a sentence that the grammar does not look into yet */
+    static Terminal tail(final Predicate<String> accepts, final String... samples) {
+        return new Terminal(accepts, true, Arrays.asList(samples));
+    }
+
+    /** examples of matching text, used to generate sentences */
+    List<String> getSamples() {
+        return samples;
+    }
+
+    /** returns the token position after the match, or -1 if there is no match at start */
+    int match(final Tokens tokens, final int start) {
+        if (start >= tokens.size()) {
+            return -1;
+        }
+        if (tail) {
+            return accepts.test(tokens.text(start, tokens.size())) ? tokens.size() : -1;
+        }
+        return accepts.test(tokens.lower(start)) ? start + 1 : -1;
+    }
+}

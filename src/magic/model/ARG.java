@@ -33,6 +33,9 @@ public class ARG {
 
     public static final String NUMBER = "(?<number>[0-9]+)";
     public static int number(final Matcher m) {
+        return number(RuleMatch.of(m));
+    }
+    public static int number(final RuleMatch m) {
         if (m.group("number") == null) {
             return 1;
         } else {
@@ -77,6 +80,9 @@ public class ARG {
     public static final String COST = "(?<cost>.+)";
     public static final String MAY_COST = "(?<cost>(?!search|draw|exile).+)";
     public static String cost(final Matcher m) {
+        return cost(RuleMatch.of(m));
+    }
+    public static String cost(final RuleMatch m) {
         return m.group("cost");
     }
 
@@ -87,59 +93,95 @@ public class ARG {
 
     public static final String EFFECT = "(?<effect>.+)";
     public static String effect(final Matcher m) {
+        return effect(RuleMatch.of(m));
+    }
+    public static String effect(final RuleMatch m) {
         return m.group("effect");
     }
 
     public static final String ANY = "(?<any>.+)";
     public static String any(final Matcher m) {
+        return any(RuleMatch.of(m));
+    }
+    public static String any(final RuleMatch m) {
         return m.group("any");
     }
 
     public static final String MANA = "(?<mana>[^\\.]+)";
     public static String mana(final Matcher m) {
+        return mana(RuleMatch.of(m));
+    }
+    public static String mana(final RuleMatch m) {
         return m.group("mana");
     }
 
     public static final String MANACOST = "(?<manacost>(\\{[A-Z\\d/]+\\})+)";
     public static String manacost(final Matcher m) {
+        return manacost(RuleMatch.of(m));
+    }
+    public static String manacost(final RuleMatch m) {
         return m.group("manacost");
     }
 
     public static final String WORD1 = "(?<word1>[^ ]+)";
     public static String word1(final Matcher m) {
+        return word1(RuleMatch.of(m));
+    }
+    public static String word1(final RuleMatch m) {
         return m.group("word1");
     }
 
     public static final String WORD2 = "(?<word2>[^ ]+)";
     public static String word2(final Matcher m) {
+        return word2(RuleMatch.of(m));
+    }
+    public static String word2(final RuleMatch m) {
         return m.group("word2");
     }
 
     public static final String WORDRUN = "(?<wordrun>[^\\.\"]+?)";
     public static String wordrun(final Matcher m) {
+        return wordrun(RuleMatch.of(m));
+    }
+    public static String wordrun(final RuleMatch m) {
         return m.group("wordrun");
     }
 
     public static final String WORDRUN2 = "(?<wordrun2>[^\\.\"]+?)";
     public static String wordrun2(final Matcher m) {
+        return wordrun2(RuleMatch.of(m));
+    }
+    public static String wordrun2(final RuleMatch m) {
         return m.group("wordrun2");
     }
 
     public static final String COND = "(?<cond>[^,\\.\"]+)";
     public static String cond(final Matcher m) {
+        return cond(RuleMatch.of(m));
+    }
+    public static String cond(final RuleMatch m) {
         return m.group("cond");
     }
 
     public static final String PT = "(?<pt>[+-][0-9]+/[+-][0-9]+)";
     public static final String XPT = "(?<pt>[+-][X0]+/[+-][X0]+)";
     public static int[] pt(final Matcher m) {
+        return pt(RuleMatch.of(m));
+    }
+    public static int[] pt(final RuleMatch m) {
         final String[] pt = m.group("pt").replace("+","").split("/");
         return new int[]{Integer.parseInt(pt[0]), Integer.parseInt(pt[1])};
     }
     public static String[] ptStr(final Matcher m) {
+        return ptStr(RuleMatch.of(m));
+    }
+    public static String[] ptStr(final RuleMatch m) {
         return m.group("pt").replace("+","").split("/");
     }
     public static MagicPowerToughness mpt(final Matcher m) {
+        return mpt(RuleMatch.of(m));
+    }
+    public static MagicPowerToughness mpt(final RuleMatch m) {
         final String[] pt = m.group("pt").replace("+","").split("/");
         return new MagicPowerToughness(Integer.parseInt(pt[0]), Integer.parseInt(pt[1]));
     }
@@ -331,6 +373,9 @@ public class ARG {
 
     public static final String CHAPTERS = "(?<chapters>I+(, I+)*)";
     public static int[] chapters(final Matcher m) {
+        return chapters(RuleMatch.of(m));
+    }
+    public static int[] chapters(final RuleMatch m) {
         final String[] chapters = m.group("chapters").split(", ");
         return Arrays.stream(chapters).mapToInt(RomanToInt::convert).toArray();
     }

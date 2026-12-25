@@ -1,0 +1,133 @@
+package magic.grammar;
+
+import java.lang.reflect.Array;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import magic.model.MagicCardDefinition;
+import magic.model.event.MagicActivation;
+
+/**
+ * Compares objects by structure, including the values captured by lambdas. Two
+ * lambdas are the same if they come from the same place in the code and captured
+ * the same values, so both sides must be built by the same builder code.
+ */
+final class ObjectGraph {
+    private static final Map<Class<?>, List<Field>> FIELDS = new HashMap<>();
+
+    private final Map<Object, Object> seen = new IdentityHashMap<>();
+
+    private ObjectGraph() {}
+
+    /** Returns null if the objects are the same, otherwise where they first differ. */
+    static String diff(final Object a, final Object b) {
+        return new ObjectGraph().diff(a, b, "");
+    }
+
+    private String diff(final Object a, final Object b, final String path) {
+        if (a == b) {
+            return null;
+        }
+        if (a == null || b == null || a.getClass() != b.getClass()) {
+            return path + ": " + describe(a) + " vs " + describe(b);
+        }
+        if (seen.containsKey(a)) {
+            return seen.get(a) == b ? null : path + ": shared differently";
+        }
+        seen.put(a, b);
+        if (a instanceof Pattern) {
+            return same(a.toString(), b.toString(), path);
+        }
+        if (a instanceof Matcher) {
+            return diffMatcher((Matcher)a, (Matcher)b, path);
+        }
+        if (a instanceof MagicCardDefinition) {
+            return same(((MagicCardDefinition)a).getName(), ((MagicCardDefinition)b).getName(), path);
+        }
+        if (a.getClass().isArray()) {
+            return diffArray(a, b, path);
+        }
+        if (a.getClass().getName().startsWith("java.")) {
+            return a instanceof Collection && !(a instanceof Set) ?
+                diffArray(((Collection<?>)a).toArray(), ((Collection<?>)b).toArray(), path) :
+                same(a, b, path);
+        }
+        if (a instanceof Enum || a instanceof Class) {
+            return same(a, b, path);
+        }
+        for (final Field field : fields(a.getClass())) {
+            try {
+                final String diff = diff(field.get(a), field.get(b), path + "." + field.getName());
+                if (diff != null) {
+                    return diff;
+                }
+            } catch (final IllegalAccessException ex) {
+                throw new RuntimeException(ex);
+            }
+        }
+        return null;
+    }
+
+    private String diffArray(final Object a, final Object b, final String path) {
+        final int length = Array.getLength(a);
+        if (length != Array.getLength(b)) {
+            return path + ": length " + length + " vs " + Array.getLength(b);
+        }
+        for (int i = 0; i < length; i++) {
+            final String diff = diff(Array.get(a, i), Array.get(b, i), path + "[" + i + "]");
+            if (diff != null) {
+                return diff;
+            }
+        }
+        return null;
+    }
+
+    private static String diffMatcher(final Matcher a, final Matcher b, final String path) {
+        final String pattern = same(a.pattern().toString(), b.pattern().toString(), path);
+        if (pattern != null) {
+            return pattern;
+        }
+        for (int i = 0; i <= a.groupCount(); i++) {
+            final String group = same(a.group(i), b.group(i), path + ".group(" + i + ")");
+            if (group != null) {
+                return group;
+            }
+        }
+        return null;
+    }
+
+    private static String same(final Object a, final Object b, final String path) {
+        return Objects.equals(a, b) ? null : path + ": " + a + " vs " + b;
+    }
+
+    private static String describe(final Object obj) {
+        return obj == null ? "null" : obj.getClass().getName();
+    }
+
+    private static List<Field> fields(final Class<?> type) {
+        return FIELDS.computeIfAbsent(type, k -> {
+            final List<Field> fields = new ArrayList<>();
+            for (Class<?> c = k; c != null && c != Object.class; c = c.getSuperclass()) {
+                for (final Field field : c.getDeclaredFields()) {
+                    // the id of an activation is its identity hash code
+                    final boolean isIdentity = c == MagicActivation.class && field.getName().equals("id");
+                    if (!Modifier.isStatic(field.getModifiers()) && !isIdentity) {
+                        field.setAccessible(true);
+                        fields.add(field);
+                    }
+                }
+            }
+            return fields;
+        });
+    }
+}
