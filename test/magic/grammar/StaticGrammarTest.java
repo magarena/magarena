@@ -97,7 +97,7 @@ public class StaticGrammarTest {
             for (final String text : generate(random)) {
                 final MagicCardDefinition viaRegex = buildOrNull(() -> viaRegex(text));
                 // the grammar may accept more than the regex, which has no "[condition] and [condition]" here
-                if (viaRegex == null || hasTwoConditions(text) || isMisreadByRegex(text)) {
+                if (viaRegex == null || hasTwoConditions(text) || isMisreadByRegex(text) || GrammarTesting.hasMisreadName(text)) {
                     continue;
                 }
                 compared++;

@@ -4,6 +4,10 @@ import java.util.regex.Matcher;
 
 import magic.model.event.MagicRuleEventAction;
 import magic.model.event.MagicSourceEvent;
+import magic.model.stack.MagicItemOnStack;
+import magic.model.target.MagicTarget;
+import magic.model.target.MagicTargetFilter;
+import magic.model.target.MagicTargetFilterFactory;
 
 /**
  * The named arguments extracted from a piece of rules text, independent of
@@ -25,6 +29,31 @@ public interface RuleMatch {
     /** creates the abilities listed in a part of the matched text, in the same way as the text was matched */
     default MagicAbilityList createAbilities(final String text) {
         return MagicAbility.getAbilityList(text);
+    }
+
+    /** the permanents that a part of the matched text describes, found in the same way as the text was matched */
+    default MagicTargetFilter<MagicPermanent> permanents(final String description) {
+        return MagicTargetFilterFactory.Permanent(description);
+    }
+
+    /** likewise for cards */
+    default MagicTargetFilter<MagicCard> cards(final String description) {
+        return MagicTargetFilterFactory.Card(description);
+    }
+
+    /** likewise for players */
+    default MagicTargetFilter<MagicPlayer> players(final String description) {
+        return MagicTargetFilterFactory.Player(description);
+    }
+
+    /** likewise for spells and abilities */
+    default MagicTargetFilter<MagicItemOnStack> itemsOnStack(final String description) {
+        return MagicTargetFilterFactory.ItemOnStack(description);
+    }
+
+    /** likewise for a description of any kind of target */
+    default MagicTargetFilter<MagicTarget> targets(final String description) {
+        return MagicTargetFilterFactory.Target(description);
     }
 
     static RuleMatch of(final Matcher matcher) {

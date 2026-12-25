@@ -18,7 +18,6 @@ import magic.model.event.MagicHandCastActivation;
 import magic.model.event.MagicMatchedCostEvent;
 import magic.model.mstatic.MagicStatic;
 import magic.model.target.MagicTargetFilter;
-import magic.model.target.MagicTargetFilterFactory;
 import magic.model.trigger.EntersWithCounterTrigger;
 
 /**
@@ -312,7 +311,7 @@ final class StaticBuilder {
     }
 
     private static MagicTargetFilter<MagicPermanent> affected(final ParseTree sentence) {
-        return MagicTargetFilterFactory.Permanent(sentence.capture("affected"));
+        return sentence.permanents(sentence.capture("affected"));
     }
 
     private static MagicCondition condition(final ParseTree sentence) {

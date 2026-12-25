@@ -65,10 +65,12 @@ final class TargetGrammar {
             "<is:PermanentCores> <has:TargetQualifier>",
             "<is:PermanentCores> <who:DefendingControl> <has:PermanentQualifier>",
             "<size:SizeWord> <is:PermanentCore>",
+            "<is:WithComma>",
             "<is:NonAttacking> , <and:NonBlocking> <head:PermanentHead>",
-            "<is:NonAdjective> , <and:NonAdjective> <head:PermanentHead>",
             "<is:NonAdjective> , <and:NonAdjective> , <and2:NonAdjective> <head:PermanentHead>"
         );
+        // not one of PermanentCores, as the comma in "if equipped creature is nonblack, ..." ends the condition
+        g.rule("WithComma", "<is:NonAdjective> , <and:NonAdjective> <head:PermanentHead>");
         g.labelled("OneOfTypes", Quality.EITHER, "<is:Type> , <or:Type> , or <or2:Type>");
         g.labelled("OneOfTypes", Quality.EITHER, "<is:Type> , <or:Type> , <or2:Type> , or <or3:Type>");
         g.labelled("OneOfTypes", Quality.EITHER, "<is:Type> , <or:TappedType> , or <or2:TappedType>");

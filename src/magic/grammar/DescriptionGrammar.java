@@ -47,7 +47,7 @@ final class DescriptionGrammar {
         cards(g);
         spells(g);
         // the text is in lower case, so only the words themselves tell a name apart from the rest
-        final String notInName = "you|from|in|or|a|an|with|to|defending|card";
+        final String notInName = "you|your|from|in|or|a|an|with|to|defending|card";
         g.rule("LowerName", "<FirstOfName>", "<LowerName> <RestOfName>");
         g.terminal("FirstOfName", Terminal.cased(s -> s.matches("[a-z].*") && !s.matches("of|the|" + notInName), "biovisionary", "kookus"));
         g.terminal("RestOfName", Terminal.cased(s -> s.matches("[a-z].*") && !s.matches(notInName), "of", "the", "beast"));
@@ -68,11 +68,18 @@ final class DescriptionGrammar {
             "<size:SizeWord> <is:PermanentCore> <who:Control>",
             "<state:Tapping> <is:OneOfTypes>",
             "<state:Tapping> <is:OneOfTypes> <who:Control>",
-            "<is:BarePermanent> <who:ToSacrifice>"
+            "<is:BarePermanent> <who:ToSacrifice>",
+            "<is:WithComma> <who:Control>",
+            "<is:WithComma> <has:DescribedName>",
+            "<is:OneWithComma>",
+            "<is:OneWithComma> <who:Control>"
         );
-        g.labelled("DescribedPermanent", Quality.EITHER, "<is:PermanentCore> or <An> <or:PermanentCore>");
-        g.labelled("DescribedPermanent", Quality.EITHER, "<is:QualifiedPermanent> or <An> <or:PermanentCore>");
-        g.rule("QualifiedPermanent", "<is:PermanentCore> <has:PermanentQualifier>");
+        g.labelled("OneWithComma", Quality.EITHER, "<is:PermanentCore> or <or:WithComma>");
+        g.labelled("OneWithComma", Quality.EITHER, "<is:WithComma> or <or:PermanentCore>");
+        g.labelled("OneWithComma", Quality.EITHER, "<is:WithComma> or <or:WithComma>");
+        g.labelled("DescribedPermanent", Quality.EITHER, "<is:PermanentOrNamed> or <An> <or:PermanentOrNamed>");
+        g.rule("PermanentOrNamed", "<is:BarePermanent>", "<is:PermanentCores> <has:DescribedName>");
+        g.labelled("DescribedName", Quality.NAMED, "named <name:LowerName>");
         g.labelled("ToSacrifice", Quality.YOU_CONTROL, "to sacrifice");
         g.terminal("Tapping", CommonRules.words("tapped", "untapped"));
         g.labelled("SourceItself", Quality.SOURCE, "sn");
@@ -86,7 +93,7 @@ final class DescriptionGrammar {
         g.labelled("DescribedQualifier", Quality.SHARES_COLOR, "that share a color with it");
         g.labelled("DescribedQualifier", Quality.EQUIPPED, "that is equipped");
         g.labelled("DescribedQualifier", Quality.ANOTHER_AURA, "with another aura attached to it");
-        g.labelled("DescribedQualifier", Quality.NAMED, "named <name:LowerName>");
+        g.rule("DescribedQualifier", "<is:DescribedName>", "that's <An> <is:SubType>");
         g.labelled("DescribedQualifier", Quality.NOT_NAMED, "not named <name:LowerName>");
         g.labelled("DescribedQualifier", Quality.EITHER, "that's <An> <is:SubType> or <An> <or:SubType>");
         g.labelled("DescribedQualifier", Quality.EITHER, "that's <An> <is:SubType> , <An> <or:SubType> , or <An> <or2:SubType>");
@@ -101,9 +108,6 @@ final class DescriptionGrammar {
         g.terminal("PermanentWord", CommonRules.words("permanent"));
         g.rule("AdjectivesOfCard", "<is:AdjectiveOfCard>", "<others:AdjectivesOfCard> <is:AdjectiveOfCard>");
         g.rule("AdjectiveOfCard", "<is:SpellAdjective>", "<is:CardStatus>", "<is:NonAdjective> , <and:NonAdjective>");
-        g.labelled("AdjectiveOfCard", Quality.EITHER, "<is:SubType> , <or:SeriesOfSubTypes>");
-        g.labelled("SeriesOfSubTypes", Quality.EITHER, "<is:SubType> or <or:SubType>");
-        g.labelled("SeriesOfSubTypes", Quality.EITHER, "<is:SubType> , <or:SeriesOfSubTypes>");
         g.terminal("CardStatus", CommonRules.words("basic", "nonbasic", "nonlegendary", "nonsnow"));
         g.labelled("QualifierOfCard", Quality.MANA_COST, "with converted mana cost <number:Number>");
         g.labelled("QualifierOfCard", Quality.MANA_COST, "with converted mana cost <number:Number> <bound:Bound>");
@@ -126,6 +130,7 @@ final class DescriptionGrammar {
     private static void spells(final Grammar g) {
         g.rule("DescribedItem",
             "<is:SpellCore>",
+            "<is:CardStatus> <and:SpellCore>",
             "<is:SpellCore> <who:Control>",
             "<is:SpellCore> <has:QualifierOfSpell>",
             "<is:SpellCore> <who:Control> <has:QualifierOfSpell>"

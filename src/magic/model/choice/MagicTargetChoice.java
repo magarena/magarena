@@ -3,6 +3,7 @@ package magic.model.choice;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Function;
 
 import magic.data.GeneralConfig;
 import magic.exception.UndoClickedException;
@@ -338,10 +339,18 @@ public class MagicTargetChoice extends MagicChoice {
     }
 
     public MagicTargetChoice(final MagicTargetHint aTargetHint, final String aTargetDescription) {
+        this(aTargetHint, aTargetDescription, MagicTargetFilterFactory::Target);
+    }
+
+    public MagicTargetChoice(
+        final MagicTargetHint aTargetHint,
+        final String aTargetDescription,
+        final Function<String, MagicTargetFilter<MagicTarget>> toFilter
+    ) {
         super("Choose " + decapitalize(aTargetDescription) + '.');
         targetHint   = aTargetHint;
         targetDescription = decapitalize(aTargetDescription);
-        targetFilter = MagicTargetFilterFactory.Target(targetDescription.replaceFirst("target ", ""));
+        targetFilter = toFilter.apply(targetDescription.replaceFirst("target ", ""));
         targeted     = targetDescription.contains("target ");
     }
 

@@ -208,7 +208,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(ProtectionTrigger.create(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg))
+                arg.permanents(ARG.wordrun(arg))
             ));
         }
     },
@@ -216,7 +216,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(CantBeBlockedTrigger.create(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg))
+                arg.permanents(ARG.wordrun(arg))
             ));
         }
     },
@@ -224,7 +224,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(CantBeBlockedTrigger.create(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg))
+                arg.permanents(ARG.wordrun(arg))
             ));
         }
     },
@@ -232,7 +232,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(CantBeBlockedTrigger.createExcept(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg))
+                arg.permanents(ARG.wordrun(arg))
             ));
         }
     },
@@ -590,7 +590,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final List<MagicMatchedCostEvent> matchedCostEvents = MagicRegularCostEvent.build(ARG.cost(arg));
-            card.add(new MagicEquipActivation(matchedCostEvents, MagicTargetFilterFactory.Permanent(ARG.wordrun(arg) + " you control")));
+            card.add(new MagicEquipActivation(matchedCostEvents, arg.permanents(ARG.wordrun(arg) + " you control")));
         }
     },
     Equip("Equip( |—)" + ARG.COST, 0) {
@@ -612,7 +612,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicCardDefinition cardDef = (MagicCardDefinition)card;
-            card.add(MagicHandCastActivation.affinity(cardDef, MagicTargetFilterFactory.Permanent(ARG.wordrun(arg))));
+            card.add(MagicHandCastActivation.affinity(cardDef, arg.permanents(ARG.wordrun(arg))));
         }
     },
     SelfLessToCastEach("(this spell|SN) costs \\{1\\} less to cast for each " + ARG.ANY + "\\.", 10) {
@@ -634,21 +634,21 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final String cards = ARG.wordrun(arg).replaceAll("[Ss]pells", "cards") + " from your hand";
-            card.add(MagicStatic.YourCostReduction(MagicTargetFilterFactory.Card(cards), MagicManaCost.create(ARG.manacost(arg))));
+            card.add(MagicStatic.YourCostReduction(arg.cards(cards), MagicManaCost.create(ARG.manacost(arg))));
         }
     },
     YourCardMoreToCast(ARG.WORDRUN + " you cast cost " + ARG.MANACOST + " more to cast\\.", 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final String cards = ARG.wordrun(arg).replaceAll("[Ss]pells", "cards") + " from your hand";
-            card.add(MagicStatic.YourCostIncrease(MagicTargetFilterFactory.Card(cards), MagicManaCost.create(ARG.manacost(arg))));
+            card.add(MagicStatic.YourCostIncrease(arg.cards(cards), MagicManaCost.create(ARG.manacost(arg))));
         }
     },
     CardMoreToCast(ARG.WORDRUN + " cost " + ARG.MANACOST + " more to cast\\.", 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final String cards = ARG.wordrun(arg).replaceAll("[Ss]pells", "cards") + " from your hand";
-            card.add(MagicStatic.CostIncrease(MagicTargetFilterFactory.Card(cards), MagicManaCost.create(ARG.manacost(arg))));
+            card.add(MagicStatic.CostIncrease(arg.cards(cards), MagicManaCost.create(ARG.manacost(arg))));
         }
     },
     Emerge("emerge " + ARG.MANACOST, 10) {
@@ -813,7 +813,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicSourceEvent sourceEvent = arg.createEffect(ARG.effect(arg));
-            final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
+            final MagicTargetFilter<MagicPermanent> filter = arg.permanents(ARG.wordrun(arg));
             card.add(ThisBlocksTrigger.create(filter, sourceEvent));
             card.add(ThisBecomesBlockedTrigger.create(filter, sourceEvent));
         }
@@ -822,7 +822,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicSourceEvent sourceEvent = arg.createEffect(ARG.effect(arg));
-            final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
+            final MagicTargetFilter<MagicPermanent> filter = arg.permanents(ARG.wordrun(arg));
             card.add(ThisBlocksTrigger.create(filter, sourceEvent));
             card.add(ThisBecomesBlockedByTrigger.create(filter, sourceEvent));
         }
@@ -831,7 +831,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(ThisBecomesBlockedByTrigger.create(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -945,7 +945,7 @@ public enum MagicAbility {
     OtherEntersTapped(ARG.WORDRUN + " enter the battlefield tapped\\.", -10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
+            final MagicTargetFilter<MagicPermanent> filter = arg.permanents(ARG.wordrun(arg));
             card.add(OtherEntersBattlefieldTrigger.Tapped(filter));
         }
     },
@@ -1155,7 +1155,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(AttacksTrigger.create(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1164,7 +1164,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(AttacksTrigger.createAlone(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1173,7 +1173,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(AttacksTrigger.createYou(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1182,7 +1182,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(AttacksUnblockedTrigger.create(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1191,7 +1191,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicSourceEvent sourceEvent = arg.createEffect(ARG.effect(arg));
-            final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
+            final MagicTargetFilter<MagicPermanent> filter = arg.permanents(ARG.wordrun(arg));
             card.add(BlocksTrigger.create(filter, sourceEvent));
             card.add(BecomesBlockedTrigger.create(filter, sourceEvent));
         }
@@ -1200,7 +1200,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(ThisBlocksTrigger.create(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1209,7 +1209,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicSourceEvent sourceEvent = arg.createEffect(ARG.effect(arg));
-            final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
+            final MagicTargetFilter<MagicPermanent> filter = arg.permanents(ARG.wordrun(arg));
             card.add(AttacksTrigger.create(filter, sourceEvent));
             card.add(BlocksTrigger.create(filter, sourceEvent));
         }
@@ -1241,7 +1241,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(BecomesStateTrigger.create(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun(arg)),
                 MagicPermanentState.Explores,
                 arg.createEffect(ARG.effect(arg))
             ));
@@ -1251,7 +1251,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicSourceEvent sourceEvent = arg.createEffect(ARG.effect(arg));
-            final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
+            final MagicTargetFilter<MagicPermanent> filter = arg.permanents(ARG.wordrun(arg));
             card.add(BlocksTrigger.create(filter, sourceEvent));
         }
     },
@@ -1259,7 +1259,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(BecomesBlockedTrigger.create(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1268,7 +1268,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(BecomesUntappedTrigger.create(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1277,7 +1277,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(BecomesTappedTrigger.create(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1308,7 +1308,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherEntersBattlefieldTrigger.createSelfOrAnother(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg) + " you control"),
+                arg.permanents(ARG.wordrun(arg) + " you control"),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1317,7 +1317,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherEntersBattlefieldTrigger.create(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg) + " you control"),
+                arg.permanents(ARG.wordrun(arg) + " you control"),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1326,7 +1326,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherEntersBattlefieldTrigger.create(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg) + " an opponent controls"),
+                arg.permanents(ARG.wordrun(arg) + " an opponent controls"),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1335,7 +1335,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherEntersBattlefieldTrigger.createSelfOrAnother(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1344,7 +1344,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherEntersBattlefieldTrigger.create(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1353,7 +1353,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(LeavesBattlefieldTrigger.createSelfOrAnother(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1362,7 +1362,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(LeavesBattlefieldTrigger.create(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1371,7 +1371,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(SacrificeTrigger.create(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg) + " you control"),
+                arg.permanents(ARG.wordrun(arg) + " you control"),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1380,7 +1380,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(SacrificeTrigger.create(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1389,7 +1389,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(DamageIsDealtTrigger.DamageToYou(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg)),
                 arg.group("combat") != null ? MagicDamage.Combat : MagicDamage.Any
             ));
@@ -1399,8 +1399,8 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(DamageIsDealtTrigger.DamageToTarget(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
-                MagicTargetFilterFactory.Target(ARG.wordrun2(arg)),
+                arg.permanents(ARG.wordrun(arg)),
+                arg.targets(ARG.wordrun2(arg)),
                 MagicEventFactory.create(ARG.effect(arg), arg::createEffect),
                 arg.group("combat") != null ? MagicDamage.Combat : MagicDamage.Any
             ));
@@ -1410,7 +1410,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(DamageIsDealtTrigger.DamageToAny(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg)),
                 arg.group("combat") != null ? MagicDamage.Combat : MagicDamage.Any
             ));
@@ -1420,7 +1420,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(DamageIsDealtTrigger.DealtDamage(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg)),
                 MagicDamage.Any
             ));
@@ -1430,7 +1430,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherDiesTrigger.createSelfOrAnother(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1439,7 +1439,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherDiesTrigger.create(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1528,7 +1528,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherSpellIsCastTrigger.create(
-                MagicTargetFilterFactory.ItemOnStack(ARG.wordrun(arg)),
+                arg.itemsOnStack(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1545,7 +1545,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherSpellIsCastTrigger.createYou(
-                MagicTargetFilterFactory.ItemOnStack(ARG.wordrun(arg)),
+                arg.itemsOnStack(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1554,7 +1554,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherSpellIsCastTrigger.createOpponent(
-                MagicTargetFilterFactory.ItemOnStack(ARG.wordrun(arg)),
+                arg.itemsOnStack(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1563,7 +1563,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(BecomesTargetTrigger.createThis(
-                MagicTargetFilterFactory.ItemOnStack(ARG.wordrun(arg)),
+                arg.itemsOnStack(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1572,7 +1572,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(BecomesTargetTrigger.createYou(
-                MagicTargetFilterFactory.ItemOnStack(ARG.wordrun(arg)),
+                arg.itemsOnStack(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1581,8 +1581,8 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(BecomesTargetTrigger.create(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun2(arg)),
-                MagicTargetFilterFactory.ItemOnStack(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun2(arg)),
+                arg.itemsOnStack(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1623,7 +1623,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(TurnedFaceUpTrigger.create(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1680,7 +1680,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(ACounterIsPutTrigger.create(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun(arg)),
                 MagicCounterType.getCounterRaw(ARG.word1(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
@@ -1690,7 +1690,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OneOrMoreCountersArePutTrigger.create(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun(arg)),
                 MagicCounterType.getCounterRaw(ARG.word1(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
@@ -1700,7 +1700,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OneOrMoreCountersArePutTrigger.createYou(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                arg.permanents(ARG.wordrun(arg)),
                 MagicCounterType.getCounterRaw(ARG.word1(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
@@ -1800,7 +1800,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(PreventDamageTrigger.PreventDamageDealtTo(
-                MagicTargetFilterFactory.Target(ARG.wordrun(arg))
+                arg.targets(ARG.wordrun(arg))
             ));
         }
     },
@@ -1808,7 +1808,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(PreventDamageTrigger.PreventCombatDamageDealtTo(
-                MagicTargetFilterFactory.Target(ARG.wordrun(arg))
+                arg.targets(ARG.wordrun(arg))
             ));
         }
     },
@@ -1816,7 +1816,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(PreventDamageTrigger.PreventNonCombatDamageDealtTo(
-                MagicTargetFilterFactory.Target(ARG.wordrun(arg))
+                arg.targets(ARG.wordrun(arg))
             ));
         }
     },
@@ -1825,7 +1825,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int[] pt = ARG.pt(arg);
             final MagicCondition condition = MagicConditionParser.build(ARG.wordrun(arg));
-            final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun2(arg));
+            final MagicTargetFilter<MagicPermanent> filter = arg.permanents(ARG.wordrun2(arg));
             final MagicAbilityList abList = arg.createAbilities(ARG.any(arg));
             card.add(MagicStatic.genPTStatic(condition, filter, pt[0], pt[1]));
             card.add(MagicStatic.genABStatic(condition, filter, abList));
@@ -1835,7 +1835,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicCondition condition = MagicConditionParser.build(ARG.wordrun(arg));
-            final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun2(arg));
+            final MagicTargetFilter<MagicPermanent> filter = arg.permanents(ARG.wordrun2(arg));
             final int[] pt = ARG.pt(arg);
             card.add(MagicStatic.genPTStatic(condition, filter, pt[0], pt[1]));
         }
@@ -1849,7 +1849,7 @@ public enum MagicAbility {
     ConditionPumpGain(ARG.WORDRUN2 + " (?=(get|has|can))(gets " + ARG.PT + " )?(and )?(" + ARG.ANY + " )?as long as " + ARG.WORDRUN + "\\.", 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun2(arg));
+            final MagicTargetFilter<MagicPermanent> filter = arg.permanents(ARG.wordrun2(arg));
             final MagicCondition condition = MagicConditionParser.build(ARG.wordrun(arg));
             if (arg.group("pt") != null) {
                 final int[] pt = ARG.pt(arg);
@@ -1875,7 +1875,7 @@ public enum MagicAbility {
     ConditionPumpGainUnless(ARG.WORDRUN + " (?=(get|has|can|attack|doesn't|don't))(gets " + ARG.PT + " )?(and )?(" + ARG.ANY + " )?unless " + ARG.WORDRUN2 + "\\.", 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
+            final MagicTargetFilter<MagicPermanent> filter = arg.permanents(ARG.wordrun(arg));
             final MagicCondition condition = MagicConditionFactory.Unless(MagicConditionParser.build(ARG.wordrun2(arg)));
             if (arg.group("pt") != null) {
                 final int [] pt = ARG.pt(arg);
@@ -1895,7 +1895,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicCondition condition = MagicConditionParser.build(ARG.wordrun(arg));
-            final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun2(arg));
+            final MagicTargetFilter<MagicPermanent> filter = arg.permanents(ARG.wordrun2(arg));
             final MagicAbilityList abList = arg.createAbilities(ARG.any(arg));
             card.add(MagicStatic.genABStatic(condition, filter, abList));
         }
@@ -1910,7 +1910,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(CantBlockTrigger.create(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg))
+                arg.permanents(ARG.wordrun(arg))
             ));
         }
     },
@@ -1918,7 +1918,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int[] pt = ARG.pt(arg);
-            final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
+            final MagicTargetFilter<MagicPermanent> filter = arg.permanents(ARG.wordrun(arg));
             final MagicAbilityList abList = arg.createAbilities(ARG.any(arg));
             card.add(MagicStatic.genPTStatic(filter, pt[0], pt[1]));
             card.add(MagicStatic.genABStatic(filter, abList));
@@ -1928,7 +1928,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int[] pt = ARG.pt(arg);
-            final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
+            final MagicTargetFilter<MagicPermanent> filter = arg.permanents(ARG.wordrun(arg));
             card.add(MagicStatic.genPTStatic(filter, pt[0], pt[1]));
         }
     },
@@ -1936,7 +1936,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicPowerToughness pt = ARG.mpt(arg);
-            final MagicTargetFilter<MagicPermanent> affected = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
+            final MagicTargetFilter<MagicPermanent> affected = arg.permanents(ARG.wordrun(arg));
             final MagicAmount count = MagicAmountParser.build(ARG.wordrun2(arg));
             card.add(MagicStatic.genPTStatic(affected, count, pt));
         }
@@ -1949,7 +1949,7 @@ public enum MagicAbility {
                 MagicAmountParser.getXSign(ptStr[0], 1),
                 MagicAmountParser.getXSign(ptStr[1], 1)
             );
-            final MagicTargetFilter<MagicPermanent> affected = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
+            final MagicTargetFilter<MagicPermanent> affected = arg.permanents(ARG.wordrun(arg));
             final MagicAmount count = MagicAmountParser.build(ARG.wordrun2(arg));
             card.add(MagicStatic.genPTStatic(affected, count, pt));
         }
@@ -1957,7 +1957,7 @@ public enum MagicAbility {
     LordGain(ARG.WORDRUN + " (have|has) " + ARG.ANY, 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
+            final MagicTargetFilter<MagicPermanent> filter = arg.permanents(ARG.wordrun(arg));
             final MagicAbilityList abList = arg.createAbilities(ARG.any(arg));
             card.add(MagicStatic.genABStatic(filter, abList));
         }
@@ -1965,7 +1965,7 @@ public enum MagicAbility {
     LordGainCan(ARG.WORDRUN + " (?<any>(can|can't|doesn't|don't untap|attack(s)?) .+)", 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
+            final MagicTargetFilter<MagicPermanent> filter = arg.permanents(ARG.wordrun(arg));
             final MagicAbilityList abList = arg.createAbilities(ARG.any(arg));
             card.add(MagicStatic.genABGameStatic(filter, abList));
         }

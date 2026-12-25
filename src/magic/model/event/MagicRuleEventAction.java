@@ -1648,7 +1648,7 @@ public enum MagicRuleEventAction {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
             final int amount = ARG.amount(matcher);
-            final MagicTargetFilter<MagicCard> filter = MagicTargetFilterFactory.Card(ARG.wordrun(matcher) + " from your graveyard");
+            final MagicTargetFilter<MagicCard> filter = matcher.cards(ARG.wordrun(matcher) + " from your graveyard");
             return (game, event) -> {
                 final MagicCardList cards = new MagicCardList(filter.filter(event));
                 for (final MagicCard card : cards.getRandomCards(amount)) {
@@ -1814,7 +1814,7 @@ public enum MagicRuleEventAction {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
             final int n = ARG.amount(matcher);
-            final MagicTargetFilter<MagicCard> filter = MagicTargetFilterFactory.Card(ARG.wordrun(matcher) + " from your library");
+            final MagicTargetFilter<MagicCard> filter = matcher.cards(ARG.wordrun(matcher) + " from your library");
             final MagicLocationType restLocation = matcher.group("graveyard") != null ? MagicLocationType.Graveyard : MagicLocationType.BottomOfOwnersLibrary;
             return (game, event) -> {
                 final List<MagicCard> topN = event.getPlayer().getLibrary().getCardsFromTop(n);
@@ -1839,7 +1839,7 @@ public enum MagicRuleEventAction {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
             final int amount = ARG.amount(matcher);
-            final MagicTargetFilter<MagicCard> filter = MagicTargetFilterFactory.Card(ARG.wordrun(matcher) + " from your library");
+            final MagicTargetFilter<MagicCard> filter = matcher.cards(ARG.wordrun(matcher) + " from your library");
             return (game, event) -> game.addEvent(MagicTutorTopEvent.reveal(event, amount, filter));
         }
     },
@@ -1850,7 +1850,7 @@ public enum MagicRuleEventAction {
     ) {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
-            final MagicTargetChoice choice = new MagicTargetChoice(getHint(matcher), matcher.group("card") + " from your library");
+            final MagicTargetChoice choice = new MagicTargetChoice(getHint(matcher), matcher.group("card") + " from your library", matcher::targets);
             return (game, event) -> game.addEvent(new MagicSearchToLocationEvent(
                 event,
                 choice,
@@ -1866,7 +1866,7 @@ public enum MagicRuleEventAction {
     ) {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
-            final MagicTargetFilter<MagicCard> filter = MagicTargetFilterFactory.Card(matcher.group("card") + " from your library");
+            final MagicTargetFilter<MagicCard> filter = matcher.cards(matcher.group("card") + " from your library");
             final int amount = ARG.amount(matcher);
             return (game, event) -> game.addEvent(new MagicSearchToLocationEvent(
                 event,
@@ -1887,7 +1887,7 @@ public enum MagicRuleEventAction {
     ) {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
-            final MagicTargetChoice choice = new MagicTargetChoice(getHint(matcher), matcher.group("card") + " from your library");
+            final MagicTargetChoice choice = new MagicTargetChoice(getHint(matcher), matcher.group("card") + " from your library", matcher::targets);
             return (game, event) -> game.addEvent(new MagicSearchToLocationEvent(
                 event,
                 choice,
@@ -1903,7 +1903,7 @@ public enum MagicRuleEventAction {
     ) {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
-            final MagicTargetChoice choice = new MagicTargetChoice(getHint(matcher), matcher.group("card") + " from your library");
+            final MagicTargetChoice choice = new MagicTargetChoice(getHint(matcher), matcher.group("card") + " from your library", matcher::targets);
             return (game, event) -> game.addEvent(new MagicSearchToLocationEvent(
                 event,
                 choice,
@@ -1918,7 +1918,7 @@ public enum MagicRuleEventAction {
     ) {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
-            final MagicTargetChoice choice = new MagicTargetChoice(getHint(matcher), matcher.group("card") + " from your library");
+            final MagicTargetChoice choice = new MagicTargetChoice(getHint(matcher), matcher.group("card") + " from your library", matcher::targets);
             final List<MagicPlayMod> mods = ARG.mods(matcher);
             return (game, event) -> game.addEvent(new MagicSearchOntoBattlefieldEvent(
                 event,
@@ -1945,7 +1945,7 @@ public enum MagicRuleEventAction {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
             final int amount = ARG.amount(matcher);
-            final MagicTargetFilter<MagicCard> filter = MagicTargetFilterFactory.Card(matcher.group("card") + " from your library");
+            final MagicTargetFilter<MagicCard> filter = matcher.cards(matcher.group("card") + " from your library");
             final List<MagicPlayMod> mods = ARG.mods(matcher);
             return (game, event) -> game.addEvent(new MagicSearchOntoBattlefieldEvent(
                 event,
@@ -1966,7 +1966,7 @@ public enum MagicRuleEventAction {
     ) {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
-            final MagicTargetChoice choice = new MagicTargetChoice(getHint(matcher), matcher.group("card"));
+            final MagicTargetChoice choice = new MagicTargetChoice(getHint(matcher), matcher.group("card"), matcher::targets);
             final List<MagicPlayMod> mods = ARG.mods(matcher);
             return (game, event) -> game.addEvent(new MagicPutOntoBattlefieldEvent(
                 event,
@@ -2314,7 +2314,7 @@ public enum MagicRuleEventAction {
             final MagicTargetFilter<MagicPlayer> pfilter = ARG.playersParse(matcher);
             final int amt = ARG.amount(matcher);
             final String chosen = MagicTargetFilterFactory.toSingular(ARG.wordrun(matcher)) + " you control";
-            final MagicTargetFilter<MagicPermanent> regular = MagicTargetFilterFactory.Permanent(chosen);
+            final MagicTargetFilter<MagicPermanent> regular = matcher.permanents(chosen);
             final MagicTargetFilter<MagicPermanent> filter = matcher.group("another") != null ?
                 new MagicOtherPermanentTargetFilter(regular) : regular;
             final MagicTargetChoice choice = new MagicTargetChoice(
@@ -2369,7 +2369,7 @@ public enum MagicRuleEventAction {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
             final int amount = ARG.amount(matcher);
-            final MagicTargetFilter<MagicCard> filter = MagicTargetFilterFactory.Card(ARG.wordrun(matcher) + " from your library");
+            final MagicTargetFilter<MagicCard> filter = matcher.cards(ARG.wordrun(matcher) + " from your library");
             return (game, event) -> game.addEvent(MagicTutorTopEvent.look(event, amount, filter));
         }
     },
@@ -3533,8 +3533,8 @@ public enum MagicRuleEventAction {
 
     public MagicChoice getChoice(final RuleMatch matcher) {
         try {
-            return matcher.group("choice") != null  ? new MagicTargetChoice(getHint(matcher), matcher.group("choice")) :
-                   matcher.group("tpchoice") != null ? new MagicTargetChoice(getHint(matcher), matcher.group("tpchoice")) :
+            return matcher.group("choice") != null  ? new MagicTargetChoice(getHint(matcher), matcher.group("choice"), matcher::targets) :
+                   matcher.group("tpchoice") != null ? new MagicTargetChoice(getHint(matcher), matcher.group("tpchoice"), matcher::targets) :
                    MagicChoice.NONE;
         } catch (IllegalArgumentException e) {
             return MagicChoice.NONE;

@@ -52,6 +52,7 @@ final class TriggerGrammar {
         g.labelled("SpellAdjective", Quality.EITHER, "<is:SpellQuality> or <or:SpellQuality>");
         g.labelled("SpellAdjective", Quality.EITHER, "<is:SpellQuality> , <or:SpellSeries>");
         g.labelled("SpellSeries", Quality.EITHER, "<is:SpellQuality> , or <or:SpellQuality>");
+        g.labelled("SpellSeries", Quality.EITHER, "<is:SpellQuality> or <or:SpellQuality>");
         g.labelled("SpellSeries", Quality.EITHER, "<is:SpellQuality> , <or:SpellSeries>");
         g.rule("SpellQuality",
             "<is:Color>", "<is:NonColor>", "<is:SubType>", "<is:NonSubType>",

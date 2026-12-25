@@ -149,7 +149,7 @@ final class CommonRules {
         g.rule("BarePermanents",
             "<PermanentsHead>",
             "<PermanentAdjectives> <PermanentsHead>",
-            "<NonAdjective> , <PermanentAdjectives> <PermanentsHead>"
+            "<NonAdjective> , <NonAdjective> <PermanentsHead>"
         );
         // cannot be a noun, so a comma after it does not end the description
         g.rule("NonAdjective", "<is:NonColor>", "<is:NonSubType>", "<is:NonPermanentType>");

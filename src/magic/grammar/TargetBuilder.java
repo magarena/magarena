@@ -5,6 +5,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import magic.exception.ScriptParseException;
 import magic.model.MagicCard;
@@ -54,10 +55,34 @@ final class TargetBuilder {
 
     private static final EarleyParser PARSER = new EarleyParser(AbilityGrammar.getGrammar(), DescriptionGrammar.START);
 
+    // the same descriptions are used by many cards, and by a cost each time it is paid
+    private static final Map<String, MagicTargetFilter<?>> BUILT = new ConcurrentHashMap<>();
+
     private TargetBuilder() {}
 
     /** Throws ScriptParseException if the text is not the description of a target, or is ambiguous. */
     static MagicTargetFilter<?> buildOrThrow(final String text) {
+        return BUILT.computeIfAbsent(text, TargetBuilder::build);
+    }
+
+    /** Likewise if it describes another type of target than the given ones, which have to be those of T. */
+    @SuppressWarnings("unchecked")
+    static <T extends MagicTarget> MagicTargetFilter<T> buildOrThrow(final String text, final MagicTargetType... types) {
+        final MagicTargetFilter<?> filter = buildOrThrow(text);
+        for (final MagicTargetType type : MagicTargetType.values()) {
+            if (filter.acceptType(type) && !Arrays.asList(types).contains(type)) {
+                throw new ScriptParseException("\"" + text + "\" describes " + type + " instead of " + Arrays.toString(types));
+            }
+        }
+        return (MagicTargetFilter<T>)filter;
+    }
+
+    /** every filter so far by its description */
+    static Map<String, MagicTargetFilter<?>> getBuilt() {
+        return BUILT;
+    }
+
+    private static MagicTargetFilter<?> build(final String text) {
         final List<ParseTree> trees = parse(text);
         if (trees.size() != 1) {
             throw new ScriptParseException((trees.isEmpty() ? "unknown" : "ambiguous") + " description \"" + text + "\"");
@@ -117,14 +142,23 @@ final class TargetBuilder {
 
     static Description either(final ParseTree tree) {
         final Description any = tree.children().values().stream().map(TargetBuilder::describe).reduce(Description::or).get();
-        final ParseTree first = tree.child("is");
-        final ParseTree second = tree.child("or");
+        final ParseTree first = withoutWrapper(tree.child("is"));
+        final ParseTree second = withoutWrapper(tree.child("or"));
         final ParseTree shared = getSharedNoun(first, second);
         if (shared != null) {
             return any.and(describe(shared));
         }
         final ParseTree state = getSharedState(first, second);
         return state == null ? any : any.and(describe(state));
+    }
+
+    /** the part itself if a rule adds nothing to it */
+    private static ParseTree withoutWrapper(final ParseTree tree) {
+        ParseTree part = tree;
+        while (part.getLabel() == null && part.child("is") != null && part.children().size() == 1) {
+            part = part.child("is");
+        }
+        return part;
     }
 
     /** the noun in "Elf or Soldier creature", which is also about the first word */

@@ -24,11 +24,13 @@ import magic.model.RuleMatch;
 import magic.model.event.MagicActivation;
 import magic.model.event.MagicRegularCostEvent;
 import magic.model.event.MagicRuleEventAction;
+import magic.model.target.MagicTargetFilter;
 
 /**
  * Compares objects by structure, including the values captured by lambdas. Two
  * lambdas are the same if they come from the same place in the code and captured
- * the same values, so both sides must be built by the same builder code.
+ * the same values, so both sides must be built by the same builder code. Only the
+ * filters for a description are built differently, see {@link SameTargets}.
  */
 final class ObjectGraph {
     private static final Map<Class<?>, List<Field>> FIELDS = new HashMap<>();
@@ -38,16 +40,25 @@ final class ObjectGraph {
 
     private final Map<Object, Object> seen = new IdentityHashMap<>();
 
-    private ObjectGraph() {}
+    private final boolean isFilterRebuilt;
+
+    private ObjectGraph(final boolean aIsFilterRebuilt) {
+        isFilterRebuilt = aIsFilterRebuilt;
+    }
 
     /** Returns null if the objects are the same, otherwise where they first differ. */
     static String diff(final Object a, final Object b) {
-        return new ObjectGraph().diff(a, b, "");
+        return new ObjectGraph(true).diff(a, b, "");
+    }
+
+    /** Also returns where they differ if one is a filter from the grammar. */
+    static String diffStructure(final Object a, final Object b) {
+        return new ObjectGraph(false).diff(a, b, "");
     }
 
     /** Compares everything in the definition itself, but other definitions it refers to only by name. */
     static String diffCard(final MagicCardDefinition a, final MagicCardDefinition b) {
-        final ObjectGraph graph = new ObjectGraph();
+        final ObjectGraph graph = new ObjectGraph(true);
         graph.seen.put(a, b);
         return graph.diffFields(a, b, "");
     }
@@ -62,6 +73,10 @@ final class ObjectGraph {
         }
         if (a instanceof RuleMatch && b instanceof RuleMatch && a.getClass() != b.getClass()) {
             return diffArguments((RuleMatch)a, (RuleMatch)b, path);
+        }
+        if (isFilterRebuilt && a instanceof MagicTargetFilter && b instanceof MagicTargetFilter && SameTargets.isBuilt((MagicTargetFilter<?>)b)) {
+            final String diff = SameTargets.diff((MagicTargetFilter<?>)a, (MagicTargetFilter<?>)b);
+            return diff == null ? null : path + ": " + diff;
         }
         if (GrammarTesting.REPLACED.contains(a) && GrammarTesting.REPLACED.contains(b)) {
             // which of these it is only depends on how it is written

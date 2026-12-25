@@ -17,7 +17,6 @@ import magic.model.condition.MagicArtificialCondition;
 import magic.model.condition.MagicCondition;
 import magic.model.condition.MagicConditionFactory;
 import magic.model.target.MagicTargetFilter;
-import magic.model.target.MagicTargetFilterFactory;
 
 /**
  * Builds the condition that a parsed condition stands for.
@@ -42,8 +41,8 @@ final class ConditionBuilder {
             // longer descriptions are left to the filter
             return second != null && !first.contains(" ") && !second.contains(" ") ?
                 MagicConditionFactory.YouControlOr(
-                    MagicTargetFilterFactory.Permanent(first),
-                    MagicTargetFilterFactory.Permanent(second)
+                    permanent.permanents(first),
+                    permanent.permanents(second)
                 ) :
                 MagicConditionFactory.YouControl(permanents(t));
         }),
@@ -158,11 +157,11 @@ final class ConditionBuilder {
     }
 
     private static MagicTargetFilter<MagicPermanent> permanents(final ParseTree tree) {
-        return MagicTargetFilterFactory.Permanent(tree.capture("wordrun"));
+        return tree.permanents(tree.capture("wordrun"));
     }
 
     private static MagicTargetFilter<MagicCard> cardsInGraveyard(final ParseTree tree) {
-        return MagicTargetFilterFactory.Card(tree.capture("wordrun") + " from your graveyard");
+        return tree.cards(tree.capture("wordrun") + " from your graveyard");
     }
 
     private static MagicCounterType counter(final ParseTree tree) {

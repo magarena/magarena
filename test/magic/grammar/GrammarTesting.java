@@ -127,6 +127,11 @@ final class GrammarTesting {
         }
     }
 
+    /** For the regex, whatever comes after "named" is part of the name. */
+    static boolean hasMisreadName(final String text) {
+        return text.matches("(?i).*\\bnamed [^.\"]* (or an?|blocking) .*");
+    }
+
     /** Every distinct ability of a card script. */
     static Set<String> loadAbilities() {
         // effects that create tokens load the script of the token

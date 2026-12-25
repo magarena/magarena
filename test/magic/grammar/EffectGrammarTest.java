@@ -104,7 +104,7 @@ public class EffectGrammarTest {
                     .replaceAll("\\bsn\\b", "SN").replaceAll("\\brn\\b", "RN").replaceAll("\\bpn\\b", "PN"));
                 final MagicSourceEvent viaRegex = buildOrNull(() -> MagicRuleEventAction.create(text));
                 // the grammar may accept more than the regex
-                if (viaRegex == null || isMisreadByRegex(text)) {
+                if (viaRegex == null || isMisreadByRegex(text) || GrammarTesting.hasMisreadName(text)) {
                     continue;
                 }
                 compared++;

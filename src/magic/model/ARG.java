@@ -255,7 +255,7 @@ public class ARG {
 
     public static MagicTargetFilter<MagicPlayer> playersParse(final RuleMatch m) {
         if (m.group("group") != null) {
-            return MagicTargetFilterFactory.Player(m.group("group"));
+            return m.players(m.group("group"));
         } else {
             return MagicTargetFilterFactory.PLAYER;
         }
@@ -278,9 +278,9 @@ public class ARG {
 
     public static MagicTargetFilter<MagicPermanent> permanentsParse(final RuleMatch m) {
         if (m.group("group") != null) {
-            return MagicTargetFilterFactory.Permanent(m.group("group"));
+            return m.permanents(m.group("group"));
         } else if (m.group("tpgroup") != null) {
-            return MagicTargetFilterFactory.Permanent(m.group("tpgroup").replaceFirst("target (player|opponent) controls", "you control"));
+            return m.permanents(m.group("tpgroup").replaceFirst("target (player|opponent) controls", "you control"));
         } else {
             return MagicTargetFilterFactory.ANY;
         }
@@ -307,7 +307,7 @@ public class ARG {
 
     public static MagicTargetFilter<MagicTarget> targetsParse(final RuleMatch m) {
         if (m.group("group1") != null) {
-            return MagicTargetFilterFactory.Target(m.group("group1"));
+            return m.targets(m.group("group1"));
         } else {
             return MagicTargetFilterFactory.ONE;
         }
@@ -330,7 +330,7 @@ public class ARG {
 
     public static MagicTargetFilter<MagicTarget> targets2Parse(final RuleMatch m) {
         if (m.group("group2") != null) {
-            return MagicTargetFilterFactory.Target(m.group("group2"));
+            return m.targets(m.group("group2"));
         } else {
             return MagicTargetFilterFactory.ONE;
         }
@@ -356,7 +356,7 @@ public class ARG {
 
     public static MagicTargetFilter<MagicCard> cardsParse(final RuleMatch m) {
         if (m.group("group") != null) {
-            return MagicTargetFilterFactory.Card(m.group("group"));
+            return m.cards(m.group("group"));
         } else {
             return MagicTargetFilterFactory.CARD_FROM_HAND;
         }
@@ -377,7 +377,7 @@ public class ARG {
 
     public static MagicTargetFilter<MagicItemOnStack> itemsParse(final RuleMatch m) {
         if (m.group("group") != null) {
-            return MagicTargetFilterFactory.ItemOnStack(m.group("group"));
+            return m.itemsOnStack(m.group("group"));
         } else {
             return MagicTargetFilterFactory.SPELL_OR_ABILITY;
         }

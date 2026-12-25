@@ -147,7 +147,7 @@ public class TargetGrammarTest {
         return String.join(" ", words);
     }
 
-    private static boolean isKnownDifference(final String text) {
+    static boolean isKnownDifference(final String text) {
         final String singular = MagicTargetFilterFactory.toSingular(text).replaceFirst("^(another|other|an|a) ", "");
         return WRONG_IN_REGEX.matcher(singular).matches()
             || MISREAD_NAME.matcher(singular).matches()
@@ -163,7 +163,7 @@ public class TargetGrammarTest {
     }
 
     /** What is wrong with the filter that the grammar builds, or null if nothing is. */
-    private static String diff(final String text, final int amount, final boolean isBothNeeded) {
+    static String diff(final String text, final int amount, final boolean isBothNeeded) {
         final MagicTargetFilter<?> expected = viaRegex(text);
         final MagicTargetFilter<?> filter = buildOrNull(() -> TargetBuilder.buildOrThrow(text));
         if (filter == null) {
