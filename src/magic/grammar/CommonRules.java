@@ -74,7 +74,7 @@ final class CommonRules {
         g.terminal("NonPermanentType", Terminal.words(prefixed("non", types)));
         g.terminal("SpellType", words("instant", "sorcery"));
         g.terminal("Quality", words("legendary", "snow", "multicolored", "colorless"));
-        g.terminal("Status", words("nontoken", "face-down", "equipped", "enchanted", "tapped", "untapped", "attacking", "nonattacking",
+        g.terminal("Status", words("nontoken", "face-down", "face-up", "equipped", "enchanted", "tapped", "untapped", "attacking", "nonattacking",
             "blocking", "blocked", "unblocked", "basic", "nonbasic", "nonlegendary", "nonsnow", "monocolored", "historic"));
         g.terminal("Keyword", words(
             "flying", "trample", "infect", "shadow", "defender", "haste", "vigilance", "reach",

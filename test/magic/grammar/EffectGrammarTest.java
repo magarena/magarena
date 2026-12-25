@@ -45,9 +45,9 @@ public class EffectGrammarTest {
             for (final String part : EffectBuilder.getParts(text)) {
                 final List<ParseTree> trees = EffectBuilder.parse(part);
                 // a modal effect is covered if all of its modes are
-                final boolean isCovered = Arrays.stream(part.split(" ?\\([1-4]\\) ")).allMatch(mode -> {
+                final boolean isCovered = Arrays.stream(part.split("(?i) ?\\([1-4]\\) | ?if you win, | ?if you (win|lose) the flip, ")).allMatch(mode -> {
                     final MagicSourceEvent viaRegex = buildOrNull(() -> MagicRuleEventAction.create(mode));
-                    return mode.endsWith("one \u2014") || viaRegex != null && covered.contains(viaRegex.getRule());
+                    return mode.matches("(?i).*(choose one \u2014|clash with an opponent\\.|flip a coin\\.)") || viaRegex != null && covered.contains(viaRegex.getRule());
                 });
                 if (trees.size() > 1 || isCovered && trees.isEmpty()) {
                     problems.add(part + "\n    " + trees);
@@ -56,7 +56,7 @@ public class EffectGrammarTest {
             single += EffectBuilder.build(text) == null ? 0 : 1;
         }
         assertNone("not unique", problems);
-        assertTrue("covers only " + single, single > 3400);
+        assertTrue("covers only " + single, single > 4100);
     }
 
     /** Looks at all effects, so includes those that the regex reads as another action. */

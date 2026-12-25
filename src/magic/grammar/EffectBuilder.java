@@ -21,14 +21,15 @@ final class EffectBuilder {
     private static final String SEPARATOR = "~";
 
     /** captures that do not have a value of their own, but consist of others */
-    private static final List<String> PARTS = Arrays.asList("what", "times", "into");
+    private static final List<String> PARTS = Arrays.asList("what", "times", "into", "drained", "drawn");
 
     private EffectBuilder() {}
 
     /** The names under which ARG looks for whom or what is affected, only one of them is present. */
     enum Target {
         RN, SN, PN, RNC, TNC, CHOICE, GROUP, TPGROUP,
-        RN1, SN1, PN1, RNC1, TNC1, GROUP1;
+        RN1, SN1, PN1, RNC1, TNC1, GROUP1,
+        RN2, SN2, PN2, TNC2, GROUP2;
 
         String getArgument() {
             return name().toLowerCase(Locale.ENGLISH);

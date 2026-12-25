@@ -194,7 +194,11 @@ final class ObjectGraph {
         try {
             final String argument = match.group(name);
             // it is only used to see if it is there
-            return argument != null && name.matches("noregen|random|another|ueot|reveal|legendary|duration|additionTo") ? "present" : argument;
+            if (argument != null && name.matches("ability|any")) {
+                // at the end of an effect the regex includes the punctuation
+                return argument.replaceFirst("[.,]$", "");
+            }
+            return argument != null && name.matches("noregen|random|another|ueot|reveal|legendary|duration|additionTo|dealt|graveyard|bottom") ? "present" : argument;
         } catch (final IllegalArgumentException ex) {
             // there is no such group in the regex
             return null;
