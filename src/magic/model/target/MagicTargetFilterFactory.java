@@ -901,9 +901,9 @@ public class MagicTargetFilterFactory {
 
     public static final MagicPermanentFilterImpl CLERIC_OR_WIZARD_CREATURE = creatureOr(MagicSubType.Cleric, MagicSubType.Wizard, Control.Any);
 
-    public static final MagicPermanentFilterImpl LEGENDARY_SAMURAI = creatureAnd(MagicType.Legendary, MagicSubType.Samurai, Control.Any);
+    public static final MagicPermanentFilterImpl LEGENDARY_SAMURAI = permanentAnd(MagicType.Legendary, MagicSubType.Samurai, Control.Any);
 
-    public static final MagicPermanentFilterImpl LEGENDARY_SNAKE = creatureAnd(MagicType.Legendary, MagicSubType.Snake, Control.Any);
+    public static final MagicPermanentFilterImpl LEGENDARY_SNAKE = permanentAnd(MagicType.Legendary, MagicSubType.Snake, Control.Any);
 
     public static final MagicPermanentFilterImpl INSECT_RAT_SPIDER_OR_SQUIRREL = new MagicPermanentFilterImpl() {
         @Override
@@ -915,7 +915,7 @@ public class MagicTargetFilterFactory {
         }
     };
 
-    public static final MagicPermanentFilterImpl HUMAN_OR_ANGEL = creatureOr(MagicSubType.Human, MagicSubType.Angel, Control.Any);
+    public static final MagicPermanentFilterImpl HUMAN_OR_ANGEL = permanentOr(MagicSubType.Human, MagicSubType.Angel, Control.Any);
 
     public static final MagicPermanentFilterImpl SKELETON_VAMPIRE_OR_ZOMBIE = new MagicPermanentFilterImpl() {
         @Override
@@ -935,7 +935,7 @@ public class MagicTargetFilterFactory {
         }
     };
 
-    public static final MagicPermanentFilterImpl VAMPIRE_OR_ZOMBIE = creatureOr(MagicSubType.Vampire, MagicSubType.Zombie, Control.Any);
+    public static final MagicPermanentFilterImpl VAMPIRE_OR_ZOMBIE = permanentOr(MagicSubType.Vampire, MagicSubType.Zombie, Control.Any);
 
     public static final MagicPermanentFilterImpl NONVAMPIRE_NONWEREWOLF_NONZOMBIE_CREATURE = new MagicPermanentFilterImpl() {
         @Override
@@ -2175,7 +2175,7 @@ public class MagicTargetFilterFactory {
 
     public static final MagicCardFilterImpl INSTANT_OR_FLASH_CARD_FROM_LIBRARY = card(MagicType.Instant).or(MagicAbility.Flash).from(MagicTargetType.Library);
 
-    public static final MagicCardFilterImpl LAND_CARD_WITH_BASIC_LAND_TYPE = new MagicCardFilterImpl() {
+    public static final MagicCardFilterImpl CARD_WITH_BASIC_LAND_TYPE = new MagicCardFilterImpl() {
         @Override
         public boolean accept(final MagicSource source, final MagicPlayer player, final MagicCard target) {
             return target.hasSubType(MagicSubType.Plains) ||
@@ -2186,7 +2186,16 @@ public class MagicTargetFilterFactory {
         }
     };
 
-    public static final MagicCardFilterImpl LAND_CARD_WITH_BASIC_LAND_TYPE_FROM_LIBRARY = LAND_CARD_WITH_BASIC_LAND_TYPE.from(MagicTargetType.Library);
+    public static final MagicCardFilterImpl LAND_CARD_WITH_BASIC_LAND_TYPE_FROM_LIBRARY = new MagicCardFilterImpl() {
+        @Override
+        public boolean accept(final MagicSource source, final MagicPlayer player, final MagicCard target) {
+            return target.hasType(MagicType.Land) && CARD_WITH_BASIC_LAND_TYPE.accept(source, player, target);
+        }
+        @Override
+        public boolean acceptType(final MagicTargetType targetType) {
+            return targetType == MagicTargetType.Library;
+        }
+    };
 
     public static final MagicCardFilterImpl NON_LEGENDARY_GREEN_CREATURE_CARD_WITH_CMC_LEQ_3_FROM_LIBRARY = new MagicCardFilterImpl() {
         @Override
@@ -2361,7 +2370,7 @@ public class MagicTargetFilterFactory {
         addp("artifact, creature, or land card", ARTIFACT_OR_CREATURE_OR_LAND_CARD);
         addp("basic land card or a Desert card", BASIC_LAND_CARD_OR_DESERT_CARD);
         addp("basic land card or a Gate card", BASIC_LAND_CARD_OR_GATE_CARD);
-        addp("Plains, Island, Swamp, Mountain or Forest card", LAND_CARD_WITH_BASIC_LAND_TYPE);
+        addp("Plains, Island, Swamp, Mountain or Forest card", CARD_WITH_BASIC_LAND_TYPE);
         addp("Plains or Island card", card(MagicSubType.Plains).or(MagicSubType.Island));
         addp("Plains or Swamp card", card(MagicSubType.Plains).or(MagicSubType.Swamp));
         addp("Island or Swamp card", card(MagicSubType.Island).or(MagicSubType.Swamp));
@@ -3372,17 +3381,6 @@ public class MagicTargetFilterFactory {
             public boolean accept(final MagicSource source, final MagicPlayer player, final MagicPermanent target) {
                 return target.isCreature() &&
                     (target.hasState(state) && target.hasSubType(subType)) &&
-                    control.matches(player, target);
-            }
-        };
-    }
-
-    public static final MagicPermanentFilterImpl creatureAnd(final MagicType type, final MagicSubType subType, final Control control) {
-        return new MagicPermanentFilterImpl() {
-            @Override
-            public boolean accept(final MagicSource source, final MagicPlayer player, final MagicPermanent target) {
-                return target.isCreature() &&
-                    target.hasType(type) && target.hasSubType(subType) &&
                     control.matches(player, target);
             }
         };

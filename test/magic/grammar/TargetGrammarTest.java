@@ -34,12 +34,8 @@ public class TargetGrammarTest {
         "permanent (not )?named .* (you control|controls|you don't control|to sacrifice)|(card|permanent) named .* or an? .*|.* named .* defending player controls"
     );
 
-    /** No other permanent in the game has these subtypes, so it makes no difference. */
-    private static final List<String> CREATURES_ONLY_IN_REGEX = Arrays.asList(
-        "vampire or zombie", "human or an angel", "legendary samurai", "legendary snake", "caribou token",
-        // likewise only lands have these
-        "land card with a basic land type from your library"
-    );
+    /** No other permanent in the game has this subtype, so it makes no difference. */
+    private static final List<String> CREATURES_ONLY_IN_REGEX = Arrays.asList("caribou token");
 
     private static final Pattern ANYTHING = Pattern.compile("((all|each|an?|the) )?(cards?|permanents?)( (from|in) .*)?", Pattern.CASE_INSENSITIVE);
 
