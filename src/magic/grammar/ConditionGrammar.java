@@ -52,6 +52,12 @@ public final class ConditionGrammar {
         g.rule(START, "<only:Conditions>", "<restrictions:Restrictions>", "<restrictions:Restrictions> .");
         g.labelled(START, ConditionBuilder.ARTIFICIAL_ONLY, "with ai <restrictions:Restrictions>");
         g.labelled(START, ConditionBuilder.ARTIFICIAL_ONLY, "with ai <restrictions:Restrictions> .");
+        addRestrictionsTo(g);
+        return g.validate();
+    }
+
+    /** Adds "Restrictions", which are read by ConditionBuilder.buildAll. Needs what {@link #addTo} adds. */
+    static void addRestrictionsTo(final Grammar g) {
         g.rule("Restrictions",
             "<last:Restriction>",
             "<restrictions:Restrictions> and <last:Restriction>",
@@ -59,7 +65,6 @@ public final class ConditionGrammar {
         );
         g.rule("Restriction", "only if <only:Conditions>", "only <only:Timing>", "<only:Timing>", "<only:Limit>");
         timings(g);
-        return g.validate();
     }
 
     /** Adds "Conditions", and "Condition" for just one of them. Needs {@link CommonRules}. */

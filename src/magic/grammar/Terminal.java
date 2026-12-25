@@ -2,6 +2,7 @@ package magic.grammar;
 
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -12,12 +13,24 @@ import java.util.function.Predicate;
 final class Terminal {
     private final Predicate<String> accepts;
     private final boolean tail;
+    private final List<String> end;
     private final boolean cased;
     private final List<String> samples;
 
     private Terminal(final Predicate<String> aAccepts, final boolean aTail, final boolean aCased, final Collection<String> aSamples) {
+        this(aAccepts, aTail, Collections.<String>emptyList(), aCased, aSamples);
+    }
+
+    private Terminal(
+        final Predicate<String> aAccepts,
+        final boolean aTail,
+        final List<String> aEnd,
+        final boolean aCased,
+        final Collection<String> aSamples
+    ) {
         accepts = aAccepts;
         tail = aTail;
+        end = aEnd;
         cased = aCased;
         samples = Arrays.asList(aSamples.toArray(new String[0]));
     }
@@ -46,6 +59,11 @@ final class Terminal {
         return new Terminal(accepts, true, false, Arrays.asList(samples));
     }
 
+    /** like tail, but only up to where the given words first appear outside of quotes */
+    static Terminal tailBefore(final String end, final Predicate<String> accepts, final String... samples) {
+        return new Terminal(accepts, true, Arrays.asList(end.split(" ")), false, Arrays.asList(samples));
+    }
+
     /** text between double quotes, which is a sentence of its own */
     static Terminal quoted(final String... samples) {
         return new Terminal(null, false, false, Arrays.asList(samples));
@@ -65,9 +83,31 @@ final class Terminal {
             return matchQuoted(tokens, start);
         }
         if (tail) {
-            return accepts.test(tokens.text(start, tokens.size())) ? tokens.size() : -1;
+            final int last = findEnd(tokens, start);
+            return last > start && accepts.test(tokens.text(start, last)) ? last : -1;
         }
         return accepts.test(cased ? tokens.text(start, start + 1) : tokens.lower(start)) ? start + 1 : -1;
+    }
+
+    private int findEnd(final Tokens tokens, final int start) {
+        boolean inQuotes = false;
+        for (int i = start; !end.isEmpty() && i + end.size() <= tokens.size(); i++) {
+            if (tokens.lower(i).equals("\"")) {
+                inQuotes = !inQuotes;
+            } else if (!inQuotes && startsWithEnd(tokens, i)) {
+                return i;
+            }
+        }
+        return tokens.size();
+    }
+
+    private boolean startsWithEnd(final Tokens tokens, final int start) {
+        for (int i = 0; i < end.size(); i++) {
+            if (!tokens.lower(start + i).equals(end.get(i))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static int matchQuoted(final Tokens tokens, final int start) {

@@ -1,5 +1,9 @@
 package magic.grammar;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
 import magic.exception.ScriptParseException;
 import magic.model.MagicAbilityStore;
 
@@ -13,16 +17,29 @@ public final class AbilityGrammar {
      * No text may be covered by more than one, so the order in which they are tried has no meaning.
      */
     public static boolean addAbility(final MagicAbilityStore store, final String text) {
+        final List<Consumer<MagicAbilityStore>> matches = match(text);
+        if (matches.size() > 1) {
+            throw new ScriptParseException("more than one kind of ability: \"" + text + "\"");
+        }
+        matches.forEach(match -> match.accept(store));
+        return !matches.isEmpty();
+    }
+
+    /** What adds the ability, for each grammar that covers the text. */
+    static List<Consumer<MagicAbilityStore>> match(final String text) {
+        final List<Consumer<MagicAbilityStore>> matches = new ArrayList<>();
         final TriggerGrammar.Match trigger = TriggerGrammar.match(text);
-        final StaticGrammar.Match given = StaticGrammar.match(text);
-        if (trigger != null && given != null) {
-            throw new ScriptParseException("both a trigger and a static ability: \"" + text + "\"");
-        }
         if (trigger != null) {
-            trigger.addAbility(store);
-        } else if (given != null) {
-            given.addAbility(store);
+            matches.add(trigger::addAbility);
         }
-        return trigger != null || given != null;
+        final StaticGrammar.Match given = StaticGrammar.match(text);
+        if (given != null) {
+            matches.add(given::addAbility);
+        }
+        final ActivatedGrammar.Match activated = ActivatedGrammar.match(text);
+        if (activated != null) {
+            matches.add(activated::addAbility);
+        }
+        return matches;
     }
 }

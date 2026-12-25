@@ -81,11 +81,15 @@ public abstract class MagicManaActivation implements MagicChangeCardDefinition {
         if (part.length > 1) {
             matchedCostEvents.addAll(MagicCondition.build(part[1]));
         }
+        return create(matchedCostEvents, manaTypes);
+    }
 
+    /** The costs include any restrictions. */
+    public static final MagicManaActivation create(final List<MagicMatchedCostEvent> matchedCostEvents, final List<MagicManaType> manaTypes) {
         // Mana activation cost events do not have choices.
         for (final MagicMatchedCostEvent costEvent : matchedCostEvents) {
             if (costEvent.getEvent(MagicPermanent.NONE).hasChoice()) {
-                throw new RuntimeException("mana activation cost should not have choice: \"" + costs + "\"");
+                throw new RuntimeException("mana activation cost should not have choice: " + costEvent.getEvent(MagicPermanent.NONE));
             }
         }
 

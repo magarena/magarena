@@ -2,16 +2,16 @@ package magic.model.event;
 
 import java.util.LinkedList;
 import java.util.List;
-import java.util.regex.Matcher;
 
 import magic.model.ARG;
 import magic.model.MagicSource;
+import magic.model.RuleMatch;
 
 public class MagicRegularCostEvent implements MagicMatchedCostEvent {
 
     private static final String COMMA = "\\s*,\\s*";
 
-    private final Matcher arg;
+    private final RuleMatch arg;
     private final MagicCostEvent costEvent;
 
     public MagicRegularCostEvent(final String aCost) {
@@ -20,7 +20,12 @@ public class MagicRegularCostEvent implements MagicMatchedCostEvent {
                  .replaceAll("\\b(T|t)his " + ARG.THING + "( |\\.|'s|\\b)" + ARG.EVENQUOTES, "SN$3")
         );
         costEvent = MagicCostEvent.build(cost);
-        arg = costEvent.matched(cost);
+        arg = RuleMatch.of(costEvent.matched(cost));
+    }
+
+    public MagicRegularCostEvent(final MagicCostEvent aCostEvent, final RuleMatch aArg) {
+        costEvent = aCostEvent;
+        arg = aArg;
     }
 
     @Override

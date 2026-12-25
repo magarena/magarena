@@ -123,8 +123,14 @@ public abstract class MagicPermanentActivation extends MagicActivation<MagicPerm
 
         // parse the effect
         final String rule = part[0];
-        final MagicSourceEvent sourceEvent = MagicRuleEventAction.create(rule);
+        return create(matchedCostEvents, MagicRuleEventAction.create(rule));
+    }
 
+    /** The costs include any restrictions. */
+    public static MagicPermanentActivation create(
+        final List<MagicMatchedCostEvent> matchedCostEvents,
+        final MagicSourceEvent sourceEvent
+    ) {
         boolean isIndependent = sourceEvent.isIndependent();
         for (final MagicMatchedCostEvent matched : matchedCostEvents) {
             isIndependent &= matched.isIndependent();

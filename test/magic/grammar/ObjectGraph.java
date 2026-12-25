@@ -8,14 +8,20 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import magic.model.MagicCard;
 import magic.model.MagicCardDefinition;
+import magic.model.MagicPermanent;
+import magic.model.MagicSource;
+import magic.model.RuleMatch;
 import magic.model.event.MagicActivation;
+import magic.model.event.MagicRegularCostEvent;
 
 /**
  * Compares objects by structure, including the values captured by lambdas. Two
@@ -45,6 +51,10 @@ final class ObjectGraph {
         if (a == b) {
             return null;
         }
+        if (a instanceof List && b instanceof List) {
+            // which kind of list it is does not matter
+            return diffArray(((List<?>)a).toArray(), ((List<?>)b).toArray(), path);
+        }
         if (a == null || b == null || a.getClass() != b.getClass()) {
             return path + ": " + describe(a) + " vs " + describe(b);
         }
@@ -60,6 +70,9 @@ final class ObjectGraph {
         }
         if (a instanceof MagicCardDefinition) {
             return same(((MagicCardDefinition)a).getName(), ((MagicCardDefinition)b).getName(), path);
+        }
+        if (a instanceof MagicRegularCostEvent) {
+            return diffCost((MagicRegularCostEvent)a, (MagicRegularCostEvent)b, path);
         }
         if (a.getClass().isArray()) {
             return diffArray(a, b, path);
@@ -87,6 +100,43 @@ final class ObjectGraph {
             }
         }
         return null;
+    }
+
+    /** The arguments come from either a regex or a grammar, so compares what is done with them. */
+    private String diffCost(final MagicRegularCostEvent a, final MagicRegularCostEvent b, final String path) {
+        final String cost = same(describeCost(a), describeCost(b), path);
+        if (cost != null) {
+            return cost;
+        }
+        for (final MagicSource source : new MagicSource[]{MagicPermanent.NONE, MagicCard.NONE}) {
+            final String diff = diff(eventOrError(a, source), eventOrError(b, source), path + ".getEvent()");
+            if (diff != null) {
+                return diff;
+            }
+        }
+        return null;
+    }
+
+    private static String describeCost(final MagicRegularCostEvent cost) {
+        final StringBuilder sb = new StringBuilder();
+        for (final Field field : fields(MagicRegularCostEvent.class)) {
+            try {
+                final Object value = field.get(cost);
+                sb.append(value instanceof RuleMatch ? ((RuleMatch)value).group().toLowerCase(Locale.ENGLISH) : value).append(' ');
+            } catch (final IllegalAccessException ex) {
+                throw new RuntimeException(ex);
+            }
+        }
+        return sb.append(cost.isIndependent()).toString();
+    }
+
+    /** Some costs can only be paid by a permanent and others only by a card, and a few need a game. */
+    private static Object eventOrError(final MagicRegularCostEvent cost, final MagicSource source) {
+        try {
+            return cost.getEvent(source);
+        } catch (final RuntimeException ex) {
+            return ex.getClass();
+        }
     }
 
     private String diffArray(final Object a, final Object b, final String path) {

@@ -59,7 +59,7 @@ public class WholeCardTest {
         }
         assertNone("different", different);
         assertTrue("only " + cards + " cards", cards > 13000);
-        assertTrue("only " + withGrammar + " cards use a grammar", withGrammar > 4000);
+        assertTrue("only " + withGrammar + " cards use a grammar", withGrammar > 7000);
     }
 
     /** A family must not go back to the regex unnoticed. */
@@ -68,13 +68,11 @@ public class WholeCardTest {
         final List<String> uncovered = new ArrayList<>();
         final List<String> both = new ArrayList<>();
         for (final String text : GrammarTesting.loadAbilities()) {
-            final boolean trigger = TriggerGrammar.match(text) != null;
-            final boolean given = StaticGrammar.match(text) != null;
+            final int grammars = AbilityGrammar.match(text).size();
             final MagicAbility rule = Arrays.stream(MagicAbility.values()).filter(a -> a.matches(text)).findFirst().orElse(null);
-            if (!trigger && TriggerGrammar.isTrigger(text) || !given && REPLACED.contains(rule)) {
+            if (grammars == 0 && (TriggerGrammar.isTrigger(text) || ActivatedGrammar.isActivated(text) || REPLACED.contains(rule))) {
                 uncovered.add(text);
-            }
-            if (trigger && given) {
+            } else if (grammars > 1) {
                 both.add(text);
             }
         }
@@ -87,13 +85,14 @@ public class WholeCardTest {
         final Random random = new Random(3);
         final List<String> both = new ArrayList<>();
         for (int i = 0; i < 5000; i++) {
-            final String trigger = TriggerGrammar.getGrammar().generate("Trigger", random);
-            if (!StaticGrammar.parse(trigger).isEmpty()) {
-                both.add(trigger);
-            }
-            final String given = StaticGrammar.getGrammar().generate("Static", random);
-            if (!TriggerGrammar.parse(given).isEmpty()) {
-                both.add(given);
+            for (final String text : Arrays.asList(
+                TriggerGrammar.getGrammar().generate("Trigger", random),
+                StaticGrammar.getGrammar().generate("Static", random),
+                ActivatedGrammar.getGrammar().generate("Activated", random)
+            )) {
+                if (AbilityGrammar.match(text).size() > 1) {
+                    both.add(text);
+                }
             }
         }
         assertNone("covered by both", both);

@@ -142,7 +142,7 @@ final class Grammar {
         final StringBuilder sb = new StringBuilder();
         for (final String part : production.getRhs()) {
             final String text = expand(part, random, depth - 1);
-            sb.append(sb.length() == 0 || text.matches("[,.]") ? "" : " ").append(text);
+            sb.append(sb.length() == 0 || text.matches("[,.:]") ? "" : " ").append(text);
         }
         return sb.toString();
     }

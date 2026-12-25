@@ -28,6 +28,9 @@ public class ARG {
 
     public static final String ENERGY = "(?<energy>(\\{E\\})+)";
     public static int energy(final Matcher m) {
+        return energy(RuleMatch.of(m));
+    }
+    public static int energy(final RuleMatch m) {
         return m.group("energy").length() / 3;
     }
 
@@ -54,6 +57,9 @@ public class ARG {
 
     public static final String AMOUNT = "(?<amount>(a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|x|[0-9]+))";
     public static int amount(final Matcher m) {
+        return amount(RuleMatch.of(m));
+    }
+    public static int amount(final RuleMatch m) {
         return EnglishToInt.convert(m.group("amount"));
     }
     public static MagicAmount amountObj(final Matcher m) {

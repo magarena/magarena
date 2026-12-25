@@ -5,8 +5,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import magic.model.RuleMatch;
+
 /** One derivation of a piece of text. */
-final class ParseTree {
+final class ParseTree implements RuleMatch {
     private final String symbol;
     private final Production production;
     private final String text;
@@ -42,6 +44,16 @@ final class ParseTree {
     String capture(final String name) {
         final ParseTree child = child(name);
         return child == null ? null : child.text;
+    }
+
+    @Override
+    public String group() {
+        return text;
+    }
+
+    @Override
+    public String group(final String name) {
+        return capture(name);
     }
 
     /** text of all captured direct children by name */

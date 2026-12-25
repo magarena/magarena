@@ -71,8 +71,15 @@ public abstract class MagicCardAbilityActivation extends MagicHandCastActivation
 
         // parse the effect
         final String rule = part[0];
-        final MagicSourceEvent sourceEvent = MagicRuleEventAction.create(rule);
+        return create(matchedCostEvents, MagicRuleEventAction.create(rule), loc);
+    }
 
+    /** The costs include any restrictions. */
+    public static MagicCardAbilityActivation create(
+        final List<MagicMatchedCostEvent> matchedCostEvents,
+        final MagicSourceEvent sourceEvent,
+        final MagicLocationType loc
+    ) {
         boolean isIndependent = sourceEvent.isIndependent();
         for (final MagicMatchedCostEvent matched : matchedCostEvents) {
             isIndependent &= matched.isIndependent();

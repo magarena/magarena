@@ -167,6 +167,14 @@ final class StaticBuilder {
     }
 
     private static void addQuoted(final String text, final MagicAbilityList list) {
+        final ActivatedGrammar.Match activated = ActivatedGrammar.match(text);
+        if (activated != null) {
+            activated.addAbility(list);
+            return;
+        }
+        if (ActivatedGrammar.isActivated(text)) {
+            throw new ScriptParseException("unknown activated ability \"" + text + "\"");
+        }
         if (!TriggerGrammar.isTrigger(text)) {
             // no grammar for these yet
             addNamed(text, list);
