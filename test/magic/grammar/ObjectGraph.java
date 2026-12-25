@@ -3,6 +3,7 @@ package magic.grammar;
 import java.lang.reflect.Array;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -104,6 +105,13 @@ final class ObjectGraph {
         if (a.getClass().isArray()) {
             return diffArray(a, b, path);
         }
+        if (a instanceof Proxy) {
+            // a closure that Groovy uses as an interface
+            return diff(Proxy.getInvocationHandler(a), Proxy.getInvocationHandler(b), path);
+        }
+        if (a.getClass().getName().startsWith("java.") && a instanceof Map) {
+            return diffMap((Map<?, ?>)a, (Map<?, ?>)b, path);
+        }
         if (a.getClass().getName().startsWith("java.")) {
             return a instanceof Collection && !(a instanceof Set) ?
                 diffArray(((Collection<?>)a).toArray(), ((Collection<?>)b).toArray(), path) :
@@ -173,6 +181,20 @@ final class ObjectGraph {
         }
         for (int i = 0; i < length; i++) {
             final String diff = diff(Array.get(a, i), Array.get(b, i), path + "[" + i + "]");
+            if (diff != null) {
+                return diff;
+            }
+        }
+        return null;
+    }
+
+    private String diffMap(final Map<?, ?> a, final Map<?, ?> b, final String path) {
+        final String keys = same(a.keySet(), b.keySet(), path);
+        if (keys != null) {
+            return keys;
+        }
+        for (final Object key : a.keySet()) {
+            final String diff = diff(a.get(key), b.get(key), path + "." + key);
             if (diff != null) {
                 return diff;
             }

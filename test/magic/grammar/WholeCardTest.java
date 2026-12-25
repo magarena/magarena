@@ -6,9 +6,11 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Properties;
 import java.util.Random;
@@ -17,16 +19,22 @@ import java.util.stream.Collectors;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
+import groovy.lang.GroovyShell;
+import groovy.lang.Script;
 import magic.data.CardDefinitions;
 import magic.model.MagicAbility;
 import magic.model.MagicCardDefinition;
+import magic.model.MagicChangeCardDefinition;
 import magic.utility.FileIO;
 
 /**
  * Loads whole cards with the grammar alone, to compare them with the cards as
- * loaded with the regex. Leaves out Groovy code.
+ * loaded with the regex.
  */
 public class WholeCardTest {
+
+    /** rules text for the script in comparisonDetectsChangesInGroovy */
+    public static String groovyText;
 
     @BeforeClass
     public static void setUp() {
@@ -37,17 +45,21 @@ public class WholeCardTest {
     public void everyCardIsSameAsRegex() throws Exception {
         final List<String> different = new ArrayList<>();
         int cards = 0;
+        int groovyCards = 0;
         for (final File script : GrammarTesting.SCRIPTS.listFiles((dir, name) -> name.endsWith(".txt"))) {
             final String ability = FileIO.toProp(script).getProperty("ability");
             final String effect = FileIO.toProp(script).getProperty("effect");
-            final String diff = diff(loadWithRegex(script, ability, effect), loadWithGrammar(script, ability, effect));
+            final List<Script> groovy = compileGroovy(script);
+            final String diff = diff(loadWithRegex(script, ability, effect, groovy), loadWithGrammar(script, ability, effect, groovy));
             if (diff != null) {
                 different.add(script.getName() + " " + diff);
             }
             cards++;
+            groovyCards += groovy.isEmpty() ? 0 : 1;
         }
         assertNone("different", different);
         assertTrue("only " + cards + " cards", cards > 13000);
+        assertTrue("only " + groovyCards + " cards with Groovy code", groovyCards > 2000);
     }
 
     /** No ability may go back to the regex unnoticed. */
@@ -78,7 +90,10 @@ public class WholeCardTest {
         assertNone("not unique", failures);
     }
 
-    /** The game can load every card with the grammar, without leaving any part of the text to the regex. */
+    /**
+     * The game can load every card with the grammar, without leaving any part of the text to the regex.
+     * Leaves out Groovy code.
+     */
     @Test
     public void everyCardIsBuiltWithoutRegex() throws Exception {
         final List<String> failures = new ArrayList<>();
@@ -118,36 +133,101 @@ public class WholeCardTest {
         }
     }
 
+    /** The same for objects that are only reached through what a script or closure captured. */
+    @Test
+    public void comparisonDetectsChangesInGroovy() throws Exception {
+        final File script = new File(GrammarTesting.SCRIPTS, "Hill_Giant.txt");
+        for (final String captured : Arrays.asList(
+            // by a class, by a closure used as an interface, and by a closure in a map
+            "ability",
+            "({ final MagicGame game, final MagicEvent event -> ability.toString() } as MagicEventAction)",
+            "[key: { ability.toString() }]"
+        )) {
+            final List<Script> groovy = Collections.singletonList(getShell().parse(
+                "def ability = MagicPermanentActivation.create(magic.grammar.WholeCardTest.groovyText);\n" +
+                "def captured = " + captured + ";\n" +
+                "[new MagicStatic(MagicLayer.Ability) { public String toString() { return captured.toString(); } }]"
+            ));
+            groovyText = "{1}: Draw a card.";
+            final MagicCardDefinition card = loadWithRegex(script, null, null, groovy);
+            assertNull(captured, diff(card, loadWithGrammar(script, null, null, groovy)));
+            for (final String other : Arrays.asList("{2}: Draw a card.", "{1}: Draw two cards.", "{1}: Untap SN.")) {
+                groovyText = other;
+                assertNotNull(captured + " " + other, diff(card, loadWithGrammar(script, null, null, groovy)));
+            }
+        }
+    }
+
+    private static MagicCardDefinition loadWithRegex(
+        final File script, final String abilities, final String effect, final List<Script> groovy
+    ) throws Exception {
+        return load("false", script, abilities, effect, groovy);
+    }
+
     private static MagicCardDefinition loadWithRegex(final File script, final String abilities, final String effect) throws Exception {
-        return load("false", script, abilities, effect);
+        return loadWithRegex(script, abilities, effect, Collections.emptyList());
+    }
+
+    private static MagicCardDefinition loadWithGrammar(
+        final File script, final String abilities, final String effect, final List<Script> groovy
+    ) throws Exception {
+        return load("true", script, abilities, effect, groovy);
     }
 
     private static MagicCardDefinition loadWithGrammar(final File script, final String abilities, final String effect) throws Exception {
-        return load("true", script, abilities, effect);
+        return loadWithGrammar(script, abilities, effect, Collections.emptyList());
     }
 
     /** Loads the card as the game does with the given setting. */
     private static MagicCardDefinition load(
-        final String grammar, final File script, final String abilities, final String effect
+        final String grammar, final File script, final String abilities, final String effect, final List<Script> groovy
     ) throws Exception {
         final String before = System.getProperty("grammar", "false");
         System.setProperty("grammar", grammar);
         try {
-            return load(script, abilities, effect);
+            return load(script, abilities, effect, groovy);
         } finally {
             System.setProperty("grammar", before);
         }
     }
 
-    private static MagicCardDefinition load(final File script, final String abilities, final String effect) throws Exception {
+    private static MagicCardDefinition load(
+        final File script, final String abilities, final String effect, final List<Script> groovy
+    ) throws Exception {
         final Method toCard = CardDefinitions.class.getDeclaredMethod("prop2carddef", File.class, boolean.class);
         toCard.setAccessible(true);
         final MagicCardDefinition card = (MagicCardDefinition)toCard.invoke(null, script, false);
+        // Groovy code comes before the abilities, as in the game
         card.setRequiresGroovy(null);
+        card.loadAbilities();
+        for (final Script code : groovy) {
+            for (final Object change : (List<?>)code.run()) {
+                ((MagicChangeCardDefinition)change).change(card);
+            }
+        }
         card.setAbilityProperty(abilities);
         card.setEffectProperty(effect);
         card.loadAbilities();
         return card;
+    }
+
+    /** The game compiles the code each time, but only objects of the same classes can be compared. */
+    private static List<Script> compileGroovy(final File script) throws Exception {
+        final String value = FileIO.toProp(script).getProperty("requires_groovy_code");
+        final List<Script> groovy = new ArrayList<>();
+        if (value != null) {
+            final String names = value.isEmpty() ? script.getName().replace(".txt", "") : value;
+            for (final String name : names.split("\\s*;\\s*")) {
+                groovy.add(getShell().parse(new File(GrammarTesting.SCRIPTS, CardDefinitions.getCanonicalName(name) + ".groovy")));
+            }
+        }
+        return groovy;
+    }
+
+    private static GroovyShell getShell() throws ReflectiveOperationException {
+        final Field shell = CardDefinitions.class.getDeclaredField("shell");
+        shell.setAccessible(true);
+        return (GroovyShell)shell.get(null);
     }
 
     private static String diff(final MagicCardDefinition viaRegex, final MagicCardDefinition viaGrammar) {
