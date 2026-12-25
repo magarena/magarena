@@ -3,13 +3,14 @@ package magic.grammar;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 import magic.exception.ScriptParseException;
 import magic.model.MagicAbility;
 import magic.model.MagicAbilityStore;
 
 /**
- * Grammar for "When/Whenever [event or state], [effect]".
+ * Grammar for "When/Whenever [event or state], [effect]" and "At [time], [effect]".
  * <p>
  * This only describes the sentence, {@link TriggerBuilder} decides what it means.
  * <p>
@@ -22,6 +23,8 @@ import magic.model.MagicAbilityStore;
 public final class TriggerGrammar {
 
     private static final String START = "Trigger";
+
+    private static final Pattern TRIGGER = Pattern.compile("(when|whenever|at) ", Pattern.CASE_INSENSITIVE);
 
     private static final Grammar GRAMMAR = create();
     private static final EarleyParser PARSER = new EarleyParser(GRAMMAR, START);
@@ -41,6 +44,11 @@ public final class TriggerGrammar {
             Collections.<TriggerBuilder.Part>emptyList() :
             TriggerBuilder.build(trees.get(0));
         return parts.isEmpty() ? null : new Match(parts);
+    }
+
+    /** True if the text starts like a trigger, so it should be one that the grammar covers. */
+    static boolean isTrigger(final String text) {
+        return TRIGGER.matcher(text).lookingAt();
     }
 
     static List<ParseTree> parse(final String text) {
@@ -78,9 +86,11 @@ public final class TriggerGrammar {
         events(g);
         verbs(g);
         actions(g);
+        times(g);
         g.rule(START,
             "<When> <event:Event> , <effect:ConditionalEffect>",
-            "<When> <event:Event> , if <paid:Paid> , <effect:Effect>"
+            "<When> <event:Event> , if <paid:Paid> , <effect:Effect>",
+            "at <time:Time> , <effect:ConditionalEffect>"
         );
         g.rule("ConditionalEffect", "<Effect>", "if <Conditions> , <Effect>");
         // effects are not part of the grammar yet, only a condition in front of them is
@@ -131,6 +141,21 @@ public final class TriggerGrammar {
         g.labelled("Event", MagicAbility.WhenTransform, "this creature transforms into sn");
         g.labelled("Event", MagicAbility.HauntAbility, "sn enters the battlefield or the creature it haunts dies");
         g.labelled("Event", MagicAbility.HauntSpell, "the creature sn haunts dies");
+    }
+
+    private static void times(final Grammar g) {
+        g.rule("Time", "the beginning of <whose:Whose> <step:Step>");
+        g.labelled("Time", MagicAbility.EndStepEffect, "the beginning of the end step");
+        g.labelled("Time", MagicAbility.BeginCombatEffect, "the beginning of combat on your turn");
+        g.labelled("Time", MagicAbility.EndCombatEffect, "end of combat");
+        g.labelled("Whose", TriggerBuilder.Player.You, "your");
+        g.labelled("Whose", TriggerBuilder.Player.Opponent, "each opponent's");
+        g.labelled("Whose", TriggerBuilder.Player.Opponent, "each other player's");
+        g.labelled("Whose", TriggerBuilder.Player.Any, "each player's");
+        g.labelled("Whose", TriggerBuilder.Player.Any, "each");
+        g.labelled("Step", TriggerBuilder.Step.Upkeep, "upkeep");
+        g.labelled("Step", TriggerBuilder.Step.DrawStep, "draw step");
+        g.labelled("Step", TriggerBuilder.Step.EndStep, "end step");
     }
 
     private static void verb(final Grammar g, final TriggerBuilder.Verb verb, final String... alternatives) {

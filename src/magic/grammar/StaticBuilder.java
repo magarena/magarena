@@ -167,7 +167,7 @@ final class StaticBuilder {
     }
 
     private static void addQuoted(final String text, final MagicAbilityList list) {
-        if (!text.matches("(?i)when(ever)? .*")) {
+        if (!TriggerGrammar.isTrigger(text)) {
             // no grammar for these yet
             addNamed(text, list);
             return;

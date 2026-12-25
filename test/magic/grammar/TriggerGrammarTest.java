@@ -33,8 +33,8 @@ public class TriggerGrammarTest {
     @BeforeClass
     public static void loadTriggers() {
         triggers = GrammarTesting.loadAbilities();
-        triggers.removeIf(text -> !text.matches("(?i)when(ever)? .*"));
-        assertTrue("found only " + triggers.size() + " triggers", triggers.size() > 2000);
+        triggers.removeIf(text -> !TriggerGrammar.isTrigger(text));
+        assertTrue("found only " + triggers.size() + " triggers", triggers.size() > 2800);
     }
 
     @Test

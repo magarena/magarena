@@ -71,7 +71,7 @@ public class WholeCardTest {
             final boolean trigger = TriggerGrammar.match(text) != null;
             final boolean given = StaticGrammar.match(text) != null;
             final MagicAbility rule = Arrays.stream(MagicAbility.values()).filter(a -> a.matches(text)).findFirst().orElse(null);
-            if (!trigger && text.matches("(?i)when(ever)? .*") || !given && REPLACED.contains(rule)) {
+            if (!trigger && TriggerGrammar.isTrigger(text) || !given && REPLACED.contains(rule)) {
                 uncovered.add(text);
             }
             if (trigger && given) {

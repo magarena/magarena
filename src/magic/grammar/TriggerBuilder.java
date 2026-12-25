@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import magic.model.MagicAbility;
@@ -139,6 +140,34 @@ final class TriggerBuilder {
         }
     }
 
+    /** A step of a turn, with the ability for the turns of each player or null if there is none. */
+    enum Step {
+        Upkeep(MagicAbility.YourUpkeepEffect, MagicAbility.OppUpkeepEffect, MagicAbility.EachUpkeepEffect),
+        DrawStep(MagicAbility.YourDrawStepEffect, MagicAbility.OppDrawStepEffect, MagicAbility.EachDrawStepEffect),
+        EndStep(MagicAbility.YourEndStepEffect, null, MagicAbility.EndStepEffect);
+
+        private final MagicAbility you;
+        private final MagicAbility opponent;
+        private final MagicAbility any;
+
+        Step(final MagicAbility aYou, final MagicAbility aOpponent, final MagicAbility aAny) {
+            you = aYou;
+            opponent = aOpponent;
+            any = aAny;
+        }
+
+        private MagicAbility getAbility(final Player player) {
+            switch (player) {
+                case You:
+                    return you;
+                case Opponent:
+                    return opponent;
+                default:
+                    return any;
+            }
+        }
+    }
+
     /** Two verbs for which there is a single ability. */
     private enum Pair {
         EntersOrDies(Verb.Enters, Verb.Dies, MagicAbility.EntersDiesEffect, true),
@@ -171,6 +200,11 @@ final class TriggerBuilder {
     // same text as in MagicAbility.LeavesReturnExile
     private static final Pattern RETURN_EXILED = Pattern.compile(
         "(each player returns|return) (the exiled card(s)? |all cards exiled with it |all cards exiled with SN )?to the battlefield (under (its|their) owner('s|s') control|all cards he or she owns exiled with SN).(\\.)?",
+        Pattern.CASE_INSENSITIVE
+    );
+    // same text as in MagicAbility.Kinship
+    private static final Pattern KINSHIP = Pattern.compile(
+        "you may look at the top card of your library\\. If it shares a creature type with SN, you may reveal it\\. If you do, (?<effect>.+)",
         Pattern.CASE_INSENSITIVE
     );
     private static final String SHUFFLE_GRAVEYARD = "its owner shuffles his or her graveyard into his or her library.";
@@ -209,6 +243,9 @@ final class TriggerBuilder {
 
     /** Returns the abilities for a trigger, empty if there is none for it. */
     static List<Part> build(final ParseTree trigger) {
+        if (trigger.child("time") != null) {
+            return atTime(trigger);
+        }
         final ParseTree event = trigger.child("event");
         final ParseTree paid = trigger.child("paid");
         final String effect = trigger.capture("effect");
@@ -233,6 +270,18 @@ final class TriggerBuilder {
             part.arguments.put("effect", effect);
         }
         return parts;
+    }
+
+    private static List<Part> atTime(final ParseTree trigger) {
+        final ParseTree time = trigger.child("time");
+        final MagicAbility ability = time.getLabel() != null ?
+            (MagicAbility)time.getLabel() :
+            ((Step)time.child("step").getLabel()).getAbility((Player)time.child("whose").getLabel());
+        final String effect = trigger.capture("effect");
+        final Matcher kinship = KINSHIP.matcher(effect);
+        return ability == MagicAbility.YourUpkeepEffect && kinship.matches() ?
+            single(MagicAbility.Kinship, trigger, Collections.singletonMap("effect", kinship.group("effect"))) :
+            single(ability, trigger, Collections.singletonMap("effect", effect));
     }
 
     private static List<Part> single(final MagicAbility ability, final ParseTree trigger, final Map<String, String> arguments) {
