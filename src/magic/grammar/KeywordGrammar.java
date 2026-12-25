@@ -144,7 +144,7 @@ final class KeywordGrammar {
         g.labelled("Unlisted", MagicAbility.Enchant, "enchant <wordrun:Enchanted>");
         g.rule("Enchanted", "<Permanent>", "creature with another aura attached to it");
 
-        // effects are not part of the grammar yet
+        // the effect is a sentence of its own, see EffectBuilder
         g.terminal("TributeEffect", Terminal.tail(s -> true, "draw a card.", "SN gains haste until end of turn."));
         g.labelled("Unlisted", MagicAbility.Tribute, "tribute <number:Number> effect <effect:TributeEffect>");
     }

@@ -17,8 +17,8 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 import magic.data.CardDefinitions;
-import magic.data.CardProperty;
 import magic.model.MagicCardDefinition;
+import magic.model.event.MagicSpellCardEvent;
 import magic.utility.FileIO;
 
 /**
@@ -45,7 +45,7 @@ public class WholeCardTest {
                 withGrammar++;
             }
             if (effect != null) {
-                CardProperty.LOAD_EFFECT.setProperty(viaGrammar, effect);
+                viaGrammar.add(MagicSpellCardEvent.create(viaGrammar, effect, EffectBuilder::buildOrThrow));
             }
             final String diff = diff(load(script, ability.isEmpty() ? null : ability, effect), viaGrammar);
             if (diff != null) {

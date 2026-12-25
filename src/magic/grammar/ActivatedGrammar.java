@@ -19,7 +19,7 @@ final class ActivatedGrammar {
 
     /** Adds "Activated". */
     static void addTo(final Grammar g) {
-        // effects are not part of the grammar yet, only the restrictions after them are
+        // the effect is a sentence of its own, see EffectBuilder, only the restrictions after it are read here
         g.terminal("ActivatedEffect", Terminal.tailBefore(RESTRICTED,
             s -> !s.toLowerCase(Locale.ENGLISH).startsWith("add "),
             "draw a card.", "SN deals 1 damage to each creature, then you gain 1 life."

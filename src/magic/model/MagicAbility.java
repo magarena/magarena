@@ -689,7 +689,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int n = ARG.number(arg);
-            card.add(TributeTrigger.create(n, MagicRuleEventAction.create(ARG.effect(arg))));
+            card.add(TributeTrigger.create(n, arg.createEffect(ARG.effect(arg))));
         }
     },
     Bestow("bestow " + ARG.MANACOST, 10) {
@@ -761,7 +761,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int[] chapters = ARG.chapters(arg);
-            final MagicSourceEvent sourceEvent = MagicRuleEventAction.create(ARG.effect(arg));
+            final MagicSourceEvent sourceEvent = arg.createEffect(ARG.effect(arg));
             for (int chapter : chapters) {
                 card.add(SagaChapterTrigger.create(chapter, sourceEvent));
             }
@@ -812,7 +812,7 @@ public enum MagicAbility {
     BlocksOrBecomesBlockedByOneOrMoreEffect("Whenever SN blocks or becomes blocked by one or more " + ARG.WORDRUN + ", " + ARG.EFFECT, 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            final MagicSourceEvent sourceEvent = MagicRuleEventAction.create(ARG.effect(arg));
+            final MagicSourceEvent sourceEvent = arg.createEffect(ARG.effect(arg));
             final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
             card.add(ThisBlocksTrigger.create(filter, sourceEvent));
             card.add(ThisBecomesBlockedTrigger.create(filter, sourceEvent));
@@ -821,7 +821,7 @@ public enum MagicAbility {
     BlocksOrBlockedByEffect("Whenever SN blocks or becomes blocked by " + ARG.WORDRUN + ", " + ARG.EFFECT, 20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            final MagicSourceEvent sourceEvent = MagicRuleEventAction.create(ARG.effect(arg));
+            final MagicSourceEvent sourceEvent = arg.createEffect(ARG.effect(arg));
             final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
             card.add(ThisBlocksTrigger.create(filter, sourceEvent));
             card.add(ThisBecomesBlockedByTrigger.create(filter, sourceEvent));
@@ -832,7 +832,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(ThisBecomesBlockedByTrigger.create(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -840,7 +840,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(EntersBattlefieldTrigger.createKicked(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -860,7 +860,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(EntersBattlefieldTrigger.create(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -868,10 +868,10 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(EntersBattlefieldTrigger.create(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
             card.add(ThisDiesTrigger.create(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -879,10 +879,10 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(EntersBattlefieldTrigger.create(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
             card.add(ThisAttacksTrigger.create(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -890,7 +890,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(BattalionTrigger.create(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -993,7 +993,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(BecomesStateTrigger.createSelf(
                 MagicPermanentState.Monstrous,
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1001,7 +1001,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(WhenTransformsTrigger.createSelf(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1010,7 +1010,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(BecomesStateTrigger.createSelf(
                 MagicPermanentState.Renowned,
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1065,7 +1065,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(HeroicTrigger.create(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1073,7 +1073,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(ThisCycleTrigger.create(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1081,7 +1081,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final String effect = ARG.effect(arg);
-            card.add(AtYourUpkeepTrigger.kinship(effect, MagicRuleEventAction.create(effect).getAction()));
+            card.add(AtYourUpkeepTrigger.kinship(effect, arg.createEffect(effect).getAction()));
         }
     },
     CDAPT("SN's power and toughness are each equal to( " + ARG.NUMBER + " plus)? " + ARG.ANY + "\\.", 0) {
@@ -1119,7 +1119,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(BecomesStateTrigger.createSelf(
                 MagicPermanentState.Exploit,
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1156,7 +1156,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(AttacksTrigger.create(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1165,7 +1165,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(AttacksTrigger.createAlone(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1174,7 +1174,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(AttacksTrigger.createYou(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1183,14 +1183,14 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(AttacksUnblockedTrigger.create(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
     BlocksOrBlockedEffect("Whenever " + ARG.WORDRUN + " blocks or becomes blocked, " + ARG.EFFECT, 20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            final MagicSourceEvent sourceEvent = MagicRuleEventAction.create(ARG.effect(arg));
+            final MagicSourceEvent sourceEvent = arg.createEffect(ARG.effect(arg));
             final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
             card.add(BlocksTrigger.create(filter, sourceEvent));
             card.add(BecomesBlockedTrigger.create(filter, sourceEvent));
@@ -1201,14 +1201,14 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(ThisBlocksTrigger.create(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
     CreatureAttacksOrBlocksEffect("When(ever)? " + ARG.WORDRUN + " attacks or blocks, " + ARG.EFFECT, 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            final MagicSourceEvent sourceEvent = MagicRuleEventAction.create(ARG.effect(arg));
+            final MagicSourceEvent sourceEvent = arg.createEffect(ARG.effect(arg));
             final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
             card.add(AttacksTrigger.create(filter, sourceEvent));
             card.add(BlocksTrigger.create(filter, sourceEvent));
@@ -1223,7 +1223,7 @@ public enum MagicAbility {
     ExertTrigger("You may exert SN as it attacks\\. When you do, " + ARG.EFFECT, 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            final MagicSourceEvent sourceEvent = MagicRuleEventAction.create(ARG.effect(arg));
+            final MagicSourceEvent sourceEvent = arg.createEffect(ARG.effect(arg));
             card.add(ThisAttacksTrigger.exert(sourceEvent));
         }
     },
@@ -1233,7 +1233,7 @@ public enum MagicAbility {
             card.add(BecomesStateTrigger.create(
                 MagicTargetFilterFactory.CREATURE_YOU_CONTROL,
                 MagicPermanentState.Exerted,
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1243,14 +1243,14 @@ public enum MagicAbility {
             card.add(BecomesStateTrigger.create(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
                 MagicPermanentState.Explores,
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
     CreatureBlocksEffect("When(ever)? " + ARG.WORDRUN + " blocks, " + ARG.EFFECT, 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            final MagicSourceEvent sourceEvent = MagicRuleEventAction.create(ARG.effect(arg));
+            final MagicSourceEvent sourceEvent = arg.createEffect(ARG.effect(arg));
             final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
             card.add(BlocksTrigger.create(filter, sourceEvent));
         }
@@ -1260,7 +1260,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(BecomesBlockedTrigger.create(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1269,7 +1269,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(BecomesUntappedTrigger.create(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1278,7 +1278,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(BecomesTappedTrigger.create(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1293,7 +1293,7 @@ public enum MagicAbility {
     HauntAbility("When SN enters the battlefield or the creature it haunts dies, " + ARG.EFFECT, 0) {
         @Override
         protected void addAbilityImpl(MagicAbilityStore card, RuleMatch arg) {
-            MagicSourceEvent hauntEffect = MagicRuleEventAction.create(ARG.effect(arg));
+            MagicSourceEvent hauntEffect = arg.createEffect(ARG.effect(arg));
             card.add(EntersBattlefieldTrigger.create(hauntEffect));
             card.add(ThisDiesTrigger.createHaunt(hauntEffect));
         }
@@ -1309,7 +1309,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherEntersBattlefieldTrigger.createSelfOrAnother(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg) + " you control"),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1318,7 +1318,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherEntersBattlefieldTrigger.create(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg) + " you control"),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1327,7 +1327,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherEntersBattlefieldTrigger.create(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg) + " an opponent controls"),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1336,7 +1336,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherEntersBattlefieldTrigger.createSelfOrAnother(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1345,7 +1345,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherEntersBattlefieldTrigger.create(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1354,7 +1354,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(LeavesBattlefieldTrigger.createSelfOrAnother(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1363,7 +1363,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(LeavesBattlefieldTrigger.create(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1372,7 +1372,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(SacrificeTrigger.create(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg) + " you control"),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1381,7 +1381,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(SacrificeTrigger.create(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1390,7 +1390,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(DamageIsDealtTrigger.DamageToYou(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg)),
+                arg.createEffect(ARG.effect(arg)),
                 arg.group("combat") != null ? MagicDamage.Combat : MagicDamage.Any
             ));
         }
@@ -1401,7 +1401,7 @@ public enum MagicAbility {
             card.add(DamageIsDealtTrigger.DamageToTarget(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
                 MagicTargetFilterFactory.Target(ARG.wordrun2(arg)),
-                MagicEventFactory.create(ARG.effect(arg)),
+                MagicEventFactory.create(ARG.effect(arg), arg::createEffect),
                 arg.group("combat") != null ? MagicDamage.Combat : MagicDamage.Any
             ));
         }
@@ -1411,7 +1411,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(DamageIsDealtTrigger.DamageToAny(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg)),
+                arg.createEffect(ARG.effect(arg)),
                 arg.group("combat") != null ? MagicDamage.Combat : MagicDamage.Any
             ));
         }
@@ -1421,7 +1421,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(DamageIsDealtTrigger.DealtDamage(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg)),
+                arg.createEffect(ARG.effect(arg)),
                 MagicDamage.Any
             ));
         }
@@ -1431,7 +1431,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherDiesTrigger.createSelfOrAnother(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1440,7 +1440,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherDiesTrigger.create(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1448,7 +1448,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(AtUpkeepTrigger.create(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1456,7 +1456,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(AtYourUpkeepTrigger.create(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1464,7 +1464,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(AtUpkeepTrigger.createOpp(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1472,7 +1472,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(AtDrawTrigger.create(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1480,7 +1480,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(AtDrawTrigger.createYour(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1488,7 +1488,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(AtDrawTrigger.createOpp(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1496,7 +1496,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(AtBeginOfCombatTrigger.createYour(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1504,7 +1504,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(AtEndOfCombatTrigger.create(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1512,7 +1512,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(AtEndOfTurnTrigger.create(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1520,7 +1520,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(AtEndOfTurnTrigger.createYour(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1529,7 +1529,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherSpellIsCastTrigger.create(
                 MagicTargetFilterFactory.ItemOnStack(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1537,7 +1537,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(ThisSpellIsCastTrigger.create(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1546,7 +1546,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherSpellIsCastTrigger.createYou(
                 MagicTargetFilterFactory.ItemOnStack(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1555,7 +1555,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherSpellIsCastTrigger.createOpponent(
                 MagicTargetFilterFactory.ItemOnStack(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1564,7 +1564,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(BecomesTargetTrigger.createThis(
                 MagicTargetFilterFactory.ItemOnStack(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1573,7 +1573,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(BecomesTargetTrigger.createYou(
                 MagicTargetFilterFactory.ItemOnStack(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1583,7 +1583,7 @@ public enum MagicAbility {
             card.add(BecomesTargetTrigger.create(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun2(arg)),
                 MagicTargetFilterFactory.ItemOnStack(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1591,7 +1591,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(LifeIsGainedTrigger.createYou(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1599,7 +1599,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherDrawnTrigger.createYou(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1607,7 +1607,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherDrawnTrigger.createOpp(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1615,7 +1615,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherDrawnTrigger.create(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1624,7 +1624,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(TurnedFaceUpTrigger.create(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1632,7 +1632,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherCycleTrigger.create(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1640,7 +1640,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(YouScryTrigger.create(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1648,7 +1648,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(YouSurveilTrigger.create(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1656,7 +1656,7 @@ public enum MagicAbility {
       @Override
       protected  void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
           card.add(CardIsDiscardedTrigger.you(
-              MagicRuleEventAction.create(ARG.effect(arg))
+              arg.createEffect(ARG.effect(arg))
           ));
       }
     },
@@ -1664,7 +1664,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(CardIsDiscardedTrigger.player(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1672,7 +1672,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(CardIsDiscardedTrigger.opponent(
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1682,7 +1682,7 @@ public enum MagicAbility {
             card.add(ACounterIsPutTrigger.create(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
                 MagicCounterType.getCounterRaw(ARG.word1(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1692,7 +1692,7 @@ public enum MagicAbility {
             card.add(OneOrMoreCountersArePutTrigger.create(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
                 MagicCounterType.getCounterRaw(ARG.word1(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1702,7 +1702,7 @@ public enum MagicAbility {
             card.add(OneOrMoreCountersArePutTrigger.createYou(
                 MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
                 MagicCounterType.getCounterRaw(ARG.word1(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1711,7 +1711,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(MagicStatic.StateTrigger(
                 MagicConditionParser.build(ARG.cond(arg)),
-                MagicRuleEventAction.create(ARG.effect(arg))
+                arg.createEffect(ARG.effect(arg))
             ));
         }
     },
@@ -1783,7 +1783,7 @@ public enum MagicAbility {
     PlaneswalkerAbility("[+−]?[0-9]+: " + ARG.ANY, 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            card.add(MagicPlaneswalkerActivation.create(arg.group()));
+            card.add(MagicPlaneswalkerActivation.create(arg.group(), arg::createEffect));
         }
     },
 

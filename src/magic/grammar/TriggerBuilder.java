@@ -12,7 +12,6 @@ import java.util.regex.Pattern;
 import magic.exception.ScriptParseException;
 import magic.model.MagicAbility;
 import magic.model.MagicAbilityStore;
-import magic.model.RuleMatch;
 
 /**
  * Decides which abilities a parsed trigger stands for.
@@ -212,7 +211,7 @@ final class TriggerBuilder {
     private static final String SHUFFLE_SELF = "shuffle it into its owner's library.";
 
     /** An ability together with its arguments. */
-    static final class Part implements RuleMatch {
+    static final class Part implements GrammarMatch {
         private final MagicAbility ability;
         private final String text;
         private final Map<String, String> arguments;

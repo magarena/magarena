@@ -1,6 +1,7 @@
 package magic.model.event;
 
 import java.util.Arrays;
+import java.util.function.Function;
 
 import magic.model.ARG;
 import magic.model.MagicCounterType;
@@ -45,7 +46,7 @@ public abstract class MagicPlaneswalkerActivation extends MagicPermanentActivati
         );
     }
 
-    public static final MagicPlaneswalkerActivation create(final String act) {
+    public static final MagicPlaneswalkerActivation create(final String act, final Function<String, MagicSourceEvent> toEffect) {
         final String[] part = act.split(ARG.COLON, 2);
 
         // build the actual costs
@@ -53,7 +54,7 @@ public abstract class MagicPlaneswalkerActivation extends MagicPermanentActivati
 
         // parse the effect
         final String rule = part[1];
-        final MagicSourceEvent sourceEvent = MagicRuleEventAction.create(rule);
+        final MagicSourceEvent sourceEvent = toEffect.apply(rule);
 
 
         return new MagicPlaneswalkerActivation(cost, part[0]) {

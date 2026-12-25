@@ -295,19 +295,19 @@ public enum MagicRuleEventAction {
     ) {
         @Override
         public MagicChoice getChoice(final RuleMatch matcher) {
-            final MagicSourceEvent e1 = MagicRuleEventAction.create(matcher.group("effect1"));
-            final MagicSourceEvent e2 = MagicRuleEventAction.create(matcher.group("effect2"));
-            final MagicSourceEvent e3 = MagicRuleEventAction.create(matcher.group("effect3"));
-            final MagicSourceEvent e4 = MagicRuleEventAction.create(matcher.group("effect4"));
+            final MagicSourceEvent e1 = matcher.createEffect(matcher.group("effect1"));
+            final MagicSourceEvent e2 = matcher.createEffect(matcher.group("effect2"));
+            final MagicSourceEvent e3 = matcher.createEffect(matcher.group("effect3"));
+            final MagicSourceEvent e4 = matcher.createEffect(matcher.group("effect4"));
             return new MagicOrChoice(e1.getChoice(), e2.getChoice(), e3.getChoice(), e4.getChoice());
         }
 
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
-            final MagicSourceEvent e1 = MagicRuleEventAction.create(matcher.group("effect1"));
-            final MagicSourceEvent e2 = MagicRuleEventAction.create(matcher.group("effect2"));
-            final MagicSourceEvent e3 = MagicRuleEventAction.create(matcher.group("effect3"));
-            final MagicSourceEvent e4 = MagicRuleEventAction.create(matcher.group("effect4"));
+            final MagicSourceEvent e1 = matcher.createEffect(matcher.group("effect1"));
+            final MagicSourceEvent e2 = matcher.createEffect(matcher.group("effect2"));
+            final MagicSourceEvent e3 = matcher.createEffect(matcher.group("effect3"));
+            final MagicSourceEvent e4 = matcher.createEffect(matcher.group("effect4"));
             return (game, event) -> event.executeModalEvent(game, e1, e2, e3, e4);
         }
     },
@@ -318,17 +318,17 @@ public enum MagicRuleEventAction {
     ) {
         @Override
         public MagicChoice getChoice(final RuleMatch matcher) {
-            final MagicSourceEvent e1 = MagicRuleEventAction.create(matcher.group("effect1"));
-            final MagicSourceEvent e2 = MagicRuleEventAction.create(matcher.group("effect2"));
-            final MagicSourceEvent e3 = MagicRuleEventAction.create(matcher.group("effect3"));
+            final MagicSourceEvent e1 = matcher.createEffect(matcher.group("effect1"));
+            final MagicSourceEvent e2 = matcher.createEffect(matcher.group("effect2"));
+            final MagicSourceEvent e3 = matcher.createEffect(matcher.group("effect3"));
             return new MagicOrChoice(e1.getChoice(), e2.getChoice(), e3.getChoice());
         }
 
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
-            final MagicSourceEvent e1 = MagicRuleEventAction.create(matcher.group("effect1"));
-            final MagicSourceEvent e2 = MagicRuleEventAction.create(matcher.group("effect2"));
-            final MagicSourceEvent e3 = MagicRuleEventAction.create(matcher.group("effect3"));
+            final MagicSourceEvent e1 = matcher.createEffect(matcher.group("effect1"));
+            final MagicSourceEvent e2 = matcher.createEffect(matcher.group("effect2"));
+            final MagicSourceEvent e3 = matcher.createEffect(matcher.group("effect3"));
             return (game, event) -> event.executeModalEvent(game, e1, e2, e3);
         }
     },
@@ -339,15 +339,15 @@ public enum MagicRuleEventAction {
     ) {
         @Override
         public MagicChoice getChoice(final RuleMatch matcher) {
-            final MagicSourceEvent e1 = MagicRuleEventAction.create(matcher.group("effect1"));
-            final MagicSourceEvent e2 = MagicRuleEventAction.create(matcher.group("effect2"));
+            final MagicSourceEvent e1 = matcher.createEffect(matcher.group("effect1"));
+            final MagicSourceEvent e2 = matcher.createEffect(matcher.group("effect2"));
             return new MagicOrChoice(e1.getChoice(), e2.getChoice());
         }
 
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
-            final MagicSourceEvent e1 = MagicRuleEventAction.create(matcher.group("effect1"));
-            final MagicSourceEvent e2 = MagicRuleEventAction.create(matcher.group("effect2"));
+            final MagicSourceEvent e1 = matcher.createEffect(matcher.group("effect1"));
+            final MagicSourceEvent e2 = matcher.createEffect(matcher.group("effect2"));
             return (game, event) -> event.executeModalEvent(game, e1, e2);
         }
     },
@@ -3240,13 +3240,13 @@ public enum MagicRuleEventAction {
     ) {
         @Override
         public MagicChoice getChoice(final RuleMatch matcher) {
-            final MagicSourceEvent e = MagicRuleEventAction.create(matcher.group("effect"));
+            final MagicSourceEvent e = matcher.createEffect(matcher.group("effect"));
             return e.getChoice();
         }
 
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
-            final MagicSourceEvent e = MagicRuleEventAction.create(matcher.group("effect"));
+            final MagicSourceEvent e = matcher.createEffect(matcher.group("effect"));
             final MagicEventAction act = e.getAction();
             return (game, event) -> MagicClashEvent.EventAction(act).executeEvent(game, event);
         }
@@ -3260,7 +3260,7 @@ public enum MagicRuleEventAction {
             for (final String alt : alts) {
                 final String effect = matcher.group(alt);
                 if (effect != null) {
-                    final MagicSourceEvent e = MagicRuleEventAction.create(effect);
+                    final MagicSourceEvent e = matcher.createEffect(effect);
                     if (e.getChoice().isValid()) {
                         throw new RuntimeException("flip effect should not have choice: \"" + effect + "\"");
                     }
@@ -3272,11 +3272,11 @@ public enum MagicRuleEventAction {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicEventAction winAction = matcher.group("win") != null ?
-                MagicRuleEventAction.create(matcher.group("win")).getAction() :
+                matcher.createEffect(matcher.group("win")).getAction() :
                 MagicEventAction.NONE;
 
             final MagicEventAction loseAction = matcher.group("lose") != null ?
-                MagicRuleEventAction.create(matcher.group("lose")).getAction() :
+                matcher.createEffect(matcher.group("lose")).getAction() :
                 MagicEventAction.NONE;
 
             return (game, event) -> game.addEvent(new MagicCoinFlipEvent(event, winAction, loseAction));
@@ -3285,16 +3285,16 @@ public enum MagicRuleEventAction {
         @Override
         public MagicTiming getTiming(final RuleMatch matcher) {
             final MagicSourceEvent e = matcher.group("win") != null ?
-                MagicRuleEventAction.create(matcher.group("win")) :
-                MagicRuleEventAction.create(matcher.group("lose"));
+                matcher.createEffect(matcher.group("win")) :
+                matcher.createEffect(matcher.group("lose"));
             return e.getTiming();
         }
 
         @Override
         public String getName(final RuleMatch matcher) {
             final MagicSourceEvent e = matcher.group("win") != null ?
-                MagicRuleEventAction.create(matcher.group("win")) :
-                MagicRuleEventAction.create(matcher.group("lose"));
+                matcher.createEffect(matcher.group("win")) :
+                matcher.createEffect(matcher.group("lose"));
             return e.getName();
         }
     },

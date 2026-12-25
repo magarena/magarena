@@ -15,7 +15,6 @@ import magic.model.event.MagicCostEvent;
 import magic.model.event.MagicManaActivation;
 import magic.model.event.MagicMatchedCostEvent;
 import magic.model.event.MagicPermanentActivation;
-import magic.model.event.MagicRuleEventAction;
 import magic.model.event.MagicSacrificeManaActivation;
 import magic.model.event.MagicSacrificeTapManaActivation;
 import magic.model.event.MagicSourceEvent;
@@ -52,7 +51,7 @@ final class ActivatedBuilder {
     private static void effect(final ParseTree ability, final MagicAbilityStore store) {
         final List<MagicCostEvent> kinds = costKinds(ability);
         final List<MagicMatchedCostEvent> costs = costs(ability);
-        final MagicSourceEvent effect = MagicRuleEventAction.create(ability.capture("effect"));
+        final MagicSourceEvent effect = ability.createEffect(ability.capture("effect"));
 
         // these can only be done from where the card is
         if (kinds.contains(MagicCostEvent.DiscardSelf)) {

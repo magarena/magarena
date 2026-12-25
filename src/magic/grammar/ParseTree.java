@@ -5,10 +5,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import magic.model.RuleMatch;
-
 /** One derivation of a piece of text. */
-final class ParseTree implements RuleMatch {
+final class ParseTree implements GrammarMatch {
     private final String symbol;
     private final Production production;
     private final String text;

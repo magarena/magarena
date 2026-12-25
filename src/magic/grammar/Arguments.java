@@ -3,10 +3,8 @@ package magic.grammar;
 import java.util.HashMap;
 import java.util.Map;
 
-import magic.model.RuleMatch;
-
 /** Arguments of an ability or event that are not all captured by the same part of a sentence. */
-final class Arguments implements RuleMatch {
+final class Arguments implements GrammarMatch {
     private final String text;
     private final Map<String, String> values = new HashMap<>();
 

@@ -7,7 +7,7 @@ import magic.model.event.MagicRuleEventAction;
  * <p>
  * An effect may have a condition, and be optional or have a cost, no matter which action it is.
  * <p>
- * The parts of {@link AbilityGrammar} that end with an effect do not look into it yet.
+ * It is a sentence of its own, the abilities in {@link AbilityGrammar} only find where it starts and ends.
  * <p>
  * The text is that of MagicRuleEventAction.renameThisThat, in which RN stands for "that creature" or "that player".
  */

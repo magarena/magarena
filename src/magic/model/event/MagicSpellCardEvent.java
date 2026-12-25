@@ -1,5 +1,6 @@
 package magic.model.event;
 
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -29,16 +30,24 @@ public abstract class MagicSpellCardEvent implements MagicCardEvent,MagicEventAc
     }
 
     public static MagicSpellCardEvent create(final MagicCardDefinition cdef, final String rule) {
+        return create(cdef, rule, MagicRuleEventAction::create);
+    }
+
+    public static MagicSpellCardEvent create(
+        final MagicCardDefinition cdef,
+        final String rule,
+        final Function<String, MagicSourceEvent> toEffect
+    ) {
         if (cdef.hasAbility(MagicAbility.Entwine)) {
-            return Entwine(rule);
+            return Entwine(rule, toEffect);
         }
         if (cdef.hasAbility(MagicAbility.Buyback)) {
-            return Buyback(rule);
+            return Buyback(toEffect.apply(rule));
         }
         if (cdef.hasAbility(MagicAbility.HauntSpell)) {
-            return Haunt(rule);
+            return Haunt(toEffect.apply(rule));
         }
-        final MagicSourceEvent sourceEvent = MagicRuleEventAction.create(rule);
+        final MagicSourceEvent sourceEvent = toEffect.apply(rule);
         return new MagicSpellCardEvent() {
             @Override
             public MagicEvent getEvent(final MagicCardOnStack cardOnStack,final MagicPayedCost payedCost) {
@@ -47,8 +56,7 @@ public abstract class MagicSpellCardEvent implements MagicCardEvent,MagicEventAc
         };
     }
 
-    private static MagicSpellCardEvent Buyback(final String rule) {
-        final MagicSourceEvent effect = MagicRuleEventAction.create(rule);
+    private static MagicSpellCardEvent Buyback(final MagicSourceEvent effect) {
         return new MagicSpellCardEvent() {
             @Override
             public MagicEvent getEvent(final MagicCardOnStack cardOnStack,final MagicPayedCost payedCost) {
@@ -76,8 +84,7 @@ public abstract class MagicSpellCardEvent implements MagicCardEvent,MagicEventAc
         };
     }
 
-    private static MagicSpellCardEvent Haunt(final String rule) {
-        final MagicSourceEvent effect = MagicRuleEventAction.create(rule);
+    private static MagicSpellCardEvent Haunt(final MagicSourceEvent effect) {
         return new MagicSpellCardEvent() {
             @Override
             public MagicEvent getEvent(final MagicCardOnStack cardOnStack, final MagicPayedCost payedCost) {
@@ -101,7 +108,7 @@ public abstract class MagicSpellCardEvent implements MagicCardEvent,MagicEventAc
         };
     }
 
-    private static MagicSpellCardEvent Entwine(final String rule) {
+    private static MagicSpellCardEvent Entwine(final String rule, final Function<String, MagicSourceEvent> toEffect) {
         final Pattern pattern = Pattern.compile("choose one — \\(1\\) (?<effect1>.*) \\(2\\) (?<effect2>.*)", Pattern.CASE_INSENSITIVE);
         final Matcher matcher = pattern.matcher(rule);
         if (!matcher.matches()) {
@@ -109,8 +116,8 @@ public abstract class MagicSpellCardEvent implements MagicCardEvent,MagicEventAc
         }
         final String text1 = matcher.group("effect1");
         final String text2 = matcher.group("effect2");
-        final MagicSourceEvent effect1 = MagicRuleEventAction.create(text1);
-        final MagicSourceEvent effect2 = MagicRuleEventAction.create(text2);
+        final MagicSourceEvent effect1 = toEffect.apply(text1);
+        final MagicSourceEvent effect2 = toEffect.apply(text2);
         final MagicChoice choice1 = effect1.getChoice();
         final MagicChoice choice2 = effect2.getChoice();
         if (choice1.isValid() && choice2.isValid()) {

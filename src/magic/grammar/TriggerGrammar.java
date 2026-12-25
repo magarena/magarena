@@ -10,7 +10,7 @@ import magic.model.MagicAbility;
  * <p>
  * This only describes the sentence, {@link TriggerBuilder} decides what it means.
  * <p>
- * Effects are not parsed yet, their text is handed as is to MagicRuleEventAction.
+ * The effect is a sentence of its own, see {@link EffectBuilder}.
  */
 final class TriggerGrammar {
 
@@ -33,7 +33,7 @@ final class TriggerGrammar {
         g.terminal("Chapter", CommonRules.words("i", "ii", "iii"));
         g.rule("Chapters", "<Chapter>", "<Chapters> , <Chapter>");
         g.rule("ConditionalEffect", "<TriggerEffect>", "if <Conditions> , <TriggerEffect>");
-        // effects are not part of the grammar yet, only a condition in front of them is
+        // the effect is a sentence of its own, only a condition in front of it is read here
         g.terminal("TriggerEffect", Terminal.tail(
             s -> !s.toLowerCase(Locale.ENGLISH).startsWith("if "),
             "draw a card.", "SN deals 1 damage to each creature, then you gain 1 life."

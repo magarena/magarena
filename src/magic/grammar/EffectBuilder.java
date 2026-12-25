@@ -36,6 +36,15 @@ final class EffectBuilder {
         }
     }
 
+    /** The text may still have "that creature" for RN. Throws ScriptParseException if there is no such effect. */
+    static MagicSourceEvent buildOrThrow(final String text) {
+        final MagicSourceEvent effect = build(MagicRuleEventAction.renameThisThat(text));
+        if (effect == null) {
+            throw new ScriptParseException("unknown effect \"" + text + "\"");
+        }
+        return effect;
+    }
+
     /** Returns null if the grammar does not cover the text, and throws ScriptParseException if it is ambiguous. */
     static MagicSourceEvent build(final String text) {
         final String[] parts = text.split(SEPARATOR);

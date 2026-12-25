@@ -3,6 +3,7 @@ package magic.model.event;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Function;
 
 import magic.model.MagicCopyable;
 import magic.model.MagicPlayer;
@@ -35,11 +36,11 @@ public interface MagicEventFactory {
         return getEvent(event.getSource(), event.getPlayer(), MagicEvent.NO_REF);
     }
 
-    public static MagicEventFactory create(final String text) {
+    public static MagicEventFactory create(final String text, final Function<String, MagicSourceEvent> toEffect) {
         final List<String> versions = getVersions(text);
         return versions.size() == 1 ?
-            MagicRuleEventAction.create(text) :
-            new MagicPlayerTriggerEvent(MagicRuleEventAction.create(versions.get(0)), MagicRuleEventAction.create(versions.get(1)));
+            toEffect.apply(text) :
+            new MagicPlayerTriggerEvent(toEffect.apply(versions.get(0)), toEffect.apply(versions.get(1)));
     }
 
     /**
