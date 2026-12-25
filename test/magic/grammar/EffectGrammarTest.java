@@ -35,41 +35,35 @@ public class EffectGrammarTest {
         assertTrue("found only " + effects.size() + " effects", effects.size() > 4000);
     }
 
-    /** An effect that the regex reads as one of the actions in the grammar must be covered by it. */
     @Test
-    public void everyEffectOfCoveredActionHasOneParse() {
-        final Set<MagicRuleEventAction> covered = actions();
+    public void everyActionIsInGrammar() {
+        final Set<MagicRuleEventAction> missing = EnumSet.allOf(MagicRuleEventAction.class);
+        missing.removeAll(actions());
+        missing.removeAll(labels("<WholeEffect>"));
+        assertEquals(EnumSet.noneOf(MagicRuleEventAction.class), missing);
+    }
+
+    @Test
+    public void everyEffectHasOneParse() {
         final List<String> problems = new ArrayList<>();
-        int single = 0;
         for (final String text : effects) {
             for (final String part : EffectBuilder.getParts(text)) {
                 final List<ParseTree> trees = EffectBuilder.parse(part);
-                // a modal effect is covered if all of its modes are
-                final boolean isCovered = Arrays.stream(part.split("(?i) ?\\([1-4]\\) | ?if you win, | ?if you (win|lose) the flip, ")).allMatch(mode -> {
-                    final MagicSourceEvent viaRegex = buildOrNull(() -> MagicRuleEventAction.create(mode));
-                    return mode.matches("(?i).*(choose one \u2014|clash with an opponent\\.|flip a coin\\.)") || viaRegex != null && covered.contains(viaRegex.getRule());
-                });
-                if (trees.size() > 1 || isCovered && trees.isEmpty()) {
+                if (trees.size() != 1) {
                     problems.add(part + "\n    " + trees);
                 }
             }
-            single += EffectBuilder.build(text) == null ? 0 : 1;
         }
         assertNone("not unique", problems);
-        assertTrue("covers only " + single, single > 4100);
     }
 
-    /** Looks at all effects, so includes those that the regex reads as another action. */
     @Test
     public void builtEffectIsSameAsRegex() {
         final List<String> different = new ArrayList<>();
         for (final String text : effects) {
-            final MagicSourceEvent viaGrammar = EffectBuilder.build(text);
-            if (viaGrammar != null) {
-                final String diff = ObjectGraph.diff(MagicRuleEventAction.create(text), viaGrammar);
-                if (diff != null) {
-                    different.add(text + "\n    " + regexRule(text) + " " + diff);
-                }
+            final String diff = ObjectGraph.diff(MagicRuleEventAction.create(text), EffectBuilder.build(text));
+            if (diff != null) {
+                different.add(text + "\n    " + regexRule(text) + " " + diff);
             }
         }
         assertNone("different", different);

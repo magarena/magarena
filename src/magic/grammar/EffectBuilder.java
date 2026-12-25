@@ -112,7 +112,7 @@ final class EffectBuilder {
         for (final Map.Entry<String, ParseTree> argument : effect.children().entrySet()) {
             final ParseTree value = argument.getValue();
             if (value.getLabel() instanceof Target) {
-                arguments.with(((Target)value.getLabel()).getArgument(), value.getText());
+                arguments.with(((Target)value.getLabel()).getArgument(), withoutPossessive(value.getText()));
                 // the player in "all lands target player controls"
                 value.captures().forEach(arguments::with);
             } else if (PARTS.contains(argument.getKey())) {
@@ -129,5 +129,10 @@ final class EffectBuilder {
             arguments.with(Target.PN.getArgument(), "");
         }
         return arguments;
+    }
+
+    /** "target player" for "target player's life total" and "you" for "your life total" */
+    private static String withoutPossessive(final String text) {
+        return text.replaceFirst("(?i)('s|(?<=^you)r)$", "");
     }
 }

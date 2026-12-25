@@ -27,10 +27,20 @@ final class TargetGrammar {
         // a rider that refers to the target, see MagicRuleEventAction.getRider
         g.labelled("AffectedPlayers", EffectBuilder.Target.CHOICE, "target permanent");
         g.labelled("AffectedPlayers", EffectBuilder.Target.GROUP, "<EachPlayer>");
-        g.rule("TargetsController", "its controller", "that <Thing> controller", "its controller or that player");
+        g.rule("TargetsController",
+            "its controller", "that <Thing> controller", "its controller or that player", "that <Thing> controller or that player"
+        );
         g.terminal("Thing", CommonRules.words("creature's", "permanent's", "artifact's", "land's", "enchantment's", "spell's"));
         g.rule("TargetPlayer", "target player", "target opponent", "target player who lost life this turn");
-        g.rule("EachPlayer", "each player", "each opponent", "each other player", "defending player");
+        g.rule("EachPlayer", "each player", "each opponent", "each other player", "defending player", "your opponents");
+
+        // the argument is without the "'s", see EffectBuilder
+        g.labelled("OnePlayers", EffectBuilder.Target.RN, "rn's");
+        g.labelled("OnePlayers", EffectBuilder.Target.CHOICE, "target player's");
+        g.labelled("OnePlayers", EffectBuilder.Target.CHOICE, "target opponent's");
+        g.labelled("OnePlayers", EffectBuilder.Target.GROUP, "each player's");
+        g.labelled("OnePlayers", EffectBuilder.Target.GROUP, "each opponent's");
+        g.labelled("Your", EffectBuilder.Target.PN, "your");
     }
 
     private static void permanents(final Grammar g) {
@@ -40,6 +50,11 @@ final class TargetGrammar {
         otherPermanents(g, "OtherPermanents");
         g.labelled("OtherPermanents", EffectBuilder.Target.CHOICE, "<APermanent>");
         g.labelled("ItselfOnly", EffectBuilder.Target.SN, "sn");
+        g.labelled("PermanentsOwn", EffectBuilder.Target.RN, "rn's");
+        g.labelled("PermanentsOwn", EffectBuilder.Target.SN, "sn's");
+        g.labelled("PermanentsOwn", EffectBuilder.Target.CHOICE, "target <CreatureOrPermanents>");
+        g.labelled("PermanentsOwn", EffectBuilder.Target.GROUP, "each <CreatureOrPermanents>");
+        g.terminal("CreatureOrPermanents", CommonRules.words("creature's", "permanent's"));
         g.rule("TargetWho", "target player", "target opponent");
 
         g.rule("TargetPermanent", "target <Targeted>", "another target <Targeted>");
@@ -70,6 +85,7 @@ final class TargetGrammar {
             "that isn't enchanted",
             "that's one or more colors",
             "with a counter on it",
+            "with a morph ability",
             "with power less than sn's power",
             "with power less than or equal to sn's power",
             "you own",
@@ -116,6 +132,7 @@ final class TargetGrammar {
         damaged(g, "DamagedOrBoth");
         g.labelled("DamagedOrBoth", EffectBuilder.Target.GROUP1, "<Group>");
         g.labelled("DamagedOrBoth", EffectBuilder.Target.GROUP1, "each creature and each player");
+        g.labelled("DamagedOrBoth", EffectBuilder.Target.GROUP1, "players");
 
         g.labelled("AlsoDamaged", EffectBuilder.Target.RN2, "rn");
         g.labelled("AlsoDamaged", EffectBuilder.Target.SN2, "sn");

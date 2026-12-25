@@ -7,8 +7,7 @@ import magic.model.event.MagicRuleEventAction;
  * <p>
  * An effect may have a condition, and be optional or have a cost, no matter which action it is.
  * <p>
- * Only covers some of the actions. The parts of {@link AbilityGrammar} that end with an
- * effect do not look into it yet.
+ * The parts of {@link AbilityGrammar} that end with an effect do not look into it yet.
  * <p>
  * The text is that of MagicRuleEventAction.renameThisThat, in which RN stands for "that creature" or "that player".
  */
@@ -38,6 +37,7 @@ final class EffectGrammar {
         abilities(g);
         counters(g);
         becomes(g);
+        combat(g);
 
         // cards
         describedCards(g);
@@ -124,6 +124,12 @@ final class EffectGrammar {
             "<amount:AmountOrX> life and you gain <amount2:AmountOrX> life",
             "<amount:AmountOrX> life and you gain <amount2:AmountOrX> life <times:Multiplier>"
         );
+
+        effect(g, MagicRuleEventAction.DrainLifeAlt,
+            "<players:AffectedPlayers> <LoseLifeVerb> <what:Life> . you gain life equal to the life lost this way"
+        );
+        effect(g, MagicRuleEventAction.SetLife, "<players:OnePlayers> life total becomes <amount:AmountOrX>");
+        effect(g, MagicRuleEventAction.SetLife, "<players:Your> life total becomes <amount:AmountOrX>");
     }
 
     private static void drawAndDiscard(final Grammar g) {
@@ -197,6 +203,9 @@ final class EffectGrammar {
         effect(g, MagicRuleEventAction.SacrificeEndStep,
             "its controller sacrifices <permanents:AffectedPermanents> at the beginning of the next end step"
         );
+
+        effect(g, MagicRuleEventAction.SacrificeEndCombat, "sacrifice <permanents:AffectedPermanents> at end of combat");
+        effect(g, MagicRuleEventAction.SacrificeEndCombat, "its controller sacrifices <permanents:AffectedPermanents> at end of combat");
     }
 
     private static void tokens(final Grammar g) {
@@ -241,6 +250,10 @@ final class EffectGrammar {
             effect(g, MagicRuleEventAction.CreateTokenCopy, copy + " and that's <mods:StatusAndChanges>");
             effect(g, MagicRuleEventAction.CreateTokenCopy, copy + " . <mods:Changes>");
         }
+
+        effect(g, MagicRuleEventAction.Populate, "populate");
+        effect(g, MagicRuleEventAction.Manifest, "manifest the top card of your library");
+        effect(g, MagicRuleEventAction.Manifest, "manifest the top <amount:Amount> cards of your library");
     }
 
     private static void otherActions(final Grammar g) {
@@ -253,6 +266,27 @@ final class EffectGrammar {
         effect(g, MagicRuleEventAction.Rebound, "rebound");
         effect(g, MagicRuleEventAction.Investigate, "investigate");
         effect(g, MagicRuleEventAction.Bolster, "bolster <amount:AmountOrX>");
+
+        effect(g, MagicRuleEventAction.Poison, "<players:AffectedPlayers> <Get> <amount:An> poison counter");
+        effect(g, MagicRuleEventAction.Poison, "<players:AffectedPlayers> <Get> <amount:AmountOrX> poison counters");
+        effect(g, MagicRuleEventAction.Experience, "<players:AffectedPlayers> <Get> <amount:An> experience counter");
+        effect(g, MagicRuleEventAction.Experience, "<players:AffectedPlayers> <Get> <amount:AmountOrX> experience counters");
+        forPlayers(g, MagicRuleEventAction.ExtraTurn, "take", "takes", "<what:ExtraTurns>");
+        g.rule("ExtraTurns", "<amount:An> extra turn after this one", "<amount:Amount> extra turns after this one");
+        effect(g, MagicRuleEventAction.CantCastSpells, "<players:AffectedPlayers> can't cast spells this turn");
+        effect(g, MagicRuleEventAction.BecomesMonarch, "you become the monarch");
+        effect(g, MagicRuleEventAction.Surveil1, "surveil 1");
+        effect(g, MagicRuleEventAction.Surveil1, "pn surveil 1");
+        effect(g, MagicRuleEventAction.Explore, "sn explores");
+        effect(g, MagicRuleEventAction.Monstrosity, "monstrosity <amount:AmountOrX>");
+        effect(g, MagicRuleEventAction.Adapt, "adapt <number:Number>");
+        effect(g, MagicRuleEventAction.Ascend, "ascend");
+        effect(g, MagicRuleEventAction.Cipher, "cipher");
+
+        effect(g, MagicRuleEventAction.WinGame, "<players:AffectedPlayers> <Win> the game");
+        g.terminal("Win", CommonRules.words("win", "wins"));
+        effect(g, MagicRuleEventAction.LoseGame, "<players:AffectedPlayers> <Lose> the game");
+        effect(g, MagicRuleEventAction.PayLose, "at the beginning of your next upkeep , pay <manacost:Mana> . if you don't , you lose the game");
     }
 
     private static void destroyAndTap(final Grammar g) {
@@ -274,6 +308,18 @@ final class EffectGrammar {
         g.rule("ControllersNextUntapStep",
             "its controller's next untap step", "their controller's next untap step", "their controllers' next untap steps"
         );
+
+        effect(g, MagicRuleEventAction.DestroyAtEndOfTurn, "destroy <permanents:AffectedPermanents> at the beginning of the next end step");
+        effect(g, MagicRuleEventAction.DestroyAtEndOfCombat, "destroy <permanents:AffectedPermanents> at end of combat");
+
+        effect(g, MagicRuleEventAction.Paralyze, "<permanents:AffectedPermanents> doesn't untap during its controller's next untap step");
+        effect(g, MagicRuleEventAction.Exert, "<permanents:AffectedPermanents> <DoesNot> untap during your next untap step");
+        for (final String it : new String[]{"it", "that <UntappedThing>"}) {
+            effect(g, MagicRuleEventAction.TapRemains,
+                "tap <permanents:AffectedPermanents> . " + it
+                    + " doesn't untap during its controller's untap step for as long as sn remains tapped"
+            );
+        }
     }
 
     private static void leaveBattlefield(final Grammar g) {
@@ -297,6 +343,27 @@ final class EffectGrammar {
         }
         g.rule("ExiledBefore", "that card", "those cards", "the exiled card", "the exiled cards", "it", "sn");
         g.rule("OwnersOf", "its owner's", "their owner's", "their owners'");
+
+        effect(g, MagicRuleEventAction.FlickerOwner,
+            "exile <permanents:AffectedPermanents> , then return <ItOrThatCard> to the battlefield under its owner's control"
+        );
+        effect(g, MagicRuleEventAction.FlickerOwner,
+            "exile <permanents:AffectedPermanents> , then return <ItOrThatCard> to the battlefield <mods:TokenStatus> under its owner's control"
+        );
+        effect(g, MagicRuleEventAction.FlickerYour,
+            "exile <permanents:AffectedPermanents> , then return <ItOrThatCard> to the battlefield under your control"
+        );
+        effect(g, MagicRuleEventAction.ExileSpellWithTimeCounters, "exile sn with three time counters on it");
+
+        effect(g, MagicRuleEventAction.BounceEndOfCombat, "return <permanents:AffectedPermanents> to <Hand> at end of combat");
+        effect(g, MagicRuleEventAction.BounceEndOfTurn, "return <permanents:AffectedPermanents> to <Hand> at the beginning of the next end step");
+        for (final String permanents : new String[]{"<permanents:OtherPermanents>", "<permanents:ItselfOnly>"}) {
+            effect(g, MagicRuleEventAction.BounceLibBottom, "put " + permanents + " on the bottom of <OwnersLibrary>");
+            effect(g, MagicRuleEventAction.BounceLibBottom, "put " + permanents + " on the bottom of your library");
+        }
+        effect(g, MagicRuleEventAction.ShuffleSelf, "shuffle sn into <ItsOwners> library");
+        effect(g, MagicRuleEventAction.ShuffleSelf, "sn's owner shuffles it into <ItsOwners> library");
+        g.rule("ItsOwners", "its owner's", "his or her");
     }
 
     private static void pump(final Grammar g) {
@@ -310,6 +377,17 @@ final class EffectGrammar {
         effect(g, MagicRuleEventAction.PumpGain, "<it:AffectedPermanents> <Get> <pt:Increase> and <Gain> <ability:GainedAbilities> until end of turn");
         effect(g, MagicRuleEventAction.ModPTGain, "<it:AffectedPermanents> <Get> <pt:Decrease> and gains <ability:GainedAbilities> until end of turn");
         effect(g, MagicRuleEventAction.ModPTGain, "<it:AffectedPermanents> <Get> <pt:Mixed> and gains <ability:GainedAbilities> until end of turn");
+
+        effect(g, MagicRuleEventAction.PumpGainCan,
+            "<permanents:AffectedPermanents> <Get> <pt:Increase> until end of turn and <ability:CombatLimitation> this turn"
+        );
+        effect(g, MagicRuleEventAction.PumpGainCan, "<permanents:AffectedPermanents> <Get> <pt:Increase> and <ability:CombatLimitation> this turn");
+        effect(g, MagicRuleEventAction.ModPTGainCan, "<permanents:AffectedPermanents> <Get> <pt:Decrease> and <ability:CombatLimitation> this turn");
+        effect(g, MagicRuleEventAction.ModPTGainCan, "<permanents:AffectedPermanents> <Get> <pt:Mixed> and <ability:CombatLimitation> this turn");
+        effect(g, MagicRuleEventAction.PumpGainAlt,
+            "until end of turn , <permanents:AffectedPermanents> <Get> <pt:Increase> and <Gain> <ability:GainedAbilities>"
+        );
+        effect(g, MagicRuleEventAction.SwitchPT, "switch <permanents:PermanentsOwn> power and toughness until end of turn");
     }
 
     private static void pump(final Grammar g, final MagicRuleEventAction action, final String pt) {
@@ -344,6 +422,19 @@ final class EffectGrammar {
 
         effect(g, MagicRuleEventAction.GainControl, "gain control of <permanents:AffectedPermanents>");
         effect(g, MagicRuleEventAction.GainControl, "gain control of <permanents:AffectedPermanents> <ueot:UntilEndOfTurn>");
+
+        effect(g, MagicRuleEventAction.GainProtection,
+            "<permanents:AffectedPermanents> <Gain> protection from the color of your choice until end of turn"
+        );
+        effect(g, MagicRuleEventAction.GainAbilityCantBlockSN, "<permanents:AffectedPermanents> can't block sn this turn");
+
+        effect(g, MagicRuleEventAction.GainControlControl, "gain control of <permanents:AffectedPermanents> for as long as you control sn");
+        effect(g, MagicRuleEventAction.GainControlRemainsTapped,
+            "gain control of <permanents:AffectedPermanents> for as long as you control sn and sn remains tapped"
+        );
+        effect(g, MagicRuleEventAction.GainControlRemainsOnBattlefield,
+            "gain control of <permanents:AffectedPermanents> for as long as sn remains on the battlefield"
+        );
     }
 
     private static void counters(final Grammar g) {
@@ -353,6 +444,11 @@ final class EffectGrammar {
         effect(g, MagicRuleEventAction.RemoveCounter,
             "remove <amount:AmountOrX> <word1:CounterType> counters from <permanents:AffectedPermanents>"
         );
+
+        effect(g, MagicRuleEventAction.RemoveAllCounter, "remove all <word1:CounterType> <Counters> from <permanents:AffectedPermanents>");
+        g.terminal("Counters", CommonRules.words("counter", "counters"));
+        effect(g, MagicRuleEventAction.CounterFromSelfClockwork, "remove a +1/+1 counter from sn at end of combat");
+        effect(g, MagicRuleEventAction.CounterFromSelfClockwork, "remove a +1/+1 counter from it at end of combat");
     }
 
     private static void becomes(final Grammar g) {
@@ -396,10 +492,37 @@ final class EffectGrammar {
         g.rule("InAddition", "in addition to its other types", "in addition to its other colors", "in addition to its other creature types");
 
         effect(g, MagicRuleEventAction.Transform, "transform <permanents:AffectedPermanents>");
+
+        effect(g, MagicRuleEventAction.LoseAbilityBecomes,
+            "<duration:UntilEndOfTurn> , <permanents:AffectedPermanents> <Lose> all abilities and <Become> <into:NewForm>"
+        );
+        effect(g, MagicRuleEventAction.LoseAbilityBecomes,
+            "<duration:UntilEndOfTurn> , <permanents:AffectedPermanents> <Lose> all abilities and <Have> <into:BasePowerAndToughness>"
+        );
+        effect(g, MagicRuleEventAction.BecomesColor, "<permanents:AffectedPermanents> becomes the color of your choice");
+        effect(g, MagicRuleEventAction.BecomesColor, "<permanents:AffectedPermanents> becomes the color of your choice <ueot:UntilEndOfTurn>");
+        effect(g, MagicRuleEventAction.BecomesBasicLand,
+            "<permanents:AffectedPermanents> becomes the basic land type of your choice until end of turn"
+        );
+        effect(g, MagicRuleEventAction.TurnFaceDown, "turn <permanents:AffectedPermanents> face down");
+        effect(g, MagicRuleEventAction.TurnFaceUp, "turn <permanents:AffectedPermanents> face up");
+        effect(g, MagicRuleEventAction.FlipSelf, "flip sn");
+    }
+
+    private static void combat(final Grammar g) {
+        effect(g, MagicRuleEventAction.Fight, "<it:SelfOrThat> <Fight> <targets:Fought>");
+        g.terminal("Fight", CommonRules.words("fight", "fights"));
+        g.labelled("Fought", EffectBuilder.Target.CHOICE, "<TargetPermanent>");
+        effect(g, MagicRuleEventAction.RemoveFromCombat, "remove <permanents:AffectedPermanents> from combat");
+        effect(g, MagicRuleEventAction.BecomeBlocked, "<permanents:AffectedPermanents> <Become> blocked");
+        effect(g, MagicRuleEventAction.NoCombatDamage, "<it:SelfOrThat> assigns no combat damage this turn");
+        effect(g, MagicRuleEventAction.Goad, "goad <permanents:AffectedPermanents>");
+        effect(g, MagicRuleEventAction.Detain, "detain <permanents:AffectedPermanents>");
+        effect(g, MagicRuleEventAction.AttachSelf, "attach sn to <permanents:OtherPermanents>");
     }
 
     private static void describedCards(final Grammar g) {
-        g.rule("CardWord", "<CardAdjective>", "permanent", "basic", "nonlegendary");
+        g.rule("CardWord", "<CardAdjective>", "<NonSubType>", "permanent", "basic", "nonlegendary");
         g.rule("CardWords", "<CardWord>", "<CardWords> <CardWord>");
         g.rule("OneOfWords",
             "<CardWords>",
@@ -407,6 +530,7 @@ final class EffectGrammar {
             "<CardWords> , <CardWords> , or <CardWords>",
             "<CardWords> , <CardWords> , <CardWords> , or <CardWords>",
             "<CardWords> , <CardWords> , <CardWords> , <CardWords> or <CardWords>",
+            "<CardWords> , <CardWords> , <CardWords> , <CardWords> , or <CardWords>",
             "<NonPermanentType> , <NonPermanentType>"
         );
         g.rule("DescribedCard", "card", "card <CardQualifier>", "<OneOfWords> card", "<OneOfWords> card <CardQualifier>");
@@ -460,11 +584,33 @@ final class EffectGrammar {
             "it is black and is a nightmare in addition to its other creature types",
             "it gains haste until end of turn",
             "that creature gains haste until end of turn",
+            "that <SubType> gains haste until end of turn",
+            "return it to your hand at the beginning of the next end step",
             "it is a black zombie in addition to its other colors and types",
             "that creature is a black zombie in addition to its other colors and types",
             "if it would leave the battlefield , exile it instead of putting it anywhere else",
             "if that creature would leave the battlefield , exile it instead of putting it anywhere else"
         );
+
+        effect(g, MagicRuleEventAction.ReclaimCards, "put <cards:GraveyardCards> on top of <OneOwners> library");
+        effect(g, MagicRuleEventAction.TuckCards, "put <cards:GraveyardCards> on the bottom of <OneOwners> library");
+        g.rule("OneOwners", "your", "its owner's");
+        effect(g, MagicRuleEventAction.RecoverRandomCards, "return <amount:An> <wordrun:DescribedCard> at random from your graveyard to your hand");
+        effect(g, MagicRuleEventAction.RecoverRandomCards,
+            "return <amount:Amount> <wordrun:DescribedCards> at random from your graveyard to your hand"
+        );
+        effect(g, MagicRuleEventAction.ExilePlayerGraveyard, "exile all cards from <players:OnePlayers> graveyard");
+
+        for (final String cast : new String[]{"cast", "play"}) {
+            final String free = cast + " <cards:ExiledCards> without paying its mana cost";
+            effect(g, MagicRuleEventAction.CastFreeSpell, free);
+            effect(g, MagicRuleEventAction.CastFreeSpell, free + " . <exile:ExiledAfterwards>");
+        }
+        g.rule("ExiledAfterwards",
+            "if <TheCastCard> would be put into your graveyard this turn , exile it instead",
+            "if <TheCastCard> would be put into a graveyard this turn , exile it instead"
+        );
+        g.rule("TheCastCard", "that card", "a card cast this way");
     }
 
     private static void ontoBattlefield(final Grammar g, final MagicRuleEventAction action, final String alternative) {
@@ -495,6 +641,29 @@ final class EffectGrammar {
                     + then + "put the rest <OnBottom>"
             );
         }
+
+        final String look = "look at the top <amount:AmountOrX> cards of your library . put <amount2:AmountOrX> of ";
+        for (final String them : new String[]{"them", "those cards"}) {
+            effect(g, MagicRuleEventAction.TutorTopBottom, look + them + " into your hand and the <Others> on the bottom of your library");
+            effect(g, MagicRuleEventAction.TutorTopBottom, look + them + " into your hand and the <Others> <OnBottom>");
+        }
+        effect(g, MagicRuleEventAction.TutorTopGraveyard, look + "them into your hand and the <Others> <IntoGraveyard>");
+        g.terminal("Others", CommonRules.words("other", "rest"));
+        effect(g, MagicRuleEventAction.RevealToHand2,
+            "reveal the top <amount:AmountOrX> cards of your library . you may put <An> <wordrun:DescribedCard> from among them into your hand . put the rest into your graveyard"
+        );
+
+        effect(g, MagicRuleEventAction.PseudoScry,
+            "look at the top card of your library . you may put that card on the bottom of your library"
+        );
+
+        final String until = "<players:AffectedPlayers> <Reveals> cards from the top of his or her library until he or she reveals ";
+        final String thenPut = " , then puts those cards into his or her graveyard";
+        effect(g, MagicRuleEventAction.MillUntil, until + "<amount:An> <cardtype:SoughtType> card" + thenPut);
+        effect(g, MagicRuleEventAction.MillUntil, until + "<amount:Amount> <cardtype:SoughtType> cards" + thenPut);
+        g.terminal("Reveals", CommonRules.words("reveal", "reveals"));
+        g.rule("SoughtType", "<PermanentType>", "<SpellType>");
+        effect(g, MagicRuleEventAction.ShuffleYourLibrary, "shuffle your library");
     }
 
     private static void search(final Grammar g) {
@@ -503,11 +672,13 @@ final class EffectGrammar {
         g.rule("ThemOrThoseCards", "them", "those cards");
         g.rule("RevealThem", "reveal them", "reveal those cards");
         g.rule("RevealIt", "reveal it", "reveal that card");
+        // for the regex "that card" is part of what to search for, unless a period follows
+        g.rule("RevealOnlyIt", "reveal it");
         searchLibrary(g, "Effect", ", then", ". then");
         searchLibrary(g, "EffectInSteps", ". if you do ,");
         final String searchFor = "search your library for <card:SearchedCard> ";
         effect(g, MagicRuleEventAction.SearchLibraryToTopLibrary, searchFor + ", then <ShuffleAndPutOnTop>");
-        effect(g, MagicRuleEventAction.SearchLibraryToTopLibrary, searchFor + ", <reveal:RevealIt> , then <ShuffleAndPutOnTop>");
+        effect(g, MagicRuleEventAction.SearchLibraryToTopLibrary, searchFor + ", <reveal:RevealOnlyIt> , then <ShuffleAndPutOnTop>");
         effect(g, MagicRuleEventAction.SearchLibraryToTopLibrary, searchFor + "and <reveal:RevealIt> . <ShuffleAndPutOnTop>");
         g.labelled("EffectInSteps", MagicRuleEventAction.SearchLibraryToTopLibrary,
             searchFor + "and <reveal:RevealIt> . if you do , <ShuffleAndPutOnTop>"
@@ -517,6 +688,15 @@ final class EffectGrammar {
             "shuffle your library , then put <TheCard> on top of it"
         );
         g.rule("TheCard", "that card", "the card");
+
+        for (final String and : new String[]{"and ", ", "}) {
+            effect(g, MagicRuleEventAction.SearchLibraryToBattlefieldAlt,
+                searchFor + and + "put <ItOrThatCard> onto the battlefield . then shuffle your library . <mods:Changes>"
+            );
+            effect(g, MagicRuleEventAction.SearchLibraryToBattlefieldAlt,
+                searchFor + and + "put <ItOrThatCard> onto the battlefield , then shuffle your library . <mods:Changes>"
+            );
+        }
     }
 
     private static void searchLibrary(final Grammar g, final String name, final String... thens) {
@@ -573,8 +753,22 @@ final class EffectGrammar {
             "with converted mana cost <Number> <Bound>",
             "with {x} in its mana cost",
             "that targets <An> <Permanent>",
+            "that targets you",
             "that targets a player",
             "that targets you or a permanent you control"
+        );
+
+        effect(g, MagicRuleEventAction.CounterSpellToExile,
+            "counter <items:Countered> . if that spell is countered this way , exile it instead of putting it into its owner's graveyard"
+        );
+
+        effect(g, MagicRuleEventAction.CopySpell, "copy <choice:CopiedSpell> . you may choose new targets for the copy");
+        effect(g, MagicRuleEventAction.CopySpell, "copy <choice:CopiedSpell> . you may choose new targets for that copy");
+        g.rule("CopiedSpell",
+            "target <DescribedSpell>",
+            "target <DescribedSpell> you control",
+            "target <DescribedSpell> you control with converted mana cost <Number> <Bound>",
+            "target <DescribedSpell> that targets you"
         );
     }
 
@@ -600,6 +794,13 @@ final class EffectGrammar {
         g.rule("NoRegenerationThisTurn", "that creature can't be regenerated this turn");
         g.rule("AThatOrThe", "a", "that", "the");
         g.rule("DealtThisWay", "dealt damage this way");
+
+        for (final String additional : new String[]{"", "additional "}) {
+            effect(g, MagicRuleEventAction.DamageTwoGroupAlt,
+                deals + "<amount:AmountOrX> damage to <targets:Damaged> and <amount2:AmountOrX> " + additional + "damage to <targets2:AlsoDamaged>"
+            );
+        }
+        effect(g, MagicRuleEventAction.DamageEqualX, deals + "x damage to <targets:DamagedOrBoth> , where x is <wordrun:Amounts>");
     }
 
     private static void preventDamage(final Grammar g) {
@@ -612,5 +813,14 @@ final class EffectGrammar {
         effect(g, MagicRuleEventAction.PreventAllCombatBy, "prevent all combat damage that would be dealt by <by:AffectedPermanents> this turn");
         effect(g, MagicRuleEventAction.PreventAllCombatBy, "prevent all combat damage that would be dealt this turn by <by:AffectedPermanents>");
         effect(g, MagicRuleEventAction.PreventAllCombatBy, "prevent all combat damage <by:AffectedPermanents> would deal this turn");
+
+        effect(g, MagicRuleEventAction.PreventAllCombat, "prevent all combat damage that would be dealt this turn");
+        effect(g, MagicRuleEventAction.PreventAllCombatTo, "prevent all combat damage that would be dealt to <targets:DamagedOrBoth> this turn");
+        effect(g, MagicRuleEventAction.PreventAllCombatToBy,
+            "prevent all combat damage that would be dealt to and dealt by <permanents:AffectedPermanents> this turn"
+        );
+        effect(g, MagicRuleEventAction.PreventAllDamageBy, "prevent all damage that would be dealt by <permanents:AffectedPermanents> this turn");
+        effect(g, MagicRuleEventAction.PreventAllDamageBy, "prevent all damage that would be dealt this turn by <permanents:AffectedPermanents>");
+        effect(g, MagicRuleEventAction.PreventAllDamageBy, "prevent all damage <permanents:AffectedPermanents> would deal this turn");
     }
 }
