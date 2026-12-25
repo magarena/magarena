@@ -10,7 +10,6 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -29,26 +28,6 @@ import magic.model.MagicChangeCardDefinition;
 
 public class StaticGrammarTest {
 
-    /** The regex rules that the grammar replaces. */
-    private static final Set<MagicAbility> REPLACED = EnumSet.of(
-        MagicAbility.PairedPump,
-        MagicAbility.PairedGain,
-        MagicAbility.ConditionPumpGainGroup,
-        MagicAbility.ConditionPumpGroup,
-        MagicAbility.ConditionPumpGroupAlt,
-        MagicAbility.ConditionPumpGain,
-        MagicAbility.ConditionPumpGainAlt,
-        MagicAbility.ConditionPumpGainUnless,
-        MagicAbility.ConditionGainGroup,
-        MagicAbility.ConditionGainGroupAlt,
-        MagicAbility.LordPumpGain,
-        MagicAbility.LordPump,
-        MagicAbility.LordPumpEach,
-        MagicAbility.LordPumpX,
-        MagicAbility.LordGain,
-        MagicAbility.LordGainCan
-    );
-
     private static Set<String> abilities;
     private static Set<String> statics;
 
@@ -57,7 +36,7 @@ public class StaticGrammarTest {
         abilities = GrammarTesting.loadAbilities();
         statics = new TreeSet<>();
         for (final String text : abilities) {
-            if (REPLACED.contains(regexRule(text))) {
+            if (GrammarTesting.REPLACED.contains(regexRule(text))) {
                 statics.add(text);
             }
         }
@@ -180,7 +159,7 @@ public class StaticGrammarTest {
             }
             @Override
             public void addAbility(final MagicAbility ability) {
-                if (!REPLACED.contains(ability)) {
+                if (!GrammarTesting.REPLACED.contains(ability)) {
                     list.addAbility(ability);
                 }
             }

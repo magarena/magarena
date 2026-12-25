@@ -3,6 +3,7 @@ package magic.grammar;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
@@ -15,12 +16,33 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+import magic.model.MagicAbility;
 import magic.utility.FileIO;
 
 /** What the tests of all grammars have in common. */
 final class GrammarTesting {
 
     static final File SCRIPTS = new File("release/Magarena/scripts");
+
+    /** The regex rules that {@link StaticGrammar} replaces. Nothing in the game looks at which one was used. */
+    static final Set<MagicAbility> REPLACED = EnumSet.of(
+        MagicAbility.PairedPump,
+        MagicAbility.PairedGain,
+        MagicAbility.ConditionPumpGainGroup,
+        MagicAbility.ConditionPumpGroup,
+        MagicAbility.ConditionPumpGroupAlt,
+        MagicAbility.ConditionPumpGain,
+        MagicAbility.ConditionPumpGainAlt,
+        MagicAbility.ConditionPumpGainUnless,
+        MagicAbility.ConditionGainGroup,
+        MagicAbility.ConditionGainGroupAlt,
+        MagicAbility.LordPumpGain,
+        MagicAbility.LordPump,
+        MagicAbility.LordPumpEach,
+        MagicAbility.LordPumpX,
+        MagicAbility.LordGain,
+        MagicAbility.LordGainCan
+    );
 
     private GrammarTesting() {}
 

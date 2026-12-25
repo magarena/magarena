@@ -34,6 +34,13 @@ final class ObjectGraph {
         return new ObjectGraph().diff(a, b, "");
     }
 
+    /** Compares everything in the definition itself, but other definitions it refers to only by name. */
+    static String diffCard(final MagicCardDefinition a, final MagicCardDefinition b) {
+        final ObjectGraph graph = new ObjectGraph();
+        graph.seen.put(a, b);
+        return graph.diffFields(a, b, "");
+    }
+
     private String diff(final Object a, final Object b, final String path) {
         if (a == b) {
             return null;
@@ -65,6 +72,10 @@ final class ObjectGraph {
         if (a instanceof Enum || a instanceof Class) {
             return same(a, b, path);
         }
+        return diffFields(a, b, path);
+    }
+
+    private String diffFields(final Object a, final Object b, final String path) {
         for (final Field field : fields(a.getClass())) {
             try {
                 final String diff = diff(field.get(a), field.get(b), path + "." + field.getName());
