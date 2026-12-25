@@ -66,6 +66,10 @@ public class MagicSourceEvent implements MagicCopyable, MagicEventFactory {
         return ifCond.accept(ev);
     }
 
+    public MagicRuleEventAction getRule() {
+        return rule;
+    }
+
     public MagicCondition[] getConditions() {
         return rule.getConditions(matcher);
     }

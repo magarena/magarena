@@ -1,10 +1,13 @@
 package magic.grammar;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 import magic.exception.ScriptParseException;
+import magic.model.condition.MagicCondition;
+import magic.model.event.MagicRegularCostEvent;
 import magic.model.event.MagicRuleEventAction;
 import magic.model.event.MagicSourceEvent;
 
@@ -12,6 +15,9 @@ import magic.model.event.MagicSourceEvent;
 final class EffectBuilder {
 
     private static final EarleyParser PARSER = new EarleyParser(AbilityGrammar.getGrammar(), EffectGrammar.START);
+
+    /** between an effect and its riders */
+    private static final String SEPARATOR = "~";
 
     private EffectBuilder() {}
 
@@ -27,20 +33,73 @@ final class EffectBuilder {
 
     /** Returns null if the grammar does not cover the text, and throws ScriptParseException if it is ambiguous. */
     static MagicSourceEvent build(final String text) {
+        final String[] parts = text.split(SEPARATOR);
+        final ParseTree first = match(parts[0]);
+        if (first == null) {
+            return null;
+        }
+        final List<MagicSourceEvent> riders = new ArrayList<>();
+        for (int i = 1; i < parts.length; i++) {
+            final MagicSourceEvent rider = build(MagicRuleEventAction.getRider(parts[i]));
+            if (rider == null) {
+                return null;
+            }
+            riders.add(rider);
+        }
+        return build(first, parts, riders);
+    }
+
+    private static ParseTree match(final String text) {
         final List<ParseTree> trees = parse(text);
         if (trees.size() > 1) {
             throw new ScriptParseException("ambiguous effect \"" + text + "\"\n  " + trees.get(0) + "\n  " + trees.get(1));
         }
-        return trees.isEmpty() ? null : build(trees.get(0));
+        return trees.isEmpty() ? null : trees.get(0);
     }
 
+    /** Only for a single part, see {@link #getParts}. */
     static List<ParseTree> parse(final String text) {
         return PARSER.parse(text);
     }
 
-    private static MagicSourceEvent build(final ParseTree sentence) {
-        final ParseTree effect = sentence.child("effect");
-        return MagicRuleEventAction.create((MagicRuleEventAction)effect.getLabel(), arguments(sentence.getText(), effect));
+    /** Each part of an effect is a sentence of its own. */
+    static List<String> getParts(final String text) {
+        final List<String> parts = new ArrayList<>();
+        for (final String part : text.split(SEPARATOR)) {
+            parts.add(parts.isEmpty() ? part : MagicRuleEventAction.getRider(part));
+        }
+        return parts;
+    }
+
+    private static MagicSourceEvent build(final ParseTree sentence, final String[] parts, final List<MagicSourceEvent> riders) {
+        final MagicCondition condition = sentence.child("condition") == null ?
+            MagicCondition.NONE :
+            ConditionBuilder.buildOrThrow(sentence.child("condition"));
+
+        final ParseTree main = sentence.child("main");
+        final ParseTree inner = inner(main);
+        final MagicRuleEventAction action = (MagicRuleEventAction)inner.child("action").getLabel();
+        final Arguments arguments = arguments(inner.getText(), inner.child("action"));
+
+        // how the effect is wrapped
+        final MagicRuleEventAction wrapper = (MagicRuleEventAction)main.getLabel();
+        final ParseTree cost = main.child("cost");
+        return MagicRuleEventAction.create(
+            parts,
+            condition,
+            wrapper == null ? action : wrapper,
+            wrapper == null ? arguments : main,
+            cost == null ? MagicRegularCostEvent.NONE : CostBuilder.build(cost.child("cost") == null ? cost : cost.child("cost")),
+            action,
+            arguments,
+            riders
+        );
+    }
+
+    /** the effect by itself, together with the punctuation after it */
+    private static ParseTree inner(final ParseTree main) {
+        final ParseTree effect = main.child("wordrun") != null ? main.child("wordrun") : main.child("effect");
+        return effect.child("ended") != null ? effect.child("ended") : effect;
     }
 
     private static Arguments arguments(final String text, final ParseTree effect) {

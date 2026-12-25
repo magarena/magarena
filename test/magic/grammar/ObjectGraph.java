@@ -193,8 +193,8 @@ final class ObjectGraph {
     private static String argument(final RuleMatch match, final String name) {
         try {
             final String argument = match.group(name);
-            // a regex may include the space before it and the period after it
-            return argument == null ? null : argument.trim().replaceFirst("\\.$", "");
+            // it is only used to see if it is there
+            return argument != null && name.equals("noregen") ? "present" : argument;
         } catch (final IllegalArgumentException ex) {
             // there is no such group in the regex
             return null;

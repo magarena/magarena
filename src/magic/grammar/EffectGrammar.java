@@ -5,9 +5,10 @@ import magic.model.event.MagicRuleEventAction;
 /**
  * Grammar for what a spell or ability does, labelled with the action it stands for.
  * <p>
- * Only covers some of the actions, and none that are optional, have a cost or
- * a condition, or consist of more than one part. The parts of {@link AbilityGrammar} that
- * end with an effect do not look into it yet.
+ * An effect may have a condition, and be optional or have a cost, no matter which action it is.
+ * <p>
+ * Only covers some of the actions. The parts of {@link AbilityGrammar} that end with an
+ * effect do not look into it yet.
  * <p>
  * The text is that of MagicRuleEventAction.renameThisThat, in which RN stands for "that creature" or "that player".
  */
@@ -19,7 +20,18 @@ final class EffectGrammar {
 
     /** Adds "EffectSentence". Needs {@link StaticGrammar} for groups of permanents and amounts. */
     static void addTo(final Grammar g) {
-        g.rule(START, "<effect:Effect>", "<effect:Effect> .", "<effect:Effect> ,");
+        g.rule(START, "<main:WholeEffect>", "if <condition:Conditions> , <main:WholeEffect>");
+        g.rule("WholeEffect", "<effect:EndedEffect>");
+        g.labelled("WholeEffect", MagicRuleEventAction.OptionalEffect, "you may <effect:MayEffect>");
+        g.labelled("WholeEffect", MagicRuleEventAction.MayPayEffect, "you may <cost:Cost> . if you do , <effect:EndedEffect>");
+        g.labelled("WholeEffect", MagicRuleEventAction.MayPayPenalty, "you may <cost:Cost> . if you don't , <effect:EndedEffect>");
+        g.labelled("WholeEffect", MagicRuleEventAction.MustPayEffect, "<cost:Cost> . if you do , <effect:EndedEffect>");
+        g.labelled("WholeEffect", MagicRuleEventAction.MustPayPenalty, "<cost:Cost> . if you can't , <effect:EndedEffect>");
+        g.labelled("WholeEffect", MagicRuleEventAction.UnlessYou, "<wordrun:UnendedEffect> unless you <cost:EndedCost>");
+        g.rule("MayEffect", "<ended:EndedEffect>", "have <ended:EndedEffect>");
+        g.rule("EndedEffect", "<action:Effect>", "<action:Effect> .", "<action:Effect> ,");
+        g.rule("UnendedEffect", "<action:Effect>");
+        g.rule("EndedCost", "<cost:Cost>", "<cost:Cost> .");
         players(g);
         permanents(g);
         targets(g);
@@ -60,6 +72,8 @@ final class EffectGrammar {
         g.labelled("AffectedPlayers", EffectBuilder.Target.RNC, "rn's controller");
         g.labelled("AffectedPlayers", EffectBuilder.Target.TNC, "<TargetsController>");
         g.labelled("AffectedPlayers", EffectBuilder.Target.CHOICE, "<TargetPlayer>");
+        // a rider that refers to the target, see MagicRuleEventAction.getRider
+        g.labelled("AffectedPlayers", EffectBuilder.Target.CHOICE, "target permanent");
         g.labelled("AffectedPlayers", EffectBuilder.Target.GROUP, "<EachPlayer>");
         g.rule("TargetsController", "its controller", "that <Thing> controller", "its controller or that player");
         g.terminal("Thing", CommonRules.words("creature's", "permanent's", "artifact's", "land's", "enchantment's", "spell's"));
@@ -90,6 +104,7 @@ final class EffectGrammar {
             "blocking sn",
             "blocking it",
             "blocking or blocked by sn",
+            "that's attacking or blocking",
             "attached to a creature",
             "that was dealt damage this turn",
             "that has <An> <CounterType> counter on it",
@@ -105,6 +120,7 @@ final class EffectGrammar {
             "<Group>",
             "all other <SomeOfGroup>",
             "<Every> defending player controls",
+            "<Every> blocking it",
             "each <PermanentCores> that isn't enchanted"
         );
         g.rule("Every", "all <BarePermanents>", "each <BarePermanent>");

@@ -1,5 +1,6 @@
 package magic.model.event;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -3594,34 +3595,38 @@ public enum MagicRuleEventAction {
 
     static final Pattern TARGET_REFERENCE = Pattern.compile("\\*([^*]+)\\*");
 
-    private static MagicEventAction computeEventAction(final MagicEventAction main, final String[] part) {
-        if (part.length > 1) {
-            final MagicEventAction[] acts = new MagicEventAction[part.length];
-            acts[0] = main;
-            for (int i = 1; i < part.length; i++) {
-                final Matcher matcher = TARGET_REFERENCE.matcher(part[i]);
-                final boolean hasReference = matcher.find();
-                final String rider = (hasReference && matcher.group().contains("player")) ?
-                    matcher.replaceAll("target player") :
-                    matcher.replaceAll("target permanent");
-                final String riderWithoutPrefix = rider.replaceAll("^(and|then|Then|If you do,) ", "");
-                final MagicSourceEvent riderSourceEvent = build(riderWithoutPrefix);
+    /** The effect of a part after the first, in which whatever is between asterisks is the target of the first part. */
+    public static String getRider(final String part) {
+        final Matcher matcher = TARGET_REFERENCE.matcher(part);
+        final String rider = matcher.find() && matcher.group().contains("player") ?
+            matcher.replaceAll("target player") :
+            matcher.replaceAll("target permanent");
+        return rider.replaceAll("^(and|then|Then|If you do,) ", "");
+    }
 
-                //rider cannot have choices
-                if (!hasReference && riderSourceEvent.getChoice().isValid()) {
-                    throw new RuntimeException("rider should not have choice: \"" + part[i] + "\"");
-                }
-                if (riderSourceEvent.getEventChoice() instanceof MagicMayChoice) {
-                    throw new RuntimeException("rider should not have choice: \"" + part[i] + "\"");
-                }
-
-                acts[i] = riderSourceEvent.getEventAction();
-                part[i] = matcher.replaceAll("$1");
-            }
-            return MagicEventActionFactory.compose(acts);
-        } else {
+    /** Also removes the asterisks from the parts. */
+    private static MagicEventAction computeEventAction(final MagicEventAction main, final String[] part, final List<MagicSourceEvent> riders) {
+        if (riders.isEmpty()) {
             return main;
         }
+        final MagicEventAction[] acts = new MagicEventAction[part.length];
+        acts[0] = main;
+        for (int i = 1; i < part.length; i++) {
+            final Matcher matcher = TARGET_REFERENCE.matcher(part[i]);
+            final MagicSourceEvent rider = riders.get(i - 1);
+
+            //rider cannot have choices
+            if (!matcher.find() && rider.getChoice().isValid()) {
+                throw new RuntimeException("rider should not have choice: \"" + part[i] + "\"");
+            }
+            if (rider.getEventChoice() instanceof MagicMayChoice) {
+                throw new RuntimeException("rider should not have choice: \"" + part[i] + "\"");
+            }
+
+            acts[i] = rider.getEventAction();
+            part[i] = matcher.replaceAll("$1");
+        }
+        return MagicEventActionFactory.compose(acts);
     }
 
     public static String personalizeWithChoice(final MagicChoice choice, final String text) {
@@ -3745,28 +3750,41 @@ public enum MagicRuleEventAction {
         final MagicRuleEventAction ruleAction = innerEffect.isEmpty() ? costRuleAction : match(effect);
         final RuleMatch matcher = innerEffect.isEmpty() ? costMatcher : ruleAction.matched(effect);
 
-        return assemble(part, ifCond, costRuleAction, costMatcher, ruleWithoutMay, ruleAction, matcher);
+        // handle cost
+        final String costText = costRuleAction.getCost(costMatcher);
+        final MagicMatchedCostEvent matchedCost = costText.isEmpty() ? MagicRegularCostEvent.NONE : new MagicRegularCostEvent(costText);
+
+        final List<MagicSourceEvent> riders = new ArrayList<>();
+        for (int i = 1; i < part.length; i++) {
+            riders.add(build(getRider(part[i])));
+        }
+
+        return create(part, ifCond, costRuleAction, costMatcher, matchedCost, ruleAction, matcher, riders);
     }
 
-    /** Creates an effect that consists of just the given action, arguments include the complete text. */
-    public static MagicSourceEvent create(final MagicRuleEventAction ruleAction, final RuleMatch arguments) {
-        final String text = arguments.group();
-        return assemble(new String[]{text}, MagicCondition.NONE, ruleAction, arguments, text, ruleAction, arguments);
-    }
-
-    private static MagicSourceEvent assemble(
+    /**
+     * Creates an effect from what a regex or a grammar found in its text.
+     *
+     * @param part the text of the effect and of each rider
+     * @param costRuleAction says if the effect is optional or has a cost, or is the same as ruleAction
+     * @param matchedCost MagicRegularCostEvent.NONE if there is no cost
+     */
+    public static MagicSourceEvent create(
         final String[] part,
         final MagicCondition ifCond,
         final MagicRuleEventAction costRuleAction,
         final RuleMatch costMatcher,
-        final String ruleWithoutMay,
+        final MagicMatchedCostEvent matchedCost,
         final MagicRuleEventAction ruleAction,
-        final RuleMatch matcher
+        final RuleMatch matcher,
+        final List<MagicSourceEvent> riders
     ) {
         final String rule = part[0];
+        final String innerEffect = costRuleAction.getEffect(costMatcher);
+        final String ruleWithoutMay = innerEffect.isEmpty() ? costMatcher.group() : innerEffect;
 
         // action may be composed from rule and riders
-        final MagicEventAction action = computeEventAction(ruleAction.getAction(matcher), part);
+        final MagicEventAction action = computeEventAction(ruleAction.getAction(matcher), part, riders);
 
         final MagicTargetPicker<?> picker = ruleAction.getTargetPicker(matcher);
         final MagicChoice choice = ruleAction.getChoice(matcher);
@@ -3776,9 +3794,6 @@ public enum MagicRuleEventAction {
         final String eventDesc = costRuleAction.getEventDesc(costMatcher, playerRule, contextRule);
 
         final MagicChoiceFactory choiceFact = costRuleAction.getChoiceFactory(costMatcher, choice);
-
-        final String costText = costRuleAction.getCost(costMatcher);
-        final MagicMatchedCostEvent matchedCost = costText.isEmpty() ? MagicRegularCostEvent.NONE : new MagicRegularCostEvent(costText);
 
         final boolean hasCost = matchedCost != MagicRegularCostEvent.NONE;
         final boolean elseAction = costRuleAction.isPenalty();

@@ -12,7 +12,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
@@ -43,17 +42,18 @@ public class EffectGrammarTest {
         final List<String> problems = new ArrayList<>();
         int single = 0;
         for (final String text : effects) {
-            final List<ParseTree> trees = EffectBuilder.parse(text);
-            // the grammar has no riders and conditions yet
-            final boolean isPlain = !text.contains("~") && !text.toLowerCase(Locale.ENGLISH).startsWith("if ");
-            final boolean isCovered = isPlain && covered.contains(regexRule(text));
-            if (trees.size() > 1 || isCovered && trees.isEmpty()) {
-                problems.add(regexRule(text) + " " + text + "\n    " + trees);
+            for (final String part : EffectBuilder.getParts(text)) {
+                final List<ParseTree> trees = EffectBuilder.parse(part);
+                final MagicSourceEvent viaRegex = buildOrNull(() -> MagicRuleEventAction.create(part));
+                final boolean isCovered = viaRegex != null && covered.contains(viaRegex.getRule());
+                if (trees.size() > 1 || isCovered && trees.isEmpty()) {
+                    problems.add(part + "\n    " + trees);
+                }
             }
-            single += trees.size();
+            single += EffectBuilder.build(text) == null ? 0 : 1;
         }
         assertNone("not unique", problems);
-        assertTrue("covers only " + single, single > 600);
+        assertTrue("covers only " + single, single > 900);
     }
 
     /** Looks at all effects, so includes those that the regex reads as another action. */
@@ -86,8 +86,9 @@ public class EffectGrammarTest {
             final Random random = new Random(2);
             final Map<String, String> different = new TreeMap<>();
             final Set<MagicRuleEventAction> missing = actions();
+            final Set<MagicRuleEventAction> wrappers = labels("<WholeEffect>");
             int compared = 0;
-            for (int i = 0; i < 6000; i++) {
+            for (int i = 0; i < 12000; i++) {
                 final String text = MagicRuleEventAction.renameThisThat(AbilityGrammar.getGrammar().generate("EffectSentence", random, 5)
                     // the regex for choices ignores case, but the names of the arguments in it are only found in capitals
                     .replaceAll("\\bsn\\b", "SN").replaceAll("\\brn\\b", "RN").replaceAll("\\bpn\\b", "PN"));
@@ -97,7 +98,8 @@ public class EffectGrammarTest {
                     continue;
                 }
                 compared++;
-                missing.remove(regexRule(text));
+                missing.remove(viaRegex.getRule());
+                wrappers.remove(regexRule(text));
                 final MagicSourceEvent viaGrammar = buildOrNull(() -> EffectBuilder.build(text));
                 final String diff = ObjectGraph.diff(viaRegex, viaGrammar);
                 if (diff != null) {
@@ -107,6 +109,7 @@ public class EffectGrammarTest {
             assertNone("different", new ArrayList<>(different.values()));
             assertTrue("compared only " + compared, compared > 1500);
             assertEquals(EnumSet.noneOf(MagicRuleEventAction.class), missing);
+            assertEquals(EnumSet.noneOf(MagicRuleEventAction.class), wrappers);
         });
     }
 
@@ -131,11 +134,17 @@ public class EffectGrammarTest {
     }
 
     private static Set<MagicRuleEventAction> actions() {
-        final Set<MagicRuleEventAction> actions = EnumSet.noneOf(MagicRuleEventAction.class);
-        for (final Production production : AbilityGrammar.getGrammar().getProductions("<Effect>")) {
-            actions.add((MagicRuleEventAction)production.getLabel());
+        return labels("<Effect>");
+    }
+
+    private static Set<MagicRuleEventAction> labels(final String symbol) {
+        final Set<MagicRuleEventAction> labels = EnumSet.noneOf(MagicRuleEventAction.class);
+        for (final Production production : AbilityGrammar.getGrammar().getProductions(symbol)) {
+            if (production.getLabel() != null) {
+                labels.add((MagicRuleEventAction)production.getLabel());
+            }
         }
-        return actions;
+        return labels;
     }
 
     /** null if the game does not have the effect */
