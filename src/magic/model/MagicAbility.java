@@ -143,13 +143,13 @@ public enum MagicAbility {
     CannotBlock("(SN )?can't block",-50),
     CannotAttack("(SN )?can't attack",-50),
     CannotAttackOrBlock("(SN )?can't attack or block",-200),
-    CannotBlockWithoutFlying("(SN )?can block only creatures with flying\\.",-40),
+    CannotBlockWithoutFlying("(SN )?can block only creatures with flying",-40),
     CannotBeCountered("this spell can't be countered\\.",0),
     CannotBeTheTarget0("can't be the target of spells or abilities your opponents control",80),
     CannotBeTheTarget1("can't be the target of spells or abilities your opponents control",80),
     CannotBeTheTargetOfNonGreen("(SN )?can't be the target of nongreen spells or abilities from nongreen sources\\.",10),
     CannotBeTheTargetOfBlackOrRedOpponentSpell("(SN )?can't be the target of black or red spells your opponents control\\.",10),
-    CanBlockShadow("(SN )?can block creatures with shadow as though (they didn't have shadow|SN had shadow)\\.",10),
+    CanBlockShadow("(SN )?can block creatures with shadow as though (they didn't have shadow|SN had shadow)",10),
     CanAttackWithDefender("can attack (this turn )?as though (it|they) didn't have defender", 10),
     Hexproof("hexproof",80),
     Deathtouch("deathtouch",60),
@@ -1872,7 +1872,7 @@ public enum MagicAbility {
             ConditionPumpGain.addAbilityImpl(card, arg);
         }
     },
-    ConditionPumpGainUnless(ARG.WORDRUN + " (gets " + ARG.PT + " )?(and )?(" + ARG.ANY + " )?unless " + ARG.WORDRUN2 + "\\.", 0) {
+    ConditionPumpGainUnless(ARG.WORDRUN + " (?=(get|has|can|attack|doesn't|don't))(gets " + ARG.PT + " )?(and )?(" + ARG.ANY + " )?unless " + ARG.WORDRUN2 + "\\.", 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
@@ -2073,7 +2073,7 @@ public enum MagicAbility {
         return matcher;
     }
 
-    private static String renameThis(final String text) {
+    public static String renameThis(final String text) {
         return text.replaceAll("\\b(T|t)his (creature|land|artifact|enchantment|permanent)( |\\.|'s|\\b)", "SN$3");
     }
 

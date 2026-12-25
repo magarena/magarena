@@ -46,6 +46,11 @@ final class Terminal {
         return new Terminal(accepts, true, false, Arrays.asList(samples));
     }
 
+    /** text between double quotes, which is a sentence of its own */
+    static Terminal quoted(final String... samples) {
+        return new Terminal(null, false, false, Arrays.asList(samples));
+    }
+
     /** examples of matching text, used to generate sentences */
     List<String> getSamples() {
         return samples;
@@ -56,9 +61,24 @@ final class Terminal {
         if (start >= tokens.size()) {
             return -1;
         }
+        if (accepts == null) {
+            return matchQuoted(tokens, start);
+        }
         if (tail) {
             return accepts.test(tokens.text(start, tokens.size())) ? tokens.size() : -1;
         }
         return accepts.test(cased ? tokens.text(start, start + 1) : tokens.lower(start)) ? start + 1 : -1;
+    }
+
+    private static int matchQuoted(final Tokens tokens, final int start) {
+        if (!tokens.lower(start).equals("\"")) {
+            return -1;
+        }
+        for (int end = start + 1; end < tokens.size(); end++) {
+            if (tokens.lower(end).equals("\"")) {
+                return end > start + 1 ? end + 1 : -1;
+            }
+        }
+        return -1;
     }
 }

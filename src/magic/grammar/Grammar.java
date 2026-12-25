@@ -120,7 +120,12 @@ final class Grammar {
 
     /** Random text derived from the rule with the given name. */
     String generate(final String name, final Random random) {
-        return expand("<" + name + ">", random, 10);
+        return generate(name, random, 10);
+    }
+
+    /** With less depth the text is simpler, as rules below it use their first alternative. */
+    String generate(final String name, final Random random, final int depth) {
+        return expand("<" + name + ">", random, depth);
     }
 
     private String expand(final String symbol, final Random random, final int depth) {

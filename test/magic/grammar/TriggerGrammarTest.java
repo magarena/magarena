@@ -1,23 +1,20 @@
 package magic.grammar;
 
+import static magic.grammar.GrammarTesting.assertNone;
+import static magic.grammar.GrammarTesting.buildOrNull;
+import static magic.grammar.GrammarTesting.inSmallStack;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.TreeSet;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.FutureTask;
-import java.util.function.Supplier;
 
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -25,11 +22,8 @@ import org.junit.Test;
 import magic.model.MagicAbility;
 import magic.model.MagicAbilityList;
 import magic.model.RuleMatch;
-import magic.utility.FileIO;
 
 public class TriggerGrammarTest {
-
-    private static final File SCRIPTS = new File("release/Magarena/scripts");
 
     // Lower this when the grammar covers more, never raise it.
     private static final int MAX_UNSUPPORTED = 0;
@@ -38,16 +32,8 @@ public class TriggerGrammarTest {
 
     @BeforeClass
     public static void loadTriggers() {
-        // effects that create tokens load the script of the token
-        System.setProperty("magarena.dir", "release");
-        triggers = new TreeSet<>();
-        for (final File file : SCRIPTS.listFiles((dir, name) -> name.endsWith(".txt"))) {
-            for (final String text : FileIO.toProp(file).getProperty("ability", "").split("\\s*;\\s*")) {
-                if (text.matches("(?i)when(ever)? .*")) {
-                    triggers.add(text);
-                }
-            }
-        }
+        triggers = GrammarTesting.loadAbilities();
+        triggers.removeIf(text -> !text.matches("(?i)when(ever)? .*"));
         assertTrue("found only " + triggers.size() + " triggers", triggers.size() > 2000);
     }
 
@@ -84,38 +70,15 @@ public class TriggerGrammarTest {
         assertNone("different", different);
     }
 
-    /** Looks for ambiguity that no card shows yet, with a fixed seed to be repeatable. */
     @Test
     public void generatedTriggerHasOneParse() {
-        final Random random = new Random(1);
-        final Set<Production> unused = TriggerGrammar.getGrammar().getReachable("Trigger");
-        final List<String> failures = new ArrayList<>();
-        for (int i = 0; i < 30000; i++) {
-            final String text = TriggerGrammar.getGrammar().generate("Trigger", random);
-            final List<ParseTree> trees = TriggerGrammar.parse(text);
-            if (trees.size() != 1) {
-                failures.add(text + "\n    " + trees);
-            } else {
-                final Set<Production> used = new HashSet<>();
-                trees.get(0).collectProductions(used);
-                unused.removeAll(used);
-            }
-        }
-        assertNone("not unique", failures);
-        assertTrue("never generated: " + unused, unused.isEmpty());
+        GrammarTesting.assertGeneratedHaveOneParse(TriggerGrammar.getGrammar(), "Trigger", TriggerGrammar::parse, text -> {});
     }
 
     /** Text that no card uses yet must not get another meaning than it has with the regex. */
     @Test
-    public void generatedTriggerIsSameAsRegex() throws Exception {
-        final FutureTask<Void> task = new FutureTask<>(this::compareGeneratedTriggers, null);
-        // a small stack, as it is slow to run out of a large one: see buildOrNull
-        new Thread(null, task, "generated triggers", 256 * 1024).start();
-        try {
-            task.get();
-        } catch (final ExecutionException ex) {
-            throw new AssertionError(ex.getCause().getMessage(), ex.getCause());
-        }
+    public void generatedTriggerIsSameAsRegex() {
+        inSmallStack(this::compareGeneratedTriggers);
     }
 
     private void compareGeneratedTriggers() {
@@ -229,15 +192,6 @@ public class TriggerGrammarTest {
         return arguments;
     }
 
-    private static MagicAbilityList buildOrNull(final Supplier<MagicAbilityList> builder) {
-        try {
-            return builder.get();
-        } catch (final RuntimeException | StackOverflowError ex) {
-            // some unknown filters make MagicTargetFilterFactory recurse without end
-            return null;
-        }
-    }
-
     private static MagicAbilityList viaRegex(final String text) {
         final MagicAbilityList list = new MagicAbilityList();
         MagicAbility.getAbility(text).addAbility(list, text);
@@ -248,12 +202,5 @@ public class TriggerGrammarTest {
         final MagicAbilityList list = new MagicAbilityList();
         match.addAbility(list);
         return list;
-    }
-
-    private static void assertNone(final String problem, final List<String> texts) {
-        assertTrue(
-            texts.size() + " " + problem + ":\n  " + String.join("\n  ", texts.subList(0, Math.min(60, texts.size()))),
-            texts.isEmpty()
-        );
     }
 }

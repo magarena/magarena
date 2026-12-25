@@ -1,5 +1,8 @@
 package magic.grammar;
 
+import static magic.grammar.GrammarTesting.assertNone;
+import static magic.grammar.GrammarTesting.buildOrNull;
+import static magic.grammar.GrammarTesting.inSmallStack;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -12,16 +15,12 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.FutureTask;
-import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -33,8 +32,6 @@ import magic.model.condition.MagicCondition;
 import magic.model.condition.MagicConditionParser;
 
 public class ConditionGrammarTest {
-
-    private static final File SCRIPTS = new File("release/Magarena/scripts");
 
     // where conditions are found in rules text and in the strings of Groovy scripts
     private static final List<Pattern> PLACES = Arrays.asList(
@@ -53,7 +50,7 @@ public class ConditionGrammarTest {
     public static void loadConditions() throws IOException {
         System.setProperty("magarena.dir", "release");
         final Set<String> found = new TreeSet<>();
-        for (final File file : SCRIPTS.listFiles((dir, name) -> name.endsWith(".txt") || name.endsWith(".groovy"))) {
+        for (final File file : GrammarTesting.SCRIPTS.listFiles((dir, name) -> name.endsWith(".txt") || name.endsWith(".groovy"))) {
             final String script = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
             // the oracle text is not used by the game and may not be supported
             for (final String line : script.replaceAll("(?m)^oracle=.*$", "").split("\n")) {
@@ -95,28 +92,13 @@ public class ConditionGrammarTest {
         assertNone("different", different);
     }
 
-    /** Looks for ambiguity that no card shows yet, with a fixed seed to be repeatable. */
     @Test
     public void generatedConditionHasOneParse() {
-        final Random random = new Random(1);
-        final Set<Production> unused = ConditionGrammar.getGrammar().getReachable("Clause");
         final Set<MagicConditionParser> unusedRegex = EnumSet.allOf(MagicConditionParser.class);
         conditions.forEach(text -> unusedRegex.remove(regexRule(text)));
-        final List<String> failures = new ArrayList<>();
-        for (int i = 0; i < 30000; i++) {
-            final String text = ConditionGrammar.getGrammar().generate("Clause", random);
-            final List<ParseTree> trees = ConditionGrammar.parse(text);
-            if (trees.size() != 1) {
-                failures.add(text + "\n    " + trees);
-            } else {
-                final Set<Production> used = new HashSet<>();
-                trees.get(0).collectProductions(used);
-                unused.removeAll(used);
-                unusedRegex.remove(regexRule(text));
-            }
-        }
-        assertNone("not unique", failures);
-        assertTrue("never generated: " + unused, unused.isEmpty());
+        GrammarTesting.assertGeneratedHaveOneParse(
+            ConditionGrammar.getGrammar(), "Clause", ConditionGrammar::parse, text -> unusedRegex.remove(regexRule(text))
+        );
         assertTrue("regex that the grammar does not cover: " + unusedRegex, unusedRegex.isEmpty());
     }
 
@@ -205,36 +187,9 @@ public class ConditionGrammarTest {
     private static List<?> viaRegex(final String text) {
         // generated text is in lower case, and effects are given to the regex with "that player" renamed
         final String cased = text.replaceFirst("^with ai ", "with AI ").replaceAll("\\bthat player\\b", "RN");
-        return buildOrNull(() -> RESTRICTION.matcher(cased).lookingAt() ?
+        return GrammarTesting.<List<?>>buildOrNull(() -> RESTRICTION.matcher(cased).lookingAt() ?
             new ArrayList<>(MagicCondition.build(cased)) :
             new ArrayList<>(Arrays.asList(MagicConditionParser.buildCompose(cased)))
-        );
-    }
-
-    private static List<?> buildOrNull(final Supplier<List<?>> builder) {
-        try {
-            return builder.get();
-        } catch (final RuntimeException | StackOverflowError ex) {
-            // some unknown filters make MagicTargetFilterFactory recurse without end
-            return null;
-        }
-    }
-
-    /** It is slow to run out of a large stack, see buildOrNull. */
-    private static void inSmallStack(final Runnable runnable) {
-        final FutureTask<Void> task = new FutureTask<>(runnable, null);
-        new Thread(null, task, "small stack", 256 * 1024).start();
-        try {
-            task.get();
-        } catch (final InterruptedException | ExecutionException ex) {
-            throw new AssertionError(ex.getCause() == null ? ex.toString() : ex.getCause().getMessage(), ex);
-        }
-    }
-
-    private static void assertNone(final String problem, final List<String> texts) {
-        assertTrue(
-            texts.size() + " " + problem + ":\n  " + String.join("\n  ", texts.subList(0, Math.min(60, texts.size()))),
-            texts.isEmpty()
         );
     }
 }

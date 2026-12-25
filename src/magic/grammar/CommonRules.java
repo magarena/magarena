@@ -48,7 +48,7 @@ final class CommonRules {
     private static List<String> plurals(final List<String> singulars) {
         final List<String> names = new ArrayList<>();
         for (final String word : singulars) {
-            if (word.endsWith("s")) {
+            if (word.endsWith("s") || word.matches("Aetherborn|Eldrazi|Equipment|Kithkin|Kor|Merfolk|Treefolk")) {
                 names.add(word);
             } else if (word.matches("Dwarf|Elf|Wolf|Werewolf")) {
                 names.add(word.substring(0, word.length() - 1) + "ves");
@@ -74,10 +74,12 @@ final class CommonRules {
         g.terminal("NonPermanentType", Terminal.words(prefixed("non", types)));
         g.terminal("SpellType", words("instant", "sorcery"));
         g.terminal("Quality", words("legendary", "snow", "multicolored", "colorless"));
-        g.terminal("Status", words("nontoken", "face-down", "equipped", "enchanted", "tapped", "untapped", "attacking", "basic", "nonbasic"));
+        g.terminal("Status", words("nontoken", "face-down", "equipped", "enchanted", "tapped", "untapped", "attacking", "blocking", "basic", "nonbasic"));
         g.terminal("Keyword", words(
             "flying", "trample", "infect", "shadow", "defender", "haste", "vigilance", "reach",
-            "deathtouch", "lifelink", "menace", "hexproof", "indestructible", "horsemanship", "fear"
+            "deathtouch", "lifelink", "menace", "hexproof", "indestructible", "horsemanship", "fear",
+            "shroud", "intimidate", "wither", "skulk", "flanking", "flash", "undying", "persist", "exalted", "extort",
+            "melee", "myriad", "dethrone", "plainswalk", "islandwalk", "swampwalk", "mountainwalk", "forestwalk"
         ));
         g.terminal("Number", Terminal.token(s -> s.matches("[0-9]+"), "0", "3", "20"));
         g.terminal("Count", words("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "twenty"));
@@ -121,12 +123,14 @@ final class CommonRules {
             "with converted mana cost <Number> <Bound>",
             "with <Keyword>",
             "without <Keyword>",
+            "with <Keyword> or <Keyword>",
+            "without <Keyword> or <Keyword>",
             "with <An> <CounterType> counter on it",
             "with <Amount> or more <CounterType> counters on it",
             "named <Name>",
             "that is enchanted"
         );
-        g.rule("Control", "you control", "an opponent controls");
+        g.rule("Control", "you control", "an opponent controls", "your opponents control", "you don't control");
         g.rule("Bound", "or less", "or greater");
 
         g.rule("Permanents",
@@ -143,6 +147,6 @@ final class CommonRules {
         g.rule("NonAdjective", "<NonColor>", "<NonSubType>", "<NonPermanentType>");
         g.rule("Name", "<NameWord>", "<Name> <NameWord>");
         g.rule("Amount", "<Count>", "<Number>");
-        g.rule("PermanentsHead", "permanents", "<PermanentTypes>", "<SubTypes>");
+        g.rule("PermanentsHead", "permanents", "tokens", "<PermanentTypes>", "<SubTypes>");
     }
 }
