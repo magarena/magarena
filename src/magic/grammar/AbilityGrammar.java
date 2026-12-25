@@ -94,6 +94,7 @@ public final class AbilityGrammar {
         g.include(ActivatedGrammar::addTo);
         g.include(TriggerGrammar::addTo);
         g.include(StaticGrammar::addTo);
+        g.include(AmountGrammar::addTo);
         g.include(StatementGrammar::addTo);
         g.include(TargetGrammar::addTo);
         g.include(EffectGrammar::addTo);

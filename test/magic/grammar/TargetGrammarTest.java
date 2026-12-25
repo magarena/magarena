@@ -37,6 +37,10 @@ public class TargetGrammarTest {
     /** No other permanent in the game has this subtype, so it makes no difference. */
     private static final List<String> CREATURES_ONLY_IN_REGEX = Arrays.asList("caribou token");
 
+    private static final List<String> REPLACEABLE = Arrays.asList(
+        "Color", "NonColor", "PermanentType", "PermanentTypes", "NonPermanentType", "SubType", "SubTypes", "Number", "Keyword"
+    );
+
     private static final Pattern ANYTHING = Pattern.compile("((all|each|an?|the) )?(cards?|permanents?)( (from|in) .*)?", Pattern.CASE_INSENSITIVE);
 
     private static Set<String> descriptions;
@@ -126,12 +130,16 @@ public class TargetGrammarTest {
     }
 
     /** The same sentence with another color, type, number and so on, which often is one that the regex knows as well. */
-    private static String replaceWords(final Grammar grammar, final String text, final Random random) {
+    static String replaceWords(final Grammar grammar, final String text, final Random random) {
         final String[] words = text.split(" named ")[0].split(" ");
         for (int i = 0; i < words.length; i++) {
             final String word = words[i];
             final Tokens token = new Tokens(word.replaceFirst(",$", ""));
-            for (final String kind : Arrays.asList("Color", "NonColor", "PermanentType", "NonPermanentType", "SubType", "Number", "Keyword")) {
+            if (grammar.getTerminal("<SubType>").match(token, 0) == 1 && grammar.getTerminal("<SubTypes>").match(token, 0) == 1) {
+                // "Equipment" is both one and several, so it does not tell which of them is needed
+                continue;
+            }
+            for (final String kind : REPLACEABLE) {
                 final Terminal terminal = grammar.getTerminal("<" + kind + ">");
                 if (terminal.match(token, 0) == 1 && random.nextBoolean()) {
                     final List<String> samples = terminal.getSamples();

@@ -61,19 +61,21 @@ final class DescriptionGrammar {
             "<is:SourceItself>",
             "<is:SourceItself> <who:Control>",
             "<is:PermanentCores> <has:DescribedQualifier>",
-            "<is:PermanentCores> <has:DescribedQualifier> <who:Control>",
+            "<is:PermanentCores> <has:DescribedQualifier> <who:AnyControl>",
             "<is:PermanentCores> <who:Control> <has:DescribedQualifier>",
             "<is:PermanentCores> <who:Control> <has:TargetQualifier>",
+            "<is:PermanentCores> <has:TargetQualifier> <who:AnyControl>",
             "<is:PermanentCores> <has:PermanentQualifier> <who:DefendingControl>",
             "<size:SizeWord> <is:PermanentCore> <who:Control>",
             "<state:Tapping> <is:OneOfTypes>",
             "<state:Tapping> <is:OneOfTypes> <who:Control>",
             "<is:BarePermanent> <who:ToSacrifice>",
-            "<is:WithComma> <who:Control>",
+            "<is:WithComma> <who:AnyControl>",
             "<is:WithComma> <has:DescribedName>",
             "<is:OneWithComma>",
-            "<is:OneWithComma> <who:Control>"
+            "<is:OneWithComma> <who:AnyControl>"
         );
+        g.rule("AnyControl", "<who:Control>", "<who:DefendingControl>");
         g.labelled("OneWithComma", Quality.EITHER, "<is:PermanentCore> or <or:WithComma>");
         g.labelled("OneWithComma", Quality.EITHER, "<is:WithComma> or <or:PermanentCore>");
         g.labelled("OneWithComma", Quality.EITHER, "<is:WithComma> or <or:WithComma>");

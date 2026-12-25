@@ -6,7 +6,6 @@ import magic.data.EnglishToInt;
 import magic.exception.ScriptParseException;
 import magic.model.MagicAbility;
 import magic.model.MagicAbilityStore;
-import magic.model.MagicAmountParser;
 import magic.model.MagicCardDefinition;
 import magic.model.MagicCounterType;
 import magic.model.MagicPermanent;
@@ -164,7 +163,7 @@ final class StaticBuilder {
                 // the change for each one that is counted, where X counts as one
                 final int[] pt = pt(effect);
                 store.add(MagicStatic.genPTStatic(
-                    affected, MagicAmountParser.build(sentence.capture("amount")), new MagicPowerToughness(pt[0], pt[1])
+                    affected, sentence.amount(sentence.capture("amount")), new MagicPowerToughness(pt[0], pt[1])
                 ));
                 break;
             default:

@@ -66,7 +66,7 @@ public class ARG {
         return EnglishToInt.convert(m.group("amount"));
     }
     public static MagicAmount amountObj(final RuleMatch m) {
-        return MagicAmountParser.build(m.group("amount"));
+        return m.amount(m.group("amount"));
     }
 
     public static MagicType cardType(final RuleMatch m) {
@@ -78,12 +78,12 @@ public class ARG {
         return EnglishToInt.convert(m.group("amount2"));
     }
     public static MagicAmount amount2Obj(final RuleMatch m) {
-        return MagicAmountParser.build(m.group("amount2"));
+        return m.amount(m.group("amount2"));
     }
 
     public static final String EACH = "( |, )?((for each|equal to|where X is) " + ARG.WORDRUN + ")?";
     public static MagicAmount each(final RuleMatch m) {
-        return MagicAmountParser.build(ARG.wordrun(m));
+        return m.amount(ARG.wordrun(m));
     }
 
     public static final String COST = "(?<cost>.+)";

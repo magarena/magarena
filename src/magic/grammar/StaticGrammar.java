@@ -18,7 +18,7 @@ final class StaticGrammar {
 
     private StaticGrammar() {}
 
-    /** Adds "Static". Needs {@link KeywordGrammar} and {@link StatementGrammar}. */
+    /** Adds "Static". Needs {@link KeywordGrammar}, {@link StatementGrammar} and {@link AmountGrammar}. */
     static void addTo(final Grammar g) {
         g.rule("Static", "<sentence:Sentence>", "<sentence:Sentence> .", "<statement:Statement>", "<statement:Statement> .");
         g.labelled("Sentence", StaticBuilder.Modifier.Always, "<clause:Clause>");
@@ -39,8 +39,6 @@ final class StaticGrammar {
         characteristics(g);
         damage(g);
         others(g);
-        counted(g);
-        amounts(g);
     }
 
     private static void entering(final Grammar g) {
@@ -218,54 +216,5 @@ final class StaticGrammar {
         g.rule("Blockers", "<SomeOfGroup>", "<SubTypes> or <SubTypes>", "artifact creatures and/or <OtherColor> creatures");
         g.terminal("OtherColor", CommonRules.words("blue", "black", "green"));
         g.rule("WhiteOrRedBlockers", "artifact creatures and/or white creatures", "artifact creatures and/or red creatures");
-    }
-
-    /** what comes after "for each" */
-    private static void counted(final Grammar g) {
-        g.rule("Counted",
-            "<Permanent>",
-            "other <Permanent>",
-            "<BarePermanent> on the battlefield",
-            "other <BarePermanent> on the battlefield",
-            "<PermanentCores> on the battlefield named <Name>",
-            "other <PermanentCores> on the battlefield named <Name>",
-            "<SubType> attached to <Self>",
-            "<CounterType> counter on <Self>",
-            "counter on it",
-            "creature blocking it",
-            "<BarePermanent> defending player controls",
-            "card named <Name> in <CardZone>",
-            "<Card> in <CardZone>",
-            "<SpellType> and <SpellType> card in <CardZone>",
-            "time it was kicked",
-            "player",
-            "color among permanents you control",
-            "<PermanentCore> , <PermanentCore> , and <PermanentCore> you control",
-            "basic land type among lands you control"
-        );
-        g.rule("CardZone", "your hand", "your graveyard", "all graveyards", "your opponents' graveyards");
-    }
-
-    private static void amounts(final Grammar g) {
-        g.rule("ItsOrSelfs", "its", "sn's", "rn's");
-        g.rule("Amounts",
-            "the number of <SomeOfGroup>",
-            "the number of <SomeOfGroup> on the battlefield",
-            "the number of other <SomeOfGroup>",
-            "the number of other <SomeOfGroup> on the battlefield",
-            "the number of <CounterType> counters on <Self>",
-            "the number of <SomeOfGroup> defending player controls",
-            "the number of experience counters you have",
-            "the number of basic land types among lands you control",
-            "the number of <Cards> in <CardZone>",
-            "the number of <SpellType> and <SpellType> cards in <CardZone>",
-            "the number of <Cards> named <Name> in <CardZone>",
-            "the greatest power among creatures you control",
-            "the highest converted mana cost among permanents you control",
-            "<ItsOrSelfs> power",
-            "<ItsOrSelfs> toughness",
-            "your devotion to <Color>",
-            "your life total"
-        );
     }
 }

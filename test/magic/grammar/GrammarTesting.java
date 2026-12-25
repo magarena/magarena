@@ -18,6 +18,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
@@ -33,6 +34,8 @@ import magic.utility.FileIO;
 
 /** What the tests of all grammars have in common. */
 final class GrammarTesting {
+
+    private static final List<String> AMOUNTS = Arrays.asList("<AmountOrX>", "<Counted>", "<Amounts>");
 
     static final File SCRIPTS = new File("release/Magarena/scripts");
 
@@ -129,7 +132,7 @@ final class GrammarTesting {
 
     /** For the regex, whatever comes after "named" is part of the name. */
     static boolean hasMisreadName(final String text) {
-        return text.matches("(?i).*\\bnamed [^.\"]* (or an?|blocking) .*");
+        return text.matches("(?i).*\\bnamed [^.\"]* (or an?|blocking|defending) .*");
     }
 
     /** Every distinct ability of a card script. */
@@ -191,17 +194,28 @@ final class GrammarTesting {
         return tokens;
     }
 
-    /** Every distinct description of a target in the abilities and effects of card scripts. */
-    static Set<String> loadDescriptions() {
+    /** Every distinct amount in the abilities and effects of card scripts. */
+    static Set<String> loadAmounts() {
+        return loadCaptured(tree -> AMOUNTS.contains(tree.getSymbol()));
+    }
+
+    /** the text of each captured part of an ability or effect of a card script for which the filter is true */
+    private static Set<String> loadCaptured(final Predicate<ParseTree> filter) {
         final Set<String> captured = new TreeSet<>();
         for (final String text : loadAbilities()) {
-            AbilityGrammar.parse(text).forEach(tree -> addCaptured(tree, captured));
+            AbilityGrammar.parse(text).forEach(tree -> addCaptured(tree, filter, captured));
         }
         for (final String text : loadEffects()) {
             for (final String part : EffectBuilder.getParts(text)) {
-                EffectBuilder.parse(part).forEach(tree -> addCaptured(tree, captured));
+                EffectBuilder.parse(part).forEach(tree -> addCaptured(tree, filter, captured));
             }
         }
+        return captured;
+    }
+
+    /** Every distinct description of a target in the abilities and effects of card scripts. */
+    static Set<String> loadDescriptions() {
+        final Set<String> captured = loadCaptured(tree -> true);
         addChoices(captured);
         final Set<String> descriptions = new TreeSet<>();
         for (final String text : captured) {
@@ -248,10 +262,12 @@ final class GrammarTesting {
         }
     }
 
-    private static void addCaptured(final ParseTree tree, final Set<String> captured) {
+    private static void addCaptured(final ParseTree tree, final Predicate<ParseTree> filter, final Set<String> captured) {
         for (final ParseTree child : tree.children().values()) {
-            captured.add(child.getText());
-            addCaptured(child, captured);
+            if (filter.test(child)) {
+                captured.add(child.getText());
+            }
+            addCaptured(child, filter, captured);
         }
     }
 

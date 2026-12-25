@@ -12,7 +12,6 @@ import magic.model.MagicAbility;
 import magic.model.MagicAbilityList;
 import magic.model.MagicAmount;
 import magic.model.MagicAmountFactory;
-import magic.model.MagicAmountParser;
 import magic.model.MagicCard;
 import magic.model.MagicCardDefinition;
 import magic.model.MagicCardList;
@@ -674,7 +673,7 @@ public enum MagicRuleEventAction {
     ) {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
-            final MagicAmount count = MagicAmountParser.build(ARG.wordrun(matcher));
+            final MagicAmount count = matcher.amount(ARG.wordrun(matcher));
             final MagicTargetFilter<MagicTarget> filter = ARG.targetsParse(matcher);
             return (game, event) -> {
                 final int amount = count.getPositiveAmount(event);
@@ -691,7 +690,7 @@ public enum MagicRuleEventAction {
 
         @Override
         protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
-            final MagicAmount count = MagicAmountParser.build(ARG.wordrun(matcher));
+            final MagicAmount count = matcher.amount(ARG.wordrun(matcher));
             return new MagicDamageTargetPicker(count);
         }
     },
@@ -1306,8 +1305,8 @@ public enum MagicRuleEventAction {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
             final String[] pt = ARG.ptStr(matcher);
-            final MagicAmount powerCount = MagicAmountParser.build(pt[0]);
-            final MagicAmount toughnessCount = MagicAmountParser.build(pt[1]);
+            final MagicAmount powerCount = matcher.amount(pt[0]);
+            final MagicAmount toughnessCount = matcher.amount(pt[1]);
             final MagicAmount eachCount = ARG.each(matcher);
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             final MagicAbilityList abilityList = matcher.group("ability") != null ?
@@ -1342,7 +1341,7 @@ public enum MagicRuleEventAction {
         protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
             final String[] pt = ARG.ptStr(matcher);
             final MagicAmount eachCount = ARG.each(matcher);
-            final MagicAmount toughnessCounter = pt[1].equalsIgnoreCase("-x") ? eachCount : MagicAmountParser.build(pt[1]);
+            final MagicAmount toughnessCounter = pt[1].equalsIgnoreCase("-x") ? eachCount : matcher.amount(pt[1]);
             return new MagicWeakenTargetPicker(toughnessCounter);
         }
     },
@@ -1363,8 +1362,8 @@ public enum MagicRuleEventAction {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
             final String[] pt = ARG.ptStr(matcher);
-            final MagicAmount powerCounter = MagicAmountParser.build(pt[0]);
-            final MagicAmount toughnessCounter = MagicAmountParser.build(pt[1]);
+            final MagicAmount powerCounter = matcher.amount(pt[0]);
+            final MagicAmount toughnessCounter = matcher.amount(pt[1]);
             final MagicAbilityList abilityList = matcher.createAbilities(matcher.group("ability"));
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {

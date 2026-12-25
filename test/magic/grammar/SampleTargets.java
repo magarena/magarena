@@ -103,7 +103,7 @@ final class SampleTargets {
                 abilities.add(ability);
             }
         }
-        game = TestGameBuilder.createDuel().nextGame();
+        game = createGame();
         player = game.getPlayer(0);
         // power is neither the least nor the most, to compare it with
         source = new MagicPermanent(id++, new MagicCard(definition(false, MagicType.Artifact, MagicType.Creature), player, id++), player);
@@ -204,6 +204,11 @@ final class SampleTargets {
             sb.append(permanent.isController(player) ? " yours" : "").append(permanent == source ? " source" : "");
         }
         return sb.toString();
+    }
+
+    /** One at a time, as MagicGame.create may return the game that another thread has just created. */
+    private static synchronized MagicGame createGame() {
+        return TestGameBuilder.createDuel().nextGame();
     }
 
     private boolean chance(final int percent) {

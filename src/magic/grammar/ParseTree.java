@@ -19,6 +19,11 @@ final class ParseTree implements GrammarMatch {
         children = aChildren;
     }
 
+    /** the name of the rule or terminal in angle brackets, or the word itself */
+    String getSymbol() {
+        return symbol;
+    }
+
     /** what the applied production means, null if it only gives structure */
     Object getLabel() {
         return production == null ? null : production.getLabel();

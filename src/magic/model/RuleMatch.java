@@ -31,6 +31,11 @@ public interface RuleMatch {
         return MagicAbility.getAbilityList(text);
     }
 
+    /** creates the amount that a part of the matched text stands for, one if it is null or empty */
+    default MagicAmount amount(final String text) {
+        return MagicAmountParser.build(text);
+    }
+
     /** the permanents that a part of the matched text describes, found in the same way as the text was matched */
     default MagicTargetFilter<MagicPermanent> permanents(final String description) {
         return MagicTargetFilterFactory.Permanent(description);

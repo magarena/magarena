@@ -619,7 +619,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicCardDefinition cardDef = (MagicCardDefinition)card;
-            card.add(MagicHandCastActivation.reduction(cardDef, MagicAmountParser.build(ARG.any(arg))));
+            card.add(MagicHandCastActivation.reduction(cardDef, arg.amount(ARG.any(arg))));
         }
     },
     SelfLessToCastCond("(this spell|SN) costs \\{" + ARG.NUMBER + "\\} less to cast if " + ARG.COND + "\\.", 10) {
@@ -961,7 +961,7 @@ public enum MagicAbility {
                 card.add(EntersWithCounterTrigger.XCounters(counterType));
             } else {
                 final int n = EnglishToInt.convert(amount);
-                final MagicAmount count = MagicAmountParser.build(each);
+                final MagicAmount count = arg.amount(each);
                 card.add(new EntersWithCounterTrigger(counterType,n,count));
             }
         }
@@ -1090,7 +1090,7 @@ public enum MagicAbility {
             final int base = (arg.group("number") != null) ? ARG.number(arg) : 0;
             card.add(MagicCDA.setPT(
                 base,
-                MagicAmountParser.build(ARG.any(arg))
+                arg.amount(ARG.any(arg))
             ));
         }
     },
@@ -1100,7 +1100,7 @@ public enum MagicAbility {
             final int base = (arg.group("number") != null) ? ARG.number(arg) : 0;
             card.add(MagicCDA.setPower(
                 base,
-                MagicAmountParser.build(ARG.any(arg))
+                arg.amount(ARG.any(arg))
             ));
         }
     },
@@ -1110,7 +1110,7 @@ public enum MagicAbility {
             final int base = (arg.group("number") != null) ? ARG.number(arg) : 0;
             card.add(MagicCDA.setToughness(
                 base,
-                MagicAmountParser.build(ARG.any(arg))
+                arg.amount(ARG.any(arg))
             ));
         }
     },
@@ -1937,7 +1937,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicPowerToughness pt = ARG.mpt(arg);
             final MagicTargetFilter<MagicPermanent> affected = arg.permanents(ARG.wordrun(arg));
-            final MagicAmount count = MagicAmountParser.build(ARG.wordrun2(arg));
+            final MagicAmount count = arg.amount(ARG.wordrun2(arg));
             card.add(MagicStatic.genPTStatic(affected, count, pt));
         }
     },
@@ -1950,7 +1950,7 @@ public enum MagicAbility {
                 MagicAmountParser.getXSign(ptStr[1], 1)
             );
             final MagicTargetFilter<MagicPermanent> affected = arg.permanents(ARG.wordrun(arg));
-            final MagicAmount count = MagicAmountParser.build(ARG.wordrun2(arg));
+            final MagicAmount count = arg.amount(ARG.wordrun2(arg));
             card.add(MagicStatic.genPTStatic(affected, count, pt));
         }
     },
