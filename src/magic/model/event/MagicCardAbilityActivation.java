@@ -2,6 +2,8 @@ package magic.model.event;
 
 import java.util.List;
 
+import magic.grammar.RulesParser;
+import magic.grammar.RulesText;
 import magic.model.ARG;
 import magic.model.MagicCard;
 import magic.model.MagicCardDefinition;
@@ -56,22 +58,26 @@ public abstract class MagicCardAbilityActivation extends MagicHandCastActivation
     }
 
     public static final MagicCardAbilityActivation create(final String act, final MagicLocationType loc) {
+        return create(RulesText.parser(), act, loc);
+    }
+
+    public static final MagicCardAbilityActivation create(final RulesParser parser, final String act, final MagicLocationType loc) {
         final String[] token = act.split(ARG.COLON, 2);
 
         // build the actual costs
         final String costs = token[0];
-        final List<MagicMatchedCostEvent> matchedCostEvents = MagicRegularCostEvent.build(costs);
+        final List<MagicMatchedCostEvent> matchedCostEvents = parser.costs(costs);
         assert matchedCostEvents.size() > 0;
 
         // add restriction as a MagicMatchedCostEvent
         final String[] part = token[1].split(ActivationRestriction);
         if (part.length > 1) {
-            matchedCostEvents.addAll(MagicCondition.build(part[1]));
+            matchedCostEvents.addAll(parser.restrictions(part[1]));
         }
 
         // parse the effect
         final String rule = part[0];
-        return create(matchedCostEvents, MagicRuleEventAction.create(rule), loc);
+        return create(matchedCostEvents, parser.effect(rule), loc);
     }
 
     /** The costs include any restrictions. */

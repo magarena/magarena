@@ -225,16 +225,16 @@ final class GrammarTesting {
             final String withCards = description.replaceFirst("\\bspell(s?)$", "card$1");
             final boolean isWithoutLocation = withCards.matches(".*\\bcards?\\b.*") && !withCards.matches(".* (from|in) .*");
             for (final String location : isWithoutLocation ? LOCATIONS : Collections.<String>emptyList()) {
-                if (buildOrNull(() -> MagicTargetFilterFactory.Target(withCards + location)) != null) {
+                if (buildOrNull(() -> RulesText.REGEX.targets(withCards + location)) != null) {
                     descriptions.add(withCards + location);
                 }
             }
-            if (buildOrNull(() -> MagicTargetFilterFactory.Target(description)) != null) {
+            if (buildOrNull(() -> RulesText.REGEX.targets(description)) != null) {
                 descriptions.add(description);
             }
             // for a cost the rule adds this, but not all of them are still a sentence
             final String controlled = description + " you control";
-            if (TargetBuilder.parse(controlled).size() == 1 && buildOrNull(() -> MagicTargetFilterFactory.Target(controlled)) != null) {
+            if (TargetBuilder.parse(controlled).size() == 1 && buildOrNull(() -> RulesText.REGEX.targets(controlled)) != null) {
                 descriptions.add(controlled);
             }
         }

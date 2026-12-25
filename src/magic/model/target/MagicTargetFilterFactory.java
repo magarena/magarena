@@ -2766,62 +2766,24 @@ public class MagicTargetFilterFactory {
             .replaceAll(" each ", " ");
     }
 
-    private static final Pattern OTHER = Pattern.compile("^(an)?other ", Pattern.CASE_INSENSITIVE);
-
-    @SuppressWarnings("unchecked")
     public static MagicTargetFilter<MagicTarget> Target(final String text) {
-        if (RulesText.isGrammarEnabled()) {
-            return RulesText.viaGrammar().targets(text);
-        }
-        final String arg = toSingular(text);
-        final Matcher matcher = OTHER.matcher(arg);
-        final boolean other = matcher.find();
-        final String processed = matcher.replaceFirst("");
-        final MagicTargetFilter<MagicTarget> filter = (MagicTargetFilter<MagicTarget>)single(processed);
-        return other ? new MagicOtherTargetFilter(filter) : filter;
+        return RulesText.parser().targets(text);
     }
 
-    @SuppressWarnings("unchecked")
     public static MagicTargetFilter<MagicPermanent> Permanent(final String text) {
-        if (RulesText.isGrammarEnabled()) {
-            return RulesText.viaGrammar().permanents(text);
-        }
-        final String arg = toSingular(text);
-        final Matcher matcher = OTHER.matcher(arg);
-        final boolean other = matcher.find();
-        final String processed = matcher.replaceFirst("");
-        final MagicTargetFilter<MagicPermanent> filter = (MagicPermanentFilterImpl)single(processed);
-        if (!filter.acceptType(MagicTargetType.Permanent)) {
-            throw new ScriptParseException("unknown permanent filter \"" + text + "\"");
-        }
-        return other ? new MagicOtherPermanentTargetFilter(filter) : filter;
+        return RulesText.parser().permanents(text);
     }
 
-    @SuppressWarnings("unchecked")
     public static MagicTargetFilter<MagicCard> Card(final String text) {
-        if (RulesText.isGrammarEnabled()) {
-            return RulesText.viaGrammar().cards(text);
-        }
-        final String arg = toSingular(text);
-        return (MagicCardFilterImpl)single(arg);
+        return RulesText.parser().cards(text);
     }
 
-    @SuppressWarnings("unchecked")
     public static MagicTargetFilter<MagicPlayer> Player(final String text) {
-        if (RulesText.isGrammarEnabled()) {
-            return RulesText.viaGrammar().players(text);
-        }
-        final String arg = toSingular(text);
-        return (MagicPlayerFilterImpl)single(arg);
+        return RulesText.parser().players(text);
     }
 
-    @SuppressWarnings("unchecked")
     public static MagicTargetFilter<MagicItemOnStack> ItemOnStack(final String text) {
-        if (RulesText.isGrammarEnabled()) {
-            return RulesText.viaGrammar().itemsOnStack(text);
-        }
-        final String arg = toSingular(text);
-        return (MagicStackFilterImpl)single(arg);
+        return RulesText.parser().itemsOnStack(text);
     }
 
     public static MagicTargetFilter<?> single(final String arg) {

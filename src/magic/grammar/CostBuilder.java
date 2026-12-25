@@ -16,7 +16,7 @@ final class CostBuilder {
     private CostBuilder() {}
 
     /** Throws ScriptParseException if the text is not a single cost, or is ambiguous. */
-    static MagicMatchedCostEvent buildOrThrow(final String text) {
+    static MagicRegularCostEvent buildOrThrow(final String text) {
         final ParseTree costs = match(text);
         if (costs.child("costs") != null) {
             throw new ScriptParseException("more than one cost \"" + text + "\"");
@@ -55,7 +55,7 @@ final class CostBuilder {
         return inOrder;
     }
 
-    static MagicMatchedCostEvent build(final ParseTree cost) {
+    static MagicRegularCostEvent build(final ParseTree cost) {
         return new MagicRegularCostEvent((MagicCostEvent)cost.getLabel(), cost);
     }
 

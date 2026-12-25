@@ -13,13 +13,9 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 import magic.grammar.ScriptTexts.Kind;
-import magic.model.MagicAbility;
 import magic.model.MagicCardDefinition;
 import magic.model.choice.MagicTargetChoice;
 import magic.model.event.MagicPermanentActivation;
-import magic.model.event.MagicRegularCostEvent;
-import magic.model.event.MagicRuleEventAction;
-import magic.model.target.MagicTargetFilterFactory;
 import magic.model.target.MagicTargetHint;
 import magic.model.target.MagicTargetType;
 
@@ -42,27 +38,29 @@ public class ScriptTextTest {
 
     @Test
     public void effectIsSameAsRegex() {
-        assertSame(Kind.Effect, 30, MagicRuleEventAction::create, EffectBuilder::buildOrThrow);
+        assertSame(Kind.Effect, 30, RulesText.REGEX::effect, EffectBuilder::buildOrThrow);
     }
 
     @Test
     public void targetIsSameAsRegex() {
-        assertSame(Kind.Target, 50, MagicTargetChoice::new, text -> new MagicTargetChoice(
+        assertSame(Kind.Target, 50, text -> new MagicTargetChoice(
+            MagicTargetHint.None, text, RulesText.REGEX::targets
+        ), text -> new MagicTargetChoice(
             MagicTargetHint.None, text, description -> TargetBuilder.buildOrThrow(description, MagicTargetType.values())
         ));
-        assertSame(Kind.Filter, 3, MagicTargetFilterFactory::Target, TargetBuilder::buildOrThrow);
+        assertSame(Kind.Filter, 3, RulesText.REGEX::targets, TargetBuilder::buildOrThrow);
     }
 
     @Test
     public void costIsSameAsRegex() {
-        assertSame(Kind.Cost, 4, MagicRegularCostEvent::new, CostBuilder::buildOrThrow);
-        assertSame(Kind.Costs, 2, MagicRegularCostEvent::build, text -> new ArrayList<>(CostBuilder.buildAllOrThrow(text)));
+        assertSame(Kind.Cost, 4, RulesText.REGEX::cost, CostBuilder::buildOrThrow);
+        assertSame(Kind.Costs, 2, RulesText.REGEX::costs, text -> new ArrayList<>(CostBuilder.buildAllOrThrow(text)));
     }
 
     @Test
     public void abilityIsSameAsRegex() {
-        assertSame(Kind.Abilities, 5, MagicAbility::getAbilityList, GrantedBuilder::buildOrThrow);
-        assertSame(Kind.Activation, 2, MagicPermanentActivation::create, text -> {
+        assertSame(Kind.Abilities, 5, RulesText.REGEX::abilities, GrantedBuilder::buildOrThrow);
+        assertSame(Kind.Activation, 2, text -> MagicPermanentActivation.create(RulesText.REGEX, text), text -> {
             final MagicCardDefinition card = GrammarTesting.viaGrammar(text);
             return card.getActivations().iterator().next();
         });

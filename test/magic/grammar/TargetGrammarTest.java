@@ -162,8 +162,8 @@ public class TargetGrammarTest {
 
     private static MagicTargetFilter<?> viaRegex(final String text) {
         // for a player "other" is not relative to the source
-        final MagicTargetFilter<?> player = text.endsWith("player") ? buildOrNull(() -> MagicTargetFilterFactory.Player(text)) : null;
-        return player != null ? player : MagicTargetFilterFactory.Target(text);
+        final MagicTargetFilter<?> player = text.endsWith("player") ? buildOrNull(() -> RulesText.REGEX.players(text)) : null;
+        return player != null ? player : RulesText.REGEX.targets(text);
     }
 
     /** What is wrong with the filter that the grammar builds, or null if nothing is. */

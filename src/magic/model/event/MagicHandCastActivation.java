@@ -113,24 +113,12 @@ public class MagicHandCastActivation extends MagicActivation<MagicCard> implemen
         cdef.addHandAct(this);
     }
 
-    public static final MagicHandCastActivation create(final MagicCardDefinition cardDef, final String costs, final String name) {
-        return create(cardDef, CARD_CONDITION, costs, name);
-    }
-
     public static final MagicHandCastActivation create(
         final MagicCardDefinition cardDef,
         final List<MagicMatchedCostEvent> matchedCostEvents,
         final String name
     ) {
         return create(cardDef, CARD_CONDITION, matchedCostEvents, name);
-    }
-
-    public static final MagicHandCastActivation create(final MagicCardDefinition cardDef, final MagicCondition cond, final String costs, final String name) {
-        return create(cardDef, new MagicCondition[]{cond, MagicCondition.CARD_CONDITION}, costs, name);
-    }
-
-    public static final MagicHandCastActivation create(final MagicCardDefinition cardDef, final MagicCondition[] conds, final String costs, final String name) {
-        return create(cardDef, conds, MagicRegularCostEvent.buildCast(costs), name);
     }
 
     public static final MagicHandCastActivation create(

@@ -188,8 +188,8 @@ public class ConditionGrammarTest {
         // generated text is in lower case, and effects are given to the regex with "that player" renamed
         final String cased = text.replaceFirst("^with ai ", "with AI ").replaceAll("\\bthat player\\b", "RN");
         return GrammarTesting.<List<?>>buildOrNull(() -> RESTRICTION.matcher(cased).lookingAt() ?
-            new ArrayList<>(MagicCondition.build(cased)) :
-            new ArrayList<>(Arrays.asList(MagicConditionParser.buildCompose(cased)))
+            new ArrayList<>(RulesText.REGEX.restrictions(cased)) :
+            new ArrayList<>(Arrays.asList(new RegexParser().composedCondition(cased)))
         );
     }
 }

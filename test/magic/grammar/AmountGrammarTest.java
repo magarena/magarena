@@ -138,7 +138,7 @@ public class AmountGrammarTest {
     }
 
     private static MagicAmount viaRegex(final String text) {
-        return MagicAmountParser.build(text);
+        return RulesText.REGEX.amount(text);
     }
 
     private static MagicAmount viaGrammar(final String text) {

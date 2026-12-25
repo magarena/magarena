@@ -200,7 +200,7 @@ public class CardDefinitions {
      * loads playable cards.
      */
     public static void loadCardDefinitions(final ProgressReporter reporter) {
-        RulesText.initialize();
+        RulesText.parser().initialize();
 
         reporter.setMessage("Sorting card script files...");
         final File[] scriptFiles = MagicFileSystem.getSortedScriptFiles(SCRIPTS_DIRECTORY);

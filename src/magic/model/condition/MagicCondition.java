@@ -2,6 +2,7 @@ package magic.model.condition;
 
 import java.util.List;
 
+import magic.grammar.RulesText;
 import magic.model.MagicAbility;
 import magic.model.MagicCard;
 import magic.model.MagicCardDefinition;
@@ -30,7 +31,7 @@ public abstract class MagicCondition implements MagicMatchedCostEvent {
         game.doAction(new PlayAbilityAction(event.getPermanent()));
 
     public static List<MagicMatchedCostEvent> build(final String costs) {
-        return MagicConditionParser.buildCost(costs);
+        return RulesText.parser().restrictions(costs);
     }
 
     public boolean accept(final MagicEvent event) {

@@ -2,6 +2,7 @@ package magic.model.event;
 
 import java.util.List;
 
+import magic.grammar.RulesParser;
 import magic.model.MagicAbility;
 import magic.model.MagicCardDefinition;
 import magic.model.MagicChangeCardDefinition;
@@ -72,14 +73,14 @@ public abstract class MagicManaActivation implements MagicChangeCardDefinition {
         cdef.addManaAct(this);
     }
 
-    public static final MagicManaActivation create(final String costs, final List<MagicManaType> manaTypes) {
+    public static final MagicManaActivation create(final RulesParser parser, final String costs, final List<MagicManaType> manaTypes) {
         final String[] part = costs.split(ActivationRestriction);
 
-        final List<MagicMatchedCostEvent> matchedCostEvents = MagicRegularCostEvent.build(part[0]);
+        final List<MagicMatchedCostEvent> matchedCostEvents = parser.costs(part[0]);
         assert matchedCostEvents.size() > 0;
 
         if (part.length > 1) {
-            matchedCostEvents.addAll(MagicCondition.build(part[1]));
+            matchedCostEvents.addAll(parser.restrictions(part[1]));
         }
         return create(matchedCostEvents, manaTypes);
     }

@@ -89,10 +89,6 @@ public abstract class MagicETBEvent implements MagicCardEvent,MagicEventAction,M
         };
     }
 
-    public static MagicETBEvent tappedUnless(final String cost) {
-        return tappedUnless(cost, new MagicRegularCostEvent(cost));
-    }
-
     public static MagicETBEvent tappedUnless(final String cost, final MagicMatchedCostEvent costFact) {
         return new MagicETBEvent() {
             @Override

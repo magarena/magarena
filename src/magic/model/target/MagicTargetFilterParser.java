@@ -18,6 +18,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import magic.exception.ScriptParseException;
+import magic.grammar.RulesText;
 import magic.model.ARG;
 import magic.model.MagicPermanentState;
 import magic.model.MagicSubType;
@@ -360,25 +361,25 @@ public enum MagicTargetFilterParser {
     AttackingOrBlocking("attacking or blocking " + ARG.WORDRUN) {
         @Override
         public MagicTargetFilter<?> toTargetFilter(final Matcher arg) {
-            return MagicTargetFilterFactory.permanentOr(MagicPermanentState.Attacking, MagicPermanentState.Blocking, MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)));
+            return MagicTargetFilterFactory.permanentOr(MagicPermanentState.Attacking, MagicPermanentState.Blocking, RulesText.REGEX.permanents(ARG.wordrun(arg)));
         }
     },
     Attacking("attacking " + ARG.WORDRUN) {
         @Override
         public MagicTargetFilter<?> toTargetFilter(final Matcher arg) {
-            return MagicTargetFilterFactory.permanent(MagicPermanentState.Attacking, MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)));
+            return MagicTargetFilterFactory.permanent(MagicPermanentState.Attacking, RulesText.REGEX.permanents(ARG.wordrun(arg)));
         }
     },
     Untapped("untapped " + ARG.WORDRUN) {
         @Override
         public MagicTargetFilter<?> toTargetFilter(final Matcher arg) {
-            return MagicTargetFilterFactory.untapped(MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)));
+            return MagicTargetFilterFactory.untapped(RulesText.REGEX.permanents(ARG.wordrun(arg)));
         }
     },
     Tapped("tapped " + ARG.WORDRUN) {
         @Override
         public MagicTargetFilter<?> toTargetFilter(final Matcher arg) {
-            return MagicTargetFilterFactory.permanent(MagicPermanentState.Tapped, MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)));
+            return MagicTargetFilterFactory.permanent(MagicPermanentState.Tapped, RulesText.REGEX.permanents(ARG.wordrun(arg)));
         }
     },
     CreatureYouControlWith("creature you control with " + ARG.WORDRUN) {

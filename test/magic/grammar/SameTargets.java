@@ -10,7 +10,6 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 
 import magic.model.target.MagicTargetFilter;
-import magic.model.target.MagicTargetFilterFactory;
 
 /**
  * Compares a filter from the regex with one from the grammar. They have to be for the
@@ -48,11 +47,11 @@ final class SameTargets {
 
     private static boolean isFor(final String text, final MagicTargetFilter<?> viaRegex) {
         return Stream.<Function<String, MagicTargetFilter<?>>>of(
-            MagicTargetFilterFactory::Permanent,
-            MagicTargetFilterFactory::Card,
-            MagicTargetFilterFactory::Player,
-            MagicTargetFilterFactory::ItemOnStack,
-            MagicTargetFilterFactory::Target
+            RulesText.REGEX::permanents,
+            RulesText.REGEX::cards,
+            RulesText.REGEX::players,
+            RulesText.REGEX::itemsOnStack,
+            RulesText.REGEX::targets
         ).anyMatch(factory -> {
             final MagicTargetFilter<?> filter = GrammarTesting.buildOrNull(() -> factory.apply(text));
             return filter != null && ObjectGraph.diffStructure(viaRegex, filter) == null;

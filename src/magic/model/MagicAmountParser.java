@@ -5,7 +5,6 @@ import java.util.regex.Pattern;
 
 import magic.data.EnglishToInt;
 import magic.grammar.RulesText;
-import magic.model.target.MagicTargetFilterFactory;
 
 public enum MagicAmountParser {
 
@@ -123,7 +122,7 @@ public enum MagicAmountParser {
         @Override
         public MagicAmount toAmount(final Matcher arg) {
             return MagicAmountFactory.FromFilter(
-                MagicTargetFilterFactory.Target(ARG.any(arg))
+                RulesText.REGEX.targets(ARG.any(arg))
             );
         }
     };
@@ -151,19 +150,6 @@ public enum MagicAmountParser {
     }
 
     public static final MagicAmount build(final String text) {
-        if (RulesText.isGrammarEnabled()) {
-            return RulesText.viaGrammar().amount(text);
-        }
-        if (text == null || text.isEmpty()) {
-            return MagicAmountFactory.One;
-        }
-        final String cleaned = text.replaceAll("^the number of ", "");
-        for (final MagicAmountParser rule : values()) {
-            final Matcher matcher = rule.matcher(cleaned);
-            if (matcher.matches()) {
-                return rule.toAmount(matcher);
-            }
-        }
-        throw new RuntimeException("unknown amount \"" + text + "\"");
+        return RulesText.parser().amount(text);
     }
 }

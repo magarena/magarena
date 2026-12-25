@@ -1,6 +1,5 @@
 package magic.model.event;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -89,7 +88,6 @@ import magic.model.choice.MagicTargetChoice;
 import magic.model.condition.MagicArtificialCondition;
 import magic.model.condition.MagicCondition;
 import magic.model.condition.MagicConditionFactory;
-import magic.model.condition.MagicConditionParser;
 import magic.model.mstatic.MagicLayer;
 import magic.model.mstatic.MagicStatic;
 import magic.model.stack.MagicCardOnStack;
@@ -3725,47 +3723,8 @@ public enum MagicRuleEventAction {
         return res.toString();
     }
 
-    static final Pattern INTERVENING_IF = Pattern.compile("if " + ARG.COND + ", " + ARG.ANY, Pattern.CASE_INSENSITIVE);
-
     public static MagicSourceEvent create(final String text) {
-        if (RulesText.isGrammarEnabled()) {
-            return RulesText.viaGrammar().createEffect(text);
-        }
-        return build(renameThisThat(text));
-    }
-
-    private static MagicSourceEvent build(final String text) {
-        final String[] part = text.split("~");
-        final String rule = part[0];
-
-        // handle intervening if clause
-        final Matcher ifMatcher = INTERVENING_IF.matcher(rule);
-        final boolean ifMatched = ifMatcher.matches();
-        final MagicCondition ifCond = ifMatched ? MagicConditionParser.buildCompose(ARG.cond(ifMatcher)) : MagicCondition.NONE;
-        final String ruleWithoutIf = ifMatched ? ARG.any(ifMatcher) : rule;
-
-        // handle effect with cost
-        final MagicRuleEventAction costRuleAction = match(ruleWithoutIf);
-        final RuleMatch costMatcher = costRuleAction.matched(ruleWithoutIf);
-
-        // handle actual effect
-        final String innerEffect = costRuleAction.getEffect(costMatcher);
-        final String ruleWithoutMay = innerEffect.isEmpty() ? ruleWithoutIf : innerEffect;
-        final String effect = ruleWithoutMay.replaceFirst("^have ", "");
-
-        final MagicRuleEventAction ruleAction = innerEffect.isEmpty() ? costRuleAction : match(effect);
-        final RuleMatch matcher = innerEffect.isEmpty() ? costMatcher : ruleAction.matched(effect);
-
-        // handle cost
-        final String costText = costRuleAction.getCost(costMatcher);
-        final MagicMatchedCostEvent matchedCost = costText.isEmpty() ? MagicRegularCostEvent.NONE : new MagicRegularCostEvent(costText);
-
-        final List<MagicSourceEvent> riders = new ArrayList<>();
-        for (int i = 1; i < part.length; i++) {
-            riders.add(build(getRider(part[i])));
-        }
-
-        return create(part, ifCond, costRuleAction, costMatcher, matchedCost, ruleAction, matcher, riders);
+        return RulesText.parser().effect(text);
     }
 
     /**

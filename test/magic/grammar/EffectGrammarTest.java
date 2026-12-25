@@ -31,7 +31,7 @@ public class EffectGrammarTest {
     public static void loadEffects() {
         effects = GrammarTesting.loadEffects();
         // the ability that has the effect may need to change it first, or it is done by Groovy code
-        effects.removeIf(text -> buildOrNull(() -> MagicRuleEventAction.create(text)) == null);
+        effects.removeIf(text -> buildOrNull(() -> RulesText.REGEX.effect(text)) == null);
         assertTrue("found only " + effects.size() + " effects", effects.size() > 4000);
     }
 
@@ -61,7 +61,7 @@ public class EffectGrammarTest {
     public void builtEffectIsSameAsRegex() {
         final List<String> different = new ArrayList<>();
         for (final String text : effects) {
-            final String diff = ObjectGraph.diff(MagicRuleEventAction.create(text), EffectBuilder.build(text));
+            final String diff = ObjectGraph.diff(RulesText.REGEX.effect(text), EffectBuilder.build(text));
             if (diff != null) {
                 different.add(text + "\n    " + regexRule(text) + " " + diff);
             }
@@ -102,7 +102,7 @@ public class EffectGrammarTest {
                     .replace("\u2014(1)", " \u2014 (1)")
                     // the regex for choices ignores case, but the names of the arguments in it are only found in capitals
                     .replaceAll("\\bsn\\b", "SN").replaceAll("\\brn\\b", "RN").replaceAll("\\bpn\\b", "PN"));
-                final MagicSourceEvent viaRegex = buildOrNull(() -> MagicRuleEventAction.create(text));
+                final MagicSourceEvent viaRegex = buildOrNull(() -> RulesText.REGEX.effect(text));
                 // the grammar may accept more than the regex
                 if (viaRegex == null || isMisreadByRegex(text) || GrammarTesting.hasMisreadName(text)) {
                     continue;
@@ -132,7 +132,7 @@ public class EffectGrammarTest {
             "Creatures you control gain \"{T}: Draw a card.\" and flying until end of turn.",
             "You get an emblem with \"At the beginning of your upkeep, draw a card.\" and \"Creatures you control have haste.\""
         )) {
-            final MagicSourceEvent viaRegex = MagicRuleEventAction.create(text);
+            final MagicSourceEvent viaRegex = RulesText.REGEX.effect(text);
             assertNull(text, ObjectGraph.diff(viaRegex, EffectBuilder.build(text)));
         }
     }
@@ -157,7 +157,7 @@ public class EffectGrammarTest {
                 "create " + article + name + " that's tapped and attacking. Exile that token at end of combat.",
                 "create two " + several + ". Exile them at the beginning of the next end step."
             )) {
-                final MagicSourceEvent viaRegex = buildOrNull(() -> MagicRuleEventAction.create(effect));
+                final MagicSourceEvent viaRegex = buildOrNull(() -> RulesText.REGEX.effect(effect));
                 if (viaRegex != null) {
                     compared++;
                     final String diff = ObjectGraph.diff(viaRegex, buildOrNull(() -> EffectBuilder.build(effect)));
@@ -175,7 +175,7 @@ public class EffectGrammarTest {
     @Test
     public void comparisonDetectsChanges() {
         final String text = "SN deals 2 damage to target creature.";
-        assertNull(ObjectGraph.diff(MagicRuleEventAction.create(text), EffectBuilder.build(text)));
+        assertNull(ObjectGraph.diff(RulesText.REGEX.effect(text), EffectBuilder.build(text)));
         for (final String other : Arrays.asList(
             "SN deals 3 damage to target creature.",
             "RN deals 2 damage to target creature.",
@@ -183,11 +183,11 @@ public class EffectGrammarTest {
             "SN deals 2 damage to each creature.",
             "Destroy target creature."
         )) {
-            assertNotNull(other, ObjectGraph.diff(MagicRuleEventAction.create(text), EffectBuilder.build(other)));
-            assertNotNull(other, ObjectGraph.diff(MagicRuleEventAction.create(text), MagicRuleEventAction.create(other)));
+            assertNotNull(other, ObjectGraph.diff(RulesText.REGEX.effect(text), EffectBuilder.build(other)));
+            assertNotNull(other, ObjectGraph.diff(RulesText.REGEX.effect(text), RulesText.REGEX.effect(other)));
         }
         assertNotNull(ObjectGraph.diff(
-            MagicRuleEventAction.create("Destroy all creatures. They can't be regenerated."), EffectBuilder.build("Destroy all creatures.")
+            RulesText.REGEX.effect("Destroy all creatures. They can't be regenerated."), EffectBuilder.build("Destroy all creatures.")
         ));
     }
 

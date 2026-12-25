@@ -29,7 +29,6 @@ import magic.model.MagicAbility;
 import magic.model.MagicCardDefinition;
 import magic.model.event.MagicCostEvent;
 import magic.model.event.MagicMatchedCostEvent;
-import magic.model.event.MagicRegularCostEvent;
 
 public class KeywordGrammarTest {
 
@@ -122,7 +121,7 @@ public class KeywordGrammarTest {
                     continue;
                 }
                 compared++;
-                final String diff = ObjectGraph.diff(MagicRegularCostEvent.build(keyword.capture("cost")), costs);
+                final String diff = ObjectGraph.diff(RulesText.REGEX.costs(keyword.capture("cost")), costs);
                 if (diff != null) {
                     different.add(text + "\n    " + diff);
                 }

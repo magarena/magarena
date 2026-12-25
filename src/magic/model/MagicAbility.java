@@ -11,7 +11,6 @@ import magic.exception.ScriptParseException;
 import magic.grammar.RulesText;
 import magic.model.condition.MagicCondition;
 import magic.model.condition.MagicConditionFactory;
-import magic.model.condition.MagicConditionParser;
 import magic.model.event.MagicAdditionalCost;
 import magic.model.event.MagicBestowActivation;
 import magic.model.event.MagicCardAbilityActivation;
@@ -39,10 +38,8 @@ import magic.model.event.MagicNinjutsuActivation;
 import magic.model.event.MagicOutlastActivation;
 import magic.model.event.MagicPermanentActivation;
 import magic.model.event.MagicPlaneswalkerActivation;
-import magic.model.event.MagicRegularCostEvent;
 import magic.model.event.MagicReinforceActivation;
 import magic.model.event.MagicRetraceActivation;
-import magic.model.event.MagicRuleEventAction;
 import magic.model.event.MagicSacrificeManaActivation;
 import magic.model.event.MagicSacrificeTapManaActivation;
 import magic.model.event.MagicScavengeActivation;
@@ -807,7 +804,7 @@ public enum MagicAbility {
     ShockLand("As SN enters the battlefield, you may " + ARG.COST + "\\. If you don't, SN enters the battlefield tapped\\.", -10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            card.add(MagicETBEvent.tappedUnless(ARG.cost(arg)));
+            card.add(MagicETBEvent.tappedUnless(ARG.cost(arg), arg.cost(ARG.cost(arg))));
         }
     },
     BlocksOrBecomesBlockedByOneOrMoreEffect("Whenever SN blocks or becomes blocked by one or more " + ARG.WORDRUN + ", " + ARG.EFFECT, 10) {
@@ -1021,7 +1018,7 @@ public enum MagicAbility {
             final String arg = matcher.group("any");
             final MagicCardDefinition cardDef = (MagicCardDefinition)card;
             final String[] tokens = arg.split(" named ");
-            card.add(MagicHandCastActivation.create(cardDef, tokens[0], tokens[1]));
+            card.add(MagicHandCastActivation.create(cardDef, matcher.costsToCast(tokens[0]), tokens[1]));
         }
     },
     AlternateCost2("You may " + ARG.ANY + " rather than pay (SN's|this spell's) mana cost\\.", 10) {
@@ -1029,7 +1026,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch matcher) {
             final String arg = matcher.group("any").replace(" and ",", ");
             final MagicCardDefinition cardDef = (MagicCardDefinition)card;
-            card.add(MagicHandCastActivation.create(cardDef, arg, "Alt"));
+            card.add(MagicHandCastActivation.create(cardDef, matcher.costsToCast(arg), "Alt"));
         }
     },
     AlternateCostIf("If " + ARG.COND + ", you may " + ARG.ANY + " rather than pay (SN's|this spell's) mana cost\\.", 10) {
@@ -1038,7 +1035,9 @@ public enum MagicAbility {
             final MagicCondition condition = matcher.condition(ARG.cond(matcher));
             final String arg = matcher.group("any").replace(" and ",", ");
             final MagicCardDefinition cardDef = (MagicCardDefinition)card;
-            card.add(MagicHandCastActivation.create(cardDef, condition, arg, "Alt"));
+            card.add(MagicHandCastActivation.create(
+                cardDef, new MagicCondition[]{condition, MagicCondition.CARD_CONDITION}, matcher.costsToCast(arg), "Alt"
+            ));
         }
     },
     Awaken("awaken " + ARG.NUMBER + "—" + ARG.COST, 10) {
@@ -1051,7 +1050,7 @@ public enum MagicAbility {
     CastRestriction("Cast (SN|this spell) " + ARG.ANY, 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            for (final MagicMatchedCostEvent mce : MagicConditionParser.buildCost(ARG.any(arg))) {
+            for (final MagicMatchedCostEvent mce : arg.restrictions(ARG.any(arg))) {
                 card.add(MagicAdditionalCost.create(mce));
             }
         }
@@ -1734,19 +1733,19 @@ public enum MagicAbility {
     CardAbility(".*Discard SN:.*", 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            card.add(MagicCardAbilityActivation.create(arg.group(), MagicLocationType.OwnersHand));
+            card.add(MagicCardAbilityActivation.create(arg.parser(), arg.group(), MagicLocationType.OwnersHand));
         }
     },
     RecoverSelf(".*: Return SN from your graveyard .*", 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            card.add(MagicCardAbilityActivation.create(arg.group(), MagicLocationType.Graveyard));
+            card.add(MagicCardAbilityActivation.create(arg.parser(), arg.group(), MagicLocationType.Graveyard));
         }
     },
     ExileCardSelf(".*Exile SN from your graveyard:.*", 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            card.add(MagicCardAbilityActivation.create(arg.group(), MagicLocationType.Graveyard));
+            card.add(MagicCardAbilityActivation.create(arg.parser(), arg.group(), MagicLocationType.Graveyard));
         }
     },
 
@@ -1769,14 +1768,14 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final List<MagicManaType> manatype = MagicManaType.getList(ARG.mana(arg));
-            card.add(MagicManaActivation.create(ARG.cost(arg), manatype));
+            card.add(MagicManaActivation.create(arg.parser(), ARG.cost(arg), manatype));
         }
     },
     ManaActivationEffect("(?<cost>[^\"]+): Add " + ARG.MANA + "\\. " + ARG.EFFECT, 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final List<MagicManaType> manatype = MagicManaType.getList(ARG.mana(arg));
-            card.add(MagicManaActivation.create(ARG.cost(arg) + ", " + ARG.effect(arg), manatype));
+            card.add(MagicManaActivation.create(arg.parser(), ARG.cost(arg) + ", " + ARG.effect(arg), manatype));
         }
     },
 
@@ -1792,7 +1791,7 @@ public enum MagicAbility {
     ActivatedAbility("[^\"‘]+:(?! Add)" + ARG.ANY, 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            card.add(MagicPermanentActivation.create(arg.group()));
+            card.add(MagicPermanentActivation.create(arg.parser(), arg.group()));
         }
     },
 
@@ -2087,23 +2086,10 @@ public enum MagicAbility {
         throw new ScriptParseException("unknown ability \"" + name + "\"");
     }
 
-    /** Adds the ability described by the text. Throws ScriptParseException if there is none. */
-    public static void add(final String text, final MagicAbilityStore store) {
-        if (RulesText.isGrammarEnabled()) {
-            RulesText.addAbilityViaGrammar(store, text);
-        } else {
-            getAbility(text).addAbility(store, text);
-        }
-    }
-
     public static MagicAbilityList getAbilityList(final String[] names) {
         final MagicAbilityList abilityList = new MagicAbilityList();
         for (final String name : names) {
-            if (RulesText.isGrammarEnabled()) {
-                RulesText.addGrantedViaGrammar(abilityList, name);
-            } else {
-                getAbility(name).addAbility(abilityList, name);
-            }
+            RulesText.parser().addGranted(name, abilityList);
         }
         return abilityList;
     }
@@ -2116,28 +2102,8 @@ public enum MagicAbility {
         return abilityList;
     }
 
-    private static final Pattern SUB_ABILITY_LIST = Pattern.compile(
-        "(?:has |have )?\"([^\"]+)\"(?:, and | and )?|" +
-        "(?:has |have )?‘([^']+)'(?:, and | and )?|" +
-        "(?:has |have )?([A-Za-z][^,]+)(?:, and | and )|" +
-        "(?:has |have )?([A-Za-z][^,]+)"
-    );
-
     public static MagicAbilityList getAbilityList(final String names) {
-        if (RulesText.isGrammarEnabled()) {
-            return RulesText.viaGrammar().createAbilities(names);
-        }
-        final MagicAbilityList abilityList = new MagicAbilityList();
-        final Matcher m = SUB_ABILITY_LIST.matcher(names);
-        while (m.find()) {
-            final String part = m.group(1) != null ? m.group(1) :
-                                m.group(2) != null ? m.group(2) :
-                                m.group(3) != null ? m.group(3) :
-                                m.group(4);
-            final String name = renameThis(part);
-            getAbility(name).addAbility(abilityList, name);
-        }
-        return abilityList;
+        return RulesText.parser().abilities(names);
     }
 
     public static Set<MagicAbility> of(final MagicAbility first, MagicAbility... rest) {

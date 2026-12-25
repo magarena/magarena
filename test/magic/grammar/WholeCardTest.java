@@ -40,7 +40,7 @@ public class WholeCardTest {
         for (final File script : GrammarTesting.SCRIPTS.listFiles((dir, name) -> name.endsWith(".txt"))) {
             final String ability = FileIO.toProp(script).getProperty("ability");
             final String effect = FileIO.toProp(script).getProperty("effect");
-            final String diff = diff(load(script, ability, effect), loadWithGrammar(script, ability, effect));
+            final String diff = diff(loadWithRegex(script, ability, effect), loadWithGrammar(script, ability, effect));
             if (diff != null) {
                 different.add(script.getName() + " " + diff);
             }
@@ -105,7 +105,7 @@ public class WholeCardTest {
         final File script = new File(GrammarTesting.SCRIPTS, "Hill_Giant.txt");
         final String trigger = "When SN dies, draw a card.";
         final String given = "Creatures you control get +1/+1.";
-        final MagicCardDefinition card = load(script, trigger + ";" + given, null);
+        final MagicCardDefinition card = loadWithRegex(script, trigger + ";" + given, null);
         assertNull(diff(card, loadWithGrammar(script, trigger + ";" + given, null)));
         for (final String other : Arrays.asList(
             trigger,
@@ -118,13 +118,24 @@ public class WholeCardTest {
         }
     }
 
-    /** Loads the card as the game does if it uses the grammar. */
+    private static MagicCardDefinition loadWithRegex(final File script, final String abilities, final String effect) throws Exception {
+        return load("false", script, abilities, effect);
+    }
+
     private static MagicCardDefinition loadWithGrammar(final File script, final String abilities, final String effect) throws Exception {
-        System.setProperty("grammar", "true");
+        return load("true", script, abilities, effect);
+    }
+
+    /** Loads the card as the game does with the given setting. */
+    private static MagicCardDefinition load(
+        final String grammar, final File script, final String abilities, final String effect
+    ) throws Exception {
+        final String before = System.getProperty("grammar", "false");
+        System.setProperty("grammar", grammar);
         try {
             return load(script, abilities, effect);
         } finally {
-            System.clearProperty("grammar");
+            System.setProperty("grammar", before);
         }
     }
 

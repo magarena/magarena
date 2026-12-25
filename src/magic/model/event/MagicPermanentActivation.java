@@ -3,6 +3,8 @@ package magic.model.event;
 import java.util.Collections;
 import java.util.List;
 
+import magic.grammar.RulesParser;
+import magic.grammar.RulesText;
 import magic.model.ARG;
 import magic.model.MagicCardDefinition;
 import magic.model.MagicChangeCardDefinition;
@@ -108,22 +110,26 @@ public abstract class MagicPermanentActivation extends MagicActivation<MagicPerm
     }
 
     public static MagicPermanentActivation create(final String act) {
+        return create(RulesText.parser(), act);
+    }
+
+    public static MagicPermanentActivation create(final RulesParser parser, final String act) {
         final String[] token = act.split(ARG.COLON, 2);
 
         // build the actual costs
         final String costs = token[0];
-        final List<MagicMatchedCostEvent> matchedCostEvents = MagicRegularCostEvent.build(costs);
+        final List<MagicMatchedCostEvent> matchedCostEvents = parser.costs(costs);
         assert matchedCostEvents.size() > 0;
 
         // add restriction as a MagicMatchedCostEvent
         final String[] part = token[1].split(ActivationRestriction);
         for (int i = 1; i < part.length; i++) {
-            matchedCostEvents.addAll(MagicCondition.build(part[i]));
+            matchedCostEvents.addAll(parser.restrictions(part[i]));
         }
 
         // parse the effect
         final String rule = part[0];
-        return create(matchedCostEvents, MagicRuleEventAction.create(rule));
+        return create(matchedCostEvents, parser.effect(rule));
     }
 
     /** The costs include any restrictions. */

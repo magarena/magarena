@@ -4,6 +4,7 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 
 import magic.exception.ScriptParseException;
+import magic.grammar.RulesText;
 import magic.model.MagicAbility;
 import magic.model.MagicCardDefinition;
 import magic.model.MagicColor;
@@ -103,7 +104,7 @@ public enum CardProperty {
         public void setProperty(final MagicCardDefinition card, final String value) {
             final String[] names=value.split(COMMA);
             for (final String name : names) {
-                MagicAbility.add(name, card);
+                RulesText.parser().addAbility(name, card);
             }
         }
     },
@@ -113,7 +114,7 @@ public enum CardProperty {
             final String[] names=value.split(SEMI);
             for (final String name : names) {
                 try {
-                    MagicAbility.add(name, card);
+                    RulesText.parser().addAbility(name, card);
                 } catch (final ScriptParseException origPE) {
                     try {
                         LOAD_ABILITY_COMMA.setProperty(card, name);

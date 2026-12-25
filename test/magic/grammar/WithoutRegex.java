@@ -53,12 +53,12 @@ final class WithoutRegex implements AutoCloseable {
     }
 
     void assertDisabled() {
-        assertFails("ability", () -> MagicAbility.getAbility("flying"));
-        assertFails("effect", () -> MagicRuleEventAction.create("Draw a card."));
-        assertFails("cost", () -> new MagicRegularCostEvent("{T}"));
-        assertFails("condition", () -> MagicConditionParser.build("SN is tapped"));
-        assertFails("amount", () -> MagicAmountParser.build("3"));
-        assertFails("target", () -> MagicTargetFilterFactory.Permanent("creature"));
+        assertFails("ability", () -> RulesText.REGEX.abilities("flying"));
+        assertFails("effect", () -> RulesText.REGEX.effect("Draw a card."));
+        assertFails("cost", () -> RulesText.REGEX.cost("{T}"));
+        assertFails("condition", () -> RulesText.REGEX.condition("SN is tapped"));
+        assertFails("amount", () -> RulesText.REGEX.amount("3"));
+        assertFails("target", () -> RulesText.REGEX.permanents("creature"));
     }
 
     private static void assertFails(final String kind, final Runnable regex) {

@@ -1,7 +1,5 @@
 package magic.model.condition;
 
-import java.util.LinkedList;
-import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -13,9 +11,7 @@ import magic.model.MagicColor;
 import magic.model.MagicCounterType;
 import magic.model.MagicPermanent;
 import magic.model.MagicSubType;
-import magic.model.event.MagicMatchedCostEvent;
 import magic.model.target.MagicTargetFilter;
-import magic.model.target.MagicTargetFilterFactory;
 
 public enum MagicConditionParser {
 
@@ -29,8 +25,8 @@ public enum MagicConditionParser {
         @Override
         public MagicCondition toCondition(final Matcher arg) {
             return MagicConditionFactory.YouControlOr(
-                MagicTargetFilterFactory.Permanent(ARG.word1(arg)),
-                MagicTargetFilterFactory.Permanent(ARG.word2(arg))
+                RulesText.REGEX.permanents(ARG.word1(arg)),
+                RulesText.REGEX.permanents(ARG.word2(arg))
             );
         }
     },
@@ -38,7 +34,7 @@ public enum MagicConditionParser {
         @Override
         public MagicCondition toCondition(final Matcher arg) {
             return MagicConditionFactory.YouControl(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg))
+                RulesText.REGEX.permanents(ARG.wordrun(arg))
             );
         }
     },
@@ -46,7 +42,7 @@ public enum MagicConditionParser {
         @Override
         public MagicCondition toCondition(final Matcher arg) {
             return MagicConditionFactory.OpponentControl(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg))
+                RulesText.REGEX.permanents(ARG.wordrun(arg))
             );
         }
     },
@@ -54,7 +50,7 @@ public enum MagicConditionParser {
         @Override
         public MagicCondition toCondition(final Matcher arg) {
             return MagicConditionFactory.OpponentControl(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg))
+                RulesText.REGEX.permanents(ARG.wordrun(arg))
             );
         }
     },
@@ -68,7 +64,7 @@ public enum MagicConditionParser {
         @Override
         public MagicCondition toCondition(final Matcher arg) {
             return MagicConditionFactory.YouControlAnother(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg))
+                RulesText.REGEX.permanents(ARG.wordrun(arg))
             );
         }
     },
@@ -76,7 +72,7 @@ public enum MagicConditionParser {
         @Override
         public MagicCondition toCondition(final Matcher arg) {
             return MagicConditionFactory.YouControlAtLeast(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                RulesText.REGEX.permanents(ARG.wordrun(arg)),
                 ARG.amount(arg)
             );
         }
@@ -85,7 +81,7 @@ public enum MagicConditionParser {
         @Override
         public MagicCondition toCondition(final Matcher arg) {
             return MagicConditionFactory.YouControlAtLeast(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                RulesText.REGEX.permanents(ARG.wordrun(arg)),
                 ARG.amount(arg)
             );
         }
@@ -94,7 +90,7 @@ public enum MagicConditionParser {
         @Override
         public MagicCondition toCondition(final Matcher arg) {
             return MagicConditionFactory.YouControlAtMost(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                RulesText.REGEX.permanents(ARG.wordrun(arg)),
                 ARG.amount(arg)
             );
         }
@@ -103,7 +99,7 @@ public enum MagicConditionParser {
         @Override
         public MagicCondition toCondition(final Matcher arg) {
             return MagicConditionFactory.OppControlAtLeast(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)),
+                RulesText.REGEX.permanents(ARG.wordrun(arg)),
                 ARG.amount(arg)
             );
         }
@@ -112,7 +108,7 @@ public enum MagicConditionParser {
         @Override
         public MagicCondition toCondition(final Matcher arg) {
             return MagicConditionFactory.YouControlNone(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg))
+                RulesText.REGEX.permanents(ARG.wordrun(arg))
             );
         }
     },
@@ -132,14 +128,14 @@ public enum MagicConditionParser {
         @Override
         public MagicCondition toCondition(final Matcher arg) {
             final int amount = ARG.amount(arg);
-            final MagicTargetFilter<MagicCard> filter = MagicTargetFilterFactory.Card(ARG.wordrun(arg) + " from your graveyard");
+            final MagicTargetFilter<MagicCard> filter = RulesText.REGEX.cards(ARG.wordrun(arg) + " from your graveyard");
             return MagicConditionFactory.GraveyardAtLeast(filter, amount);
         }
     },
     CardInGraveyard("(you have |there is )?(a |an )?" + ARG.WORDRUN + " (is )?in your graveyard") {
         @Override
         public MagicCondition toCondition(final Matcher arg) {
-            final MagicTargetFilter<MagicCard> filter = MagicTargetFilterFactory.Card(ARG.wordrun(arg) + " from your graveyard");
+            final MagicTargetFilter<MagicCard> filter = RulesText.REGEX.cards(ARG.wordrun(arg) + " from your graveyard");
             return MagicConditionFactory.GraveyardAtLeast(filter, 1);
         }
     },
@@ -296,7 +292,7 @@ public enum MagicConditionParser {
     IsPermanent("(SN is|it's) a(n)? " + ARG.WORDRUN) {
         @Override
         public MagicCondition toCondition(final Matcher arg) {
-            final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
+            final MagicTargetFilter<MagicPermanent> filter = RulesText.REGEX.permanents(ARG.wordrun(arg));
             return MagicConditionFactory.SelfIs(filter);
         }
     },
@@ -309,7 +305,7 @@ public enum MagicConditionParser {
     EquippedIsA("equipped creature is( a| an)? " + ARG.WORDRUN) {
         @Override
         public MagicCondition toCondition(final Matcher arg) {
-            final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
+            final MagicTargetFilter<MagicPermanent> filter = RulesText.REGEX.permanents(ARG.wordrun(arg));
             return MagicConditionFactory.EquippedIs(filter);
         }
     },
@@ -322,7 +318,7 @@ public enum MagicConditionParser {
     EnchantedIs("enchanted creature is( a| an)? " + ARG.WORDRUN) {
         @Override
         public MagicCondition toCondition(final Matcher arg) {
-            final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
+            final MagicTargetFilter<MagicPermanent> filter = RulesText.REGEX.permanents(ARG.wordrun(arg));
             return MagicConditionFactory.EnchantedIs(filter);
         }
     },
@@ -602,7 +598,7 @@ public enum MagicConditionParser {
         @Override
         public MagicCondition toCondition(final Matcher arg) {
             return MagicConditionFactory.BattlefieldEqual(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)), 0
+                RulesText.REGEX.permanents(ARG.wordrun(arg)), 0
             );
         }
     },
@@ -616,7 +612,7 @@ public enum MagicConditionParser {
         @Override
         public MagicCondition toCondition(final Matcher arg) {
             return MagicConditionFactory.BattlefieldAtLeast(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)), 1
+                RulesText.REGEX.permanents(ARG.wordrun(arg)), 1
             );
         }
     },
@@ -634,7 +630,7 @@ public enum MagicConditionParser {
         @Override
         public MagicCondition toCondition(final Matcher arg) {
             return MagicConditionFactory.BattlefieldAtLeast(
-                MagicTargetFilterFactory.Permanent(ARG.wordrun(arg)), ARG.amount(arg)
+                RulesText.REGEX.permanents(ARG.wordrun(arg)), ARG.amount(arg)
             );
         }
     },
@@ -824,36 +820,7 @@ public enum MagicConditionParser {
     public abstract MagicCondition toCondition(final Matcher arg);
 
     public static final MagicCondition build(final String cost) {
-        if (RulesText.isGrammarEnabled()) {
-            return RulesText.viaGrammar().condition(cost);
-        }
-        final boolean aiOnly = cost.startsWith("with AI ");
-        final String processed = cost
-            .replaceFirst("^with AI ", "")
-            .replaceFirst("^only ", "")
-            .replaceFirst("^if ", "")
-            .replaceFirst("\\.$", "");
-        for (final MagicConditionParser rule : values()) {
-            final Matcher matcher = rule.matcher(processed);
-            if (matcher.matches()) {
-                final MagicCondition cond = rule.toCondition(matcher);
-                return aiOnly ? new MagicArtificialCondition(cond) : cond;
-            }
-        }
-        throw new RuntimeException("unknown condition \"" + cost + "\"");
-    }
-
-    public static MagicCondition buildCompose(final String costs) {
-        final String[] splitCosts = costs.split(" and ");
-        final MagicCondition[] conds = new MagicCondition[splitCosts.length];
-        for (int i = 0; i < splitCosts.length; i++) {
-            conds[i] = build(splitCosts[i]);
-        }
-        if (conds.length == 1) {
-            return conds[0];
-        } else {
-            return MagicConditionFactory.compose(conds);
-        }
+        return RulesText.parser().condition(cost);
     }
 
     public static MagicCondition[] buildCast(final String costs) {
@@ -864,15 +831,5 @@ public enum MagicConditionParser {
             conds[i + 1] = build(splitCosts[i]);
         }
         return conds;
-    }
-
-    public static List<MagicMatchedCostEvent> buildCost(final String costs) {
-        // "with AI" is for all of them
-        final String prefix = costs.startsWith("with AI ") ? "with AI " : "";
-        final List<MagicMatchedCostEvent> matched = new LinkedList<>();
-        for (final String cost : costs.substring(prefix.length()).split("(,)? and ")) {
-            matched.add(build(prefix + cost));
-        }
-        return matched;
     }
 }
