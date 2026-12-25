@@ -41,6 +41,7 @@ final class AmountGrammar {
         g.labelled("Counted", AmountBuilder.Kind.Players, "player");
         // only for entering with counters, which has a trigger of its own for it
         g.labelled("Counted", AmountBuilder.Kind.TimesKicked, "time it was kicked");
+        CommonRules.list(g, "ListOfCores", "PermanentCore", "and");
         g.rule("CountedOne",
             "<Permanent>",
             "other <Permanent>",
@@ -50,7 +51,7 @@ final class AmountGrammar {
             "other <PermanentCores> on the battlefield named <Name>",
             "creature blocking it",
             "<BarePermanent> defending player controls",
-            "<PermanentCore> , <PermanentCore> , and <PermanentCore> you control",
+            "<ListOfCores> you control",
             "card named <Name> in <CardZone>",
             "<Card> in <CardZone>",
             "<SpellType> and <SpellType> card in <CardZone>"

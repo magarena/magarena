@@ -74,8 +74,8 @@ final class TargetGrammar {
         );
         // not one of PermanentCores, as the comma in "if equipped creature is nonblack, ..." ends the condition
         g.rule("WithComma", "<is:NonAdjective> , <and:NonAdjective> <head:PermanentHead>");
-        g.labelled("OneOfTypes", Quality.EITHER, "<is:Type> , <or:Type> , or <or2:Type>");
-        g.labelled("OneOfTypes", Quality.EITHER, "<is:Type> , <or:Type> , <or2:Type> , or <or3:Type>");
+        CommonRules.list(g, "ListOfTypes", "Type", "or");
+        g.rule("OneOfTypes", "<is:ListOfTypes>");
         g.labelled("OneOfTypes", Quality.EITHER, "<is:Type> , <or:TappedType> , or <or2:TappedType>");
         g.rule("Type", "<is:PermanentType>", "<is:SubType>");
         g.rule("TappedType", "<state:Tapped> <is:Type>");

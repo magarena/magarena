@@ -15,13 +15,19 @@ import magic.model.event.MagicRuleEventAction;
 final class EffectGrammar {
 
     static final String START = "EffectSentence";
+    /** the same, but there is more of the effect after it */
+    static final String CONTINUED = "ContinuedEffectSentence";
     static final String GRANTED = "Granted";
 
     private EffectGrammar() {}
 
-    /** Adds "EffectSentence". Needs {@link TargetGrammar}. */
+    /** Adds "EffectSentence" and "ContinuedEffectSentence". Needs {@link TargetGrammar}. */
     static void addTo(final Grammar g) {
-        sentence(g);
+        g.rule("UnendedEffect", "<action:Effect>");
+        g.rule("EndedSteps", "<action:EffectInSteps>", "<action:EffectInSteps> .");
+        g.rule("EndedCost", "<cost:Cost>", "<cost:Cost> .");
+        sentence(g, "");
+        sentence(g, "Continued");
         modal(g);
         chance(g);
 
@@ -53,29 +59,33 @@ final class EffectGrammar {
         preventDamage(g);
     }
 
-    private static void sentence(final Grammar g) {
-        g.rule(START, "<main:WholeEffect>", "if <condition:Conditions> , <main:WholeEffect>");
-        g.rule("WholeEffect", "<effect:EndedEffect>");
-        g.labelled("WholeEffect", MagicRuleEventAction.OptionalEffect, "you may <effect:MayEffect>");
-        g.labelled("WholeEffect", MagicRuleEventAction.MayPayEffect, "you may <cost:Cost> . if you do , <effect:EndedEffect>");
-        g.labelled("WholeEffect", MagicRuleEventAction.MayPayPenalty, "you may <cost:Cost> . if you don't , <effect:EndedEffect>");
-        g.labelled("WholeEffect", MagicRuleEventAction.MustPayEffect, "<cost:Cost> . if you do , <effect:EndedEffect>");
-        g.labelled("WholeEffect", MagicRuleEventAction.MustPayPenalty, "<cost:Cost> . if you can't , <effect:EndedEffect>");
-        g.labelled("WholeEffect", MagicRuleEventAction.UnlessYou, "<wordrun:UnendedEffect> unless you <cost:EndedCost>");
-        g.rule("MayEffect", "<ended:EndedEffect>", "have <ended:EndedEffect>");
-        g.rule("EndedEffect", "<action:Effect>", "<action:Effect> .", "<action:Effect> ,");
-        g.rule("UnendedEffect", "<action:Effect>");
-        g.rule("EndedCost", "<cost:Cost>", "<cost:Cost> .");
+    private static void sentence(final Grammar g, final String continued) {
+        final String whole = continued + "WholeEffect";
+        final String may = continued + "MayEffect";
+        final String ended = continued + "EndedEffect";
+        for (final String main : new String[]{"<main:" + whole + ">", "<main:ModalEffect>"}) {
+            g.rule(continued + START, main, "if <condition:Conditions> , " + main);
+        }
+        g.rule(whole, "<effect:" + ended + ">");
+        g.labelled(whole, MagicRuleEventAction.OptionalEffect, "you may <effect:" + may + ">");
+        g.labelled(whole, MagicRuleEventAction.MayPayEffect, "you may <cost:Cost> . if you do , <effect:" + ended + ">");
+        g.labelled(whole, MagicRuleEventAction.MayPayPenalty, "you may <cost:Cost> . if you don't , <effect:" + ended + ">");
+        g.labelled(whole, MagicRuleEventAction.MustPayEffect, "<cost:Cost> . if you do , <effect:" + ended + ">");
+        g.labelled(whole, MagicRuleEventAction.MustPayPenalty, "<cost:Cost> . if you can't , <effect:" + ended + ">");
+        g.labelled(whole, MagicRuleEventAction.UnlessYou, "<wordrun:UnendedEffect> unless you <cost:EndedCost>");
+        g.rule(may, "<ended:" + ended + ">", "have <ended:" + ended + ">");
+        g.rule(ended, "<action:Effect>", "<action:Effect> .");
+        if (!continued.isEmpty()) {
+            g.rule(ended, "<action:Effect> ,");
+        }
 
         // cannot follow a cost, as it would not be clear what "if you do" refers to
-        g.rule("MayEffect", "<ended:EndedSteps>");
-        g.rule("WholeEffect", "<effect:EndedSteps>");
-        g.rule("EndedSteps", "<action:EffectInSteps>", "<action:EffectInSteps> .");
+        g.rule(may, "<ended:EndedSteps>");
+        g.rule(whole, "<effect:EndedSteps>");
     }
 
     /** Each mode is an effect of its own, but cannot be modal itself. */
     private static void modal(final Grammar g) {
-        g.rule(START, "<main:ModalEffect>", "if <condition:Conditions> , <main:ModalEffect>");
         g.rule("ModalEffect", "<effect:Modes>");
         g.labelled("ModalEffect", MagicRuleEventAction.OptionalEffect, "you may <effect:Modes>");
         g.rule("Modes", "<action:Modal>");
@@ -193,11 +203,10 @@ final class EffectGrammar {
         forPlayers(g, MagicRuleEventAction.SacrificeChosen, "sacrifice", "sacrifices", "<what:Sacrificed>");
         g.rule("Sacrificed",
             "<amount:An> <wordrun:BarePermanent>",
-            "<amount:An> <wordrun:OneOfThreeTypes>",
+            "<amount:An> <wordrun:ListOfTypes>",
             "<another:Another> <wordrun:BarePermanent>",
             "<amount:Amount> <wordrun:BarePermanents>"
         );
-        g.rule("OneOfThreeTypes", "<Type> , <Type> , or <Type>");
 
         effect(g, MagicRuleEventAction.SacrificeEndStep,
             "sacrifice <permanents:AffectedPermanents> at the beginning of the next end step"
@@ -239,7 +248,8 @@ final class EffectGrammar {
         g.rule("TokenBody", "<TokenKind>", "<BasePT> <TokenKind>");
         g.terminal("BasePT", Terminal.token(s -> s.matches("[0-9]+/[0-9]+"), "1/1", "2/2", "0/1", "5/5"));
         g.rule("TokenKind", "<TokenColors> <TokenTypes>", "<TokenColors> <TokenSubTypes> <TokenTypes>");
-        g.rule("TokenColors", "colorless", "<Color>", "<Color> and <Color>", "<Color> , <Color> , and <Color>");
+        g.rule("TokenColors", "colorless", "<Color>", "<Color> and <Color>", "<ListOfColors>");
+        CommonRules.list(g, "ListOfColors", "Color", "and");
         g.rule("TokenSubTypes", "<SubType>", "<TokenSubTypes> <SubType>");
         g.rule("TokenTypes", "creature", "artifact", "artifact creature", "enchantment creature", "enchantment artifact creature");
         g.rule("TokenDetails", "with <TokenAbilities>", "named <Name>", "with <TokenAbilities> named <Name>");
@@ -526,13 +536,11 @@ final class EffectGrammar {
     private static void describedCards(final Grammar g) {
         g.rule("CardWord", "<CardAdjective>", "<NonSubType>", "permanent", "basic", "nonlegendary");
         g.rule("CardWords", "<CardWord>", "<CardWords> <CardWord>");
+        CommonRules.list(g, "ListOfWords", "CardWords", "or");
         g.rule("OneOfWords",
             "<CardWords>",
             "<CardWords> or <CardWords>",
-            "<CardWords> , <CardWords> , or <CardWords>",
-            "<CardWords> , <CardWords> , <CardWords> , or <CardWords>",
-            "<CardWords> , <CardWords> , <CardWords> , <CardWords> or <CardWords>",
-            "<CardWords> , <CardWords> , <CardWords> , <CardWords> , or <CardWords>",
+            "<ListOfWords>",
             "<NonPermanentType> , <NonPermanentType>"
         );
         g.rule("DescribedCard", "card", "card <CardQualifier>", "<OneOfWords> card", "<OneOfWords> card <CardQualifier>");
@@ -545,7 +553,7 @@ final class EffectGrammar {
             "with converted mana cost <Number> <Bound>",
             "with power <Number> <Bound>",
             "with <Keyword>",
-            "with <Keyword> , <Keyword> , <Keyword> , or <Keyword>",
+            "with <OneOfKeywords>",
             "with a basic land type",
             "named <Name>"
         );

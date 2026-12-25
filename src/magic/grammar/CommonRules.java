@@ -95,6 +95,17 @@ final class CommonRules {
         ));
     }
 
+    /** Adds a list of three or more of the item, such as "artifact, creature, or land". It is about any of them. */
+    static void list(final Grammar g, final String name, final String item, final String conjunction) {
+        final String rest = name + "Rest";
+        final String is = "<is:" + item + "> ";
+        final String last = conjunction + " <or:" + item + ">";
+        g.labelled(name, Quality.EITHER, is + ", <or:" + rest + ">");
+        g.labelled(rest, Quality.EITHER, is + ", " + last);
+        g.labelled(rest, Quality.EITHER, is + last);
+        g.labelled(rest, Quality.EITHER, is + ", <or:" + rest + ">");
+    }
+
     private static void permanents(final Grammar g) {
         g.rule("OtherPermanent", "this creature", "<Attached>", "<APermanent>");
         g.rule("SinglePermanent", "sn", "<OtherPermanent>");

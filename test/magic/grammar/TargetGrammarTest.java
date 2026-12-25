@@ -4,6 +4,7 @@ import static magic.grammar.GrammarTesting.assertNone;
 import static magic.grammar.GrammarTesting.buildOrNull;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
@@ -86,7 +87,7 @@ public class TargetGrammarTest {
     @Test
     public void nameIsNotChanged() {
         assertEquals(
-            "creature or land named eight-and-a-half-tails",
+            "creature or land named Eight-and-a-Half-Tails",
             MagicTargetFilterFactory.toSingular("creatures and lands named Eight-and-a-Half-Tails")
         );
     }
@@ -96,6 +97,24 @@ public class TargetGrammarTest {
         GrammarTesting.assertGeneratedHaveOneParse(
             AbilityGrammar.getGrammar(), DescriptionGrammar.START, TargetBuilder::parseSingular, text -> {}
         );
+    }
+
+    /** The regex only has lists of some lengths. */
+    @Test
+    public void listCanHaveAnyLength() {
+        final String few = "artifact, creature, or enchantment";
+        for (final String text : Arrays.asList(
+            "artifact, creature or enchantment",
+            "artifact, creature, enchantment, or artifact",
+            "enchantment, artifact, creature, enchantment, or artifact",
+            "artifact, artifact, creature, enchantment, creature, or enchantment"
+        )) {
+            assertEquals(text, 1, TargetBuilder.parse(text).size());
+            assertNull(new SampleTargets(few, 300, new Random(1)).diff(TargetBuilder.buildOrThrow(few), TargetBuilder.buildOrThrow(text)));
+        }
+        assertNotNull(new SampleTargets(few, 300, new Random(1)).diff(
+            TargetBuilder.buildOrThrow(few), TargetBuilder.buildOrThrow("artifact, creature, enchantment, or land")
+        ));
     }
 
     /** Text that no card uses yet must not get another meaning than it has with the regex. */

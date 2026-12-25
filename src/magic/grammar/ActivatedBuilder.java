@@ -3,8 +3,9 @@ package magic.grammar;
 import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
-import java.util.Locale;
+import java.util.Set;
 
 import magic.model.MagicAbility;
 import magic.model.MagicAbilityStore;
@@ -15,6 +16,7 @@ import magic.model.event.MagicCostEvent;
 import magic.model.event.MagicManaActivation;
 import magic.model.event.MagicMatchedCostEvent;
 import magic.model.event.MagicPermanentActivation;
+import magic.model.event.MagicRuleEventAction;
 import magic.model.event.MagicSacrificeManaActivation;
 import magic.model.event.MagicSacrificeTapManaActivation;
 import magic.model.event.MagicSourceEvent;
@@ -22,7 +24,10 @@ import magic.model.event.MagicSourceEvent;
 /** Builds the activated ability that a parsed sentence stands for. */
 final class ActivatedBuilder {
 
-    private static final String RETURN_FROM_GRAVEYARD = "return sn from your graveyard ";
+    /** what only a card in the graveyard can do */
+    private static final Set<MagicRuleEventAction> FROM_GRAVEYARD = EnumSet.of(
+        MagicRuleEventAction.RecoverCardSelf, MagicRuleEventAction.ReanimateCardSelf
+    );
 
     private ActivatedBuilder() {}
 
@@ -60,7 +65,7 @@ final class ActivatedBuilder {
         } else if (kinds.contains(MagicCostEvent.ExileCardSelf)) {
             store.addAbility(MagicAbility.ExileCardSelf);
             store.add(MagicCardAbilityActivation.create(costs, effect, MagicLocationType.Graveyard));
-        } else if (ability.capture("effect").toLowerCase(Locale.ENGLISH).startsWith(RETURN_FROM_GRAVEYARD)) {
+        } else if (FROM_GRAVEYARD.contains(effect.getRule())) {
             store.addAbility(MagicAbility.RecoverSelf);
             store.add(MagicCardAbilityActivation.create(costs, effect, MagicLocationType.Graveyard));
         } else {

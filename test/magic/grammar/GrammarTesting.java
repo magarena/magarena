@@ -83,7 +83,7 @@ final class GrammarTesting {
     private static final Pattern ACTIVATED = Pattern.compile("[^\"\u2018]+: .*");
 
     // the regex for a name accepts the rest of any sentence
-    private static final Pattern MISREAD_NAME = Pattern.compile(" named .* (gets?|is|are|have|has) |permanents? (not )?named .* control");
+    private static final Pattern MISREAD_NAME = Pattern.compile(" named .* (gets?|is|are|have|has|can't) |permanents? (not )?named .* control");
     private static final List<String> LOCATIONS = Arrays.asList(" from your graveyard", " from your library", " from your hand");
 
     private static final Pattern QUOTED = Pattern.compile("\"([^\"]+)\"");
@@ -201,8 +201,8 @@ final class GrammarTesting {
             AbilityGrammar.parse(text).forEach(tree -> addCaptured(tree, filter, captured));
         }
         for (final String text : loadEffects()) {
-            for (final String part : EffectBuilder.getParts(text)) {
-                EffectBuilder.parse(part).forEach(tree -> addCaptured(tree, filter, captured));
+            for (final List<ParseTree> trees : EffectBuilder.parseParts(text)) {
+                trees.forEach(tree -> addCaptured(tree, filter, captured));
             }
         }
         return captured;

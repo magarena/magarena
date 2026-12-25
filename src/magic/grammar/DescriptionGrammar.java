@@ -46,11 +46,6 @@ final class DescriptionGrammar {
         permanents(g);
         cards(g);
         spells(g);
-        // the text is in lower case, so only the words themselves tell a name apart from the rest
-        final String notInName = "you|your|from|in|or|a|an|with|to|defending|card";
-        g.rule("LowerName", "<FirstOfName>", "<LowerName> <RestOfName>");
-        g.terminal("FirstOfName", Terminal.cased(s -> s.matches("[a-z].*") && !s.matches("of|the|" + notInName), "biovisionary", "kookus"));
-        g.terminal("RestOfName", Terminal.cased(s -> s.matches("[a-z].*") && !s.matches(notInName), "of", "the", "beast"));
     }
 
     private static void permanents(final Grammar g) {
@@ -79,9 +74,8 @@ final class DescriptionGrammar {
         g.labelled("OneWithComma", Quality.EITHER, "<is:PermanentCore> or <or:WithComma>");
         g.labelled("OneWithComma", Quality.EITHER, "<is:WithComma> or <or:PermanentCore>");
         g.labelled("OneWithComma", Quality.EITHER, "<is:WithComma> or <or:WithComma>");
-        g.labelled("DescribedPermanent", Quality.EITHER, "<is:PermanentOrNamed> or <An> <or:PermanentOrNamed>");
-        g.rule("PermanentOrNamed", "<is:BarePermanent>", "<is:PermanentCores> <has:DescribedName>");
-        g.labelled("DescribedName", Quality.NAMED, "named <name:LowerName>");
+        g.labelled("DescribedPermanent", Quality.EITHER, "<is:BarePermanent> or <An> <or:BarePermanent>");
+        g.labelled("DescribedName", Quality.NAMED, "named <name:Name>");
         g.labelled("ToSacrifice", Quality.YOU_CONTROL, "to sacrifice");
         g.terminal("Tapping", CommonRules.words("tapped", "untapped"));
         g.labelled("SourceItself", Quality.SOURCE, "sn");
@@ -95,10 +89,12 @@ final class DescriptionGrammar {
         g.labelled("DescribedQualifier", Quality.SHARES_COLOR, "that share a color with it");
         g.labelled("DescribedQualifier", Quality.EQUIPPED, "that is equipped");
         g.labelled("DescribedQualifier", Quality.ANOTHER_AURA, "with another aura attached to it");
-        g.rule("DescribedQualifier", "<is:DescribedName>", "that's <An> <is:SubType>");
-        g.labelled("DescribedQualifier", Quality.NOT_NAMED, "not named <name:LowerName>");
+        g.rule("DescribedQualifier", "that's <An> <is:SubType>");
+        g.labelled("DescribedQualifier", Quality.NOT_NAMED, "not named <name:Name>");
         g.labelled("DescribedQualifier", Quality.EITHER, "that's <An> <is:SubType> or <An> <or:SubType>");
-        g.labelled("DescribedQualifier", Quality.EITHER, "that's <An> <is:SubType> , <An> <or:SubType> , or <An> <or2:SubType>");
+        g.rule("DescribedQualifier", "that's <is:OneOfSubTypes>");
+        g.rule("ASubType", "<An> <is:SubType>");
+        CommonRules.list(g, "OneOfSubTypes", "ASubType", "or");
     }
 
     private static void cards(final Grammar g) {
@@ -115,12 +111,12 @@ final class DescriptionGrammar {
         g.labelled("QualifierOfCard", Quality.MANA_COST, "with converted mana cost <number:Number> <bound:Bound>");
         g.labelled("QualifierOfCard", Quality.POWER, "with power <number:Number> <bound:Bound>");
         g.labelled("QualifierOfCard", Quality.WITH, "with <keyword:Keyword>");
-        g.labelled("QualifierOfCard", Quality.WITH,
-            "with <keyword:Keyword> , <keyword2:Keyword> , <keyword3:Keyword> , or <keyword4:Keyword>"
-        );
+        g.rule("QualifierOfCard", "with <is:OneOfKeywords>");
+        g.labelled("HasKeyword", Quality.WITH, "<keyword:Keyword>");
+        CommonRules.list(g, "OneOfKeywords", "HasKeyword", "or");
         g.labelled("QualifierOfCard", Quality.SCAVENGE, "with scavenge");
         g.labelled("QualifierOfCard", Quality.BASIC_LAND_TYPE, "with a basic land type");
-        g.labelled("QualifierOfCard", Quality.NAMED, "named <name:LowerName>");
+        g.labelled("QualifierOfCard", Quality.NAMED, "named <name:Name>");
         g.labelled("Location", TargetBuilder.Location.YourGraveyard, "from your graveyard");
         g.labelled("Location", TargetBuilder.Location.OpponentsGraveyard, "from an opponent's graveyard");
         g.labelled("Location", TargetBuilder.Location.OpponentsGraveyard, "in an opponent's graveyard");

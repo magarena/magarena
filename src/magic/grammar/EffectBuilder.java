@@ -16,6 +16,7 @@ import magic.model.event.MagicSourceEvent;
 final class EffectBuilder {
 
     private static final EarleyParser PARSER = new EarleyParser(AbilityGrammar.getGrammar(), EffectGrammar.START);
+    private static final EarleyParser CONTINUED = new EarleyParser(AbilityGrammar.getGrammar(), EffectGrammar.CONTINUED);
 
     /** between an effect and its riders */
     private static final String SEPARATOR = "~";
@@ -47,14 +48,18 @@ final class EffectBuilder {
 
     /** Returns null if the grammar does not cover the text, and throws ScriptParseException if it is ambiguous. */
     static MagicSourceEvent build(final String text) {
+        return build(text, true);
+    }
+
+    private static MagicSourceEvent build(final String text, final boolean isLast) {
         final String[] parts = text.split(SEPARATOR);
-        final ParseTree first = match(parts[0]);
+        final ParseTree first = match(parts[0], isLast && parts.length == 1);
         if (first == null) {
             return null;
         }
         final List<MagicSourceEvent> riders = new ArrayList<>();
         for (int i = 1; i < parts.length; i++) {
-            final MagicSourceEvent rider = build(MagicRuleEventAction.getRider(parts[i]));
+            final MagicSourceEvent rider = build(MagicRuleEventAction.getRider(parts[i]), i == parts.length - 1);
             if (rider == null) {
                 return null;
             }
@@ -63,26 +68,27 @@ final class EffectBuilder {
         return build(first, parts, riders);
     }
 
-    private static ParseTree match(final String text) {
-        final List<ParseTree> trees = parse(text);
+    private static ParseTree match(final String text, final boolean isLast) {
+        final List<ParseTree> trees = parse(text, isLast);
         if (trees.size() > 1) {
             throw new ScriptParseException("ambiguous effect \"" + text + "\"\n  " + trees.get(0) + "\n  " + trees.get(1));
         }
         return trees.isEmpty() ? null : trees.get(0);
     }
 
-    /** Only for a single part, see {@link #getParts}. */
-    static List<ParseTree> parse(final String text) {
-        return PARSER.parse(text);
+    /** Only for a single part, see {@link #parseParts}. */
+    static List<ParseTree> parse(final String text, final boolean isLast) {
+        return (isLast ? PARSER : CONTINUED).parse(text);
     }
 
-    /** Each part of an effect is a sentence of its own. */
-    static List<String> getParts(final String text) {
-        final List<String> parts = new ArrayList<>();
-        for (final String part : text.split(SEPARATOR)) {
-            parts.add(parts.isEmpty() ? part : MagicRuleEventAction.getRider(part));
+    /** The ways to read each part of an effect, all of which are sentences of their own. */
+    static List<List<ParseTree>> parseParts(final String text) {
+        final List<List<ParseTree>> trees = new ArrayList<>();
+        final String[] parts = text.split(SEPARATOR);
+        for (int i = 0; i < parts.length; i++) {
+            trees.add(parse(i == 0 ? parts[i] : MagicRuleEventAction.getRider(parts[i]), i == parts.length - 1));
         }
-        return parts;
+        return trees;
     }
 
     private static MagicSourceEvent build(final ParseTree sentence, final String[] parts, final List<MagicSourceEvent> riders) {

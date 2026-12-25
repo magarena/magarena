@@ -120,11 +120,11 @@ final class StaticGrammar {
             "<GroupNouns> <Control> <GroupQualifier>",
             "<GroupNouns> <GroupQualifier> <Control>"
         );
+        CommonRules.list(g, "ListOfPermanents", "BarePermanents", "and");
         g.rule("GroupNouns",
             "<BarePermanents>",
             "<BarePermanents> and <BarePermanents>",
-            "<BarePermanents> , <BarePermanents> , and <BarePermanents>",
-            "<BarePermanents> , <BarePermanents> , <BarePermanents> , and <BarePermanents>",
+            "<ListOfPermanents>",
             "<SubType> or <SubType> <PermanentTypes>"
         );
         g.rule("GroupQualifier",
@@ -138,7 +138,7 @@ final class StaticGrammar {
         g.rule("ThatIs",
             "that's <An> <SubType>",
             "that's <An> <SubType> or <An> <SubType>",
-            "that's <An> <SubType> , <An> <SubType> , or <An> <SubType>"
+            "that's <OneOfSubTypes>"
         );
     }
 

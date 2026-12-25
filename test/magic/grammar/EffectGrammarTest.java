@@ -46,10 +46,9 @@ public class EffectGrammarTest {
     public void everyEffectHasOneParse() {
         final List<String> problems = new ArrayList<>();
         for (final String text : effects) {
-            for (final String part : EffectBuilder.getParts(text)) {
-                final List<ParseTree> trees = EffectBuilder.parse(part);
+            for (final List<ParseTree> trees : EffectBuilder.parseParts(text)) {
                 if (trees.size() != 1) {
-                    problems.add(part + "\n    " + trees);
+                    problems.add(text + "\n    " + trees);
                 }
             }
         }
@@ -71,7 +70,10 @@ public class EffectGrammarTest {
     @Test
     public void generatedEffectHasOneParse() {
         GrammarTesting.assertGeneratedHaveOneParse(
-            AbilityGrammar.getGrammar(), "EffectSentence", EffectBuilder::parse, text -> {}
+            AbilityGrammar.getGrammar(), EffectGrammar.START, text -> EffectBuilder.parse(text, true), text -> {}
+        );
+        GrammarTesting.assertGeneratedHaveOneParse(
+            AbilityGrammar.getGrammar(), EffectGrammar.CONTINUED, text -> EffectBuilder.parse(text, false), text -> {}
         );
     }
 
@@ -89,6 +91,9 @@ public class EffectGrammarTest {
         final List<String> generated = new ArrayList<>();
         for (int i = 0; i < 12000; i++) {
             generated.add(grammar.generate("EffectSentence", random, 5));
+        }
+        for (int i = 0; i < 4000; i++) {
+            generated.add(grammar.generate(EffectGrammar.CONTINUED, random, 5) + "~draw a card.");
         }
         for (final Production production : grammar.getReachable("EffectSentence")) {
             for (int i = 0; i < 5; i++) {
@@ -118,6 +123,13 @@ public class EffectGrammarTest {
         assertTrue("compared only " + compared, compared > 1500);
         assertEquals(EnumSet.noneOf(MagicRuleEventAction.class), missing);
         assertEquals(EnumSet.noneOf(MagicRuleEventAction.class), wrappers);
+    }
+
+    @Test
+    public void commaNeedsMoreAfterIt() {
+        assertNotNull(EffectBuilder.build("Draw a card,~then discard a card."));
+        assertNull(EffectBuilder.build("Draw a card,"));
+        assertNull(EffectBuilder.build("Draw a card,~then discard a card,"));
     }
 
     /** No card has these yet, and the samples for generated text have only few quotes. */
