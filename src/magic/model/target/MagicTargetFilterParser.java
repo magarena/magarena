@@ -52,7 +52,7 @@ public enum MagicTargetFilterParser {
     CARD5("instant card with converted mana cost " + ARG.NUMBER + " or less from your hand") {
         @Override
         public MagicTargetFilter<?> toTargetFilter(final Matcher arg) {
-            return card(MagicType.Instant).from(MagicTargetType.Hand).cmcLEQ(ARG.number(arg));
+            return card(MagicType.Instant).cmcLEQ(ARG.number(arg)).from(MagicTargetType.Hand);
         }
     },
     CARD6("enchantment card with converted mana cost " + ARG.NUMBER + " or less from your library") {

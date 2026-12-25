@@ -1064,6 +1064,13 @@ public class MagicTargetFilterFactory {
         }
     };
 
+    public static final MagicPermanentFilterImpl ENCHANTED_CREATURE_YOU_CONTROL = new MagicPermanentFilterImpl() {
+        @Override
+        public boolean accept(final MagicSource source, final MagicPlayer player, final MagicPermanent target) {
+            return target.isEnchanted() && target.isCreature() && target.isController(player);
+        }
+    };
+
     public static final MagicPermanentFilterImpl CREATURE_YOU_CONTROL_SHARE_COLOR = new MagicPermanentFilterImpl() {
         @Override
         public boolean accept(final MagicSource source, final MagicPlayer player, final MagicPermanent target) {
@@ -1783,7 +1790,7 @@ public class MagicTargetFilterFactory {
         }
     };
 
-    public static final MagicCardFilterImpl INSTANT_LEQ_CMC_2_FROM_HAND = card(MagicType.Instant).from(MagicTargetType.Hand).cmcLEQ(2);
+    public static final MagicCardFilterImpl INSTANT_LEQ_CMC_2_FROM_HAND = card(MagicType.Instant).cmcLEQ(2).from(MagicTargetType.Hand);
 
     public static final MagicCardFilterImpl CREATURE_CARD_FROM_HAND = card(MagicType.Creature).from(MagicTargetType.Hand);
 
@@ -2535,6 +2542,7 @@ public class MagicTargetFilterFactory {
 
         // <color|type|subtype> you control
         add("equipped creature you control", EQUIPPED_CREATURE_YOU_CONTROL);
+        add("enchanted creature you control", ENCHANTED_CREATURE_YOU_CONTROL);
         add("creature you control that share a color with it", CREATURE_YOU_CONTROL_SHARE_COLOR);
 
         // <color|type|subtype> you don't control
@@ -2729,10 +2737,10 @@ public class MagicTargetFilterFactory {
             .replaceAll("\\belves\\b", "elf")
             .replaceAll("\\ballies\\b", "ally")
             .replaceAll("\\bmercenaries\\b", "mercenary")
-            .replaceAll(PLURAL, "$2");
-        return String.join(" named ", parts)
+            .replaceAll(PLURAL, "$2")
             .replaceAll("\\band/or\\b", "or")
-            .replaceAll("\\band(?! control)\\b", "or")
+            .replaceAll("\\band(?! control)\\b", "or");
+        return String.join(" named ", parts)
             .replaceAll("\\bthem\\b", "it")
             .replaceAll("\\bin your hand\\b", "from your hand")
             .replaceAll("\\bin your graveyard\\b", "from your graveyard")

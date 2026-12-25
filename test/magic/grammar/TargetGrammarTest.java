@@ -2,6 +2,7 @@ package magic.grammar;
 
 import static magic.grammar.GrammarTesting.assertNone;
 import static magic.grammar.GrammarTesting.buildOrNull;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -23,18 +24,10 @@ import magic.model.target.MagicTargetFilterFactory;
 
 public class TargetGrammarTest {
 
-    /**
-     * If it is controlled by someone, "enchanted" is about any Aura, not just the source. The other
-     * filter never looks in the hand, as adding the mana cost loses where the card is.
-     */
+    /** If it is controlled by someone, "enchanted" is about any Aura, not just the source. */
     private static final Pattern WRONG_IN_REGEX = Pattern.compile(
-        "enchanted [a-z]+ (you control|an opponent controls|you don't control|defending player controls|to sacrifice)"
+        "enchanted (?!creature you control)[a-z]+ (you control|an opponent controls|you don't control|defending player controls|to sacrifice)"
         + "|enchanted"
-        + "|instant card with converted mana cost [0-9]+ or less from your hand"
-    );
-    private static final List<String> WRONG_EXAMPLES = Arrays.asList(
-        "Enchanted creatures you control",
-        "an instant card with converted mana cost 2 or less from your hand"
     );
     // everything after "named" is part of the name for these
     private static final Pattern MISREAD_NAME = Pattern.compile(
@@ -84,12 +77,18 @@ public class TargetGrammarTest {
     /** To remove those that are fixed, and to show that a wrong filter does not go unnoticed. */
     @Test
     public void knownDifferencesAreFound() {
-        for (final String text : WRONG_EXAMPLES) {
-            assertNotNull(text, diff(text, 300, true));
-        }
         for (final String text : CREATURES_ONLY_IN_REGEX) {
             assertNotNull(text, diff(text, 300, true));
         }
+    }
+
+    /** Both ways to build a filter start with this, so comparing them does not show it. */
+    @Test
+    public void nameIsNotChanged() {
+        assertEquals(
+            "creature or land named eight-and-a-half-tails",
+            MagicTargetFilterFactory.toSingular("creatures and lands named Eight-and-a-Half-Tails")
+        );
     }
 
     @Test
