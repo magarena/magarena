@@ -1,9 +1,13 @@
 package magic.model.event;
 
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import magic.data.CardDefinitions;
 import magic.grammar.RulesText;
@@ -3634,42 +3638,74 @@ public enum MagicRuleEventAction {
         return personalize(addChoiceIndicator(choice, text));
     }
 
+    /** what follows "you", and what it is for PN */
+    private static final Map<String, String> AFTER_YOU = table(new String[][]{
+        {"discard ", "discards "},
+        {"draw ", "draws "},
+        {"put ", "puts "},
+        {"create ", "creates "},
+        {"Create ", "creates "},
+        {"don't", "doesn't"},
+        {"do", "does"},
+        {"win", "wins"},
+        {"have ", "has "},
+        {"cast ", "casts "},
+        {"gain ", "gains "},
+        {"lose ", "loses "},
+        {"become ", "becomes "},
+        {"own", "owns"},
+        {"control", "controls"},
+        {"both own and control", "both owns and controls"},
+        {"gained ", "gained "},
+        {"attacked ", "attacked "},
+        {"controlled", "controlled"},
+        {"may ", "may "},
+        {"get ", "gets "},
+        {"pay ", "pays "}
+    });
+
+    /** the other matches of PERSONAL in lower case, the space is the one after "choose one" */
+    private static final Map<String, String> OTHER_PERSONAL = table(new String[][]{
+        {"you", "PN"},
+        {"your ", "PN's "},
+        {"you're ", "PN is "},
+        {"discard ", "discards "},
+        {"reveal ", "reveals "},
+        {"draw ", "PN draws "},
+        {"put ", "PN puts "},
+        {"create ", "PN creates "},
+        {"sacrifice ", "PN sacrifices "},
+        {"search your ", "PN searches his or her "},
+        {"shuffle your ", "PN shuffles his or her "},
+        {" ", "$ "}
+    });
+
+    private static final Pattern PERSONAL = Pattern.compile(
+        "[Yy]ou (?<verb>" + AFTER_YOU.keySet().stream().map(verb -> verb.endsWith(" ") ? verb : verb + "\\b").collect(Collectors.joining("|")) + ")" +
+        "|[Yy]our |[Yy]ou're |(?<=to |than )you\\b" +
+        "|discard |(?<!may )(reveal |[Dd]raw |[Pp]ut )|[Cc]reate |[Ss]acrifice " +
+        "|[Ss]earch your |[Ss]huffle your |(?<=[Cc]hoose one) "
+    );
+
+    private static Map<String, String> table(final String[][] entries) {
+        final Map<String, String> table = new LinkedHashMap<>();
+        for (final String[] entry : entries) {
+            table.put(entry[0], entry[1]);
+        }
+        return table;
+    }
+
     public static String personalize(final String text) {
-        return text
-            .replaceAll("(Y|y)ou discard ", "PN discards ")
-            .replaceAll("discard ", "discards ")
-            .replaceAll("(?<!may )reveal ", "reveals ")
-            .replaceAll("(S|s)earch your ", "PN searches his or her ")
-            .replaceAll("(S|s)huffle your ", "PN shuffles his or her ")
-            .replaceAll("(Y|y)ou draw ", "PN draws ")
-            .replaceAll("(?<!may )(D|d)raw ", "PN draws ")
-            .replaceAll("(Y|y)ou put ", "PN puts ")
-            .replaceAll("(?<!may )(P|p)ut ", "PN puts ")
-            .replaceAll("((Y|y)ou )?(C|c)reate ", "PN creates ")
-            .replaceAll("(S|s)acrifice ", "PN sacrifices ")
-            .replaceAll("(Y|y)ou don't\\b", "PN doesn't")
-            .replaceAll("(Y|y)ou do\\b", "PN does")
-            .replaceAll("(Y|y)ou win\\b", "PN wins")
-            .replaceAll("(Y|y)ou have ", "PN has ")
-            .replaceAll("(Y|y)ou cast ", "PN casts ")
-            .replaceAll("(Y|y)ou gain ", "PN gains ")
-            .replaceAll("(Y|y)ou lose ", "PN loses ")
-            .replaceAll("(Y|y)ou become ", "PN becomes ")
-            .replaceAll("(Y|y)ou own\\b", "PN owns")
-            .replaceAll("(Y|y)ou control\\b", "PN controls")
-            .replaceAll("(Y|y)ou both own and control\\b", "PN both owns and controls")
-            .replaceAll("(Y|y)ou gained ", "PN gained ")
-            .replaceAll("(Y|y)ou attacked ", "PN attacked ")
-            .replaceAll("(Y|y)ou controlled\\b", "PN controlled")
-            .replaceAll("(Y|y)ou may ", "PN may ")
-            .replaceAll("(Y|y)ou get ", "PN gets ")
-            .replaceAll("(Y|y)ou pay ", "PN pays ")
-            .replaceAll("to you\\b", "to PN")
-            .replaceAll("than you\\b", "than PN")
-            .replaceAll("(Y|y)our ", "PN's ")
-            .replaceAll("(Y|y)ou're ", "PN is ")
-            .replaceAll("(C|c)hoose one ", "$1hoose one\\$ ")
-            ;
+        final StringBuilder result = new StringBuilder();
+        final Matcher matcher = PERSONAL.matcher(text);
+        int done = 0;
+        while (matcher.find()) {
+            final String verb = matcher.group("verb");
+            result.append(text, done, matcher.start());
+            result.append(verb != null ? "PN " + AFTER_YOU.get(verb) : OTHER_PERSONAL.get(matcher.group().toLowerCase(Locale.ENGLISH)));
+            done = matcher.end();
+        }
+        return result.append(text, done, text.length()).toString();
     }
 
     public static String mayTense(final String text) {
@@ -3704,18 +3740,35 @@ public enum MagicRuleEventAction {
         }
     }
 
+    private static final Pattern THIS_THAT = Pattern.compile(
+        "\\b(?<this>[Tt]his)(?<![Aa]ctivate this) " + ARG.THING + "\\b" +
+        "|\\b[Tt]hat (" + ARG.THING + "\\b|" + ARG.PLAYER + "(?! controls)(?=[ .]))"
+    );
+
+    private static final Pattern TARGET = Pattern.compile("(?<!becomes? the )\\b[Tt]arget\\b");
+
     /**
-     * Replaces "this creature" by SN and "that creature" by RN. The text may be a whole ability, in which
-     * the target of an event is not a target of the effect, so what follows is still about the event.
+     * Replaces "this creature" by SN and "that creature" by RN, but not in front of or inside quotes. The text may be a
+     * whole ability, in which the target of an event is not a target of the effect, so what follows is still about the event.
      */
     public static String renameThisThat(final String text) {
-        final String replaceThis = text.replaceAll("(?<![Aa]ctivate )\\b(T|t)his " + ARG.THING + "( |\\.|'s|\\b)" + ARG.EVENQUOTES, "SN$3");
+        final Matcher target = TARGET.matcher(text);
+        // after it "that" is about the target
+        final int firstTarget = target.find() ? target.start() : text.length();
+        final int lastQuote = text.lastIndexOf('"');
+        final int lastQuoteBeforeTarget = text.lastIndexOf('"', firstTarget);
 
-        // only perform 'that' replacement for part of text before before first occurrence of 'target'
-        final String[] parts = replaceThis.replaceAll("(?<!becomes? the )\\b(T|t)arget\\b", "|$1arget|").split("\\|");
-        parts[0] = parts[0].replaceAll("\\b(T|t)hat " + ARG.THING + "( |\\.|'s|\\b)" + ARG.EVENQUOTES, "RN$3");
-        parts[0] = parts[0].replaceAll("\\b(T|t)hat " + ARG.PLAYER + "(?! controls)( |\\.)" + ARG.EVENQUOTES, "RN$3");
-        return String.join("", parts);
+        final StringBuilder result = new StringBuilder();
+        final Matcher matcher = THIS_THAT.matcher(text);
+        int done = 0;
+        while (matcher.find()) {
+            final boolean isThis = matcher.group("this") != null;
+            if (isThis ? matcher.start() > lastQuote : matcher.start() > lastQuoteBeforeTarget && matcher.start() < firstTarget) {
+                result.append(text, done, matcher.start()).append(isThis ? "SN" : "RN");
+                done = matcher.end();
+            }
+        }
+        return result.append(text, done, text.length()).toString();
     }
 
     private static String concat(final String part0, final String[] parts) {
