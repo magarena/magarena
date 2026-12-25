@@ -689,14 +689,6 @@ public abstract class MagicCondition implements MagicMatchedCostEvent {
         }
     };
 
-    public static MagicCondition YOU_30_OR_MORE_OPPONENT_10_OR_LESS_LIFE = new MagicCondition() {
-        @Override
-        public boolean accept(MagicSource source) {
-            return YOU_30_OR_MORE_LIFE.accept(source) &&
-                OPPONENT_TEN_OR_LESS_LIFE.accept(source);
-        }
-    };
-
     public static MagicCondition OPP_NOT_CONTROL_CREATURE_CONDITION = new MagicCondition() {
         @Override
         public boolean accept(MagicSource source) {

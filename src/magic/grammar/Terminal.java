@@ -12,11 +12,13 @@ import java.util.function.Predicate;
 final class Terminal {
     private final Predicate<String> accepts;
     private final boolean tail;
+    private final boolean cased;
     private final List<String> samples;
 
-    private Terminal(final Predicate<String> aAccepts, final boolean aTail, final Collection<String> aSamples) {
+    private Terminal(final Predicate<String> aAccepts, final boolean aTail, final boolean aCased, final Collection<String> aSamples) {
         accepts = aAccepts;
         tail = aTail;
+        cased = aCased;
         samples = Arrays.asList(aSamples.toArray(new String[0]));
     }
 
@@ -26,17 +28,22 @@ final class Terminal {
         for (final String word : words) {
             lower.add(word.toLowerCase(Locale.ENGLISH));
         }
-        return new Terminal(lower::contains, false, lower);
+        return new Terminal(lower::contains, false, false, lower);
     }
 
     /** one token accepted by a predicate, which is given the token in lower case */
     static Terminal token(final Predicate<String> accepts, final String... samples) {
-        return new Terminal(accepts, false, Arrays.asList(samples));
+        return new Terminal(accepts, false, false, Arrays.asList(samples));
+    }
+
+    /** one token accepted by a predicate, which is given the token as written */
+    static Terminal cased(final Predicate<String> accepts, final String... samples) {
+        return new Terminal(accepts, false, true, Arrays.asList(samples));
     }
 
     /** all of the remaining text, for parts of a sentence that the grammar does not look into yet */
     static Terminal tail(final Predicate<String> accepts, final String... samples) {
-        return new Terminal(accepts, true, Arrays.asList(samples));
+        return new Terminal(accepts, true, false, Arrays.asList(samples));
     }
 
     /** examples of matching text, used to generate sentences */
@@ -52,6 +59,6 @@ final class Terminal {
         if (tail) {
             return accepts.test(tokens.text(start, tokens.size())) ? tokens.size() : -1;
         }
-        return accepts.test(tokens.lower(start)) ? start + 1 : -1;
+        return accepts.test(cased ? tokens.text(start, start + 1) : tokens.lower(start)) ? start + 1 : -1;
     }
 }

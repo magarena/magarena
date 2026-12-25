@@ -452,7 +452,12 @@ public class MagicConditionFactory {
             }
             @Override
             public boolean accept(final MagicSource source) {
-                throw new RuntimeException("accept(source) called on compose");
+                for (final MagicCondition cond : conds) {
+                    if (cond.accept(source) == false) {
+                        return false;
+                    }
+                }
+                return true;
             }
         };
     }

@@ -88,7 +88,7 @@ public class TriggerGrammarTest {
     @Test
     public void generatedTriggerHasOneParse() {
         final Random random = new Random(1);
-        final Set<Production> unused = TriggerGrammar.getGrammar().getProductions();
+        final Set<Production> unused = TriggerGrammar.getGrammar().getReachable("Trigger");
         final List<String> failures = new ArrayList<>();
         for (int i = 0; i < 30000; i++) {
             final String text = TriggerGrammar.getGrammar().generate("Trigger", random);

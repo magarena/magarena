@@ -453,7 +453,10 @@ public enum MagicConditionParser {
     You30LifeOrMoreOpponent10LifeOrLess("you have 30 or more life and an opponent has 10 or less life") {
         @Override
         public MagicCondition toCondition(final Matcher arg) {
-            return MagicCondition.YOU_30_OR_MORE_OPPONENT_10_OR_LESS_LIFE;
+            return MagicConditionFactory.compose(
+                MagicConditionFactory.YouLifeAtLeast(30),
+                MagicCondition.OPPONENT_TEN_OR_LESS_LIFE
+            );
         }
     },
     OpponentTenLifeOrLess("an opponent has 10 or less life") {

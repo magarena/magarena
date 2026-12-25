@@ -1,16 +1,12 @@
 package magic.grammar;
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.regex.Pattern;
+import java.util.Locale;
 
 import magic.exception.ScriptParseException;
 import magic.model.MagicAbility;
 import magic.model.MagicAbilityStore;
-import magic.model.MagicColor;
-import magic.model.MagicSubType;
 
 /**
  * Grammar for "When/Whenever [event or state], [effect]".
@@ -26,11 +22,6 @@ import magic.model.MagicSubType;
 public final class TriggerGrammar {
 
     private static final String START = "Trigger";
-
-    // Effects are not part of the grammar yet, so keep them apart from the conditions that are.
-    private static final Pattern PAID = Pattern.compile(
-        "if (it was kicked|its (surge|spectacle) cost was paid), .+", Pattern.CASE_INSENSITIVE
-    );
 
     private static final Grammar GRAMMAR = create();
     private static final EarleyParser PARSER = new EarleyParser(GRAMMAR, START);
@@ -78,143 +69,29 @@ public final class TriggerGrammar {
         }
     }
 
-    private static Terminal words(final String... words) {
-        return Terminal.words(Arrays.asList(words));
-    }
-
-    private static List<String> subTypes() {
-        final List<String> names = new ArrayList<>();
-        for (final MagicSubType subType : MagicSubType.values()) {
-            names.add(subType.toString());
-        }
-        return names;
-    }
-
-    private static List<String> colors(final String prefix) {
-        final List<String> names = new ArrayList<>();
-        for (final MagicColor color : MagicColor.values()) {
-            names.add(prefix + color.getName());
-        }
-        return names;
-    }
-
-    private static List<String> prefixed(final String prefix, final List<String> words) {
-        final List<String> names = new ArrayList<>();
-        for (final String word : words) {
-            names.add(prefix + word);
-        }
-        return names;
-    }
-
-    private static List<String> plurals(final List<String> singulars) {
-        final List<String> names = new ArrayList<>();
-        for (final String word : singulars) {
-            if (word.endsWith("s")) {
-                names.add(word);
-            } else if (word.matches("Dwarf|Elf|Wolf|Werewolf")) {
-                names.add(word.substring(0, word.length() - 1) + "ves");
-            } else if (word.matches("Ally|Mercenary")) {
-                names.add(word.substring(0, word.length() - 1) + "ies");
-            } else {
-                names.add(word + "s");
-            }
-        }
-        return names;
-    }
-
     private static Grammar create() {
         final Grammar g = new Grammar();
-        vocabulary(g);
-        permanents(g);
+        CommonRules.addTo(g);
+        ConditionGrammar.addTo(g);
+        g.terminal("When", CommonRules.words("when", "whenever"));
         spells(g);
-        states(g);
         events(g);
         verbs(g);
         actions(g);
         g.rule(START,
-            "<When> <event:Event> , <effect:Effect>",
-            "<When> <event:Event> , <paid:Paid> , <effect:Effect>"
+            "<When> <event:Event> , <effect:ConditionalEffect>",
+            "<When> <event:Event> , if <paid:Paid> , <effect:Effect>"
         );
-        g.labelled("Paid", MagicAbility.EntersKickedEffect, "if it was kicked");
-        g.labelled("Paid", MagicAbility.EntersSurgeEffect, "if its surge cost was paid");
-        g.labelled("Paid", MagicAbility.EntersSpectacleEffect, "if its spectacle cost was paid");
-        return g.validate();
-    }
-
-    private static void vocabulary(final Grammar g) {
-        final List<String> types = Arrays.asList("artifact", "creature", "enchantment", "land", "planeswalker");
-        g.terminal("When", words("when", "whenever"));
-        g.terminal("An", words("a", "an"));
-        g.terminal("Color", Terminal.words(colors("")));
-        g.terminal("NonColor", Terminal.words(colors("non")));
-        g.terminal("SubType", Terminal.words(subTypes()));
-        g.terminal("SubTypes", Terminal.words(plurals(subTypes())));
-        g.terminal("NonSubType", Terminal.words(prefixed("non-", subTypes())));
-        g.terminal("PermanentType", Terminal.words(types));
-        g.terminal("PermanentTypes", Terminal.words(plurals(types)));
-        g.terminal("NonPermanentType", Terminal.words(prefixed("non", types)));
-        g.terminal("SpellType", words("instant", "sorcery"));
-        g.terminal("Quality", words("legendary", "snow", "multicolored", "colorless"));
-        g.terminal("Status", words("nontoken", "face-down", "equipped", "enchanted"));
-        g.terminal("Keyword", words(
-            "flying", "trample", "infect", "shadow", "defender", "haste", "vigilance", "reach",
-            "deathtouch", "lifelink", "menace", "hexproof", "indestructible", "horsemanship", "fear"
-        ));
-        g.terminal("Number", Terminal.token(s -> s.matches("[0-9]+"), "0", "3", "20"));
-        g.terminal("Count", words("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "twenty"));
-        g.terminal("CounterType", Terminal.token(
-            s -> s.matches("[+-][0-9]+/[+-][0-9]+|[a-z]+"), "+1/+1", "-1/-1", "ice", "loyalty"
-        ));
-        g.terminal("Pronoun", words("it", "him", "her"));
+        g.rule("ConditionalEffect", "<Effect>", "if <Conditions> , <Effect>");
+        // effects are not part of the grammar yet, only a condition in front of them is
         g.terminal("Effect", Terminal.tail(
-            s -> !PAID.matcher(s).matches(), "draw a card.", "SN deals 1 damage to each creature, then you gain 1 life."
+            s -> !s.toLowerCase(Locale.ENGLISH).startsWith("if "),
+            "draw a card.", "SN deals 1 damage to each creature, then you gain 1 life."
         ));
-    }
-
-    private static void permanents(final Grammar g) {
-        g.labelled("Subject", TriggerBuilder.Subject.Self, "sn");
-        g.labelled("Subject", TriggerBuilder.Subject.SelfOrAnother, "sn or another <another:Permanent>");
-        g.labelled("Subject", TriggerBuilder.Subject.Other, "<OtherPermanent>");
-        g.rule("OtherPermanent", "this creature", "<Attached>", "<APermanent>");
-        g.rule("SinglePermanent", "sn", "<OtherPermanent>");
-        g.rule("Attached", "equipped creature", "enchanted <PermanentNoun>");
-        g.rule("APermanent", "<An> <Permanent>", "another <Permanent>");
-
-        // "you control" may come before or after the other qualifier
-        g.rule("Permanent",
-            "<BarePermanent>",
-            "<PermanentCores> <Control>",
-            "<PermanentCores> <Control> <PermanentQualifier>",
-            "<PermanentCores> <PermanentQualifier> <Control>"
-        );
-        g.rule("BarePermanent", "<PermanentCores>", "<PermanentCores> <PermanentQualifier>");
-        // the only place where nouns are joined, so "Wolf or Werewolf" is always two whole descriptions
-        g.rule("PermanentCores", "<PermanentCore>", "<PermanentCore> or <PermanentCore>");
-        g.rule("PermanentCore", "<PermanentHead>", "<PermanentAdjectives> <PermanentHead>");
-        g.rule("PermanentHead", "<PermanentNoun>", "<SubType>", "<PermanentType> token", "<SubType> token");
-        g.rule("PermanentNoun", "permanent", "<PermanentType>");
-        g.rule("PermanentAdjectives", "<PermanentAdjective>", "<PermanentAdjectives> <PermanentAdjective>");
-        g.rule("PermanentAdjective",
-            "<Color>", "<Color> or <Color>", "<NonColor>", "<SubType>", "<NonSubType>",
-            "<PermanentType>", "<NonPermanentType>", "<Quality>", "<Status>"
-        );
-        g.rule("PermanentQualifier",
-            "with power <Number> <Bound>",
-            "with toughness <Number> <Bound>",
-            "with converted mana cost <Number> <Bound>",
-            "with <Keyword>",
-            "without <Keyword>",
-            "with a <CounterType> counter on it"
-        );
-        g.rule("Control", "you control", "an opponent controls");
-        g.rule("Bound", "or less", "or greater");
-
-        g.rule("Permanents",
-            "<PermanentsHead>",
-            "<PermanentAdjectives> <PermanentsHead>",
-            "<Color> and/or <Color> <PermanentsHead>"
-        );
-        g.rule("PermanentsHead", "permanents", "<PermanentTypes>", "<SubTypes>");
+        g.labelled("Paid", MagicAbility.EntersKickedEffect, "it was kicked");
+        g.labelled("Paid", MagicAbility.EntersSurgeEffect, "its surge cost was paid");
+        g.labelled("Paid", MagicAbility.EntersSpectacleEffect, "its spectacle cost was paid");
+        return g.validate();
     }
 
     private static void spells(final Grammar g) {
@@ -238,34 +115,15 @@ public final class TriggerGrammar {
         g.rule("SpellOrAbility", "<An> <SpellCore>", "<An> <SpellCore> <Control>", "a spell or ability", "a spell or ability <Control>");
     }
 
-    // something that is true for a while, unlike an event that happens at one moment
-    private static void states(final Grammar g) {
-        g.rule("State",
-            "sn has <Keyword>",
-            "sn has no <CounterType> counters on <Pronoun>",
-            "sn has <Count> <CountBound> <CounterType> counters on <Pronoun>",
-            "there are <Count> <CountBound> <CounterType> counters on sn",
-            "there are no <Permanents> on the battlefield",
-            "no <Permanents> are on the battlefield",
-            "you have <Number> <LifeBound> life",
-            "an opponent has <Number> <LifeBound> life",
-            "a player has no cards in hand",
-            "you control no <Permanents>",
-            "you control no other <Permanents>",
-            "you control <Count> or more <Permanents>",
-            "you control <An> <BarePermanent>",
-            "an opponent controls <An> <BarePermanent>"
-        );
-        g.rule("CountBound", "or more", "or fewer");
-        g.rule("LifeBound", "or more", "or less");
-    }
-
     private static void events(final Grammar g) {
+        g.labelled("Subject", TriggerBuilder.Subject.Self, "sn");
+        g.labelled("Subject", TriggerBuilder.Subject.SelfOrAnother, "sn or another <another:Permanent>");
+        g.labelled("Subject", TriggerBuilder.Subject.Other, "<OtherPermanent>");
         g.rule("Event", "<subject:Subject> <verb:Verb>", "<subject:Subject> <verb:Verb> or <verb2:Verb>");
         g.labelled("Event", TriggerBuilder.Player.You, "you <action:YouDo>");
         g.labelled("Event", TriggerBuilder.Player.Opponent, "an opponent <action:PlayerDoes>");
         g.labelled("Event", TriggerBuilder.Player.Any, "a player <action:PlayerDoes>");
-        g.labelled("Event", MagicAbility.WhenConditionEffect, "<cond:State>");
+        g.labelled("Event", MagicAbility.WhenConditionEffect, "<cond:Condition>");
 
         g.labelled("Event", MagicAbility.WhenACounterIsPutOnPermanent, "a <word1:CounterType> counter is put on <wordrun:SinglePermanent>");
         g.labelled("Event", MagicAbility.WhenOneOrMoreCountersArePutOnPermanent, "one or more <word1:CounterType> counters are put on <wordrun:SinglePermanent>");

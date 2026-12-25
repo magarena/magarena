@@ -56,10 +56,19 @@ final class Grammar {
         return rules.getOrDefault(symbol, Collections.emptyList());
     }
 
-    Set<Production> getProductions() {
-        final Set<Production> all = new LinkedHashSet<>();
-        rules.values().forEach(all::addAll);
-        return all;
+    /** All productions that can be part of a sentence derived from the rule with the given name. */
+    Set<Production> getReachable(final String name) {
+        final Set<Production> reachable = new LinkedHashSet<>();
+        addReachable("<" + name + ">", reachable);
+        return reachable;
+    }
+
+    private void addReachable(final String symbol, final Set<Production> reachable) {
+        for (final Production production : getProductions(symbol)) {
+            if (reachable.add(production)) {
+                production.getRhs().forEach(part -> addReachable(part, reachable));
+            }
+        }
     }
 
     boolean isRule(final String symbol) {
