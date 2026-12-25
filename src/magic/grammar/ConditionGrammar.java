@@ -24,7 +24,7 @@ public final class ConditionGrammar {
 
     /**
      * Returns the conditions for the only way to read the text, or none if it is not supported.
-     * There is one for each restriction, but "[condition] and [condition]" is a single condition.
+     * There is one for each restriction, but "[condition] and [condition]" by itself is a single condition.
      * Throws ScriptParseException if there is more than one way.
      */
     public static List<MagicCondition> build(final String text) {
@@ -57,7 +57,7 @@ public final class ConditionGrammar {
             "<restrictions:Restrictions> and <last:Restriction>",
             "<restrictions:Restrictions> , and <last:Restriction>"
         );
-        g.rule("Restriction", "only if <only:Condition>", "only <only:Timing>", "<only:Timing>", "<only:Limit>");
+        g.rule("Restriction", "only if <only:Conditions>", "only <only:Timing>", "<only:Timing>", "<only:Limit>");
         timings(g);
         return g.validate();
     }

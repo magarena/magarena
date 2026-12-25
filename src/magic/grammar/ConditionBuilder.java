@@ -119,7 +119,14 @@ final class ConditionBuilder {
         if (restrictions.child("restrictions") != null) {
             addRestrictions(restrictions.child("restrictions"), conditions);
         }
-        conditions.add(build(restrictions.child("last")));
+        final ParseTree restriction = restrictions.child("last").child("only");
+        // "only if A and B" is the same as "only if A and only if B"
+        if (restriction.getLabel() == Kind.Both) {
+            conditions.add(build(restriction.child("first")));
+            conditions.add(build(restriction.child("second")));
+        } else {
+            conditions.add(build(restriction));
+        }
     }
 
     /** Returns null if there is no condition for it. */

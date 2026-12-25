@@ -171,6 +171,16 @@ public class ConditionGrammarTest {
     }
 
     @Test
+    public void onlyIfIsForBothConditions() {
+        final List<MagicCondition> restrictions = ConditionGrammar.build("only if you control a Swamp and it's your turn and only once each turn.");
+        assertEquals(3, restrictions.size());
+        assertNull(ObjectGraph.diff(
+            ConditionGrammar.build("only if you control a Swamp and only if it's your turn and only once each turn."),
+            restrictions
+        ));
+    }
+
+    @Test
     public void withAIIsForAllRestrictions() {
         final String text = "with AI only during combat and only if you control a Swamp.";
         final List<MagicCondition> restrictions = ConditionGrammar.build(text);
