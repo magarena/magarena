@@ -117,6 +117,70 @@ public class TargetGrammarTest {
         ));
     }
 
+    /** Several permanents are described like one, and the filter for them is found by changing the text to one. */
+    @Test
+    public void severalAreDescribedLikeOne() {
+        final Grammar grammar = AbilityGrammar.getGrammar();
+        final EarleyParser one = new EarleyParser(grammar, "Permanent");
+        final EarleyParser several = new EarleyParser(grammar, "Permanents");
+        for (final String[] pair : new String[][]{
+            {"creature with flying", "creatures with flying"},
+            {"creature you control with flying", "creatures you control with flying"},
+            {"creature with power 3 or less you control", "creatures with power 3 or less you control"},
+            {"creature with a +1/+1 counter on it", "creatures with a +1/+1 counter on them"},
+            {"artifact or enchantment", "artifacts or enchantments"},
+            {"red or green creature", "red and/or green creatures"},
+            {"elf or soldier creature", "Elf or Soldier creatures"},
+            {"merfolk or elf creature", "Merfolk or Elf creatures"},
+            {"attacking elf", "attacking Elves"},
+            {"wolf with flying", "Wolves with flying"},
+            {"creature named Kookus", "creatures named Kookus"},
+            {"token", "tokens"}
+        }) {
+            assertEquals(pair[0], 1, one.parse(pair[0]).size());
+            assertEquals(pair[1], 1, several.parse(pair[1]).size());
+            assertEquals(pair[0], MagicTargetFilterFactory.toSingular(pair[1]));
+        }
+        // for one the comma may end a condition, so only the filter has it
+        assertEquals(1, several.parse("nonland, nonblack creatures with flying").size());
+        assertEquals(1, TargetBuilder.parse("nonland, nonblack creatures with flying").size());
+        assertEquals(0, one.parse("creatures with flying").size());
+        assertEquals(0, several.parse("creature with flying").size());
+    }
+
+    /** Whatever the other sentences accept as permanents must be known here. */
+    @Test
+    public void describedPermanentHasFilter() {
+        final Grammar grammar = AbilityGrammar.getGrammar();
+        final Random random = new Random(3);
+        final Set<String> unknown = new TreeSet<>();
+        final EarleyParser group = new EarleyParser(grammar, "SomeOfGroup");
+        // "bolas" and "octopus" are not the plural of anything, but are changed as if they were, unlike words with "_"
+        final List<String> changed = grammar.getTerminal("<SubType>").getSamples().stream()
+            .filter(type -> type.contains("_") || !MagicTargetFilterFactory.toSingular(type).equals(type))
+            .collect(Collectors.toList());
+        int compared = 0;
+        for (final String rule : Arrays.asList("Permanent", "Permanents", "SomeOfGroup", "EachOfGroup", "Targeted")) {
+            for (int i = 0; i < 4000; i++) {
+                final String text = grammar.generate(rule, random);
+                // the last one is only for an effect that is replaced by one for each player
+                if (changed.stream().anyMatch(type -> (" " + text + " ").matches(".* (non-)?" + type + "s?[ ,].*")) || text.contains("that player controls")) {
+                    continue;
+                }
+                // for three or more kinds there are only filters if each is a single word
+                if (rule.equals("SomeOfGroup") && group.parse(text).toString().contains("<ListOfPermanents>")) {
+                    continue;
+                }
+                compared++;
+                if (buildOrNull(() -> TargetBuilder.buildOrThrow(text)) == null) {
+                    unknown.add(rule + ": " + text);
+                }
+            }
+        }
+        assertTrue("compared only " + compared, compared > 10000);
+        assertNone("unknown", new ArrayList<>(unknown));
+    }
+
     /** Text that no card uses yet must not get another meaning than it has with the regex. */
     @Test
     public void generatedDescriptionAcceptsSameAsRegex() {

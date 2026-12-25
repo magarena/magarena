@@ -68,6 +68,10 @@ final class CommonRules {
         g.terminal("NonColor", Terminal.words(colors("non")));
         g.terminal("SubType", Terminal.words(subTypes()));
         g.terminal("SubTypes", Terminal.words(plurals(subTypes())));
+        // not "Merfolk", which is the same for several
+        final List<String> singular = subTypes();
+        singular.removeAll(plurals(subTypes()));
+        g.terminal("SingularSubType", Terminal.words(singular));
         g.terminal("NonSubType", Terminal.words(prefixed("non-", subTypes())));
         g.terminal("PermanentType", Terminal.words(types));
         g.terminal("PermanentTypes", Terminal.words(plurals(types)));
@@ -78,7 +82,7 @@ final class CommonRules {
             "blocking", "blocked", "unblocked", "basic", "nonbasic", "nonlegendary", "nonsnow", "monocolored", "historic"));
         g.terminal("Keyword", words(
             "flying", "trample", "infect", "shadow", "defender", "haste", "vigilance", "reach",
-            "deathtouch", "lifelink", "menace", "hexproof", "indestructible", "horsemanship", "fear",
+            "deathtouch", "lifelink", "hexproof", "indestructible", "horsemanship", "fear",
             "shroud", "intimidate", "wither", "skulk", "flanking", "flash", "undying", "persist", "exalted", "extort",
             "melee", "myriad", "dethrone", "modular", "fading", "plainswalk", "islandwalk", "swampwalk", "mountainwalk", "forestwalk"
         ));
@@ -111,21 +115,19 @@ final class CommonRules {
         g.rule("SinglePermanent", "sn", "<OtherPermanent>");
         g.rule("Attached", "equipped creature", "enchanted <PermanentNoun>");
         g.rule("APermanent", "<An> <Permanent>", "another <Permanent>");
+        described(g, "");
+        described(g, "s");
 
-        // "you control" may come before or after the other qualifier
-        g.rule("Permanent",
-            "<is:BarePermanent>",
-            "<is:PermanentCores> <who:Control>",
-            "<is:PermanentCores> <who:Control> <has:PermanentQualifier>",
-            "<is:PermanentCores> <has:PermanentQualifier> <who:Control>"
-        );
-        g.rule("BarePermanent", "<is:PermanentCores>", "<is:PermanentCores> <has:PermanentQualifier>");
-        // the only place where nouns are joined, so "Wolf or Werewolf" is always two whole descriptions
-        g.rule("PermanentCores", "<is:PermanentCore>");
-        g.labelled("PermanentCores", Quality.EITHER, "<is:PermanentCore> or <or:PermanentCore>");
-        g.rule("PermanentCore", "<head:PermanentHead>", "<adjectives:PermanentAdjectives> <head:PermanentHead>");
-        g.rule("PermanentHead", "<noun:PermanentNoun>", "<subtype:SubType>", "token");
-        g.rule("PermanentNoun", "permanent", "<is:PermanentType>");
+        g.labelled("PermanentQualifier", Quality.ENCHANTED, "that is enchanted");
+        // only for several, as with one the comma in "if equipped creature is nonblack, ..." ends the condition
+        g.rule("PermanentCores", "<is:NonAdjective> , <and:NonAdjective> <head:PermanentHeads>");
+        g.rule("EitherPermanents", "<is:EitherColor> <head:PermanentHeads>");
+        g.labelled("EitherColor", Quality.EITHER, "<is:Color> and/or <or:Color>");
+        // in "Elf or Soldier creatures" only the last word shows that there are several
+        g.labelled("EitherPermanents", Quality.EITHER, "<is:SingularSubType> or <or:PermanentCores>");
+        g.labelled("PermanentQualifiers", Quality.COUNTERS, "with <An> <counter:CounterType> counter on them");
+        g.labelled("PermanentQualifiers", Quality.COUNTERS, "with <amount:Amount> or more <counter:CounterType> counters on them");
+
         g.rule("PermanentAdjectives", "<is:PermanentAdjective>", "<others:PermanentAdjectives> <is:PermanentAdjective>");
         g.rule("PermanentAdjective", "<subtype:SubType>", "<is:PermanentType>", "<is:NotNoun>");
         // adjectives that cannot be a noun as well
@@ -134,18 +136,6 @@ final class CommonRules {
         g.labelled("NotNoun", Quality.EITHER, "<is:AttackingWord> or <or:BlockingWord>");
         g.terminal("AttackingWord", words("attacking"));
         g.terminal("BlockingWord", words("blocking"));
-        g.labelled("PermanentQualifier", Quality.POWER, "with power <number:Number> <bound:Bound>");
-        g.labelled("PermanentQualifier", Quality.TOUGHNESS, "with toughness <number:Number> <bound:Bound>");
-        g.labelled("PermanentQualifier", Quality.MANA_COST, "with converted mana cost <number:Number> <bound:Bound>");
-        g.labelled("PermanentQualifier", Quality.WITH, "with <keyword:Keyword>");
-        g.labelled("PermanentQualifier", Quality.LEVEL_UP, "with level up");
-        g.labelled("PermanentQualifier", Quality.WITHOUT, "without <keyword:Keyword>");
-        g.labelled("PermanentQualifier", Quality.WITH, "with <keyword:Keyword> or <keyword2:Keyword>");
-        g.labelled("PermanentQualifier", Quality.WITHOUT, "without <keyword:Keyword> or <keyword2:Keyword>");
-        g.labelled("PermanentQualifier", Quality.COUNTERS, "with <An> <counter:CounterType> counter on it");
-        g.labelled("PermanentQualifier", Quality.COUNTERS, "with <amount:Amount> or more <counter:CounterType> counters on it");
-        g.labelled("PermanentQualifier", Quality.NAMED, "named <name:Name>");
-        g.labelled("PermanentQualifier", Quality.ENCHANTED, "that is enchanted");
         g.labelled("Control", Quality.YOU_CONTROL, "you control");
         g.labelled("Control", Quality.OPPONENT_CONTROLS, "an opponent controls");
         g.labelled("Control", Quality.OPPONENT_CONTROLS, "your opponents control");
@@ -153,20 +143,58 @@ final class CommonRules {
         g.labelled("Control", Quality.THAT_PLAYER_CONTROLS, "that player controls");
         g.rule("Bound", "or less", "or greater");
 
-        g.rule("Permanents",
-            "<BarePermanents>",
-            "<BarePermanents> named <Name>",
-            "<Color> and/or <Color> <PermanentsHead>"
-        );
-        g.rule("BarePermanents",
-            "<PermanentsHead>",
-            "<PermanentAdjectives> <PermanentsHead>",
-            "<NonAdjective> , <NonAdjective> <PermanentsHead>"
-        );
         // cannot be a noun, so a comma after it does not end the description
         g.rule("NonAdjective", "<is:NonColor>", "<is:NonSubType>", "<is:NonPermanentType>");
         g.rule("Name", "<NameWord>", "<Name> <NameWord>");
         g.rule("Amount", "<Count>", "<Number>");
-        g.rule("PermanentsHead", "permanents", "tokens", "<PermanentTypes>", "<SubTypes>");
+    }
+
+    /**
+     * Adds the rules for one permanent, or those for several, which are the same with an "s" at the end of the name:
+     * "Permanent" is anything that can be said about it, "BarePermanent" is without who controls it,
+     * "ControlledPermanent" is with it, "EitherPermanent" is without what comes after the noun,
+     * and "PermanentCore" is without "or" as well.
+     */
+    private static void described(final Grammar g, final String s) {
+        final String nouns = "EitherPermanent" + s;
+        final String qualifier = "PermanentQualifier" + s;
+        g.rule("Permanent" + s, "<is:BarePermanent" + s + ">", "<is:ControlledPermanent" + s + ">");
+        bare(g, "BarePermanent" + s, nouns, qualifier);
+        controlled(g, "ControlledPermanent" + s, nouns, qualifier);
+
+        // the only place where nouns are joined, so "Wolf or Werewolf" is always two whole descriptions
+        final String core = "PermanentCore" + s;
+        g.rule(nouns, "<is:" + core + ">");
+        g.labelled(nouns, Quality.EITHER, "<is:" + core + "> or <or:" + core + ">");
+        final String head = "<head:PermanentHead" + s + ">";
+        g.rule(core, head, "<adjectives:PermanentAdjectives> " + head);
+        g.rule("PermanentHead" + s, "<noun:PermanentNoun" + s + ">", "<subtype:SubType" + s + ">", "token" + s);
+        g.rule("PermanentNoun" + s, "permanent" + s, "<is:PermanentType" + s + ">");
+
+        g.labelled(qualifier, Quality.POWER, "with power <number:Number> <bound:Bound>");
+        g.labelled(qualifier, Quality.TOUGHNESS, "with toughness <number:Number> <bound:Bound>");
+        g.labelled(qualifier, Quality.MANA_COST, "with converted mana cost <number:Number> <bound:Bound>");
+        g.labelled(qualifier, Quality.WITH, "with <keyword:Keyword>");
+        g.labelled(qualifier, Quality.LEVEL_UP, "with level up");
+        g.labelled(qualifier, Quality.WITHOUT, "without <keyword:Keyword>");
+        g.labelled(qualifier, Quality.WITH, "with <keyword:Keyword> or <keyword2:Keyword>");
+        g.labelled(qualifier, Quality.WITHOUT, "without <keyword:Keyword> or <keyword2:Keyword>");
+        g.labelled(qualifier, Quality.COUNTERS, "with <An> <counter:CounterType> counter on it");
+        g.labelled(qualifier, Quality.COUNTERS, "with <amount:Amount> or more <counter:CounterType> counters on it");
+        g.labelled(qualifier, Quality.NAMED, "named <name:Name>");
+    }
+
+    /** Adds the nouns with or without a qualifier. */
+    static void bare(final Grammar g, final String name, final String nouns, final String qualifier) {
+        g.rule(name, "<is:" + nouns + ">", "<is:" + nouns + "> <has:" + qualifier + ">");
+    }
+
+    /** Likewise for those of a player, which may be said before or after the qualifier. */
+    static void controlled(final Grammar g, final String name, final String nouns, final String qualifier) {
+        g.rule(name,
+            "<is:" + nouns + "> <who:Control>",
+            "<is:" + nouns + "> <who:Control> <has:" + qualifier + ">",
+            "<is:" + nouns + "> <has:" + qualifier + "> <who:Control>"
+        );
     }
 }

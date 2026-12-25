@@ -47,15 +47,15 @@ final class CostGrammar {
             "sacrifice <amount:An> <any:BarePermanent>",
             "sacrifice <another:Another> <any:BarePermanent>",
             "sacrifice <amount:Amount> <any:SomePermanents>",
-            "sacrifice <another:Another> <amount:Amount> <any:Permanents>"
+            "sacrifice <another:Another> <amount:Amount> <any:BarePermanents>"
         );
 
-        g.rule("ControlledPermanents", "<Permanents> <Control>", "<BarePermanents> <Control> that each share a color with it");
+        g.rule("PermanentsYouHave", "<ControlledPermanents>", "<EitherPermanents> <Control> that each share a color with it");
         cost(g, MagicCostEvent.BounceSelf, "return sn to its owner's hand");
         cost(g, MagicCostEvent.BounceMultiple,
             "return <amount:An> <any:Permanent> to its owner's hand",
             "return <another:Another> <any:Permanent> to its owner's hand",
-            "return <amount:Amount> <any:ControlledPermanents> to their owner's hand"
+            "return <amount:Amount> <any:PermanentsYouHave> to their owner's hand"
         );
         tapOrUntap(g, MagicCostEvent.TapMultiple, "tap", "untapped");
         tapOrUntap(g, MagicCostEvent.UntapMultiple, "untap", "tapped");
@@ -63,7 +63,7 @@ final class CostGrammar {
         cost(g, MagicCostEvent.ExileMultiple,
             "exile <amount:An> <any:Permanent>",
             "exile <another:Another> <any:Permanent>",
-            "exile <amount:Amount> <any:ControlledPermanents>"
+            "exile <amount:Amount> <any:PermanentsYouHave>"
         );
         cost(g, MagicCostEvent.PutSelfOnBottomLibrary, "put sn on the bottom of its owner's library");
     }
@@ -73,8 +73,8 @@ final class CostGrammar {
             verb + " " + status + " <any:Attached>",
             verb + " <amount:An> " + status + " <any:Permanent>",
             verb + " <another:Another> " + status + " <any:Permanent>",
-            verb + " <amount:Amount> " + status + " <any:ControlledPermanents>",
-            verb + " <another:Another> <amount:Amount> " + status + " <any:ControlledPermanents>"
+            verb + " <amount:Amount> " + status + " <any:PermanentsYouHave>",
+            verb + " <another:Another> <amount:Amount> " + status + " <any:PermanentsYouHave>"
         );
     }
 

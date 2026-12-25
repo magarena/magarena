@@ -44,7 +44,7 @@ final class StatementGrammar {
         statement(g, MagicAbility.EntersChooseOpponent, "as sn enters the battlefield , choose an opponent");
         statement(g, MagicAbility.EntersChoosePlayer, "as sn enters the battlefield , choose a player");
         statement(g, MagicAbility.EntersAsCopy, "you may have sn enter the battlefield as a copy of any <wordrun:Copied>");
-        g.rule("Copied", "<BarePermanent> on the battlefield", "<PermanentCores> <Control>", "<Card> in a graveyard");
+        g.rule("Copied", "<BarePermanent> on the battlefield", "<EitherPermanent> <Control>", "<Card> in a graveyard");
         statement(g, MagicAbility.ShockLand,
             "as sn enters the battlefield , you may <cost:Cost> . if you don't , sn enters the battlefield tapped"
         );

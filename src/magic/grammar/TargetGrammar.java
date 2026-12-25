@@ -65,14 +65,15 @@ final class TargetGrammar {
             "<is:Permanent>",
             "<is:OneOfTypes>",
             "<is:OneOfTypes> <who:Control>",
-            "<is:PermanentCores> <has:TargetQualifier>",
-            "<is:PermanentCores> <who:DefendingControl> <has:PermanentQualifier>",
+            "<is:EitherPermanent> <has:TargetQualifier>",
+            "<is:EitherPermanent> <who:DefendingControl>",
+            "<is:EitherPermanent> <who:DefendingControl> <has:PermanentQualifier>",
             "<size:SizeWord> <is:PermanentCore>",
             "<is:WithComma>",
             "<is:NonAttacking> , <and:NonBlocking> <head:PermanentHead>",
             "<is:NonAdjective> , <and:NonAdjective> , <and2:NonAdjective> <head:PermanentHead>"
         );
-        // not one of PermanentCores, as the comma in "if equipped creature is nonblack, ..." ends the condition
+        // not one of EitherPermanent, as the comma in "if equipped creature is nonblack, ..." ends the condition
         g.rule("WithComma", "<is:NonAdjective> , <and:NonAdjective> <head:PermanentHead>");
         CommonRules.list(g, "ListOfTypes", "Type", "or");
         g.rule("OneOfTypes", "<is:ListOfTypes>");
@@ -85,7 +86,6 @@ final class TargetGrammar {
         g.labelled("SizeWord", Quality.SIZE, "<size:Size>");
         g.terminal("Size", Terminal.token(s -> s.matches("[0-9]+/[0-9]+"), "1/1", "2/3"));
         g.labelled("DefendingControl", Quality.DEFENDING_PLAYER_CONTROLS, "defending player controls");
-        g.rule("TargetQualifier", "<who:DefendingControl>");
         g.labelled("TargetQualifier", Quality.BLOCKING_SOURCE, "blocking sn");
         g.labelled("TargetQualifier", Quality.BLOCKING_SOURCE, "blocking it");
         g.labelled("TargetQualifier", Quality.BLOCKING_OR_BLOCKED_BY_SOURCE, "blocking or blocked by sn");
@@ -108,16 +108,16 @@ final class TargetGrammar {
         g.rule("OtherGroup",
             "it",
             "<Attached>",
-            "all <BarePermanents> blocked by sn",
-            "all <BarePermanents> blocking sn",
-            "all <BarePermanents> you own",
+            "all <EitherPermanents> blocked by sn",
+            "all <EitherPermanents> blocking sn",
+            "all <EitherPermanents> you own",
             "<Every> defending player controls",
             "<BarePermanents> defending player controls",
             "<Every> on the battlefield",
             "each <BarePermanent> blocking or blocked by sn",
-            "each <SizeWord> <PermanentCores> <Control>",
+            "each <SizeWord> <EitherPermanent> <Control>",
             "<Every> blocking it",
-            "each <PermanentCores> that isn't enchanted"
+            "each <EitherPermanent> that isn't enchanted"
         );
         g.rule("Every", "all <BarePermanents>", "each <BarePermanent>");
     }
@@ -128,7 +128,7 @@ final class TargetGrammar {
         g.labelled(name, EffectBuilder.Target.GROUP, "<AllPermanents>");
         g.labelled(name, EffectBuilder.Target.TPGROUP, "<BarePermanents> <tpchoice:TargetWho> controls");
         g.labelled(name, EffectBuilder.Target.TPGROUP, "<Every> <tpchoice:TargetWho> controls");
-        g.labelled(name, EffectBuilder.Target.TPGROUP, "all <BarePermanents> and <BarePermanents> <tpchoice:TargetWho> controls");
+        g.labelled(name, EffectBuilder.Target.TPGROUP, "all <PermanentCores> and <PermanentCores> <tpchoice:TargetWho> controls");
     }
 
     private static void targets(final Grammar g) {

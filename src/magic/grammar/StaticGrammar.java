@@ -109,30 +109,24 @@ final class StaticGrammar {
             "each <EachOfGroup>",
             "each other <EachOfGroup>"
         );
-        // "you control" may come before or after the other qualifier
-        g.rule("SomeOfGroup",
-            "<GroupNouns>",
-            "<GroupNouns> <Control>",
-            "<GroupNouns> played by your opponents",
-            "<GroupNouns> <GroupQualifier>",
-            "<GroupNouns> <Control> <GroupQualifier>",
-            "<GroupNouns> <GroupQualifier> <Control>"
-        );
-        CommonRules.list(g, "ListOfPermanents", "BarePermanents", "and");
+        // like several permanents, but there can be more kinds of them
+        CommonRules.bare(g, "SomeOfGroup", "GroupNouns", "GroupQualifier");
+        CommonRules.controlled(g, "SomeOfGroup", "GroupNouns", "GroupQualifier");
+        g.rule("SomeOfGroup", "<GroupNouns> played by your opponents");
+        CommonRules.list(g, "ListOfPermanents", "PermanentCores", "and");
         g.rule("GroupNouns",
-            "<BarePermanents>",
-            "<BarePermanents> and <BarePermanents>",
-            "<ListOfPermanents>",
-            "<SubType> or <SubType> <PermanentTypes>"
+            "<EitherPermanents>",
+            "<PermanentCores> and <PermanentCores>",
+            "<ListOfPermanents>"
         );
         g.rule("GroupQualifier",
-            "<PermanentQualifier>",
+            "<PermanentQualifiers>",
             "with power or toughness <Number> <Bound>",
             "with power less than sn's power",
             "with power greater than sn's power",
             "blocking or blocked by sn"
         );
-        g.rule("EachOfGroup", "<Permanent>", "<PermanentCores> <ThatIs>", "<PermanentCores> <Control> <ThatIs>");
+        g.rule("EachOfGroup", "<Permanent>", "<EitherPermanent> <ThatIs>", "<EitherPermanent> <Control> <ThatIs>");
         g.rule("ThatIs",
             "that's <An> <SubType>",
             "that's <An> <SubType> or <An> <SubType>",
@@ -211,7 +205,7 @@ final class StaticGrammar {
         g.labelled("CombatLimitation", MagicAbility.AttacksEachTurnIfAble, "attacks each combat if able");
         g.labelled("CombatLimitation", MagicAbility.CantActivateAbilities, "can't activate abilities");
         g.terminal("ItOrThey", CommonRules.words("it", "they"));
-        g.rule("Blockers", "<SomeOfGroup>", "<SubTypes> or <SubTypes>", "artifact creatures and/or <OtherColor> creatures");
+        g.rule("Blockers", "<SomeOfGroup>", "artifact creatures and/or <OtherColor> creatures");
         g.terminal("OtherColor", CommonRules.words("blue", "black", "green"));
         g.rule("WhiteOrRedBlockers", "artifact creatures and/or white creatures", "artifact creatures and/or red creatures");
     }

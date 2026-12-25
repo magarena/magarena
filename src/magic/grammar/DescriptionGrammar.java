@@ -55,27 +55,29 @@ final class DescriptionGrammar {
             "<is:NotNoun>",
             "<is:SourceItself>",
             "<is:SourceItself> <who:Control>",
-            "<is:PermanentCores> <has:DescribedQualifier>",
-            "<is:PermanentCores> <has:DescribedQualifier> <who:AnyControl>",
-            "<is:PermanentCores> <who:Control> <has:DescribedQualifier>",
-            "<is:PermanentCores> <who:Control> <has:TargetQualifier>",
-            "<is:PermanentCores> <has:TargetQualifier> <who:AnyControl>",
-            "<is:PermanentCores> <has:PermanentQualifier> <who:DefendingControl>",
+            "<is:EitherPermanent> <has:DescribedQualifier>",
+            "<is:EitherPermanent> <has:DescribedQualifier> <who:AnyControl>",
+            "<is:EitherPermanent> <who:Control> <has:DescribedQualifier>",
+            "<is:EitherPermanent> <who:Control> <has:TargetQualifier>",
+            "<is:EitherPermanent> <has:TargetQualifier> <who:AnyControl>",
+            "<is:EitherPermanent> <has:PermanentQualifier> <who:DefendingControl>",
             "<size:SizeWord> <is:PermanentCore> <who:Control>",
             "<state:Tapping> <is:OneOfTypes>",
             "<state:Tapping> <is:OneOfTypes> <who:Control>",
             "<is:BarePermanent> <who:ToSacrifice>",
-            "<is:WithComma> <who:AnyControl>",
-            "<is:WithComma> <has:DescribedName>",
             "<is:OneWithComma>",
-            "<is:OneWithComma> <who:AnyControl>"
+            "<is:NounsWithComma> <has:AnyQualifier>",
+            "<is:NounsWithComma> <who:DefendingControl>",
+            "<is:NounsWithComma> <has:AnyQualifier> <who:DefendingControl>"
         );
+        CommonRules.controlled(g, "DescribedPermanent", "NounsWithComma", "AnyQualifier");
+        g.rule("AnyQualifier", "<is:PermanentQualifier>", "<is:TargetQualifier>", "<is:DescribedQualifier>");
+        g.rule("NounsWithComma", "<is:WithComma>", "<is:OneWithComma>");
         g.rule("AnyControl", "<who:Control>", "<who:DefendingControl>");
         g.labelled("OneWithComma", Quality.EITHER, "<is:PermanentCore> or <or:WithComma>");
         g.labelled("OneWithComma", Quality.EITHER, "<is:WithComma> or <or:PermanentCore>");
         g.labelled("OneWithComma", Quality.EITHER, "<is:WithComma> or <or:WithComma>");
         g.labelled("DescribedPermanent", Quality.EITHER, "<is:BarePermanent> or <An> <or:BarePermanent>");
-        g.labelled("DescribedName", Quality.NAMED, "named <name:Name>");
         g.labelled("ToSacrifice", Quality.YOU_CONTROL, "to sacrifice");
         g.terminal("Tapping", CommonRules.words("tapped", "untapped"));
         g.labelled("SourceItself", Quality.SOURCE, "sn");
@@ -143,6 +145,5 @@ final class DescriptionGrammar {
         g.labelled("QualifierOfSpell", Quality.EITHER, "that targets <is:TargetsYou> or <An> <or:TargetsPermanent>");
         g.labelled("TargetsYou", Quality.TARGETS_YOU, "you");
         g.labelled("TargetsPermanent", Quality.TARGETS_PERMANENT, "<target:ControlledPermanent>");
-        g.rule("ControlledPermanent", "<is:PermanentCores> <who:Control>");
     }
 }

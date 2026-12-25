@@ -2744,7 +2744,7 @@ public class MagicTargetFilterFactory {
         final String[] parts = arg.split(" named ");
         parts[0] = parts[0].toLowerCase(Locale.ENGLISH)
             .replaceAll("\\bdwarves\\b", "dwarf")
-            .replaceAll("\\bwerewolves\\b", "werewolf")
+            .replaceAll("\\b(were)?wolves\\b", "$1wolf")
             .replaceAll("\\belves\\b", "elf")
             .replaceAll("\\ballies\\b", "ally")
             .replaceAll("\\bmercenaries\\b", "mercenary")

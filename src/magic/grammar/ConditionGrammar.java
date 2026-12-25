@@ -78,7 +78,7 @@ public final class ConditionGrammar {
         g.labelled("HaveNoCards", MagicCondition.HELLBENT, "have no cards in hand");
 
         g.rule("SomePermanent", "<BarePermanent>", "<first:BarePermanent> or <An> <second:BarePermanent>");
-        g.rule("SomePermanents", "<Permanents>", "other <Permanents>");
+        g.rule("SomePermanents", "<BarePermanents>", "other <BarePermanents>");
         control(g);
         cards(g);
         self(g);
