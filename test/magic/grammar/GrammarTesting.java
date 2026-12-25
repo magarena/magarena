@@ -166,6 +166,15 @@ final class GrammarTesting {
         return effects;
     }
 
+    /** the names of all tokens, which describe what they are */
+    static Set<String> loadTokens() {
+        final Set<String> tokens = new TreeSet<>();
+        for (final File file : SCRIPTS.listFiles((dir, name) -> name.endsWith(".txt") && name.contains("token"))) {
+            tokens.add(FileIO.toProp(file).getProperty("name"));
+        }
+        return tokens;
+    }
+
     private static void addEffect(final String text, final Set<String> effects) {
         // only some triggers replace the text by its versions
         effects.add(MagicRuleEventAction.renameThisThat(text));

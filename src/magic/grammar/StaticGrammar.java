@@ -181,6 +181,13 @@ final class StaticGrammar {
 
         // also things that must or can be done, all of which stand without "have"
         g.rule("Limitation",
+            "<CombatLimitation>",
+            "doesn't untap during your untap step",
+            "doesn't untap during its controller's untap step",
+            "don't untap during their controllers' untap steps",
+            "its activated abilities can't be activated"
+        );
+        g.rule("CombatLimitation",
             "can't attack", "can't block", "can't attack or block", "can't block <SomeOfGroup>",
             "can't be blocked", "can't be blocked by <Blockers>", "can't be blocked except by <Blockers>",
             "can block only creatures with flying",
@@ -188,11 +195,7 @@ final class StaticGrammar {
             "can block creatures with shadow as though they didn't have shadow",
             "can block creatures with shadow as though sn had shadow",
             "attack each combat if able", "attacks each combat if able",
-            "doesn't untap during your untap step",
-            "doesn't untap during its controller's untap step",
-            "don't untap during their controllers' untap steps",
-            "can't activate abilities",
-            "its activated abilities can't be activated"
+            "can't activate abilities"
         );
         g.terminal("ItOrThey", CommonRules.words("it", "they"));
         g.rule("Blockers", "<SomeOfGroup>", "<SubTypes> or <SubTypes>", "artifact creatures and/or <Color> creatures");
@@ -209,6 +212,10 @@ final class StaticGrammar {
             "other <PermanentCores> on the battlefield named <Name>",
             "<SubType> attached to <Self>",
             "<CounterType> counter on <Self>",
+            "counter on it",
+            "creature blocking it",
+            "<BarePermanent> defending player controls",
+            "card named <Name> in <CardZone>",
             "<Card> in <CardZone>",
             "<SpellType> and <SpellType> card in <CardZone>",
             "time it was kicked",
@@ -221,13 +228,14 @@ final class StaticGrammar {
     }
 
     private static void amounts(final Grammar g) {
-        g.rule("ItsOrSelfs", "its", "sn's");
+        g.rule("ItsOrSelfs", "its", "sn's", "rn's");
         g.rule("Amounts",
             "the number of <SomeOfGroup>",
             "the number of <SomeOfGroup> on the battlefield",
             "the number of other <SomeOfGroup>",
             "the number of other <SomeOfGroup> on the battlefield",
             "the number of <CounterType> counters on <Self>",
+            "the number of <SomeOfGroup> defending player controls",
             "the number of experience counters you have",
             "the number of basic land types among lands you control",
             "the number of <Cards> in <CardZone>",

@@ -99,7 +99,7 @@ final class KeywordGrammar {
         g.labelled("Listed", MagicAbility.ProtectionFromMonoColored, "protection from monocolored");
         g.labelled("Listed", MagicAbility.ProtectionFromMultiColored, "protection from multicolored");
         g.labelled("Listed", MagicAbility.ProtectionFromPermanent, "protection from <wordrun:ProtectedFrom>");
-        g.rule("ProtectedFrom", "<BarePermanents>", "snow", "arcane");
+        g.rule("ProtectedFrom", "<BarePermanents>", "<BarePermanents> <Control>", "snow", "arcane");
         for (final MagicAbility ability : WITH_NUMBER) {
             g.labelled("Listed", ability, name(ability) + " <number:Number>");
         }

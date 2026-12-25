@@ -60,6 +60,11 @@ final class CostGrammar {
         tapOrUntap(g, MagicCostEvent.TapMultiple, "tap", "untapped");
         tapOrUntap(g, MagicCostEvent.UntapMultiple, "untap", "tapped");
         cost(g, MagicCostEvent.ExileSelf, "exile sn");
+        cost(g, MagicCostEvent.ExileMultiple,
+            "exile <amount:An> <any:Permanent>",
+            "exile <another:Another> <any:Permanent>",
+            "exile <amount:Amount> <any:ControlledPermanents>"
+        );
         cost(g, MagicCostEvent.PutSelfOnBottomLibrary, "put sn on the bottom of its owner's library");
     }
 

@@ -110,8 +110,11 @@ final class EffectBuilder {
                 arguments.with(((Target)value.getLabel()).getArgument(), value.getText());
                 // the player in "all lands target player controls"
                 value.captures().forEach(arguments::with);
-            } else if (argument.getKey().equals("what")) {
+            } else if (argument.getKey().equals("what") || argument.getKey().equals("times")) {
                 value.captures().forEach(arguments::with);
+                if (value.child("times") != null) {
+                    value.child("times").captures().forEach(arguments::with);
+                }
             } else {
                 arguments.with(argument.getKey(), value.getText());
             }

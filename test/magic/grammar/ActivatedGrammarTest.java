@@ -113,8 +113,8 @@ public class ActivatedGrammarTest {
             }
             assertNone("different", new ArrayList<>(different.values()));
             assertTrue("compared only " + compared, compared > 800);
-            // these are not used by any activated ability
-            assertEquals(EnumSet.of(MagicCostEvent.AltManaCost, MagicCostEvent.ExileMultiple), EnumSet.complementOf(EnumSet.copyOf(costs)));
+            // this is not used by any activated ability
+            assertEquals(EnumSet.of(MagicCostEvent.AltManaCost), EnumSet.complementOf(EnumSet.copyOf(costs)));
         });
     }
 

@@ -53,7 +53,7 @@ public class EffectGrammarTest {
             single += EffectBuilder.build(text) == null ? 0 : 1;
         }
         assertNone("not unique", problems);
-        assertTrue("covers only " + single, single > 900);
+        assertTrue("covers only " + single, single > 2700);
     }
 
     /** Looks at all effects, so includes those that the regex reads as another action. */
@@ -86,6 +86,8 @@ public class EffectGrammarTest {
             final Random random = new Random(2);
             final Map<String, String> different = new TreeMap<>();
             final Set<MagicRuleEventAction> missing = actions();
+            // a generated token is hardly ever one that the game has
+            missing.remove(MagicRuleEventAction.CreateTokens);
             final Set<MagicRuleEventAction> wrappers = labels("<WholeEffect>");
             int compared = 0;
             for (int i = 0; i < 12000; i++) {
@@ -111,6 +113,40 @@ public class EffectGrammarTest {
             assertEquals(EnumSet.noneOf(MagicRuleEventAction.class), missing);
             assertEquals(EnumSet.noneOf(MagicRuleEventAction.class), wrappers);
         });
+    }
+
+    /** Creates every token of the game in all the ways that the regex knows. */
+    @Test
+    public void everyTokenIsSameAsRegex() {
+        final List<String> different = new ArrayList<>();
+        int compared = 0;
+        final Set<String> tokens = GrammarTesting.loadTokens();
+        // only created by Groovy code, rules text would have its ability in quotes
+        assertTrue(tokens.remove("1/1 red Goblin creature token with Creatures you control attack each combat if able"));
+        for (final String name : tokens) {
+            final String article = name.matches("(?i)([aeiou]|8|11/|18/).*") ? "an " : "a ";
+            final String several = name.replaceFirst("\\btoken\\b", "tokens");
+            for (final String effect : Arrays.asList(
+                "create " + article + name + ".",
+                "target opponent creates " + article + name + " that's tapped.",
+                "RN creates two " + several + ".",
+                "create " + article + name + " for each creature you control.",
+                "create X " + several + ", where X is your life total.",
+                "create " + article + name + " that's tapped and attacking. Exile that token at end of combat.",
+                "create two " + several + ". Exile them at the beginning of the next end step."
+            )) {
+                final MagicSourceEvent viaRegex = buildOrNull(() -> MagicRuleEventAction.create(effect));
+                if (viaRegex != null) {
+                    compared++;
+                    final String diff = ObjectGraph.diff(viaRegex, buildOrNull(() -> EffectBuilder.build(effect)));
+                    if (diff != null) {
+                        different.add(effect + "\n    " + diff);
+                    }
+                }
+            }
+        }
+        assertNone("different", different);
+        assertTrue("compared only " + compared, compared > 1500);
     }
 
     /** The other tests mean nothing if the comparison cannot tell effects apart. */

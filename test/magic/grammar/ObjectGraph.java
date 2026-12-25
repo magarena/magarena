@@ -194,7 +194,7 @@ final class ObjectGraph {
         try {
             final String argument = match.group(name);
             // it is only used to see if it is there
-            return argument != null && name.equals("noregen") ? "present" : argument;
+            return argument != null && name.matches("noregen|random|another|ueot") ? "present" : argument;
         } catch (final IllegalArgumentException ex) {
             // there is no such group in the regex
             return null;

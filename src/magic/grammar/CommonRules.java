@@ -75,15 +75,16 @@ final class CommonRules {
         g.terminal("SpellType", words("instant", "sorcery"));
         g.terminal("Quality", words("legendary", "snow", "multicolored", "colorless"));
         g.terminal("Status", words("nontoken", "face-down", "equipped", "enchanted", "tapped", "untapped", "attacking", "nonattacking",
-            "blocking", "blocked", "basic", "nonbasic", "nonlegendary", "nonsnow", "monocolored"));
+            "blocking", "blocked", "basic", "nonbasic", "nonlegendary", "nonsnow", "monocolored", "historic"));
         g.terminal("Keyword", words(
             "flying", "trample", "infect", "shadow", "defender", "haste", "vigilance", "reach",
             "deathtouch", "lifelink", "menace", "hexproof", "indestructible", "horsemanship", "fear",
             "shroud", "intimidate", "wither", "skulk", "flanking", "flash", "undying", "persist", "exalted", "extort",
-            "melee", "myriad", "dethrone", "plainswalk", "islandwalk", "swampwalk", "mountainwalk", "forestwalk"
+            "melee", "myriad", "dethrone", "modular", "fading", "plainswalk", "islandwalk", "swampwalk", "mountainwalk", "forestwalk"
         ));
         g.terminal("Number", Terminal.token(s -> s.matches("[0-9]+"), "0", "3", "20"));
-        g.terminal("Count", words("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "twenty"));
+        g.terminal("Count", words("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+            "eleven", "twelve", "thirteen", "fourteen", "fifteen", "twenty"));
         g.terminal("CounterType", Terminal.token(
             s -> s.matches("[+-][0-9]+/[+-][0-9]+|[a-z]+"), "+1/+1", "-1/-1", "ice", "loyalty"
         ));
@@ -123,6 +124,7 @@ final class CommonRules {
             "with toughness <Number> <Bound>",
             "with converted mana cost <Number> <Bound>",
             "with <Keyword>",
+            "with level up",
             "without <Keyword>",
             "with <Keyword> or <Keyword>",
             "without <Keyword> or <Keyword>",
