@@ -75,7 +75,7 @@ final class CommonRules {
         g.terminal("SpellType", words("instant", "sorcery"));
         g.terminal("Quality", words("legendary", "snow", "multicolored", "colorless"));
         g.terminal("Status", words("nontoken", "face-down", "equipped", "enchanted", "tapped", "untapped", "attacking", "nonattacking",
-            "blocking", "blocked", "basic", "nonbasic", "nonlegendary", "nonsnow", "monocolored", "historic"));
+            "blocking", "blocked", "unblocked", "basic", "nonbasic", "nonlegendary", "nonsnow", "monocolored", "historic"));
         g.terminal("Keyword", words(
             "flying", "trample", "infect", "shadow", "defender", "haste", "vigilance", "reach",
             "deathtouch", "lifelink", "menace", "hexproof", "indestructible", "horsemanship", "fear",

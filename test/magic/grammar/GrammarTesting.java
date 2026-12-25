@@ -16,6 +16,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -222,9 +223,17 @@ final class GrammarTesting {
         final Random random = new Random(1);
         final Set<Production> unused = new HashSet<>(parts);
         final List<String> failures = new ArrayList<>();
+        final List<String> texts = new ArrayList<>();
         for (int i = 0; i < 30000; i++) {
-            final String text = grammar.generate(start, random);
-            final List<ParseTree> trees = parser.apply(text);
+            texts.add(grammar.generate(start, random));
+        }
+        for (final Production production : parts) {
+            texts.add(grammar.generateWith(production, start, random, 5));
+        }
+        final List<List<ParseTree>> parsed = texts.parallelStream().map(parser).collect(Collectors.toList());
+        for (int i = 0; i < texts.size(); i++) {
+            final String text = texts.get(i);
+            final List<ParseTree> trees = parsed.get(i);
             if (trees.size() != 1) {
                 failures.add(text + "\n    " + trees);
             } else {

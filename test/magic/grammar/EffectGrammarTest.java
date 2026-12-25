@@ -44,8 +44,11 @@ public class EffectGrammarTest {
         for (final String text : effects) {
             for (final String part : EffectBuilder.getParts(text)) {
                 final List<ParseTree> trees = EffectBuilder.parse(part);
-                final MagicSourceEvent viaRegex = buildOrNull(() -> MagicRuleEventAction.create(part));
-                final boolean isCovered = viaRegex != null && covered.contains(viaRegex.getRule());
+                // a modal effect is covered if all of its modes are
+                final boolean isCovered = Arrays.stream(part.split(" ?\\([1-4]\\) ")).allMatch(mode -> {
+                    final MagicSourceEvent viaRegex = buildOrNull(() -> MagicRuleEventAction.create(mode));
+                    return mode.endsWith("one \u2014") || viaRegex != null && covered.contains(viaRegex.getRule());
+                });
                 if (trees.size() > 1 || isCovered && trees.isEmpty()) {
                     problems.add(part + "\n    " + trees);
                 }
@@ -53,7 +56,7 @@ public class EffectGrammarTest {
             single += EffectBuilder.build(text) == null ? 0 : 1;
         }
         assertNone("not unique", problems);
-        assertTrue("covers only " + single, single > 2700);
+        assertTrue("covers only " + single, single > 3400);
     }
 
     /** Looks at all effects, so includes those that the regex reads as another action. */
@@ -90,13 +93,24 @@ public class EffectGrammarTest {
             missing.remove(MagicRuleEventAction.CreateTokens);
             final Set<MagicRuleEventAction> wrappers = labels("<WholeEffect>");
             int compared = 0;
+            final Grammar grammar = AbilityGrammar.getGrammar();
+            final List<String> generated = new ArrayList<>();
             for (int i = 0; i < 12000; i++) {
-                final String text = MagicRuleEventAction.renameThisThat(AbilityGrammar.getGrammar().generate("EffectSentence", random, 5)
+                generated.add(grammar.generate("EffectSentence", random, 5));
+            }
+            for (final Production production : grammar.getReachable("EffectSentence")) {
+                for (int i = 0; i < 5; i++) {
+                    generated.add(grammar.generateWith(production, "EffectSentence", random, 4));
+                }
+            }
+            for (final String sentence : generated) {
+                final String text = MagicRuleEventAction.renameThisThat(sentence
+                    .replace("\u2014(1)", " \u2014 (1)")
                     // the regex for choices ignores case, but the names of the arguments in it are only found in capitals
                     .replaceAll("\\bsn\\b", "SN").replaceAll("\\brn\\b", "RN").replaceAll("\\bpn\\b", "PN"));
                 final MagicSourceEvent viaRegex = buildOrNull(() -> MagicRuleEventAction.create(text));
                 // the grammar may accept more than the regex
-                if (viaRegex == null) {
+                if (viaRegex == null || isMisreadByRegex(text)) {
                     continue;
                 }
                 compared++;
@@ -170,7 +184,9 @@ public class EffectGrammarTest {
     }
 
     private static Set<MagicRuleEventAction> actions() {
-        return labels("<Effect>");
+        final Set<MagicRuleEventAction> actions = labels("<Effect>");
+        actions.addAll(labels("<Modal>"));
+        return actions;
     }
 
     private static Set<MagicRuleEventAction> labels(final String symbol) {
@@ -181,6 +197,11 @@ public class EffectGrammarTest {
             }
         }
         return labels;
+    }
+
+    /** For the regex everything after "still" is part of what it still is, no card has such a text. */
+    private static boolean isMisreadByRegex(final String text) {
+        return text.matches("(?i).* still [^.]* unless you .*");
     }
 
     /** null if the game does not have the effect */

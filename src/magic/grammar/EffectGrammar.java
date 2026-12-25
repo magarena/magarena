@@ -50,7 +50,7 @@ final class EffectGrammar {
         effect(g, MagicRuleEventAction.Tap, "tap <permanents:AffectedPermanents>");
         effect(g, MagicRuleEventAction.Untap, "untap <permanents:AffectedPermanents>");
         effect(g, MagicRuleEventAction.Regenerate, "regenerate <permanents:AffectedPermanents>");
-        effect(g, MagicRuleEventAction.Bounce, "return <permanents:ReturnedPermanents> to <Hand>");
+        effect(g, MagicRuleEventAction.Bounce, "return <permanents:OtherPermanents> to <Hand>");
         effect(g, MagicRuleEventAction.ReturnPermOrSpell, "return sn to its owner's hand");
         g.rule("Hand", "its owner's hand", "their owner's hand", "their owners' hands", "your hand");
 
@@ -59,6 +59,211 @@ final class EffectGrammar {
         counters(g);
         discardAndSacrifice(g);
         tokens(g);
+        cards(g);
+        library(g);
+        counterSpell(g);
+        becomes(g);
+        modal(g);
+    }
+
+    /** Cards in a graveyard or hand. */
+    private static void cards(final Grammar g) {
+        g.rule("CardWord", "<CardAdjective>", "permanent", "basic", "nonlegendary");
+        g.rule("CardWords", "<CardWord>", "<CardWords> <CardWord>");
+        g.rule("OneOfWords",
+            "<CardWords>",
+            "<CardWords> or <CardWords>",
+            "<CardWords> , <CardWords> , or <CardWords>",
+            "<CardWords> , <CardWords> , <CardWords> , or <CardWords>",
+            "<CardWords> , <CardWords> , <CardWords> , <CardWords> or <CardWords>",
+            "<NonPermanentType> , <NonPermanentType>"
+        );
+        g.rule("DescribedCard", "card", "card <CardQualifier>", "<OneOfWords> card", "<OneOfWords> card <CardQualifier>");
+        g.rule("DescribedCards",
+            "cards", "<CardWords> cards", "<CardWords> and <CardWords> cards", "cards named <Name>"
+        );
+        g.rule("CardQualifier",
+            "with converted mana cost <Number>",
+            "with converted mana cost <Number> <Bound>",
+            "with power <Number> <Bound>",
+            "with <Keyword>",
+            "with <Keyword> , <Keyword> , <Keyword> , or <Keyword>",
+            "with a basic land type",
+            "named <Name>"
+        );
+
+        g.labelled("GraveyardCards", EffectBuilder.Target.CHOICE, "<CardInGraveyard>");
+        g.labelled("GraveyardCards", EffectBuilder.Target.GROUP, "<CardsInGraveyards>");
+        g.labelled("ExiledCards", EffectBuilder.Target.CHOICE, "<CardInGraveyard>");
+        g.labelled("ExiledCards", EffectBuilder.Target.CHOICE, "<An> <DescribedCard> from your hand");
+        g.labelled("ExiledCards", EffectBuilder.Target.GROUP, "<CardsInGraveyards>");
+        g.rule("CardInGraveyard", "target <DescribedCard> from <AGraveyard>", "another target <DescribedCard> from <AGraveyard>");
+        g.rule("CardsInGraveyards", "all <DescribedCards> from <Graveyards>");
+        g.rule("AGraveyard", "your graveyard", "a graveyard", "an opponent's graveyard");
+        g.rule("Graveyards", "your graveyard", "all graveyards", "your opponents' graveyards");
+
+        effect(g, MagicRuleEventAction.ExilePermOrSpell, "exile sn");
+        effect(g, MagicRuleEventAction.ExilePermanents, "exile <permanents:OtherPermanents>");
+        effect(g, MagicRuleEventAction.ExileCards, "exile <cards:ExiledCards>");
+
+        effect(g, MagicRuleEventAction.RecoverSelf, "return sn from the graveyard to its owner's hand");
+        effect(g, MagicRuleEventAction.RecoverCardSelf, "return sn from your graveyard to your hand");
+        effect(g, MagicRuleEventAction.RecoverCards, "return <cards:GraveyardCards> to <Hand>");
+        ontoBattlefield(g, MagicRuleEventAction.ReanimateCardSelf, "return sn from your graveyard to the battlefield");
+        ontoBattlefield(g, MagicRuleEventAction.Reanimate, "return <cards:GraveyardCards> to the battlefield");
+        g.rule("ReturnedStatus", "<TokenStatus>", "flipped");
+        g.rule("StatusAndChanges", "<TokenStatus> . <Changes>");
+        g.rule("Changes", "<ReturnedChange>", "<Changes> . <ReturnedChange>");
+        g.rule("ReturnedChange",
+            "<TokenEnd>",
+            "it gains haste",
+            "it gains haste until end of turn",
+            "that creature gains haste until end of turn",
+            "it is a black zombie in addition to its other colors and types",
+            "that creature is a black zombie in addition to its other colors and types",
+            "if it would leave the battlefield , exile it instead of putting it anywhere else",
+            "if that creature would leave the battlefield , exile it instead of putting it anywhere else"
+        );
+    }
+
+    private static void ontoBattlefield(final Grammar g, final MagicRuleEventAction action, final String alternative) {
+        effect(g, action, alternative);
+        effect(g, action, alternative + " <mods:ReturnedStatus>");
+        effect(g, action, alternative + " . <mods:Changes>");
+        effect(g, action, alternative + " <mods:StatusAndChanges>");
+    }
+
+    private static void library(final Grammar g) {
+        forPlayers(g, MagicRuleEventAction.Mill, "put", "puts", "<what:Milled>");
+        g.rule("Milled",
+            "the top card of <LibraryOwners> library into <LibraryOwners> graveyard",
+            "the top <amount:AmountOrX> cards of <LibraryOwners> library into <LibraryOwners> graveyard"
+        );
+        g.rule("LibraryOwners", "your", "his or her");
+
+        g.rule("SearchedCard", "<An> <DescribedCard>", "<An> <DescribedCard> or <An> <DescribedCard>");
+        g.rule("ItOrThatCard", "it", "that card");
+        g.rule("RevealIt", "reveal it", "reveal that card");
+        search(g, "Effect", ", then", ". then");
+        // only if you may search, so that it cannot be taken for what is done after paying a cost
+        search(g, "OptionalSearch", ". if you do ,");
+        g.rule("MayEffect", "<ended:EndedSearch>");
+        g.rule("EndedSearch", "<action:OptionalSearch>", "<action:OptionalSearch> .");
+
+        final String searchFor = "search your library for <card:SearchedCard> ";
+        effect(g, MagicRuleEventAction.SearchLibraryToTopLibrary, searchFor + ", then <ShuffleAndPutOnTop>");
+        effect(g, MagicRuleEventAction.SearchLibraryToTopLibrary, searchFor + ", <reveal:RevealIt> , then <ShuffleAndPutOnTop>");
+        effect(g, MagicRuleEventAction.SearchLibraryToTopLibrary, searchFor + "and <reveal:RevealIt> . <ShuffleAndPutOnTop>");
+        g.labelled("OptionalSearch", MagicRuleEventAction.SearchLibraryToTopLibrary,
+            searchFor + "and <reveal:RevealIt> . if you do , <ShuffleAndPutOnTop>"
+        );
+        g.rule("ShuffleAndPutOnTop",
+            "shuffle your library and put <TheCard> on top of it",
+            "shuffle your library , then put <TheCard> on top of it"
+        );
+        g.rule("TheCard", "that card", "the card");
+    }
+
+    private static void search(final Grammar g, final String name, final String... thens) {
+        final String search = "search your library for <card:SearchedCard> ";
+        for (final String then : thens) {
+            final String shuffle = " " + then + " shuffle your library";
+            for (final String and : new String[]{"and ", ", ", ", and "}) {
+                final String put = and + "put <ItOrThatCard> into your hand" + shuffle;
+                g.labelled(name, MagicRuleEventAction.SearchLibraryToHand, search + put);
+                g.labelled(name, MagicRuleEventAction.SearchLibraryToHand, search + ", <reveal:RevealIt> " + put);
+            }
+            for (final String and : new String[]{"and ", ", "}) {
+                final String put = and + "put <ItOrThatCard> onto the battlefield";
+                g.labelled(name, MagicRuleEventAction.SearchLibraryToBattlefield, search + put + shuffle);
+                g.labelled(name, MagicRuleEventAction.SearchLibraryToBattlefield, search + put + " <mods:TokenStatus>" + shuffle);
+            }
+            if (then.startsWith(".")) {
+                g.labelled(name, MagicRuleEventAction.SearchLibraryToGraveyard,
+                    search + "and put <ItOrThatCard> into your graveyard" + shuffle
+                );
+            }
+        }
+    }
+
+    private static void counterSpell(final Grammar g) {
+        g.labelled("Countered", EffectBuilder.Target.RN, "rn");
+        g.labelled("Countered", EffectBuilder.Target.SN, "sn");
+        g.labelled("Countered", EffectBuilder.Target.CHOICE, "target <CounteredItem>");
+        effect(g, MagicRuleEventAction.CounterSpell, "counter <items:Countered>");
+        effect(g, MagicRuleEventAction.CounterUnless, "counter <items:Countered> unless its controller pays <cost:Mana>");
+        g.rule("CounteredItem",
+            "<DescribedSpell>",
+            "<DescribedSpell> <CounteredQualifier>",
+            "activated ability",
+            "activated or triggered ability",
+            "activated or triggered ability you don't control",
+            "spell , activated ability , or triggered ability"
+        );
+        g.rule("DescribedSpell", "spell", "<OneOfWords> spell");
+        g.rule("CounteredQualifier",
+            "you don't control",
+            "with converted mana cost <Number>",
+            "with converted mana cost <Number> <Bound>",
+            "with {x} in its mana cost",
+            "that targets <An> <Permanent>",
+            "that targets a player",
+            "that targets you or a permanent you control"
+        );
+    }
+
+    private static void becomes(final Grammar g) {
+        g.terminal("Become", CommonRules.words("become", "becomes"));
+        for (final String abilities : new String[]{"", " with <ability:GainedAbilities>", " and gains <ability:GainedAbilities>"}) {
+            g.rule("NewForm",
+                "<all:TokenColors>" + abilities,
+                "<An> <all:NewKind>" + abilities,
+                "<An> <pt:BasePT> <all:NewKind>" + abilities,
+                "<An> <legendary:Legendary> <pt:BasePT> <all:NewKind>" + abilities,
+                "<An> <all:NewKind> with base power and toughness <pt2:BasePT>" + abilities,
+                "<all:NewKinds>" + abilities,
+                "<pt:BasePT> <all:NewKinds>" + abilities
+            );
+            g.rule("BasePowerAndToughness", "base power and toughness <pt2:BasePT>" + abilities);
+        }
+        g.rule("Legendary", "legendary");
+        g.rule("NewKind", "<UncoloredKind>", "<NewColors> <UncoloredKind>");
+        g.rule("NewKinds", "<PluralKind>", "<NewColors> <PluralKind>");
+        g.rule("NewColors", "<Color>", "<Color> and <Color>");
+        g.rule("UncoloredKind", "<NewTypes>", "<TokenSubTypes>", "<TokenSubTypes> <NewTypes>");
+        g.rule("NewTypes", "<TokenTypes>", "enchantment");
+        g.rule("PluralKind", "creatures", "artifact creatures");
+
+        for (final String become : new String[]{
+            "<permanents:AffectedPermanents> <Become> <into:NewForm>",
+            "<permanents:AffectedPermanents> <Have> <into:BasePowerAndToughness>"
+        }) {
+            // after an ability in quotes there is no period, as it is within the quotes
+            for (final String still : new String[]{"", " <additionTo:ThatIsStill>", " <additionTo:ItIsStill>", " . <additionTo:ItIsStill>", " . <additionTo:TheyAreStill>"}) {
+                effect(g, MagicRuleEventAction.Becomes, become + still);
+                effect(g, MagicRuleEventAction.Becomes, become + " <duration:UntilEndOfTurn>" + still);
+                effect(g, MagicRuleEventAction.BecomesAlt, "<duration:UntilEndOfTurn> , " + become + still);
+            }
+            effect(g, MagicRuleEventAction.BecomesAddition, become + " <additionTo:InAddition>");
+            effect(g, MagicRuleEventAction.BecomesAddition, become + " <additionTo:InAddition> <duration:UntilEndOfTurn>");
+        }
+        g.rule("ThatIsStill", "that's still <An> <PermanentType>", "that are still <PermanentTypes>");
+        g.rule("ItIsStill", "it's still <An> <PermanentType>");
+        g.rule("TheyAreStill", "they're still <PermanentTypes>");
+        g.rule("InAddition", "in addition to its other types", "in addition to its other colors", "in addition to its other creature types");
+    }
+
+    /** Each mode is an effect of its own, but cannot be modal itself. */
+    private static void modal(final Grammar g) {
+        g.rule(START, "<main:ModalEffect>", "if <condition:Conditions> , <main:ModalEffect>");
+        g.rule("ModalEffect", "<effect:Modes>");
+        g.rule("Modes", "<action:Modal>");
+        final String two = "choose one \u2014 (1) <effect1:Mode> (2) <effect2:Mode>";
+        final String three = two + " (3) <effect3:Mode>";
+        g.labelled("Modal", MagicRuleEventAction.ChooseOneOfTwo, two);
+        g.labelled("Modal", MagicRuleEventAction.ChooseOneOfThree, three);
+        g.labelled("Modal", MagicRuleEventAction.ChooseOneOfFour, three + " (4) <effect4:Mode>");
+        g.rule("Mode", "<WholeEffect>", "if <Conditions> , <WholeEffect>");
     }
 
     private static void pump(final Grammar g) {
@@ -202,9 +407,9 @@ final class EffectGrammar {
     private static void permanents(final Grammar g) {
         otherPermanents(g, "AffectedPermanents");
         g.labelled("AffectedPermanents", EffectBuilder.Target.SN, "sn");
-        // returning itself is an action of its own, as it may still be a spell
-        otherPermanents(g, "ReturnedPermanents");
-        g.labelled("ReturnedPermanents", EffectBuilder.Target.CHOICE, "<APermanent>");
+        // returning or exiling itself is an action of its own, as it may still be a spell
+        otherPermanents(g, "OtherPermanents");
+        g.labelled("OtherPermanents", EffectBuilder.Target.CHOICE, "<APermanent>");
         g.rule("TargetWho", "target player", "target opponent");
 
         g.rule("TargetPermanent", "target <Targeted>", "another target <Targeted>");
@@ -213,6 +418,7 @@ final class EffectGrammar {
             "<Type> , <Type> , or <Type>",
             "<Type> , <Type> , or <Type> <Control>",
             "<Type> , <Type> , <Type> , or <Type>",
+            "<Type> , tapped <Type> , or tapped <Type>",
             "<PermanentCores> <TargetQualifier>",
             "<PermanentCores> defending player controls <PermanentQualifier>",
             "<PermanentCores> you both own and control",
@@ -236,13 +442,17 @@ final class EffectGrammar {
             "with a counter on it",
             "with power less than sn's power",
             "with power less than or equal to sn's power",
-            "you own"
+            "you own",
+            "you own or control",
+            "with converted mana cost <Number>",
+            "with power or toughness <Number> <Bound>"
         );
-        g.rule("AllPermanents",
+        g.rule("AllPermanents", "<Group>", "<OtherGroup>");
+        g.rule("OtherGroup",
             "it",
             "<Attached>",
-            "<Group>",
             "all other <SomeOfGroup>",
+            "all <BarePermanents> blocked by sn",
             "<Every> defending player controls",
             "<BarePermanents> defending player controls",
             "<Every> on the battlefield",
@@ -276,7 +486,10 @@ final class EffectGrammar {
         g.labelled("Damaged", EffectBuilder.Target.CHOICE, "<TargetPermanent>");
         g.labelled("Damaged", EffectBuilder.Target.CHOICE, "<PlayerOrPermanent>");
         g.labelled("Damaged", EffectBuilder.Target.GROUP1, "<EachPlayer>");
-        g.labelled("Damaged", EffectBuilder.Target.GROUP1, "<AllPermanents>");
+        // damage to one group and another is an action of its own
+        g.labelled("Damaged", EffectBuilder.Target.GROUP1, "<OtherGroup>");
+        g.labelled("Damaged", EffectBuilder.Target.GROUP1, "each <EachOfGroup>");
+        g.labelled("Damaged", EffectBuilder.Target.GROUP1, "each other <EachOfGroup>");
         g.rule("PlayerOrPermanent",
             "target creature or player",
             "another target creature or player",

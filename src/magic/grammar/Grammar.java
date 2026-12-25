@@ -1,7 +1,9 @@
 package magic.grammar;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -138,10 +140,40 @@ final class Grammar {
 
     /** With less depth the text is simpler, as rules below it use their first alternative. */
     String generate(final String name, final Random random, final int depth) {
-        return expand("<" + name + ">", random, depth);
+        return expand("<" + name + ">", random, depth, Collections.emptyList());
     }
 
-    private String expand(final String symbol, final Random random, final int depth) {
+    /** Random text derived from the rule with the given name, for which the given production is used, with the depth counted from there. */
+    String generateWith(final Production production, final String name, final Random random, final int depth) {
+        return expand("<" + name + ">", random, depth, getPath("<" + name + ">", production));
+    }
+
+    /** The shortest way to get from a symbol to a production. */
+    private List<Production> getPath(final String symbol, final Production target) {
+        final Deque<List<Production>> paths = new ArrayDeque<>();
+        final Set<Production> visited = new HashSet<>();
+        paths.add(Collections.emptyList());
+        while (!paths.isEmpty()) {
+            final List<Production> path = paths.remove();
+            final List<String> symbols = path.isEmpty() ? Collections.singletonList(symbol) : path.get(path.size() - 1).getRhs();
+            for (final String next : symbols) {
+                for (final Production production : getProductions(next)) {
+                    if (visited.add(production)) {
+                        final List<Production> longer = new ArrayList<>(path);
+                        longer.add(production);
+                        if (production == target) {
+                            return longer;
+                        }
+                        paths.add(longer);
+                    }
+                }
+            }
+        }
+        throw new IllegalArgumentException("not part of " + symbol + ": " + target);
+    }
+
+    /** Uses the productions of the path first, one after the other. */
+    private String expand(final String symbol, final Random random, final int depth, final List<Production> path) {
         if (terminals.containsKey(symbol)) {
             final List<String> samples = terminals.get(symbol).getSamples();
             return samples.get(random.nextInt(samples.size()));
@@ -151,11 +183,16 @@ final class Grammar {
         }
         // stop recursion by falling back to the first alternative, which is never recursive
         final List<Production> options = getProductions(symbol);
-        final Production production = options.get(depth > 0 ? random.nextInt(options.size()) : 0);
+        final Production production = path.isEmpty() ? options.get(depth > 0 ? random.nextInt(options.size()) : 0) : path.get(0);
+        List<Production> rest = path.isEmpty() ? path : path.subList(1, path.size());
         final StringBuilder sb = new StringBuilder();
         for (final String part : production.getRhs()) {
-            final String text = expand(part, random, depth - 1);
-            final boolean isJoined = sb.length() == 0 || text.matches("[,.:\u2014]") || sb.charAt(sb.length() - 1) == '\u2014';
+            final boolean isOnPath = !rest.isEmpty() && rest.get(0).getLhs().equals(part);
+            final String text = expand(part, random, isOnPath ? depth : depth - 1, isOnPath ? rest : Collections.emptyList());
+            if (isOnPath) {
+                rest = Collections.emptyList();
+            }
+            final boolean isJoined = sb.length() == 0 || text.matches("[,.:\u2014]( .*)?") || sb.charAt(sb.length() - 1) == '\u2014';
             sb.append(isJoined ? "" : " ").append(text);
         }
         return sb.toString();

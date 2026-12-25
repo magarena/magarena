@@ -1,6 +1,7 @@
 package magic.grammar;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -18,6 +19,9 @@ final class EffectBuilder {
 
     /** between an effect and its riders */
     private static final String SEPARATOR = "~";
+
+    /** captures that do not have a value of their own, but consist of others */
+    private static final List<String> PARTS = Arrays.asList("what", "times", "into");
 
     private EffectBuilder() {}
 
@@ -110,7 +114,7 @@ final class EffectBuilder {
                 arguments.with(((Target)value.getLabel()).getArgument(), value.getText());
                 // the player in "all lands target player controls"
                 value.captures().forEach(arguments::with);
-            } else if (argument.getKey().equals("what") || argument.getKey().equals("times")) {
+            } else if (PARTS.contains(argument.getKey())) {
                 value.captures().forEach(arguments::with);
                 if (value.child("times") != null) {
                     value.child("times").captures().forEach(arguments::with);
