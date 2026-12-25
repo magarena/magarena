@@ -14,6 +14,8 @@ import magic.model.MagicAbility;
  */
 final class TriggerGrammar {
 
+    static final String ABILITY_EFFECT = "AbilityEffect";
+
     private TriggerGrammar() {}
 
     /** Adds "Trigger". */
@@ -24,6 +26,7 @@ final class TriggerGrammar {
         verbs(g);
         actions(g);
         times(g);
+        effects(g);
         g.rule("Trigger",
             "<When> <event:Event> , <effect:ConditionalEffect>",
             "<When> <event:Event> , if <paid:Paid> , <effect:TriggerEffect>",
@@ -41,6 +44,21 @@ final class TriggerGrammar {
         g.labelled("Paid", MagicAbility.EntersKickedEffect, "it was kicked");
         g.labelled("Paid", MagicAbility.EntersSurgeEffect, "its surge cost was paid");
         g.labelled("Paid", MagicAbility.EntersSpectacleEffect, "its spectacle cost was paid");
+    }
+
+    /** Effects that are part of an ability of their own if they follow a certain event or time, see TriggerBuilder. */
+    private static void effects(final Grammar g) {
+        g.labelled(ABILITY_EFFECT, MagicAbility.LeavesReturnExile, "return <ExiledWithIt> to the battlefield under <ExiledOwners> control .");
+        g.labelled(ABILITY_EFFECT, MagicAbility.LeavesReturnExile,
+            "each player returns to the battlefield all cards he or she owns exiled with sn ."
+        );
+        g.rule("ExiledOwners", "its owner's", "their owner's", "their owners'");
+        g.rule("ExiledWithIt", "the exiled card", "the exiled cards", "all cards exiled with it", "all cards exiled with sn");
+        g.labelled(ABILITY_EFFECT, MagicAbility.RecoverGraveyard, "its owner shuffles his or her graveyard into his or her library .");
+        g.labelled(ABILITY_EFFECT, MagicAbility.GraveyardToLibrary, "shuffle it into its owner's library .");
+        g.labelled(ABILITY_EFFECT, MagicAbility.Kinship,
+            "you may look at the top card of your library . if it shares a creature type with sn , you may reveal it . if you do , <effect:TriggerEffect>"
+        );
     }
 
     private static void spells(final Grammar g) {

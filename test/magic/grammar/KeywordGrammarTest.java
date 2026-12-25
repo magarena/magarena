@@ -2,7 +2,6 @@ package magic.grammar;
 
 import static magic.grammar.GrammarTesting.assertNone;
 import static magic.grammar.GrammarTesting.buildOrNull;
-import static magic.grammar.GrammarTesting.inSmallStack;
 import static magic.grammar.GrammarTesting.regexRule;
 import static magic.grammar.GrammarTesting.viaGrammar;
 import static org.junit.Assert.assertEquals;
@@ -80,33 +79,31 @@ public class KeywordGrammarTest {
     /** Text that no card uses yet must not get another meaning than it has with the regex. */
     @Test
     public void generatedKeywordIsSameAsRegex() {
-        inSmallStack(() -> {
-            final Random random = new Random(2);
-            final Map<String, String> different = new TreeMap<>();
-            final Set<MagicAbility> compared = EnumSet.noneOf(MagicAbility.class);
-            for (int i = 0; i < 6000; i++) {
-                final String text = AbilityGrammar.getGrammar().generate("Keywords", random, 5);
-                // first read as a single keyword, which fails but leaves its marker behind, no card has such text
-                if (text.matches("protection from [^,]*,.*")) {
-                    continue;
-                }
-                final MagicCardDefinition viaRegex = buildOrNull(() -> viaRegex(text));
-                // the grammar may accept more than the regex
-                if (viaRegex == null) {
-                    continue;
-                }
-                keywords(text).forEach(keyword -> compared.add((MagicAbility)keyword.getLabel()));
-                final MagicCardDefinition viaGrammar = buildOrNull(() -> viaGrammar(text));
-                final String diff = viaGrammar == null ? "unsupported" : ObjectGraph.diffCard(viaRegex, viaGrammar);
-                if (diff != null) {
-                    different.putIfAbsent(diff.replaceAll("[0-9]+", "#"), text + "\n    " + diff);
-                }
+        final Random random = new Random(2);
+        final Map<String, String> different = new TreeMap<>();
+        final Set<MagicAbility> compared = EnumSet.noneOf(MagicAbility.class);
+        for (int i = 0; i < 6000; i++) {
+            final String text = AbilityGrammar.getGrammar().generate("Keywords", random, 5);
+            // first read as a single keyword, which fails but leaves its marker behind, no card has such text
+            if (text.matches("protection from [^,]*,.*")) {
+                continue;
             }
-            assertNone("different", new ArrayList<>(different.values()));
-            final Set<MagicAbility> missing = GrammarTesting.labels(AbilityGrammar.getGrammar(), "Keywords");
-            missing.removeAll(compared);
-            assertEquals(EnumSet.noneOf(MagicAbility.class), missing);
-        });
+            final MagicCardDefinition viaRegex = buildOrNull(() -> viaRegex(text));
+            // the grammar may accept more than the regex
+            if (viaRegex == null) {
+                continue;
+            }
+            keywords(text).forEach(keyword -> compared.add((MagicAbility)keyword.getLabel()));
+            final MagicCardDefinition viaGrammar = buildOrNull(() -> viaGrammar(text));
+            final String diff = viaGrammar == null ? "unsupported" : ObjectGraph.diffCard(viaRegex, viaGrammar);
+            if (diff != null) {
+                different.putIfAbsent(diff.replaceAll("[0-9]+", "#"), text + "\n    " + diff);
+            }
+        }
+        assertNone("different", new ArrayList<>(different.values()));
+        final Set<MagicAbility> missing = GrammarTesting.labels(AbilityGrammar.getGrammar(), "Keywords");
+        missing.removeAll(compared);
+        assertEquals(EnumSet.noneOf(MagicAbility.class), missing);
     }
 
     /** The abilities are given the text of their costs, which must mean the same to both parsers. */

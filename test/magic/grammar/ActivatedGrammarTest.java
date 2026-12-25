@@ -2,7 +2,6 @@ package magic.grammar;
 
 import static magic.grammar.GrammarTesting.assertNone;
 import static magic.grammar.GrammarTesting.buildOrNull;
-import static magic.grammar.GrammarTesting.inSmallStack;
 import static magic.grammar.GrammarTesting.viaGrammar;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -84,38 +83,36 @@ public class ActivatedGrammarTest {
     /** Text that no card uses yet must not get another meaning than it has with the regex. */
     @Test
     public void generatedAbilityIsSameAsRegex() {
-        inSmallStack(() -> {
-            final Random random = new Random(2);
-            final Map<String, String> different = new TreeMap<>();
-            final Set<MagicCostEvent> costs = EnumSet.noneOf(MagicCostEvent.class);
-            int compared = 0;
-            for (int i = 0; i < 4000; i++) {
-                // simple text, as the regex does not support most of the longer descriptions
-                final String text = AbilityGrammar.getGrammar().generate("Activated", random, 5)
-                    // the regex only looks for these with a capital
-                    .replace("activate this ability", "Activate this ability")
-                    .replaceAll("\\bsn\\b", "SN");
-                if (isMisreadByRegex(AbilityGrammar.match(text).child("ability"))) {
-                    continue;
-                }
-                final MagicCardDefinition viaRegex = buildOrNull(() -> viaRegex(text));
-                // the grammar may accept more than the regex
-                if (viaRegex == null) {
-                    continue;
-                }
-                compared++;
-                addCosts(AbilityGrammar.match(text).child("ability"), costs);
-                final MagicCardDefinition viaGrammar = buildOrNull(() -> viaGrammar(text));
-                final String diff = viaGrammar == null ? "unsupported" : ObjectGraph.diffCard(viaRegex, viaGrammar);
-                if (diff != null) {
-                    different.putIfAbsent(diff.replaceAll("[0-9]+", "#"), text + "\n    " + diff);
-                }
+        final Random random = new Random(2);
+        final Map<String, String> different = new TreeMap<>();
+        final Set<MagicCostEvent> costs = EnumSet.noneOf(MagicCostEvent.class);
+        int compared = 0;
+        for (int i = 0; i < 4000; i++) {
+            // simple text, as the regex does not support most of the longer descriptions
+            final String text = AbilityGrammar.getGrammar().generate("Activated", random, 5)
+                // the regex only looks for these with a capital
+                .replace("activate this ability", "Activate this ability")
+                .replaceAll("\\bsn\\b", "SN");
+            if (isMisreadByRegex(AbilityGrammar.match(text).child("ability"))) {
+                continue;
             }
-            assertNone("different", new ArrayList<>(different.values()));
-            assertTrue("compared only " + compared, compared > 800);
-            // this is not used by any activated ability
-            assertEquals(EnumSet.of(MagicCostEvent.AltManaCost), EnumSet.complementOf(EnumSet.copyOf(costs)));
-        });
+            final MagicCardDefinition viaRegex = buildOrNull(() -> viaRegex(text));
+            // the grammar may accept more than the regex
+            if (viaRegex == null) {
+                continue;
+            }
+            compared++;
+            addCosts(AbilityGrammar.match(text).child("ability"), costs);
+            final MagicCardDefinition viaGrammar = buildOrNull(() -> viaGrammar(text));
+            final String diff = viaGrammar == null ? "unsupported" : ObjectGraph.diffCard(viaRegex, viaGrammar);
+            if (diff != null) {
+                different.putIfAbsent(diff.replaceAll("[0-9]+", "#"), text + "\n    " + diff);
+            }
+        }
+        assertNone("different", new ArrayList<>(different.values()));
+        assertTrue("compared only " + compared, compared > 800);
+        // this is not used by any activated ability
+        assertEquals(EnumSet.of(MagicCostEvent.AltManaCost), EnumSet.complementOf(EnumSet.copyOf(costs)));
     }
 
     /** The other tests mean nothing if the comparison cannot tell abilities apart. */

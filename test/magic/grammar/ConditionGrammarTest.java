@@ -2,7 +2,6 @@ package magic.grammar;
 
 import static magic.grammar.GrammarTesting.assertNone;
 import static magic.grammar.GrammarTesting.buildOrNull;
-import static magic.grammar.GrammarTesting.inSmallStack;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -63,7 +62,7 @@ public class ConditionGrammarTest {
             }
         }
         // what follows "if" is not always a condition
-        inSmallStack(() -> found.removeIf(text -> viaRegex(text) == null));
+        found.removeIf(text -> viaRegex(text) == null);
         conditions = found;
         assertTrue("found only " + conditions.size() + " conditions", conditions.size() > 400);
     }
@@ -105,26 +104,24 @@ public class ConditionGrammarTest {
     /** Text that no card uses yet must not get another meaning than it has with the regex. */
     @Test
     public void generatedConditionIsSameAsRegex() {
-        inSmallStack(() -> {
-            final Random random = new Random(2);
-            final Map<String, String> different = new TreeMap<>();
-            int compared = 0;
-            for (int i = 0; i < 8000; i++) {
-                final String text = ConditionGrammar.getGrammar().generate("Clause", random);
-                final List<?> viaRegex = viaRegex(text);
-                // the grammar may accept more than the regex
-                if (viaRegex == null) {
-                    continue;
-                }
-                compared++;
-                final String diff = ObjectGraph.diff(viaRegex, buildOrNull(() -> ConditionGrammar.build(text)));
-                if (diff != null) {
-                    different.putIfAbsent("" + regexRule(text), text + "\n    " + regexRule(text) + " " + diff);
-                }
+        final Random random = new Random(2);
+        final Map<String, String> different = new TreeMap<>();
+        int compared = 0;
+        for (int i = 0; i < 8000; i++) {
+            final String text = ConditionGrammar.getGrammar().generate("Clause", random);
+            final List<?> viaRegex = viaRegex(text);
+            // the grammar may accept more than the regex
+            if (viaRegex == null) {
+                continue;
             }
-            assertTrue("compared only " + compared, compared > 2000);
-            assertNone("different", new ArrayList<>(different.values()));
-        });
+            compared++;
+            final String diff = ObjectGraph.diff(viaRegex, buildOrNull(() -> ConditionGrammar.build(text)));
+            if (diff != null) {
+                different.putIfAbsent("" + regexRule(text), text + "\n    " + regexRule(text) + " " + diff);
+            }
+        }
+        assertTrue("compared only " + compared, compared > 2000);
+        assertNone("different", new ArrayList<>(different.values()));
     }
 
     /** The other tests mean nothing if the comparison cannot tell conditions apart. */

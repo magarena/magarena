@@ -2,7 +2,6 @@ package magic.grammar;
 
 import static magic.grammar.GrammarTesting.assertNone;
 import static magic.grammar.GrammarTesting.buildOrNull;
-import static magic.grammar.GrammarTesting.inSmallStack;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -79,48 +78,46 @@ public class EffectGrammarTest {
     /** Text that no card uses yet must not get another meaning than it has with the regex. */
     @Test
     public void generatedEffectIsSameAsRegex() {
-        inSmallStack(() -> {
-            final Random random = new Random(2);
-            final Map<String, String> different = new TreeMap<>();
-            final Set<MagicRuleEventAction> missing = actions();
-            // a generated token is hardly ever one that the game has
-            missing.remove(MagicRuleEventAction.CreateTokens);
-            final Set<MagicRuleEventAction> wrappers = labels("<WholeEffect>");
-            int compared = 0;
-            final Grammar grammar = AbilityGrammar.getGrammar();
-            final List<String> generated = new ArrayList<>();
-            for (int i = 0; i < 12000; i++) {
-                generated.add(grammar.generate("EffectSentence", random, 5));
+        final Random random = new Random(2);
+        final Map<String, String> different = new TreeMap<>();
+        final Set<MagicRuleEventAction> missing = actions();
+        // a generated token is hardly ever one that the game has
+        missing.remove(MagicRuleEventAction.CreateTokens);
+        final Set<MagicRuleEventAction> wrappers = labels("<WholeEffect>");
+        int compared = 0;
+        final Grammar grammar = AbilityGrammar.getGrammar();
+        final List<String> generated = new ArrayList<>();
+        for (int i = 0; i < 12000; i++) {
+            generated.add(grammar.generate("EffectSentence", random, 5));
+        }
+        for (final Production production : grammar.getReachable("EffectSentence")) {
+            for (int i = 0; i < 5; i++) {
+                generated.add(grammar.generateWith(production, "EffectSentence", random, 4));
             }
-            for (final Production production : grammar.getReachable("EffectSentence")) {
-                for (int i = 0; i < 5; i++) {
-                    generated.add(grammar.generateWith(production, "EffectSentence", random, 4));
-                }
+        }
+        for (final String sentence : generated) {
+            final String text = MagicRuleEventAction.renameThisThat(sentence
+                .replace("\u2014(1)", " \u2014 (1)")
+                // the regex for choices ignores case, but the names of the arguments in it are only found in capitals
+                .replaceAll("\\bsn\\b", "SN").replaceAll("\\brn\\b", "RN").replaceAll("\\bpn\\b", "PN"));
+            final MagicSourceEvent viaRegex = buildOrNull(() -> RulesText.REGEX.effect(text));
+            // the grammar may accept more than the regex
+            if (viaRegex == null || isMisreadByRegex(text) || GrammarTesting.hasMisreadName(text)) {
+                continue;
             }
-            for (final String sentence : generated) {
-                final String text = MagicRuleEventAction.renameThisThat(sentence
-                    .replace("\u2014(1)", " \u2014 (1)")
-                    // the regex for choices ignores case, but the names of the arguments in it are only found in capitals
-                    .replaceAll("\\bsn\\b", "SN").replaceAll("\\brn\\b", "RN").replaceAll("\\bpn\\b", "PN"));
-                final MagicSourceEvent viaRegex = buildOrNull(() -> RulesText.REGEX.effect(text));
-                // the grammar may accept more than the regex
-                if (viaRegex == null || isMisreadByRegex(text) || GrammarTesting.hasMisreadName(text)) {
-                    continue;
-                }
-                compared++;
-                missing.remove(viaRegex.getRule());
-                wrappers.remove(regexRule(text));
-                final MagicSourceEvent viaGrammar = buildOrNull(() -> EffectBuilder.build(text));
-                final String diff = ObjectGraph.diff(viaRegex, viaGrammar);
-                if (diff != null) {
-                    different.putIfAbsent(regexRule(text) + diff.replaceFirst(":.*", ""), text + "\n    " + regexRule(text) + " " + diff);
-                }
+            compared++;
+            missing.remove(viaRegex.getRule());
+            wrappers.remove(regexRule(text));
+            final MagicSourceEvent viaGrammar = buildOrNull(() -> EffectBuilder.build(text));
+            final String diff = ObjectGraph.diff(viaRegex, viaGrammar);
+            if (diff != null) {
+                different.putIfAbsent(regexRule(text) + diff.replaceFirst(":.*", ""), text + "\n    " + regexRule(text) + " " + diff);
             }
-            assertNone("different", new ArrayList<>(different.values()));
-            assertTrue("compared only " + compared, compared > 1500);
-            assertEquals(EnumSet.noneOf(MagicRuleEventAction.class), missing);
-            assertEquals(EnumSet.noneOf(MagicRuleEventAction.class), wrappers);
-        });
+        }
+        assertNone("different", new ArrayList<>(different.values()));
+        assertTrue("compared only " + compared, compared > 1500);
+        assertEquals(EnumSet.noneOf(MagicRuleEventAction.class), missing);
+        assertEquals(EnumSet.noneOf(MagicRuleEventAction.class), wrappers);
     }
 
     /** No card has these yet, and the samples for generated text have only few quotes. */

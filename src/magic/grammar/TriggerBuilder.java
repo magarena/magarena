@@ -6,8 +6,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import magic.exception.ScriptParseException;
 import magic.model.MagicAbility;
@@ -197,18 +195,7 @@ final class TriggerBuilder {
         }
     }
 
-    // same text as in MagicAbility.LeavesReturnExile
-    private static final Pattern RETURN_EXILED = Pattern.compile(
-        "(each player returns|return) (the exiled card(s)? |all cards exiled with it |all cards exiled with SN )?to the battlefield (under (its|their) owner('s|s') control|all cards he or she owns exiled with SN).(\\.)?",
-        Pattern.CASE_INSENSITIVE
-    );
-    // same text as in MagicAbility.Kinship
-    private static final Pattern KINSHIP = Pattern.compile(
-        "you may look at the top card of your library\\. If it shares a creature type with SN, you may reveal it\\. If you do, (?<effect>.+)",
-        Pattern.CASE_INSENSITIVE
-    );
-    private static final String SHUFFLE_GRAVEYARD = "its owner shuffles his or her graveyard into his or her library.";
-    private static final String SHUFFLE_SELF = "shuffle it into its owner's library.";
+    private static final EarleyParser ABILITY_EFFECT = new EarleyParser(AbilityGrammar.getGrammar(), TriggerGrammar.ABILITY_EFFECT);
 
     /** An ability together with its arguments. */
     static final class Part implements GrammarMatch {
@@ -291,9 +278,9 @@ final class TriggerBuilder {
             (MagicAbility)time.getLabel() :
             ((Step)time.child("step").getLabel()).getAbility((Player)time.child("whose").getLabel());
         final String effect = trigger.capture("effect");
-        final Matcher kinship = KINSHIP.matcher(effect);
-        return ability == MagicAbility.YourUpkeepEffect && kinship.matches() ?
-            single(MagicAbility.Kinship, trigger, Collections.singletonMap("effect", kinship.group("effect"))) :
+        final ParseTree special = ability == MagicAbility.YourUpkeepEffect ? abilityEffect(effect) : null;
+        return special != null && special.getLabel() == MagicAbility.Kinship ?
+            single(MagicAbility.Kinship, trigger, special.captures()) :
             single(ability, trigger, Collections.singletonMap("effect", effect));
     }
 
@@ -303,17 +290,24 @@ final class TriggerBuilder {
             Collections.singletonList(new Part(ability, trigger.getText(), new HashMap<>(arguments)));
     }
 
-    /** abilities that include their effect */
+    /** the ability that includes both the event and the effect, or null if there is none */
     private static MagicAbility special(final ParseTree event, final String effect) {
-        if (isSelf(event, Verb.Leaves) && RETURN_EXILED.matcher(effect).matches()) {
-            return MagicAbility.LeavesReturnExile;
-        } else if (isSelf(event, Verb.PutIntoGraveyardFromAnywhere) && effect.equalsIgnoreCase(SHUFFLE_GRAVEYARD)) {
-            return MagicAbility.RecoverGraveyard;
-        } else if (isSelf(event, Verb.PutIntoGraveyardFromAnywhere) && effect.equalsIgnoreCase(SHUFFLE_SELF)) {
-            return MagicAbility.GraveyardToLibrary;
-        } else {
+        final boolean leaves = isSelf(event, Verb.Leaves);
+        if (!leaves && !isSelf(event, Verb.PutIntoGraveyardFromAnywhere)) {
             return null;
         }
+        final ParseTree special = abilityEffect(effect);
+        if (special == null || special.getLabel() == MagicAbility.Kinship) {
+            return null;
+        }
+        final MagicAbility ability = (MagicAbility)special.getLabel();
+        return leaves == (ability == MagicAbility.LeavesReturnExile) ? ability : null;
+    }
+
+    /** labelled with the ability that it is part of, null if it is an effect like any other */
+    private static ParseTree abilityEffect(final String effect) {
+        final List<ParseTree> trees = ABILITY_EFFECT.parse(effect);
+        return trees.size() == 1 ? trees.get(0) : null;
     }
 
     private static boolean isSelf(final ParseTree event, final Verb verb) {

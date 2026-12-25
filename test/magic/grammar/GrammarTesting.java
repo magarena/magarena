@@ -13,8 +13,6 @@ import java.util.Random;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.ArrayList;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.FutureTask;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -28,7 +26,6 @@ import magic.model.MagicCardDefinition;
 import magic.model.choice.MagicTargetChoice;
 import magic.model.event.MagicEventFactory;
 import magic.model.event.MagicRuleEventAction;
-import magic.model.target.MagicTargetFilterFactory;
 import magic.utility.FileIO;
 
 /** What the tests of all grammars have in common. */
@@ -349,20 +346,8 @@ final class GrammarTesting {
     static <T> T buildOrNull(final Supplier<T> builder) {
         try {
             return builder.get();
-        } catch (final RuntimeException | StackOverflowError ex) {
-            // some unknown filters make MagicTargetFilterFactory recurse without end
+        } catch (final RuntimeException ex) {
             return null;
-        }
-    }
-
-    /** It is slow to run out of a large stack, see buildOrNull. */
-    static void inSmallStack(final Runnable runnable) {
-        final FutureTask<Void> task = new FutureTask<>(runnable, null);
-        new Thread(null, task, "small stack", 256 * 1024).start();
-        try {
-            task.get();
-        } catch (final InterruptedException | ExecutionException ex) {
-            throw new AssertionError(ex.getCause() == null ? ex.toString() : ex.getCause().getMessage(), ex);
         }
     }
 

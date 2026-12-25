@@ -1036,7 +1036,7 @@ public enum MagicRuleEventAction {
         }
     },
     Emblem(
-        ARG.PLAYERS + " get(s)? an emblem with " + ARG.ANY,
+        ARG.PLAYERS + " get(s)? an emblem with (?<any>.+?)",
         MagicTargetHint.None,
         MagicTiming.Main,
         "Emblem"
@@ -1391,7 +1391,7 @@ public enum MagicRuleEventAction {
         }
     },
     PumpGainAlt(
-        "until end of turn, " + ARG.PERMANENTS + " get(s)? (?<pt>[X0-9+]+/[X0-9+]+) and (gain(s)?|is) (?<ability>.+)",
+        "until end of turn, " + ARG.PERMANENTS + " get(s)? (?<pt>[X0-9+]+/[X0-9+]+) and (gain(s)?|is) (?<ability>.+?)",
         MagicTargetHint.Positive
     ) {
         @Override
@@ -2884,7 +2884,7 @@ public enum MagicRuleEventAction {
         }
     },
     GainAbilityAlt(
-        "(?<ueot>until end of turn), " + ARG.PERMANENTS + " gain(s)? (?<ability>.+)",
+        "(?<ueot>until end of turn), " + ARG.PERMANENTS + " gain(s)? (?<ability>.+?)",
         MagicTargetHint.Positive
     ) {
         @Override

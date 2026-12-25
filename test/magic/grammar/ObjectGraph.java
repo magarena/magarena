@@ -212,11 +212,7 @@ final class ObjectGraph {
     private static String argument(final RuleMatch match, final String name) {
         try {
             final String argument = match.group(name);
-            // it is only used to see if it is there
-            if (argument != null && name.matches("ability|any")) {
-                // at the end of an effect the regex includes the punctuation
-                return argument.replaceFirst("[.,]$", "");
-            }
+            // these are only used to see if they are there
             return argument != null && name.matches("noregen|random|another|ueot|reveal|legendary|duration|additionTo|dealt|graveyard|bottom|exile") ? "present" : argument;
         } catch (final IllegalArgumentException ex) {
             // there is no such group in the regex

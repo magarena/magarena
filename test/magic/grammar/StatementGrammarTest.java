@@ -2,7 +2,6 @@ package magic.grammar;
 
 import static magic.grammar.GrammarTesting.assertNone;
 import static magic.grammar.GrammarTesting.buildOrNull;
-import static magic.grammar.GrammarTesting.inSmallStack;
 import static magic.grammar.GrammarTesting.regexRule;
 import static magic.grammar.GrammarTesting.viaGrammar;
 import static org.junit.Assert.assertEquals;
@@ -76,30 +75,28 @@ public class StatementGrammarTest {
     /** Text that no card uses yet must not get another meaning than it has with the regex. */
     @Test
     public void generatedAbilityIsSameAsRegex() {
-        inSmallStack(() -> {
-            final Random random = new Random(2);
-            final Map<String, String> different = new TreeMap<>();
-            final Set<MagicAbility> compared = EnumSet.noneOf(MagicAbility.class);
-            for (int i = 0; i < 4000; i++) {
-                // some of the regex need the final period
-                final String text = AbilityGrammar.getGrammar().generate("Statement", random, 5) + (i % 2 == 0 ? "" : ".");
-                final MagicCardDefinition viaRegex = buildOrNull(() -> viaRegex(text));
-                // the grammar may accept more than the regex
-                if (viaRegex == null) {
-                    continue;
-                }
-                compared.add((MagicAbility)AbilityGrammar.match(text).child("ability").child("statement").getLabel());
-                final MagicCardDefinition viaGrammar = buildOrNull(() -> viaGrammar(text));
-                final String diff = viaGrammar == null ? "unsupported" : ObjectGraph.diffCard(viaRegex, viaGrammar);
-                if (diff != null) {
-                    different.putIfAbsent(diff.replaceAll("[0-9]+", "#"), text + "\n    " + diff);
-                }
+        final Random random = new Random(2);
+        final Map<String, String> different = new TreeMap<>();
+        final Set<MagicAbility> compared = EnumSet.noneOf(MagicAbility.class);
+        for (int i = 0; i < 4000; i++) {
+            // some of the regex need the final period
+            final String text = AbilityGrammar.getGrammar().generate("Statement", random, 5) + (i % 2 == 0 ? "" : ".");
+            final MagicCardDefinition viaRegex = buildOrNull(() -> viaRegex(text));
+            // the grammar may accept more than the regex
+            if (viaRegex == null) {
+                continue;
             }
-            assertNone("different", new ArrayList<>(different.values()));
-            final Set<MagicAbility> missing = GrammarTesting.labels(AbilityGrammar.getGrammar(), "Statement");
-            missing.removeAll(compared);
-            assertEquals(EnumSet.noneOf(MagicAbility.class), missing);
-        });
+            compared.add((MagicAbility)AbilityGrammar.match(text).child("ability").child("statement").getLabel());
+            final MagicCardDefinition viaGrammar = buildOrNull(() -> viaGrammar(text));
+            final String diff = viaGrammar == null ? "unsupported" : ObjectGraph.diffCard(viaRegex, viaGrammar);
+            if (diff != null) {
+                different.putIfAbsent(diff.replaceAll("[0-9]+", "#"), text + "\n    " + diff);
+            }
+        }
+        assertNone("different", new ArrayList<>(different.values()));
+        final Set<MagicAbility> missing = GrammarTesting.labels(AbilityGrammar.getGrammar(), "Statement");
+        missing.removeAll(compared);
+        assertEquals(EnumSet.noneOf(MagicAbility.class), missing);
     }
 
     /** The other tests mean nothing if the comparison cannot tell abilities apart. */

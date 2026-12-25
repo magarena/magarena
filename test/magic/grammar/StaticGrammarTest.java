@@ -2,7 +2,6 @@ package magic.grammar;
 
 import static magic.grammar.GrammarTesting.assertNone;
 import static magic.grammar.GrammarTesting.buildOrNull;
-import static magic.grammar.GrammarTesting.inSmallStack;
 import static magic.grammar.GrammarTesting.regexRule;
 import static magic.grammar.GrammarTesting.viaGrammar;
 import static org.junit.Assert.assertEquals;
@@ -89,31 +88,29 @@ public class StaticGrammarTest {
     /** Text that no card uses yet must not get another meaning than it has with the regex. */
     @Test
     public void generatedStaticIsSameAsRegex() {
-        inSmallStack(() -> {
-            final Random random = new Random(2);
-            final Map<String, String> different = new TreeMap<>();
-            final Set<MagicAbility> rules = EnumSet.noneOf(MagicAbility.class);
-            int compared = 0;
-            for (final String text : generate(random)) {
-                final MagicCardDefinition viaRegex = buildOrNull(() -> viaRegex(text));
-                // the grammar may accept more than the regex, which has no "[condition] and [condition]" here
-                if (viaRegex == null || hasTwoConditions(text) || isMisreadByRegex(text) || GrammarTesting.hasMisreadName(text)) {
-                    continue;
-                }
-                compared++;
-                rules.add(regexRule(text));
-                final MagicCardDefinition viaGrammar = buildOrNull(() -> viaGrammar(text));
-                final String diff = viaGrammar == null ? "unsupported" : ObjectGraph.diffCard(viaRegex, viaGrammar);
-                if (diff != null) {
-                    different.putIfAbsent(regexRule(text).name(), text + "\n    " + regexRule(text).name() + " " + diff);
-                }
+        final Random random = new Random(2);
+        final Map<String, String> different = new TreeMap<>();
+        final Set<MagicAbility> rules = EnumSet.noneOf(MagicAbility.class);
+        int compared = 0;
+        for (final String text : generate(random)) {
+            final MagicCardDefinition viaRegex = buildOrNull(() -> viaRegex(text));
+            // the grammar may accept more than the regex, which has no "[condition] and [condition]" here
+            if (viaRegex == null || hasTwoConditions(text) || isMisreadByRegex(text) || GrammarTesting.hasMisreadName(text)) {
+                continue;
             }
-            assertNone("different", new ArrayList<>(different.values()));
-            assertTrue("compared only " + compared, compared > 800);
-            final Set<MagicAbility> missing = EnumSet.copyOf(RULES);
-            missing.removeAll(rules);
-            assertEquals(EnumSet.noneOf(MagicAbility.class), missing);
-        });
+            compared++;
+            rules.add(regexRule(text));
+            final MagicCardDefinition viaGrammar = buildOrNull(() -> viaGrammar(text));
+            final String diff = viaGrammar == null ? "unsupported" : ObjectGraph.diffCard(viaRegex, viaGrammar);
+            if (diff != null) {
+                different.putIfAbsent(regexRule(text).name(), text + "\n    " + regexRule(text).name() + " " + diff);
+            }
+        }
+        assertNone("different", new ArrayList<>(different.values()));
+        assertTrue("compared only " + compared, compared > 800);
+        final Set<MagicAbility> missing = EnumSet.copyOf(RULES);
+        missing.removeAll(rules);
+        assertEquals(EnumSet.noneOf(MagicAbility.class), missing);
     }
 
     private static List<String> generate(final Random random) {

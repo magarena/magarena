@@ -2,8 +2,8 @@ package magic.grammar;
 
 import static magic.grammar.GrammarTesting.assertNone;
 import static magic.grammar.GrammarTesting.buildOrNull;
-import static magic.grammar.GrammarTesting.inSmallStack;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -11,6 +11,8 @@ import static org.junit.Assert.assertTrue;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -79,7 +81,7 @@ public class TriggerGrammarTest {
     /** Text that no card uses yet must not get another meaning than it has with the regex. */
     @Test
     public void generatedTriggerIsSameAsRegex() {
-        inSmallStack(this::compareGeneratedTriggers);
+        compareGeneratedTriggers();
     }
 
     private void compareGeneratedTriggers() {
@@ -127,6 +129,37 @@ public class TriggerGrammarTest {
                 viaGrammar("Whenever" + text)
             ));
         }
+    }
+
+    /** They are not effects by themselves, so other events cannot have them. */
+    @Test
+    public void effectsOfAnAbilityAreSameAsRegex() {
+        final Map<MagicAbility, String> events = new EnumMap<>(MagicAbility.class);
+        events.put(MagicAbility.LeavesReturnExile, "When SN leaves the battlefield, ");
+        events.put(MagicAbility.RecoverGraveyard, "When SN is put into a graveyard from anywhere, ");
+        events.put(MagicAbility.GraveyardToLibrary, "When SN is put into a graveyard from anywhere, ");
+        events.put(MagicAbility.Kinship, "At the beginning of your upkeep, ");
+
+        final EarleyParser parser = new EarleyParser(AbilityGrammar.getGrammar(), TriggerGrammar.ABILITY_EFFECT);
+        final Random random = new Random(4);
+        final Set<MagicAbility> compared = EnumSet.noneOf(MagicAbility.class);
+        for (int i = 0; i < 200; i++) {
+            final String effect = AbilityGrammar.getGrammar().generate(TriggerGrammar.ABILITY_EFFECT, random);
+            final MagicAbility ability = (MagicAbility)parser.parse(effect).get(0).getLabel();
+            final String text = events.get(ability) + effect;
+            assertEquals(text, ability, MagicAbility.getAbility(text));
+            assertEquals(text, ability, parts(text).get(0).getAbility());
+            final MagicAbilityList viaRegex = buildOrNull(() -> viaRegex(text));
+            // the grammar may accept more than the regex
+            if (viaRegex != null) {
+                assertNull(text, ObjectGraph.diff(viaRegex, viaGrammar(text)));
+                compared.add(ability);
+            }
+
+            final String other = "When SN dies, " + effect;
+            assertNotEquals(other, ability, parts(other).get(0).getAbility());
+        }
+        assertEquals(events.keySet(), compared);
     }
 
     /** Verbs can be combined freely, not only in the ways that have an ability of their own. */
