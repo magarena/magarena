@@ -10,6 +10,7 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +26,7 @@ import magic.data.CardProperty;
 import magic.model.MagicAbility;
 import magic.model.MagicCardDefinition;
 import magic.model.event.MagicCostEvent;
+import magic.model.event.MagicMatchedCostEvent;
 import magic.model.event.MagicRegularCostEvent;
 
 public class KeywordGrammarTest {
@@ -34,7 +36,7 @@ public class KeywordGrammarTest {
 
     @BeforeClass
     public static void loadAbilities() {
-        final Set<MagicAbility> keywords = KeywordGrammar.getKeywords();
+        final Set<MagicAbility> keywords = GrammarTesting.labels(KeywordGrammar.getGrammar(), "Keywords");
         for (final String text : GrammarTesting.loadAbilities()) {
             final MagicAbility rule = regexRule(text);
             // only lists have no rule of their own
@@ -102,7 +104,7 @@ public class KeywordGrammarTest {
                 }
             }
             assertNone("different", new ArrayList<>(different.values()));
-            final Set<MagicAbility> missing = KeywordGrammar.getKeywords();
+            final Set<MagicAbility> missing = GrammarTesting.labels(KeywordGrammar.getGrammar(), "Keywords");
             missing.removeAll(compared);
             assertEquals(EnumSet.noneOf(MagicAbility.class), missing);
         });
@@ -115,7 +117,7 @@ public class KeywordGrammarTest {
         int compared = 0;
         for (final String text : texts) {
             for (final ParseTree keyword : KeywordGrammar.match(text).getKeywords()) {
-                final List<MagicRegularCostEvent> costs = costs(keyword.child("cost"));
+                final List<MagicMatchedCostEvent> costs = costs(keyword.child("cost"));
                 if (costs.isEmpty()) {
                     continue;
                 }
@@ -144,13 +146,12 @@ public class KeywordGrammarTest {
         assertNotNull(ObjectGraph.diffCard(viaRegex("Flying, haste"), viaRegex("Flying")));
     }
 
-    private static List<MagicRegularCostEvent> costs(final ParseTree cost) {
-        final List<MagicRegularCostEvent> costs = new ArrayList<>();
-        if (cost != null && cost.getLabel() instanceof MagicCostEvent) {
-            costs.add(new MagicRegularCostEvent((MagicCostEvent)cost.getLabel(), cost));
-        }
-        for (ParseTree list = cost; list != null && list.child("last") != null; list = list.child("costs")) {
-            costs.add(0, new MagicRegularCostEvent((MagicCostEvent)list.child("last").getLabel(), list.child("last")));
+    private static List<MagicMatchedCostEvent> costs(final ParseTree cost) {
+        final List<MagicMatchedCostEvent> costs = new ArrayList<>();
+        // an amount of mana by itself is not a cost in the grammar
+        if (cost != null && (cost.getLabel() != null || cost.child("last") != null)) {
+            final List<ParseTree> trees = cost.getLabel() instanceof MagicCostEvent ? Collections.singletonList(cost) : CostBuilder.inOrder(cost);
+            trees.forEach(tree -> costs.add(CostBuilder.build(tree)));
         }
         return costs;
     }

@@ -80,21 +80,23 @@ final class CostGrammar {
         cost(g, MagicCostEvent.DiscardCardsRandom, "discard <amount:An> card at random", "discard <amount:Amount> cards at random");
         // any card at all is not a choice between cards with some quality
         cost(g, MagicCostEvent.DiscardChosen, "discard <any:ChosenCard>");
-        g.rule("ChosenCard", "<An> <CardAdjectives> card", "<An> <SpellType> or <SpellType> card", "<An> card named <Name>");
+        g.rule("ChosenCard",
+            "<An> <CardAdjectives> card", "<An> <Color> or <Color> card", "<An> <SpellType> or <SpellType> card", "<An> card named <Name>"
+        );
 
         cost(g, MagicCostEvent.ExileCardSelf, "exile sn from your graveyard");
         cost(g, MagicCostEvent.ExileTopNCardsLibrary,
             "exile the top card of your library", "exile the top <amount:Amount> cards of your library"
         );
         cost(g, MagicCostEvent.ExileCards,
-            "exile <amount:An> <any:CardInGraveyard>",
-            "exile <another:Another> <any:CardInGraveyard>",
-            "exile <amount:Amount> <any:CardsInGraveyard>",
-            "exile <amount:Amount> other <any:CardsInGraveyard>"
+            "exile <amount:An> <any:CardFrom>",
+            "exile <another:Another> <any:CardFrom>",
+            "exile <amount:Amount> <any:CardsFrom>",
+            "exile <amount:Amount> other <any:CardsFrom>"
         );
-        g.rule("Graveyard", "from your graveyard", "from a graveyard");
-        g.rule("CardInGraveyard", "<Card> <Graveyard>", "<SpellType> or <SpellType> card <Graveyard>");
-        g.rule("CardsInGraveyard", "<Cards> <Graveyard>");
+        g.rule("From", "from your graveyard", "from a graveyard", "from your hand");
+        g.rule("CardFrom", "<Card> <From>", "<SpellType> or <SpellType> card <From>");
+        g.rule("CardsFrom", "<Cards> <From>");
         cost(g, MagicCostEvent.MillSelf,
             "put the top card of your library into your graveyard",
             "put the top <amount:Amount> cards of your library into your graveyard"

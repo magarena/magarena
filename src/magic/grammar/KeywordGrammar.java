@@ -97,17 +97,6 @@ public final class KeywordGrammar {
         return GRAMMAR;
     }
 
-    /** All abilities that are covered by the grammar. */
-    static Set<MagicAbility> getKeywords() {
-        final Set<MagicAbility> keywords = EnumSet.noneOf(MagicAbility.class);
-        for (final Production production : GRAMMAR.getReachable(START)) {
-            if (production.getLabel() instanceof MagicAbility) {
-                keywords.add((MagicAbility)production.getLabel());
-            }
-        }
-        return keywords;
-    }
-
     public static final class Match {
         private final List<ParseTree> keywords = new ArrayList<>();
 

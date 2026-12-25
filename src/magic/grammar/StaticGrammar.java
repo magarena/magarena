@@ -62,6 +62,7 @@ public final class StaticGrammar {
         ConditionGrammar.addTo(g);
         affected(g);
         abilities(g);
+        addCountedTo(g);
         amounts(g);
 
         g.rule(START, "<sentence:Sentence>", "<sentence:Sentence> .");
@@ -160,7 +161,8 @@ public final class StaticGrammar {
         g.rule("Blockers", "<SomeOfGroup>", "<SubTypes> or <SubTypes>", "artifact creatures and/or <Color> creatures");
     }
 
-    private static void amounts(final Grammar g) {
+    /** Adds "Counted", what comes after "for each". Needs {@link ConditionGrammar#addTo}. */
+    static void addCountedTo(final Grammar g) {
         g.rule("Counted",
             "<Permanent>",
             "other <Permanent>",
@@ -174,6 +176,9 @@ public final class StaticGrammar {
             "basic land type among lands you control"
         );
         g.rule("CardZone", "your hand", "your graveyard", "all graveyards", "your opponents' graveyards");
+    }
+
+    private static void amounts(final Grammar g) {
         g.rule("Amounts",
             "the number of <SomeOfGroup>",
             "the number of <SomeOfGroup> on the battlefield",

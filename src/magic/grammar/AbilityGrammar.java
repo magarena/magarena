@@ -44,6 +44,10 @@ public final class AbilityGrammar {
         if (keywords != null) {
             matches.add(keywords::addAbility);
         }
+        final CastingGrammar.Match casting = CastingGrammar.match(text);
+        if (casting != null) {
+            matches.add(casting::addAbility);
+        }
         return matches;
     }
 }

@@ -90,6 +90,17 @@ final class GrammarTesting {
         assertTrue("never generated: " + unused, unused.isEmpty());
     }
 
+    /** All abilities that rules of the grammar are labelled with. */
+    static Set<MagicAbility> labels(final Grammar grammar, final String start) {
+        final Set<MagicAbility> labels = EnumSet.noneOf(MagicAbility.class);
+        for (final Production production : grammar.getReachable(start)) {
+            if (production.getLabel() instanceof MagicAbility) {
+                labels.add((MagicAbility)production.getLabel());
+            }
+        }
+        return labels;
+    }
+
     static <T> T buildOrNull(final Supplier<T> builder) {
         try {
             return builder.get();

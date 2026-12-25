@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.function.Function;
 
 import magic.data.EnglishToInt;
+import magic.exception.ScriptParseException;
 import magic.model.MagicAbility;
 import magic.model.MagicCard;
 import magic.model.MagicColor;
@@ -127,6 +128,22 @@ final class ConditionBuilder {
         } else {
             conditions.add(build(restriction));
         }
+    }
+
+    static MagicCondition buildOrThrow(final ParseTree tree) {
+        final MagicCondition condition = build(tree);
+        if (condition == null) {
+            throw new ScriptParseException("unknown condition \"" + tree.getText() + "\"");
+        }
+        return condition;
+    }
+
+    static List<MagicCondition> buildAllOrThrow(final ParseTree clause) {
+        final List<MagicCondition> conditions = buildAll(clause);
+        if (conditions.isEmpty()) {
+            throw new ScriptParseException("unknown restriction \"" + clause.getText() + "\"");
+        }
+        return conditions;
     }
 
     /** Returns null if there is no condition for it. */

@@ -113,11 +113,7 @@ final class StaticBuilder {
     }
 
     private static MagicCondition condition(final ParseTree sentence) {
-        final MagicCondition condition = ConditionBuilder.build(sentence.child("condition"));
-        if (condition == null) {
-            throw new ScriptParseException("unknown condition \"" + sentence.capture("condition") + "\"");
-        }
-        return condition;
+        return ConditionBuilder.buildOrThrow(sentence.child("condition"));
     }
 
     private static MagicAmount amount(final ParseTree sentence) {

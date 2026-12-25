@@ -6,18 +6,15 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
-import magic.exception.ScriptParseException;
 import magic.model.MagicAbility;
 import magic.model.MagicAbilityStore;
 import magic.model.MagicLocationType;
 import magic.model.MagicManaType;
-import magic.model.condition.MagicCondition;
 import magic.model.event.MagicCardAbilityActivation;
 import magic.model.event.MagicCostEvent;
 import magic.model.event.MagicManaActivation;
 import magic.model.event.MagicMatchedCostEvent;
 import magic.model.event.MagicPermanentActivation;
-import magic.model.event.MagicRegularCostEvent;
 import magic.model.event.MagicRuleEventAction;
 import magic.model.event.MagicSacrificeManaActivation;
 import magic.model.event.MagicSacrificeTapManaActivation;
@@ -90,10 +87,7 @@ final class ActivatedBuilder {
     }
 
     private static List<ParseTree> costTrees(final ParseTree ability) {
-        final List<ParseTree> inOrder = new ArrayList<>();
-        for (ParseTree tree = ability.child("costs"); tree != null; tree = tree.child("costs")) {
-            inOrder.add(0, tree.child("last"));
-        }
+        final List<ParseTree> inOrder = CostBuilder.inOrder(ability.child("costs"));
         if (ability.child("also") != null) {
             inOrder.add(ability.child("also"));
         }
@@ -112,7 +106,7 @@ final class ActivatedBuilder {
     private static List<MagicMatchedCostEvent> costs(final ParseTree ability) {
         final List<MagicMatchedCostEvent> costs = new ArrayList<>();
         for (final ParseTree cost : costTrees(ability)) {
-            costs.add(new MagicRegularCostEvent((MagicCostEvent)cost.getLabel(), cost));
+            costs.add(CostBuilder.build(cost));
         }
         if (ability.child("limits") != null) {
             addLimits(ability.child("limits"), costs);
@@ -124,10 +118,6 @@ final class ActivatedBuilder {
         if (limits.child("limits") != null) {
             addLimits(limits.child("limits"), costs);
         }
-        final List<MagicCondition> conditions = ConditionBuilder.buildAll(limits.child("last"));
-        if (conditions.isEmpty()) {
-            throw new ScriptParseException("unknown restriction \"" + limits.capture("last") + "\"");
-        }
-        costs.addAll(conditions);
+        costs.addAll(ConditionBuilder.buildAllOrThrow(limits.child("last")));
     }
 }
