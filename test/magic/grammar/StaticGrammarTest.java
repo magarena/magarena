@@ -148,7 +148,7 @@ public class StaticGrammarTest {
 
     /**
      * Leaves out which of the replaced rules matched, which depends on details such as the
-     * final period. Nothing in the game looks at it.
+     * final period. It makes no difference in the game, see REPLACED.
      */
     private static MagicAbilityList viaRegex(final String text) {
         final MagicAbilityList list = new MagicAbilityList();

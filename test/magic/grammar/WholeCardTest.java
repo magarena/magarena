@@ -67,10 +67,11 @@ public class WholeCardTest {
     public void onlyOneGrammarCoversEachAbility() {
         final List<String> uncovered = new ArrayList<>();
         final List<String> both = new ArrayList<>();
+        final Set<MagicAbility> keywords = KeywordGrammar.getKeywords();
         for (final String text : GrammarTesting.loadAbilities()) {
             final int grammars = AbilityGrammar.match(text).size();
             final MagicAbility rule = Arrays.stream(MagicAbility.values()).filter(a -> a.matches(text)).findFirst().orElse(null);
-            if (grammars == 0 && (TriggerGrammar.isTrigger(text) || ActivatedGrammar.isActivated(text) || REPLACED.contains(rule))) {
+            if (grammars == 0 && (TriggerGrammar.isTrigger(text) || ActivatedGrammar.isActivated(text) || REPLACED.contains(rule) || rule == null || keywords.contains(rule))) {
                 uncovered.add(text);
             } else if (grammars > 1) {
                 both.add(text);
@@ -88,7 +89,8 @@ public class WholeCardTest {
             for (final String text : Arrays.asList(
                 TriggerGrammar.getGrammar().generate("Trigger", random),
                 StaticGrammar.getGrammar().generate("Static", random),
-                ActivatedGrammar.getGrammar().generate("Activated", random)
+                ActivatedGrammar.getGrammar().generate("Activated", random),
+                KeywordGrammar.getGrammar().generate("Keywords", random)
             )) {
                 if (AbilityGrammar.match(text).size() > 1) {
                     both.add(text);

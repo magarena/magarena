@@ -40,6 +40,10 @@ public final class AbilityGrammar {
         if (activated != null) {
             matches.add(activated::addAbility);
         }
+        final KeywordGrammar.Match keywords = KeywordGrammar.match(text);
+        if (keywords != null) {
+            matches.add(keywords::addAbility);
+        }
         return matches;
     }
 }

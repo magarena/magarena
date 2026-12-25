@@ -188,6 +188,12 @@ final class StaticBuilder {
     }
 
     private static void addNamed(final String text, final MagicAbilityList list) {
+        final KeywordGrammar.Match keyword = KeywordGrammar.match(text);
+        if (keyword != null) {
+            keyword.addAbility(list);
+            return;
+        }
+        // restrictions, such as "can't block"
         MagicAbility.getAbility(text).addAbility(list, text);
     }
 }

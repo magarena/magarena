@@ -48,7 +48,7 @@ final class CommonRules {
     private static List<String> plurals(final List<String> singulars) {
         final List<String> names = new ArrayList<>();
         for (final String word : singulars) {
-            if (word.endsWith("s") || word.matches("Aetherborn|Eldrazi|Equipment|Kithkin|Kor|Merfolk|Myr|Treefolk")) {
+            if (word.endsWith("s") || word.matches("Aetherborn|Eldrazi|Equipment|Kavu|Kithkin|Kor|Merfolk|Myr|Treefolk")) {
                 names.add(word);
             } else if (word.matches("Dwarf|Elf|Wolf|Werewolf")) {
                 names.add(word.substring(0, word.length() - 1) + "ves");

@@ -142,7 +142,8 @@ final class Grammar {
         final StringBuilder sb = new StringBuilder();
         for (final String part : production.getRhs()) {
             final String text = expand(part, random, depth - 1);
-            sb.append(sb.length() == 0 || text.matches("[,.:]") ? "" : " ").append(text);
+            final boolean isJoined = sb.length() == 0 || text.matches("[,.:\u2014]") || sb.charAt(sb.length() - 1) == '\u2014';
+            sb.append(isJoined ? "" : " ").append(text);
         }
         return sb.toString();
     }

@@ -8,8 +8,10 @@ import java.util.regex.Pattern;
 
 /** Rules text split into words and punctuation, remembering where each token came from. */
 final class Tokens {
-    // punctuation is only a token of its own at the end of a word, or if it is a quote
-    private static final Pattern TOKEN = Pattern.compile("[\"\u2018]|[^\\s\"\u2018]+?(?=[,.:;]*(?:[\\s\"]|$))|[,.:;]");
+    // punctuation is only a token of its own at the end of a word, or if it is a quote or long dash
+    private static final Pattern TOKEN = Pattern.compile(
+        "[\"\u2018\u2014]|[^\\s\"\u2018\u2014]+?(?=[,.:;]*(?:[\\s\"\u2014]|$))|[,.:;]"
+    );
 
     private final String source;
     private final List<String> lower = new ArrayList<>();

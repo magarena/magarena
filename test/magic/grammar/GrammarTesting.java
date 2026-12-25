@@ -24,7 +24,7 @@ final class GrammarTesting {
 
     static final File SCRIPTS = new File("release/Magarena/scripts");
 
-    /** The regex rules that {@link StaticGrammar} replaces. Nothing in the game looks at which one was used. */
+    /** The regex rules that {@link StaticGrammar} replaces. Which one was used makes no difference, as they all add 0 to the score of the AI. */
     static final Set<MagicAbility> REPLACED = EnumSet.of(
         MagicAbility.PairedPump,
         MagicAbility.PairedGain,
