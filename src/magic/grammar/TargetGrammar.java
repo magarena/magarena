@@ -59,40 +59,46 @@ final class TargetGrammar {
 
         g.rule("TargetPermanent", "target <Targeted>", "another target <Targeted>");
         g.rule("Targeted",
-            "<Permanent>",
-            "<Type> , <Type> , or <Type>",
-            "<Type> , <Type> , or <Type> <Control>",
-            "<Type> , <Type> , <Type> , or <Type>",
-            "<Type> , tapped <Type> , or tapped <Type>",
-            "<PermanentCores> <TargetQualifier>",
-            "<PermanentCores> defending player controls <PermanentQualifier>",
-            "<PermanentCores> you both own and control",
-            "1/1 <PermanentCore>",
-            "nonattacking , nonblocking <PermanentHead>",
-            "<NonAdjective> , <NonAdjective> <PermanentHead>",
-            "<NonAdjective> , <NonAdjective> , <NonAdjective> <PermanentHead>"
+            "<is:Permanent>",
+            "<is:OneOfTypes>",
+            "<is:OneOfTypes> <who:Control>",
+            "<is:PermanentCores> <has:TargetQualifier>",
+            "<is:PermanentCores> <who:DefendingControl> <has:PermanentQualifier>",
+            "<size:SizeWord> <is:PermanentCore>",
+            "<is:NonAttacking> , <and:NonBlocking> <head:PermanentHead>",
+            "<is:NonAdjective> , <and:NonAdjective> <head:PermanentHead>",
+            "<is:NonAdjective> , <and:NonAdjective> , <and2:NonAdjective> <head:PermanentHead>"
         );
-        g.rule("Type", "<PermanentType>", "<SubType>");
-        g.rule("TargetQualifier",
-            "defending player controls",
-            "blocking sn",
-            "blocking it",
-            "blocking or blocked by sn",
-            "that's attacking or blocking",
-            "attached to a creature",
-            "that was dealt damage this turn",
-            "that has <An> <CounterType> counter on it",
-            "that isn't enchanted",
-            "that's one or more colors",
-            "with a counter on it",
-            "with a morph ability",
-            "with power less than sn's power",
-            "with power less than or equal to sn's power",
-            "you own",
-            "you own or control",
-            "with converted mana cost <Number>",
-            "with power or toughness <Number> <Bound>"
-        );
+        g.labelled("OneOfTypes", Quality.EITHER, "<is:Type> , <or:Type> , or <or2:Type>");
+        g.labelled("OneOfTypes", Quality.EITHER, "<is:Type> , <or:Type> , <or2:Type> , or <or3:Type>");
+        g.labelled("OneOfTypes", Quality.EITHER, "<is:Type> , <or:TappedType> , or <or2:TappedType>");
+        g.rule("Type", "<is:PermanentType>", "<is:SubType>");
+        g.rule("TappedType", "<state:Tapped> <is:Type>");
+        g.terminal("Tapped", CommonRules.words("tapped"));
+        g.terminal("NonAttacking", CommonRules.words("nonattacking"));
+        g.terminal("NonBlocking", CommonRules.words("nonblocking"));
+        g.labelled("SizeWord", Quality.SIZE, "<size:Size>");
+        g.terminal("Size", Terminal.token(s -> s.matches("[0-9]+/[0-9]+"), "1/1", "2/3"));
+        g.labelled("DefendingControl", Quality.DEFENDING_PLAYER_CONTROLS, "defending player controls");
+        g.rule("TargetQualifier", "<who:DefendingControl>");
+        g.labelled("TargetQualifier", Quality.BLOCKING_SOURCE, "blocking sn");
+        g.labelled("TargetQualifier", Quality.BLOCKING_SOURCE, "blocking it");
+        g.labelled("TargetQualifier", Quality.BLOCKING_OR_BLOCKED_BY_SOURCE, "blocking or blocked by sn");
+        g.labelled("TargetQualifier", Quality.ATTACKING_OR_BLOCKING, "that's attacking or blocking");
+        g.labelled("TargetQualifier", Quality.ATTACHED_TO_CREATURE, "attached to a creature");
+        g.labelled("TargetQualifier", Quality.DAMAGED, "that was dealt damage this turn");
+        g.labelled("TargetQualifier", Quality.COUNTERS, "that has <An> <counter:CounterType> counter on it");
+        g.labelled("TargetQualifier", Quality.NOT_ENCHANTED, "that isn't enchanted");
+        g.labelled("TargetQualifier", Quality.COLORED, "that's one or more colors");
+        g.labelled("TargetQualifier", Quality.ANY_COUNTER, "with a counter on it");
+        g.labelled("TargetQualifier", Quality.MORPH, "with a morph ability");
+        g.labelled("TargetQualifier", Quality.LESS_POWER, "with power less than sn's power");
+        g.labelled("TargetQualifier", Quality.NOT_MORE_POWER, "with power less than or equal to sn's power");
+        g.labelled("TargetQualifier", Quality.YOU_OWN, "you own");
+        g.labelled("TargetQualifier", Quality.YOU_OWN_OR_CONTROL, "you own or control");
+        g.labelled("TargetQualifier", Quality.YOU_OWN_AND_CONTROL, "you both own and control");
+        g.labelled("TargetQualifier", Quality.MANA_COST, "with converted mana cost <number:Number>");
+        g.labelled("TargetQualifier", Quality.POWER_OR_TOUGHNESS, "with power or toughness <number:Number> <bound:Bound>");
         g.rule("AllPermanents", "<Group>", "<OtherGroup>", "all other <SomeOfGroup>");
         g.rule("OtherGroup",
             "it",
@@ -104,7 +110,7 @@ final class TargetGrammar {
             "<BarePermanents> defending player controls",
             "<Every> on the battlefield",
             "each <BarePermanent> blocking or blocked by sn",
-            "each 1/1 <PermanentCores> <Control>",
+            "each <SizeWord> <PermanentCores> <Control>",
             "<Every> blocking it",
             "each <PermanentCores> that isn't enchanted"
         );

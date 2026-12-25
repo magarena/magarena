@@ -45,22 +45,21 @@ final class TriggerGrammar {
 
     private static void spells(final Grammar g) {
         g.rule("Spell", "<SpellCore>", "<SpellCore> <SpellQualifier>");
-        g.rule("SpellCore", "spell", "<SpellAdjectives> spell");
-        g.rule("SpellAdjectives", "<SpellAdjective>", "<SpellAdjectives> <SpellAdjective>");
-        g.rule("SpellAdjective",
-            "<SpellQuality>",
-            "<SpellQuality> or <SpellQuality>",
-            "<SpellQuality> , <SpellSeries>"
-        );
-        g.rule("SpellSeries", "<SpellQuality> , or <SpellQuality>", "<SpellQuality> , <SpellSeries>");
+        g.rule("SpellCore", "<head:SpellWord>", "<adjectives:SpellAdjectives> <head:SpellWord>");
+        g.terminal("SpellWord", CommonRules.words("spell"));
+        g.rule("SpellAdjectives", "<is:SpellAdjective>", "<others:SpellAdjectives> <is:SpellAdjective>");
+        g.rule("SpellAdjective", "<is:SpellQuality>");
+        g.labelled("SpellAdjective", Quality.EITHER, "<is:SpellQuality> or <or:SpellQuality>");
+        g.labelled("SpellAdjective", Quality.EITHER, "<is:SpellQuality> , <or:SpellSeries>");
+        g.labelled("SpellSeries", Quality.EITHER, "<is:SpellQuality> , or <or:SpellQuality>");
+        g.labelled("SpellSeries", Quality.EITHER, "<is:SpellQuality> , <or:SpellSeries>");
         g.rule("SpellQuality",
-            "<Color>", "<NonColor>", "<SubType>", "<PermanentType>", "<NonPermanentType>", "<SpellType>", "<Quality>", "historic"
+            "<is:Color>", "<is:NonColor>", "<is:SubType>", "<is:NonSubType>",
+            "<is:PermanentType>", "<is:NonPermanentType>", "<is:SpellType>", "<is:Quality>", "historic"
         );
-        g.rule("SpellQualifier",
-            "with converted mana cost <Number> <Bound>",
-            "with <Keyword>",
-            "during your turn"
-        );
+        g.labelled("SpellQualifier", Quality.MANA_COST, "with converted mana cost <number:Number> <bound:Bound>");
+        g.labelled("SpellQualifier", Quality.WITH, "with <keyword:Keyword>");
+        g.labelled("SpellQualifier", Quality.YOUR_TURN, "during your turn");
         g.rule("SpellOrAbility", "<An> <SpellCore>", "<An> <SpellCore> <Control>", "a spell or ability", "a spell or ability <Control>");
     }
 

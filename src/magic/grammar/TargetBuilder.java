@@ -1,0 +1,212 @@
+package magic.grammar;
+
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import magic.exception.ScriptParseException;
+import magic.model.MagicCard;
+import magic.model.MagicPermanent;
+import magic.model.MagicPlayer;
+import magic.model.MagicSource;
+import magic.model.stack.MagicItemOnStack;
+import magic.model.target.MagicCardFilterImpl;
+import magic.model.target.MagicOtherPermanentTargetFilter;
+import magic.model.target.MagicOtherTargetFilter;
+import magic.model.target.MagicPermanentFilterImpl;
+import magic.model.target.MagicStackFilterImpl;
+import magic.model.target.MagicTarget;
+import magic.model.target.MagicTargetFilter;
+import magic.model.target.MagicTargetFilterFactory;
+import magic.model.target.MagicTargetFilterImpl;
+import magic.model.target.MagicTargetType;
+
+/** Builds filters for descriptions such as "untapped Goblin you control" from the meaning of their parts. */
+final class TargetBuilder {
+
+    enum Form {
+        Any,
+        Other
+    }
+
+    enum Kind {
+        Permanent,
+        Card,
+        Spell,
+        PermanentOrPlayer
+    }
+
+    enum Location {
+        YourGraveyard(MagicTargetType.Graveyard),
+        OpponentsGraveyard(MagicTargetType.OpponentsGraveyard),
+        AnyGraveyard(MagicTargetType.Graveyard, MagicTargetType.OpponentsGraveyard),
+        YourHand(MagicTargetType.Hand),
+        YourLibrary(MagicTargetType.Library);
+
+        private final Set<MagicTargetType> types = EnumSet.noneOf(MagicTargetType.class);
+
+        Location(final MagicTargetType... aTypes) {
+            types.addAll(Arrays.asList(aTypes));
+        }
+    }
+
+    private static final EarleyParser PARSER = new EarleyParser(AbilityGrammar.getGrammar(), DescriptionGrammar.START);
+
+    private TargetBuilder() {}
+
+    /** Throws ScriptParseException if the text is not the description of a target, or is ambiguous. */
+    static MagicTargetFilter<?> buildOrThrow(final String text) {
+        final List<ParseTree> trees = parse(text);
+        if (trees.size() != 1) {
+            throw new ScriptParseException((trees.isEmpty() ? "unknown" : "ambiguous") + " description \"" + text + "\"");
+        }
+        final ParseTree tree = trees.get(0);
+        if (tree.getLabel() instanceof MagicTargetFilter) {
+            return (MagicTargetFilter<?>)tree.getLabel();
+        }
+        return build(tree.child("described"), tree.getLabel() == Form.Other);
+    }
+
+    static List<ParseTree> parse(final String text) {
+        return parseSingular(MagicTargetFilterFactory.toSingular(text));
+    }
+
+    static List<ParseTree> parseSingular(final String text) {
+        return PARSER.parse(text);
+    }
+
+    private static MagicTargetFilter<?> build(final ParseTree described, final boolean isOther) {
+        if (described.getLabel() instanceof MagicTargetFilter) {
+            return other((MagicTargetFilter<?>)described.getLabel(), isOther);
+        }
+        final ParseTree is = described.child("is");
+        switch ((Kind)described.getLabel()) {
+            case Permanent: {
+                final MagicPermanentFilterImpl filter = permanent(is);
+                return isOther ? new MagicOtherPermanentTargetFilter(filter) : filter;
+            }
+            case Card:
+                return other(card(describe(is), ((Location)described.child("from").getLabel()).types), isOther);
+            case Spell:
+                return other(spell(describe(is)), isOther);
+            case PermanentOrPlayer:
+                return other(permanentOrPlayer(describe(is)), isOther);
+            default:
+                throw new IllegalArgumentException("unknown kind " + described);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static MagicTargetFilter<?> other(final MagicTargetFilter<?> filter, final boolean isOther) {
+        return isOther ? new MagicOtherTargetFilter((MagicTargetFilter<MagicTarget>)filter) : filter;
+    }
+
+    /** What the tree says about a target. */
+    static Description describe(final ParseTree tree) {
+        if (tree.getLabel() != null) {
+            return ((Quality)tree.getLabel()).describe(tree);
+        }
+        final Map<String, ParseTree> parts = tree.children();
+        if (parts.isEmpty()) {
+            return Quality.ofWord(tree.getText());
+        }
+        return parts.values().stream().map(TargetBuilder::describe).reduce(Description::and).get();
+    }
+
+    static Description either(final ParseTree tree) {
+        final Description any = tree.children().values().stream().map(TargetBuilder::describe).reduce(Description::or).get();
+        final ParseTree first = tree.child("is");
+        final ParseTree second = tree.child("or");
+        final ParseTree shared = getSharedNoun(first, second);
+        if (shared != null) {
+            return any.and(describe(shared));
+        }
+        final ParseTree state = getSharedState(first, second);
+        return state == null ? any : any.and(describe(state));
+    }
+
+    /** the noun in "Elf or Soldier creature", which is also about the first word */
+    private static ParseTree getSharedNoun(final ParseTree first, final ParseTree second) {
+        final boolean isSubType = first.child("head") != null && first.child("adjectives") == null && first.child("head").child("subtype") != null;
+        final ParseTree adjectives = second.child("adjectives");
+        return isSubType && adjectives != null && adjectives.child("others") == null && adjectives.child("is").child("subtype") != null
+            ? second.child("head").child("noun")
+            : null;
+    }
+
+    /** the adjective in "attacking Wolf or Werewolf", which is also about the second word */
+    private static ParseTree getSharedState(final ParseTree first, final ParseTree second) {
+        ParseTree adjectives = first.child("adjectives");
+        if (adjectives == null || second.child("head") == null || second.child("adjectives") != null) {
+            return null;
+        }
+        while (adjectives.child("others") != null) {
+            adjectives = adjectives.child("others");
+        }
+        return adjectives.getText().toLowerCase().matches("(un)?tapped|attacking|blocking|attacking or blocking") ? adjectives : null;
+    }
+
+    /** "enchanted creature" is what the source is attached to, unless it is qualified: then it is any creature with an Aura. */
+    private static MagicPermanentFilterImpl permanent(final ParseTree tree) {
+        switch (tree.getText().toLowerCase()) {
+            case "enchanted permanent":
+                return MagicTargetFilterFactory.ENCHANTED_PERMANENT;
+            case "enchanted artifact":
+                return MagicTargetFilterFactory.ENCHANTED_ARTIFACT;
+            case "enchanted creature":
+                return MagicTargetFilterFactory.ENCHANTED_CREATURE;
+            case "enchanted land":
+                return MagicTargetFilterFactory.ENCHANTED_LAND;
+            case "equipped creature":
+                return MagicTargetFilterFactory.EQUIPPED_CREATURE;
+            default:
+                return permanent(describe(tree));
+        }
+    }
+
+    private static MagicPermanentFilterImpl permanent(final Description description) {
+        return new MagicPermanentFilterImpl() {
+            @Override
+            public boolean accept(final MagicSource source, final MagicPlayer player, final MagicPermanent target) {
+                return description.fits(source, player, target);
+            }
+        };
+    }
+
+    private static MagicCardFilterImpl card(final Description description, final Set<MagicTargetType> locations) {
+        return new MagicCardFilterImpl() {
+            @Override
+            public boolean accept(final MagicSource source, final MagicPlayer player, final MagicCard target) {
+                return description.fits(source, player, target);
+            }
+            @Override
+            public boolean acceptType(final MagicTargetType targetType) {
+                return locations.contains(targetType);
+            }
+        };
+    }
+
+    private static MagicStackFilterImpl spell(final Description description) {
+        return new MagicStackFilterImpl() {
+            @Override
+            public boolean accept(final MagicSource source, final MagicPlayer player, final MagicItemOnStack target) {
+                return description.fits(source, player, target);
+            }
+        };
+    }
+
+    private static MagicTargetFilterImpl permanentOrPlayer(final Description permanent) {
+        return new MagicTargetFilterImpl() {
+            @Override
+            public boolean accept(final MagicSource source, final MagicPlayer player, final MagicTarget target) {
+                return target.isPlayer() || (target.isPermanent() && permanent.fits(source, player, target));
+            }
+            @Override
+            public boolean acceptType(final MagicTargetType targetType) {
+                return targetType == MagicTargetType.Permanent || targetType == MagicTargetType.Player;
+            }
+        };
+    }
+}

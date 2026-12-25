@@ -97,6 +97,7 @@ public final class AbilityGrammar {
         g.include(StatementGrammar::addTo);
         g.include(TargetGrammar::addTo);
         g.include(EffectGrammar::addTo);
+        g.include(DescriptionGrammar::addTo);
 
         g.labelled(START, Form.Keywords, "<ability:Keywords>");
         g.labelled(START, Form.Activated, "<ability:Activated>");

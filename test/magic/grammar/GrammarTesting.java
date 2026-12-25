@@ -3,8 +3,10 @@ package magic.grammar;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
@@ -23,8 +25,10 @@ import java.util.regex.Pattern;
 
 import magic.model.MagicAbility;
 import magic.model.MagicCardDefinition;
+import magic.model.choice.MagicTargetChoice;
 import magic.model.event.MagicEventFactory;
 import magic.model.event.MagicRuleEventAction;
+import magic.model.target.MagicTargetFilterFactory;
 import magic.utility.FileIO;
 
 /** What the tests of all grammars have in common. */
@@ -78,6 +82,11 @@ final class GrammarTesting {
 
     private static final Pattern TRIGGER = Pattern.compile("(when|whenever|at) |[I, ]+ \u2014 ", Pattern.CASE_INSENSITIVE);
     private static final Pattern ACTIVATED = Pattern.compile("[^\"\u2018]+: .*");
+
+    // the regex for a name accepts the rest of any sentence
+    private static final Pattern MISREAD_NAME = Pattern.compile(" named .* (gets?|is|are|have|has) |permanents? (not )?named .* control");
+    private static final Pattern CHOICE = Pattern.compile("MagicTargetChoice(?:\\.[A-Za-z]+)?\\(\\s*\"([^\"]+)\"");
+    private static final List<String> LOCATIONS = Arrays.asList(" from your graveyard", " from your library", " from your hand");
 
     private static final Pattern QUOTED = Pattern.compile("\"([^\"]+)\"");
 
@@ -175,6 +184,70 @@ final class GrammarTesting {
             tokens.add(FileIO.toProp(file).getProperty("name"));
         }
         return tokens;
+    }
+
+    /** Every distinct description of a target in the abilities and effects of card scripts. */
+    static Set<String> loadDescriptions() {
+        final Set<String> captured = new TreeSet<>();
+        for (final String text : loadAbilities()) {
+            AbilityGrammar.parse(text).forEach(tree -> addCaptured(tree, captured));
+        }
+        for (final String text : loadEffects()) {
+            for (final String part : EffectBuilder.getParts(text)) {
+                EffectBuilder.parse(part).forEach(tree -> addCaptured(tree, captured));
+            }
+        }
+        addChoices(captured);
+        final Set<String> descriptions = new TreeSet<>();
+        for (final String text : captured) {
+            final String description = text.replaceFirst("(?i)^((another|two|up to [a-z]+) )?target |^(twice )?the number of ", "");
+            if (MISREAD_NAME.matcher(description).find()) {
+                continue;
+            }
+            // for some the rule adds where the cards are
+            final String withCards = description.replaceFirst("\\bspell(s?)$", "card$1");
+            final boolean isWithoutLocation = withCards.matches(".*\\bcards?\\b.*") && !withCards.matches(".* (from|in) .*");
+            for (final String location : isWithoutLocation ? LOCATIONS : Collections.<String>emptyList()) {
+                if (buildOrNull(() -> MagicTargetFilterFactory.Target(withCards + location)) != null) {
+                    descriptions.add(withCards + location);
+                }
+            }
+            if (buildOrNull(() -> MagicTargetFilterFactory.Target(description)) != null) {
+                descriptions.add(description);
+            }
+            // for a cost the rule adds this, but not all of them are still a sentence
+            final String controlled = description + " you control";
+            if (TargetBuilder.parse(controlled).size() == 1 && buildOrNull(() -> MagicTargetFilterFactory.Target(controlled)) != null) {
+                descriptions.add(controlled);
+            }
+        }
+        return descriptions;
+    }
+
+    /** those in code, not all of which are used in the rules text of a card as well */
+    private static void addChoices(final Set<String> captured) {
+        try {
+            for (final Field field : MagicTargetChoice.class.getFields()) {
+                if (field.getType() == MagicTargetChoice.class) {
+                    captured.add(((MagicTargetChoice)field.get(null)).getTargetDescription());
+                }
+            }
+            for (final File file : SCRIPTS.listFiles((dir, name) -> name.endsWith(".groovy"))) {
+                final Matcher choice = CHOICE.matcher(FileIO.toStr(file));
+                while (choice.find()) {
+                    captured.add(choice.group(1));
+                }
+            }
+        } catch (final IOException | IllegalAccessException ex) {
+            throw new AssertionError(ex);
+        }
+    }
+
+    private static void addCaptured(final ParseTree tree, final Set<String> captured) {
+        for (final ParseTree child : tree.children().values()) {
+            captured.add(child.getText());
+            addCaptured(child, captured);
+        }
     }
 
     private static void addEffect(final String text, final Set<String> effects) {

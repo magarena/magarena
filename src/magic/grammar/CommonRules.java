@@ -103,37 +103,42 @@ final class CommonRules {
 
         // "you control" may come before or after the other qualifier
         g.rule("Permanent",
-            "<BarePermanent>",
-            "<PermanentCores> <Control>",
-            "<PermanentCores> <Control> <PermanentQualifier>",
-            "<PermanentCores> <PermanentQualifier> <Control>"
+            "<is:BarePermanent>",
+            "<is:PermanentCores> <who:Control>",
+            "<is:PermanentCores> <who:Control> <has:PermanentQualifier>",
+            "<is:PermanentCores> <has:PermanentQualifier> <who:Control>"
         );
-        g.rule("BarePermanent", "<PermanentCores>", "<PermanentCores> <PermanentQualifier>");
+        g.rule("BarePermanent", "<is:PermanentCores>", "<is:PermanentCores> <has:PermanentQualifier>");
         // the only place where nouns are joined, so "Wolf or Werewolf" is always two whole descriptions
-        g.rule("PermanentCores", "<PermanentCore>", "<PermanentCore> or <PermanentCore>");
-        g.rule("PermanentCore", "<PermanentHead>", "<PermanentAdjectives> <PermanentHead>");
-        g.rule("PermanentHead", "<PermanentNoun>", "<SubType>", "token");
-        g.rule("PermanentNoun", "permanent", "<PermanentType>");
-        g.rule("PermanentAdjectives", "<PermanentAdjective>", "<PermanentAdjectives> <PermanentAdjective>");
-        g.rule("PermanentAdjective",
-            "<Color>", "<Color> or <Color>", "<NonColor>", "<SubType>", "<NonSubType>",
-            "<PermanentType>", "<NonPermanentType>", "<Quality>", "<Status>", "attacking or blocking"
-        );
-        g.rule("PermanentQualifier",
-            "with power <Number> <Bound>",
-            "with toughness <Number> <Bound>",
-            "with converted mana cost <Number> <Bound>",
-            "with <Keyword>",
-            "with level up",
-            "without <Keyword>",
-            "with <Keyword> or <Keyword>",
-            "without <Keyword> or <Keyword>",
-            "with <An> <CounterType> counter on it",
-            "with <Amount> or more <CounterType> counters on it",
-            "named <Name>",
-            "that is enchanted"
-        );
-        g.rule("Control", "you control", "an opponent controls", "your opponents control", "you don't control");
+        g.rule("PermanentCores", "<is:PermanentCore>");
+        g.labelled("PermanentCores", Quality.EITHER, "<is:PermanentCore> or <or:PermanentCore>");
+        g.rule("PermanentCore", "<head:PermanentHead>", "<adjectives:PermanentAdjectives> <head:PermanentHead>");
+        g.rule("PermanentHead", "<noun:PermanentNoun>", "<subtype:SubType>", "token");
+        g.rule("PermanentNoun", "permanent", "<is:PermanentType>");
+        g.rule("PermanentAdjectives", "<is:PermanentAdjective>", "<others:PermanentAdjectives> <is:PermanentAdjective>");
+        g.rule("PermanentAdjective", "<subtype:SubType>", "<is:PermanentType>", "<is:NotNoun>");
+        // adjectives that cannot be a noun as well
+        g.rule("NotNoun", "<is:Color>", "<is:NonAdjective>", "<is:Quality>", "<is:Status>");
+        g.labelled("NotNoun", Quality.EITHER, "<is:Color> or <or:Color>");
+        g.labelled("NotNoun", Quality.EITHER, "<is:AttackingWord> or <or:BlockingWord>");
+        g.terminal("AttackingWord", words("attacking"));
+        g.terminal("BlockingWord", words("blocking"));
+        g.labelled("PermanentQualifier", Quality.POWER, "with power <number:Number> <bound:Bound>");
+        g.labelled("PermanentQualifier", Quality.TOUGHNESS, "with toughness <number:Number> <bound:Bound>");
+        g.labelled("PermanentQualifier", Quality.MANA_COST, "with converted mana cost <number:Number> <bound:Bound>");
+        g.labelled("PermanentQualifier", Quality.WITH, "with <keyword:Keyword>");
+        g.labelled("PermanentQualifier", Quality.LEVEL_UP, "with level up");
+        g.labelled("PermanentQualifier", Quality.WITHOUT, "without <keyword:Keyword>");
+        g.labelled("PermanentQualifier", Quality.WITH, "with <keyword:Keyword> or <keyword2:Keyword>");
+        g.labelled("PermanentQualifier", Quality.WITHOUT, "without <keyword:Keyword> or <keyword2:Keyword>");
+        g.labelled("PermanentQualifier", Quality.COUNTERS, "with <An> <counter:CounterType> counter on it");
+        g.labelled("PermanentQualifier", Quality.COUNTERS, "with <amount:Amount> or more <counter:CounterType> counters on it");
+        g.labelled("PermanentQualifier", Quality.NAMED, "named <name:Name>");
+        g.labelled("PermanentQualifier", Quality.ENCHANTED, "that is enchanted");
+        g.labelled("Control", Quality.YOU_CONTROL, "you control");
+        g.labelled("Control", Quality.OPPONENT_CONTROLS, "an opponent controls");
+        g.labelled("Control", Quality.OPPONENT_CONTROLS, "your opponents control");
+        g.labelled("Control", Quality.OPPONENT_CONTROLS, "you don't control");
         g.rule("Bound", "or less", "or greater");
 
         g.rule("Permanents",
@@ -147,7 +152,7 @@ final class CommonRules {
             "<NonAdjective> , <PermanentAdjectives> <PermanentsHead>"
         );
         // cannot be a noun, so a comma after it does not end the description
-        g.rule("NonAdjective", "<NonColor>", "<NonSubType>", "<NonPermanentType>");
+        g.rule("NonAdjective", "<is:NonColor>", "<is:NonSubType>", "<is:NonPermanentType>");
         g.rule("Name", "<NameWord>", "<Name> <NameWord>");
         g.rule("Amount", "<Count>", "<Number>");
         g.rule("PermanentsHead", "permanents", "tokens", "<PermanentTypes>", "<SubTypes>");
