@@ -3,6 +3,7 @@ package magic.model.event;
 import java.util.LinkedList;
 import java.util.List;
 
+import magic.grammar.RulesText;
 import magic.model.ARG;
 import magic.model.MagicSource;
 import magic.model.RuleMatch;
@@ -15,6 +16,12 @@ public class MagicRegularCostEvent implements MagicMatchedCostEvent {
     private final MagicCostEvent costEvent;
 
     public MagicRegularCostEvent(final String aCost) {
+        if (RulesText.isGrammarEnabled()) {
+            final MagicRegularCostEvent viaGrammar = (MagicRegularCostEvent)RulesText.viaGrammar().cost(aCost);
+            costEvent = viaGrammar.costEvent;
+            arg = viaGrammar.arg;
+            return;
+        }
         final String cost = capitalize(
             aCost.replaceAll("\\.$","")
                  .replaceAll("\\b(T|t)his " + ARG.THING + "( |\\.|'s|\\b)" + ARG.EVENQUOTES, "SN$3")
@@ -39,11 +46,17 @@ public class MagicRegularCostEvent implements MagicMatchedCostEvent {
     }
 
     public static List<MagicMatchedCostEvent> buildCast(final String costs) {
+        if (RulesText.isGrammarEnabled()) {
+            return RulesText.viaGrammar().costsToCast(costs);
+        }
         final String costsWithMana = costs.matches(".*" + ARG.MANACOST + ".*") ? costs : costs + ", {0}";
         return build(costsWithMana.replaceFirst(ARG.MANACOST, "alt mana cost $1"));
     }
 
     public static List<MagicMatchedCostEvent> build(final String costs) {
+        if (RulesText.isGrammarEnabled()) {
+            return RulesText.viaGrammar().costs(costs);
+        }
         final List<MagicMatchedCostEvent> matched = new LinkedList<>();
         final String[] splitCosts = costs.split(COMMA);
         for (String cost : splitCosts) {

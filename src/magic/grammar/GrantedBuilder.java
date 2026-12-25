@@ -69,14 +69,15 @@ final class GrantedBuilder {
             }
         } else if (given.child("quoted") != null) {
             final String quoted = given.capture("quoted");
-            addQuoted(MagicAbility.renameThis(quoted.substring(1, quoted.length() - 1).trim()), store);
+            add(MagicAbility.renameThis(quoted.substring(1, quoted.length() - 1).trim()), store);
         } else {
             // a limitation without "have" is not wrapped in an ability
             addLimitation(given.child("limitation") != null ? given.child("limitation") : given, store);
         }
     }
 
-    private static void addQuoted(final String text, final MagicAbilityStore store) {
+    /** For a single ability by itself or in quotes. Throws ScriptParseException if there is none. */
+    static void add(final String text, final MagicAbilityStore store) {
         if (!AbilityGrammar.addAbility(store, text)) {
             // can also be the same as without quotes, as in "can't block"
             addAll(text, store);

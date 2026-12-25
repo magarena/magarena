@@ -7,6 +7,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import magic.data.CardDefinitions;
+import magic.grammar.RulesText;
 import magic.model.ARG;
 import magic.model.MagicAbility;
 import magic.model.MagicAbilityList;
@@ -3727,6 +3728,9 @@ public enum MagicRuleEventAction {
     static final Pattern INTERVENING_IF = Pattern.compile("if " + ARG.COND + ", " + ARG.ANY, Pattern.CASE_INSENSITIVE);
 
     public static MagicSourceEvent create(final String text) {
+        if (RulesText.isGrammarEnabled()) {
+            return RulesText.viaGrammar().createEffect(text);
+        }
         return build(renameThisThat(text));
     }
 

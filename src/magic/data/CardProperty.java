@@ -103,7 +103,7 @@ public enum CardProperty {
         public void setProperty(final MagicCardDefinition card, final String value) {
             final String[] names=value.split(COMMA);
             for (final String name : names) {
-                MagicAbility.getAbility(name).addAbility(card, name);
+                MagicAbility.add(name, card);
             }
         }
     },
@@ -113,7 +113,7 @@ public enum CardProperty {
             final String[] names=value.split(SEMI);
             for (final String name : names) {
                 try {
-                    MagicAbility.getAbility(name).addAbility(card, name);
+                    MagicAbility.add(name, card);
                 } catch (final ScriptParseException origPE) {
                     try {
                         LOAD_ABILITY_COMMA.setProperty(card, name);

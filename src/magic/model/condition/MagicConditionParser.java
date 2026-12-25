@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import magic.grammar.RulesText;
 import magic.model.ARG;
 import magic.model.MagicAbility;
 import magic.model.MagicCard;
@@ -823,6 +824,9 @@ public enum MagicConditionParser {
     public abstract MagicCondition toCondition(final Matcher arg);
 
     public static final MagicCondition build(final String cost) {
+        if (RulesText.isGrammarEnabled()) {
+            return RulesText.viaGrammar().condition(cost);
+        }
         final boolean aiOnly = cost.startsWith("with AI ");
         final String processed = cost
             .replaceFirst("^with AI ", "")

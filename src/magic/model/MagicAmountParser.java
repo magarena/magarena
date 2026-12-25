@@ -4,6 +4,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import magic.data.EnglishToInt;
+import magic.grammar.RulesText;
 import magic.model.target.MagicTargetFilterFactory;
 
 public enum MagicAmountParser {
@@ -150,6 +151,9 @@ public enum MagicAmountParser {
     }
 
     public static final MagicAmount build(final String text) {
+        if (RulesText.isGrammarEnabled()) {
+            return RulesText.viaGrammar().amount(text);
+        }
         if (text == null || text.isEmpty()) {
             return MagicAmountFactory.One;
         }

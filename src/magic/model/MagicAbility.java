@@ -8,6 +8,7 @@ import java.util.regex.Pattern;
 
 import magic.data.EnglishToInt;
 import magic.exception.ScriptParseException;
+import magic.grammar.RulesText;
 import magic.model.condition.MagicCondition;
 import magic.model.condition.MagicConditionFactory;
 import magic.model.condition.MagicConditionParser;
@@ -2086,10 +2087,23 @@ public enum MagicAbility {
         throw new ScriptParseException("unknown ability \"" + name + "\"");
     }
 
+    /** Adds the ability described by the text. Throws ScriptParseException if there is none. */
+    public static void add(final String text, final MagicAbilityStore store) {
+        if (RulesText.isGrammarEnabled()) {
+            RulesText.addAbilityViaGrammar(store, text);
+        } else {
+            getAbility(text).addAbility(store, text);
+        }
+    }
+
     public static MagicAbilityList getAbilityList(final String[] names) {
         final MagicAbilityList abilityList = new MagicAbilityList();
         for (final String name : names) {
-            getAbility(name).addAbility(abilityList, name);
+            if (RulesText.isGrammarEnabled()) {
+                RulesText.addGrantedViaGrammar(abilityList, name);
+            } else {
+                getAbility(name).addAbility(abilityList, name);
+            }
         }
         return abilityList;
     }
@@ -2110,6 +2124,9 @@ public enum MagicAbility {
     );
 
     public static MagicAbilityList getAbilityList(final String names) {
+        if (RulesText.isGrammarEnabled()) {
+            return RulesText.viaGrammar().createAbilities(names);
+        }
         final MagicAbilityList abilityList = new MagicAbilityList();
         final Matcher m = SUB_ABILITY_LIST.matcher(names);
         while (m.find()) {

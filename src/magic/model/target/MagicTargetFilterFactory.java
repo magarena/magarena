@@ -9,6 +9,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import magic.exception.ScriptParseException;
+import magic.grammar.RulesText;
 import magic.model.MagicAbility;
 import magic.model.MagicCard;
 import magic.model.MagicColor;
@@ -2769,6 +2770,9 @@ public class MagicTargetFilterFactory {
 
     @SuppressWarnings("unchecked")
     public static MagicTargetFilter<MagicTarget> Target(final String text) {
+        if (RulesText.isGrammarEnabled()) {
+            return RulesText.viaGrammar().targets(text);
+        }
         final String arg = toSingular(text);
         final Matcher matcher = OTHER.matcher(arg);
         final boolean other = matcher.find();
@@ -2779,6 +2783,9 @@ public class MagicTargetFilterFactory {
 
     @SuppressWarnings("unchecked")
     public static MagicTargetFilter<MagicPermanent> Permanent(final String text) {
+        if (RulesText.isGrammarEnabled()) {
+            return RulesText.viaGrammar().permanents(text);
+        }
         final String arg = toSingular(text);
         final Matcher matcher = OTHER.matcher(arg);
         final boolean other = matcher.find();
@@ -2792,18 +2799,27 @@ public class MagicTargetFilterFactory {
 
     @SuppressWarnings("unchecked")
     public static MagicTargetFilter<MagicCard> Card(final String text) {
+        if (RulesText.isGrammarEnabled()) {
+            return RulesText.viaGrammar().cards(text);
+        }
         final String arg = toSingular(text);
         return (MagicCardFilterImpl)single(arg);
     }
 
     @SuppressWarnings("unchecked")
     public static MagicTargetFilter<MagicPlayer> Player(final String text) {
+        if (RulesText.isGrammarEnabled()) {
+            return RulesText.viaGrammar().players(text);
+        }
         final String arg = toSingular(text);
         return (MagicPlayerFilterImpl)single(arg);
     }
 
     @SuppressWarnings("unchecked")
     public static MagicTargetFilter<MagicItemOnStack> ItemOnStack(final String text) {
+        if (RulesText.isGrammarEnabled()) {
+            return RulesText.viaGrammar().itemsOnStack(text);
+        }
         final String arg = toSingular(text);
         return (MagicStackFilterImpl)single(arg);
     }

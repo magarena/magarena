@@ -1,7 +1,6 @@
 package magic.grammar;
 
 import static magic.grammar.GrammarTesting.assertNone;
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -21,12 +20,11 @@ import org.junit.Test;
 import magic.data.CardDefinitions;
 import magic.model.MagicAbility;
 import magic.model.MagicCardDefinition;
-import magic.model.event.MagicSpellCardEvent;
 import magic.utility.FileIO;
 
 /**
- * Builds the abilities of whole cards with the grammar alone, to compare them with
- * the cards as built by the regex. Leaves out Groovy code.
+ * Loads whole cards with the grammar alone, to compare them with the cards as
+ * loaded with the regex. Leaves out Groovy code.
  */
 public class WholeCardTest {
 
@@ -39,18 +37,10 @@ public class WholeCardTest {
     public void everyCardIsSameAsRegex() throws Exception {
         final List<String> different = new ArrayList<>();
         int cards = 0;
-        int withGrammar = 0;
         for (final File script : GrammarTesting.SCRIPTS.listFiles((dir, name) -> name.endsWith(".txt"))) {
-            final String ability = FileIO.toProp(script).getProperty("ability", "");
+            final String ability = FileIO.toProp(script).getProperty("ability");
             final String effect = FileIO.toProp(script).getProperty("effect");
-            final MagicCardDefinition viaGrammar = load(script, null, null);
-            if (addAbilities(viaGrammar, ability) > 0) {
-                withGrammar++;
-            }
-            if (effect != null) {
-                viaGrammar.add(MagicSpellCardEvent.create(viaGrammar, effect, EffectBuilder::buildOrThrow));
-            }
-            final String diff = diff(load(script, ability.isEmpty() ? null : ability, effect), viaGrammar);
+            final String diff = diff(load(script, ability, effect), loadWithGrammar(script, ability, effect));
             if (diff != null) {
                 different.add(script.getName() + " " + diff);
             }
@@ -58,7 +48,6 @@ public class WholeCardTest {
         }
         assertNone("different", different);
         assertTrue("only " + cards + " cards", cards > 13000);
-        assertTrue("only " + withGrammar + " cards use a grammar", withGrammar > 10000);
     }
 
     /** No ability may go back to the regex unnoticed. */
@@ -89,26 +78,19 @@ public class WholeCardTest {
         assertNone("not unique", failures);
     }
 
-    /** Neither the abilities and effects nor any part of them may be left to the regex. */
+    /** The game can load every card with the grammar, without leaving any part of the text to the regex. */
     @Test
     public void everyCardIsBuiltWithoutRegex() throws Exception {
         final List<String> failures = new ArrayList<>();
         final File[] scripts = GrammarTesting.SCRIPTS.listFiles((dir, name) -> name.endsWith(".txt"));
-        final MagicCardDefinition[] cards = new MagicCardDefinition[scripts.length];
-        for (int i = 0; i < scripts.length; i++) {
-            cards[i] = load(scripts[i], null, null);
-        }
         try (WithoutRegex withoutRegex = new WithoutRegex()) {
             withoutRegex.assertDisabled();
-            for (int i = 0; i < scripts.length; i++) {
-                final Properties script = FileIO.toProp(scripts[i]);
+            for (final File script : scripts) {
+                final Properties properties = FileIO.toProp(script);
                 try {
-                    addAbilities(cards[i], script.getProperty("ability", ""));
-                    if (script.getProperty("effect") != null) {
-                        EffectBuilder.buildOrThrow(script.getProperty("effect"));
-                    }
-                } catch (final RuntimeException e) {
-                    failures.add(scripts[i].getName() + " " + e + "\n    " + Arrays.stream(e.getStackTrace()).limit(6).collect(Collectors.toList()));
+                    loadWithGrammar(script, properties.getProperty("ability"), properties.getProperty("effect"));
+                } catch (final Exception e) {
+                    failures.add(script.getName() + " " + e + "\n    " + Arrays.stream(e.getStackTrace()).limit(6).collect(Collectors.toList()));
                 }
             }
         }
@@ -124,9 +106,7 @@ public class WholeCardTest {
         final String trigger = "When SN dies, draw a card.";
         final String given = "Creatures you control get +1/+1.";
         final MagicCardDefinition card = load(script, trigger + ";" + given, null);
-        final MagicCardDefinition same = load(script, null, null);
-        assertEquals(2, addAbilities(same, trigger + ";" + given));
-        assertNull(diff(card, same));
+        assertNull(diff(card, loadWithGrammar(script, trigger + ";" + given, null)));
         for (final String other : Arrays.asList(
             trigger,
             given,
@@ -134,20 +114,18 @@ public class WholeCardTest {
             trigger + ";Creatures you control get +1/+2.",
             "When SN dies, draw two cards.;" + given
         )) {
-            assertNotNull(other, diff(card, load(script, other, null)));
+            assertNotNull(other, diff(card, loadWithGrammar(script, other, null)));
         }
     }
 
-    /** In the same order as MagicCardDefinition.loadAbilities. Returns how many were added. */
-    private static int addAbilities(final MagicCardDefinition card, final String abilities) {
-        int added = 0;
-        for (final String text : abilities.split("\\s*;\\s*")) {
-            if (!text.isEmpty()) {
-                assertTrue("not covered: " + text, AbilityGrammar.addAbility(card, text));
-                added++;
-            }
+    /** Loads the card as the game does if it uses the grammar. */
+    private static MagicCardDefinition loadWithGrammar(final File script, final String abilities, final String effect) throws Exception {
+        System.setProperty("grammar", "true");
+        try {
+            return load(script, abilities, effect);
+        } finally {
+            System.clearProperty("grammar");
         }
-        return added;
     }
 
     private static MagicCardDefinition load(final File script, final String abilities, final String effect) throws Exception {

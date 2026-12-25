@@ -34,6 +34,7 @@ import org.codehaus.groovy.control.customizers.ImportCustomizer;
 
 import groovy.lang.GroovyShell;
 import groovy.transform.CompileStatic;
+import magic.grammar.RulesText;
 import magic.model.MagicCardDefinition;
 import magic.model.MagicChangeCardDefinition;
 import magic.model.MagicColor;
@@ -199,6 +200,7 @@ public class CardDefinitions {
      * loads playable cards.
      */
     public static void loadCardDefinitions(final ProgressReporter reporter) {
+        RulesText.initialize();
 
         reporter.setMessage("Sorting card script files...");
         final File[] scriptFiles = MagicFileSystem.getSortedScriptFiles(SCRIPTS_DIRECTORY);
