@@ -7,7 +7,6 @@ import java.util.function.Function;
 
 import magic.data.EnglishToInt;
 import magic.exception.ScriptParseException;
-import magic.model.MagicAbility;
 import magic.model.MagicCard;
 import magic.model.MagicColor;
 import magic.model.MagicCounterType;
@@ -68,7 +67,7 @@ final class ConditionBuilder {
             MagicCondition.IS_ENCHANTMENT :
             MagicConditionFactory.SelfIs(permanents(t))
         ),
-        HasKeyword(t -> MagicConditionFactory.HasAbility(MagicAbility.getAbility(t.capture("keyword")))),
+        HasKeyword(t -> MagicConditionFactory.HasAbility(Quality.getKeyword(t.capture("keyword")))),
         HasCounter(t -> MagicConditionFactory.CounterAtLeast(counter(t), 1)),
         CountersAtLeast(t -> MagicConditionFactory.CounterAtLeast(counter(t), amount(t))),
         CountersAtMost(t -> MagicConditionFactory.CounterAtMost(counter(t), amount(t))),

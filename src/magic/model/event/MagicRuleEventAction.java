@@ -3428,6 +3428,8 @@ public enum MagicRuleEventAction {
     private final MagicTargetPicker<?> picker;
     private final MagicTiming timing;
     private final String name;
+    // not about the source of the effect
+    private final boolean independent;
 
     private MagicRuleEventAction(final String aPattern) {
         this(aPattern, MagicTargetHint.None, MagicDefaultTargetPicker.create(), MagicTiming.None, "", MagicEventAction.NONE);
@@ -3492,6 +3494,7 @@ public enum MagicRuleEventAction {
         timing = aTiming;
         name = aName;
         action = aAction;
+        independent = !pattern.toString().contains("sn");
     }
 
     public boolean matches(final String rule) {
@@ -3527,7 +3530,7 @@ public enum MagicRuleEventAction {
     }
 
     public boolean isIndependent() {
-        return !pattern.toString().contains("sn");
+        return independent;
     }
 
     public MagicChoice getChoice(final RuleMatch matcher) {

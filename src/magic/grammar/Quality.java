@@ -189,7 +189,7 @@ enum Quality {
         return keywords.stream().map(keyword -> with(getKeyword(keyword))).reduce(Description::or).get();
     }
 
-    private static MagicAbility getKeyword(final String keyword) {
+    static MagicAbility getKeyword(final String keyword) {
         return Arrays.stream(MagicAbility.values())
             .filter(ability -> ability.name().equalsIgnoreCase(keyword))
             .findFirst()

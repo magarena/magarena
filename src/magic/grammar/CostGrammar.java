@@ -50,7 +50,7 @@ final class CostGrammar {
             "sacrifice <another:Another> <amount:Amount> <any:Permanents>"
         );
 
-        g.rule("ControlledPermanents", "<Permanents> <Control>");
+        g.rule("ControlledPermanents", "<Permanents> <Control>", "<BarePermanents> <Control> that each share a color with it");
         cost(g, MagicCostEvent.BounceSelf, "return sn to its owner's hand");
         cost(g, MagicCostEvent.BounceMultiple,
             "return <amount:An> <any:Permanent> to its owner's hand",

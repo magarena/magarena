@@ -11,12 +11,15 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Properties;
 import java.util.Random;
+import java.util.stream.Collectors;
 
 import org.junit.BeforeClass;
 import org.junit.Test;
 
 import magic.data.CardDefinitions;
+import magic.model.MagicAbility;
 import magic.model.MagicCardDefinition;
 import magic.model.event.MagicSpellCardEvent;
 import magic.utility.FileIO;
@@ -84,6 +87,34 @@ public class WholeCardTest {
             }
         }
         assertNone("not unique", failures);
+    }
+
+    /** Neither the abilities and effects nor any part of them may be left to the regex. */
+    @Test
+    public void everyCardIsBuiltWithoutRegex() throws Exception {
+        final List<String> failures = new ArrayList<>();
+        final File[] scripts = GrammarTesting.SCRIPTS.listFiles((dir, name) -> name.endsWith(".txt"));
+        final MagicCardDefinition[] cards = new MagicCardDefinition[scripts.length];
+        for (int i = 0; i < scripts.length; i++) {
+            cards[i] = load(scripts[i], null, null);
+        }
+        try (WithoutRegex withoutRegex = new WithoutRegex()) {
+            withoutRegex.assertDisabled();
+            for (int i = 0; i < scripts.length; i++) {
+                final Properties script = FileIO.toProp(scripts[i]);
+                try {
+                    addAbilities(cards[i], script.getProperty("ability", ""));
+                    if (script.getProperty("effect") != null) {
+                        EffectBuilder.buildOrThrow(script.getProperty("effect"));
+                    }
+                } catch (final RuntimeException e) {
+                    failures.add(scripts[i].getName() + " " + e + "\n    " + Arrays.stream(e.getStackTrace()).limit(6).collect(Collectors.toList()));
+                }
+            }
+        }
+        assertNone("uses the regex", failures);
+        // the regex works again
+        assertNotNull(MagicAbility.getAbility("flying"));
     }
 
     /** The comparison means nothing if it cannot tell cards apart. */

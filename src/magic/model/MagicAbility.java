@@ -444,7 +444,7 @@ public enum MagicAbility {
     Conspire("conspire", 20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            card.add(MagicKickerCost.Conspire(new MagicRegularCostEvent(
+            card.add(MagicKickerCost.Conspire(arg.cost(
                 "Tap two untapped creatures you control that each share a color with it"
             )));
             card.add(ThisSpellIsCastTrigger.Conspire);
@@ -731,7 +731,7 @@ public enum MagicAbility {
             card.add(
                 AttacksTrigger.create(
                     MagicTargetFilterFactory.SN,
-                    MagicRuleEventAction.create("SN gets +1/+1 until end of turn.")
+                    arg.createEffect("SN gets +1/+1 until end of turn.")
                 )
             );
         }
@@ -746,8 +746,8 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(BecomesBlockedTrigger.create(
-                MagicTargetFilterFactory.Permanent("SN"),
-                MagicRuleEventAction.create("Defending player loses " + ARG.number(arg) + " life.")
+                MagicTargetFilterFactory.SN,
+                arg.createEffect("Defending player loses " + ARG.number(arg) + " life.")
             ));
         }
     },
@@ -1128,7 +1128,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.addAbility(DoesNotUntap);
             card.add(AtUntapTrigger.createYour(
-                MagicRuleEventAction.create("If SN is tapped, you may untap SN.")
+                arg.createEffect("If SN is tapped, you may untap SN.")
             ));
         }
     },
