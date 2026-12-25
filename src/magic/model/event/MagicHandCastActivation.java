@@ -208,8 +208,7 @@ public class MagicHandCastActivation extends MagicActivation<MagicCard> implemen
         };
     }
 
-    public static final MagicHandCastActivation awaken(final MagicCardDefinition cardDef, final int n, final String costs) {
-        final List<MagicMatchedCostEvent> matchedCostEvents = MagicRegularCostEvent.buildCast(costs);
+    public static final MagicHandCastActivation awaken(final MagicCardDefinition cardDef, final int n, final List<MagicMatchedCostEvent> matchedCostEvents) {
         assert matchedCostEvents.size() > 0;
 
         return new MagicHandCastActivation(CARD_CONDITION, cardDef.getActivationHints(), "Awaken") {

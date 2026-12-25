@@ -1,5 +1,7 @@
 package magic.model.event;
 
+import java.util.function.Function;
+
 import magic.model.MagicCardDefinition;
 import magic.model.MagicChangeCardDefinition;
 import magic.model.MagicGame;
@@ -14,6 +16,9 @@ import magic.model.condition.MagicCondition;
 import magic.model.stack.MagicCardOnStack;
 import magic.model.target.MagicCopyPermanentPicker;
 import magic.model.target.MagicGraveyardTargetPicker;
+import magic.model.target.MagicTarget;
+import magic.model.target.MagicTargetFilter;
+import magic.model.target.MagicTargetHint;
 import magic.model.target.MagicTargetPicker;
 import magic.model.target.MagicTargetType;
 
@@ -24,8 +29,8 @@ public abstract class MagicETBEvent implements MagicCardEvent,MagicEventAction,M
         cdef.setEvent(this);
     }
 
-    public static MagicETBEvent copyOf(final String desc) {
-        final MagicTargetChoice choice = new MagicTargetChoice("a " + desc);
+    public static MagicETBEvent copyOf(final String desc, final Function<String, MagicTargetFilter<MagicTarget>> toFilter) {
+        final MagicTargetChoice choice = new MagicTargetChoice(MagicTargetHint.None, "a " + desc, toFilter);
         final MagicTargetPicker<?> targetPicker = choice.getTargetFilter().acceptType(MagicTargetType.Permanent) ?
             MagicCopyPermanentPicker.create() :
             MagicGraveyardTargetPicker.PutOntoBattlefield;

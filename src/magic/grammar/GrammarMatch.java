@@ -1,18 +1,22 @@
 package magic.grammar;
 
+import java.util.List;
+
 import magic.model.MagicAbilityList;
 import magic.model.MagicAmount;
 import magic.model.MagicCard;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
 import magic.model.RuleMatch;
+import magic.model.condition.MagicCondition;
+import magic.model.event.MagicMatchedCostEvent;
 import magic.model.event.MagicSourceEvent;
 import magic.model.stack.MagicItemOnStack;
 import magic.model.target.MagicTarget;
 import magic.model.target.MagicTargetFilter;
 import magic.model.target.MagicTargetType;
 
-/** Arguments found by the grammar, which also reads the effects, abilities, targets and amounts in them. */
+/** Arguments found by the grammar, which also reads whatever else is described in them. */
 interface GrammarMatch extends RuleMatch {
 
     @Override
@@ -28,6 +32,26 @@ interface GrammarMatch extends RuleMatch {
     @Override
     default MagicAmount amount(final String text) {
         return AmountBuilder.buildOrThrow(text);
+    }
+
+    @Override
+    default MagicMatchedCostEvent cost(final String text) {
+        return CostBuilder.buildOrThrow(text);
+    }
+
+    @Override
+    default List<MagicMatchedCostEvent> costs(final String text) {
+        return CostBuilder.buildAllOrThrow(text);
+    }
+
+    @Override
+    default List<MagicMatchedCostEvent> costsToCast(final String text) {
+        return CostBuilder.buildCastOrThrow(text);
+    }
+
+    @Override
+    default MagicCondition condition(final String text) {
+        return ConditionBuilder.buildOrThrow(text);
     }
 
     @Override

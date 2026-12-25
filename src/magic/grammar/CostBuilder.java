@@ -3,6 +3,7 @@ package magic.grammar;
 import java.util.ArrayList;
 import java.util.List;
 
+import magic.exception.ScriptParseException;
 import magic.model.event.MagicCostEvent;
 import magic.model.event.MagicMatchedCostEvent;
 import magic.model.event.MagicRegularCostEvent;
@@ -10,7 +11,40 @@ import magic.model.event.MagicRegularCostEvent;
 /** Builds the costs that are described by {@link CostGrammar}. */
 final class CostBuilder {
 
+    private static final EarleyParser PARSER = new EarleyParser(AbilityGrammar.getGrammar(), "Costs");
+
     private CostBuilder() {}
+
+    /** Throws ScriptParseException if the text is not a single cost, or is ambiguous. */
+    static MagicMatchedCostEvent buildOrThrow(final String text) {
+        final ParseTree costs = match(text);
+        if (costs.child("costs") != null) {
+            throw new ScriptParseException("more than one cost \"" + text + "\"");
+        }
+        return build(costs.child("last"));
+    }
+
+    /** Throws ScriptParseException if the text is not a list of costs, or is ambiguous. */
+    static List<MagicMatchedCostEvent> buildAllOrThrow(final String text) {
+        final List<MagicMatchedCostEvent> events = new ArrayList<>();
+        for (final ParseTree cost : inOrder(match(text))) {
+            events.add(build(cost));
+        }
+        return events;
+    }
+
+    /** Likewise for the costs to cast a spell for. */
+    static List<MagicMatchedCostEvent> buildCastOrThrow(final String text) {
+        return buildCast(match(text));
+    }
+
+    private static ParseTree match(final String text) {
+        final List<ParseTree> trees = PARSER.parse(text);
+        if (trees.size() != 1) {
+            throw new ScriptParseException((trees.isEmpty() ? "unknown" : "ambiguous") + " cost \"" + text + "\"");
+        }
+        return trees.get(0);
+    }
 
     /** The costs of a list, which has "costs" for all but the "last". */
     static List<ParseTree> inOrder(final ParseTree costs) {

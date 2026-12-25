@@ -129,6 +129,15 @@ final class ConditionBuilder {
         }
     }
 
+    /** Throws ScriptParseException if the text is not a single condition, or is ambiguous. */
+    static MagicCondition buildOrThrow(final String text) {
+        final List<MagicCondition> conditions = ConditionGrammar.build(text);
+        if (conditions.size() != 1) {
+            throw new ScriptParseException("not a single condition \"" + text + "\"");
+        }
+        return conditions.get(0);
+    }
+
     static MagicCondition buildOrThrow(final ParseTree tree) {
         final MagicCondition condition = build(tree);
         if (condition == null) {

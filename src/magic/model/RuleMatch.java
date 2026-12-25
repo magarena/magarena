@@ -1,7 +1,12 @@
 package magic.model;
 
+import java.util.List;
 import java.util.regex.Matcher;
 
+import magic.model.condition.MagicCondition;
+import magic.model.condition.MagicConditionParser;
+import magic.model.event.MagicMatchedCostEvent;
+import magic.model.event.MagicRegularCostEvent;
 import magic.model.event.MagicRuleEventAction;
 import magic.model.event.MagicSourceEvent;
 import magic.model.stack.MagicItemOnStack;
@@ -34,6 +39,26 @@ public interface RuleMatch {
     /** creates the amount that a part of the matched text stands for, one if it is null or empty */
     default MagicAmount amount(final String text) {
         return MagicAmountParser.build(text);
+    }
+
+    /** creates the cost that a part of the matched text stands for, in the same way as the text was matched */
+    default MagicMatchedCostEvent cost(final String text) {
+        return new MagicRegularCostEvent(text);
+    }
+
+    /** likewise for a list of costs */
+    default List<MagicMatchedCostEvent> costs(final String text) {
+        return MagicRegularCostEvent.build(text);
+    }
+
+    /** likewise for the costs to cast a spell, in which the mana takes the place of its mana cost */
+    default List<MagicMatchedCostEvent> costsToCast(final String text) {
+        return MagicRegularCostEvent.buildCast(text);
+    }
+
+    /** creates the condition that a part of the matched text stands for, in the same way as the text was matched */
+    default MagicCondition condition(final String text) {
+        return MagicConditionParser.build(text);
     }
 
     /** the permanents that a part of the matched text describes, found in the same way as the text was matched */

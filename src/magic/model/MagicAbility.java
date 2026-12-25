@@ -378,7 +378,7 @@ public enum MagicAbility {
     Echo("echo( |—)" + ARG.COST,-20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            card.add(new EchoTrigger(new MagicRegularCostEvent(ARG.cost(arg))));
+            card.add(new EchoTrigger(arg.cost(ARG.cost(arg))));
         }
     },
     Bloodthirst("bloodthirst " + ARG.NUMBER,10) {
@@ -411,19 +411,19 @@ public enum MagicAbility {
     Kicker("kicker( |—)" + ARG.COST, 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            card.add(new MagicKickerCost(new MagicRegularCostEvent(ARG.cost(arg))));
+            card.add(new MagicKickerCost(arg.cost(ARG.cost(arg))));
         }
     },
     Buyback("buyback( |—)" + ARG.COST, 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            card.add(MagicKickerCost.Buyback(new MagicRegularCostEvent(ARG.cost(arg))));
+            card.add(MagicKickerCost.Buyback(arg.cost(ARG.cost(arg))));
         }
     },
     Entwine("entwine( |—)" + ARG.COST, 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            card.add(MagicKickerCost.Entwine(new MagicRegularCostEvent(ARG.cost(arg))));
+            card.add(MagicKickerCost.Entwine(arg.cost(ARG.cost(arg))));
         }
     },
     Multikicker("multikicker " + ARG.MANACOST, 0) {
@@ -480,13 +480,13 @@ public enum MagicAbility {
     Cycling("cycling( |—)" + ARG.COST, 20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            card.add(new MagicCyclingActivation(new MagicRegularCostEvent(ARG.cost(arg))));
+            card.add(new MagicCyclingActivation(arg.cost(ARG.cost(arg))));
         }
     },
     TypeCycling(ARG.WORDRUN + "cycling( |—)" + ARG.COST, 20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            final MagicMatchedCostEvent matchedCost = new MagicRegularCostEvent(ARG.cost(arg));
+            final MagicMatchedCostEvent matchedCost = arg.cost(ARG.cost(arg));
             final String type = ARG.wordrun(arg);
             card.add(new MagicTypeCyclingActivation(matchedCost,type));
         }
@@ -553,7 +553,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicCardDefinition cardDef = (MagicCardDefinition)card;
-            final List<MagicMatchedCostEvent> matchedCostEvents = MagicRegularCostEvent.buildCast(ARG.cost(arg));
+            final List<MagicMatchedCostEvent> matchedCostEvents = arg.costsToCast(ARG.cost(arg));
             card.add(new MagicFlashbackActivation(cardDef, matchedCostEvents));
         }
     },
@@ -567,7 +567,7 @@ public enum MagicAbility {
     Eternalize("eternalize( |—)" + ARG.COST, 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            final List<MagicMatchedCostEvent> matchedCostEvents = MagicRegularCostEvent.build(ARG.cost(arg) + ", Exile SN from your graveyard");
+            final List<MagicMatchedCostEvent> matchedCostEvents = arg.costs(ARG.cost(arg) + ", Exile SN from your graveyard");
             card.add(new MagicEternalizeActivation(matchedCostEvents));
         }
     },
@@ -589,21 +589,21 @@ public enum MagicAbility {
     EquipCond("Equip( |—)" + ARG.COST + " to a " + ARG.WORDRUN, 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            final List<MagicMatchedCostEvent> matchedCostEvents = MagicRegularCostEvent.build(ARG.cost(arg));
+            final List<MagicMatchedCostEvent> matchedCostEvents = arg.costs(ARG.cost(arg));
             card.add(new MagicEquipActivation(matchedCostEvents, arg.permanents(ARG.wordrun(arg) + " you control")));
         }
     },
     Equip("Equip( |—)" + ARG.COST, 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            final List<MagicMatchedCostEvent> matchedCostEvents = MagicRegularCostEvent.build(ARG.cost(arg));
+            final List<MagicMatchedCostEvent> matchedCostEvents = arg.costs(ARG.cost(arg));
             card.add(new MagicEquipActivation(matchedCostEvents));
         }
     },
     Megamorph("megamorph " + ARG.COST, 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            final List<MagicMatchedCostEvent> matchedCostEvents = MagicRegularCostEvent.build(ARG.cost(arg));
+            final List<MagicMatchedCostEvent> matchedCostEvents = arg.costs(ARG.cost(arg));
             card.add(new MagicMegamorphActivation(matchedCostEvents));
             card.add(MagicMorphCastActivation.Megamorph);
         }
@@ -626,7 +626,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicCardDefinition cardDef = (MagicCardDefinition)card;
-            final MagicCondition cond = MagicConditionParser.build(ARG.cond(arg));
+            final MagicCondition cond = arg.condition(ARG.cond(arg));
             card.add(MagicHandCastActivation.reduction(cardDef, ARG.number(arg), cond));
         }
     },
@@ -662,7 +662,7 @@ public enum MagicAbility {
     Outlast("outlast "+ARG.COST,10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            final List<MagicMatchedCostEvent> matchedCostEvents = MagicRegularCostEvent.build(ARG.cost(arg) + ", {T}");
+            final List<MagicMatchedCostEvent> matchedCostEvents = arg.costs(ARG.cost(arg) + ", {T}");
             card.add(new MagicOutlastActivation(matchedCostEvents));
         }
     },
@@ -714,7 +714,7 @@ public enum MagicAbility {
     Morph("morph( |—)" + ARG.COST, 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            final List<MagicMatchedCostEvent> matchedCostEvents = MagicRegularCostEvent.build(ARG.cost(arg));
+            final List<MagicMatchedCostEvent> matchedCostEvents = arg.costs(ARG.cost(arg));
             card.add(new MagicMorphActivation(matchedCostEvents));
             card.add(MagicMorphCastActivation.Morph);
         }
@@ -971,21 +971,21 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int n = EnglishToInt.convert(ARG.word1(arg));
             final MagicCounterType counterType = MagicCounterType.getCounterRaw(ARG.word2(arg));
-            final MagicCondition condition = MagicConditionParser.build(ARG.cond(arg));
+            final MagicCondition condition = arg.condition(ARG.cond(arg));
             card.add(new EntersWithCounterTrigger(counterType, n, condition));
         }
     },
     EntersTappedUnless("SN enters the battlefield tapped unless "+ARG.COND+"\\.", -10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            final MagicCondition condition = MagicConditionParser.build(ARG.cond(arg));
+            final MagicCondition condition = arg.condition(ARG.cond(arg));
             card.add(MagicETBEvent.tappedUnless(MagicConditionFactory.Unless(condition)));
         }
     },
     EntersAsCopy("You may have SN enter the battlefield as a copy of any " + ARG.WORDRUN + "\\.", 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            card.add(MagicETBEvent.copyOf(ARG.wordrun(arg)));
+            card.add(MagicETBEvent.copyOf(ARG.wordrun(arg), arg::targets));
         }
     },
     WhenMonstrous("When SN becomes monstrous, " + ARG.EFFECT, 0) {
@@ -1034,7 +1034,7 @@ public enum MagicAbility {
     AlternateCostIf("If " + ARG.COND + ", you may " + ARG.ANY + " rather than pay (SN's|this spell's) mana cost\\.", 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch matcher) {
-            final MagicCondition condition = MagicConditionParser.build(ARG.cond(matcher));
+            final MagicCondition condition = matcher.condition(ARG.cond(matcher));
             final String arg = matcher.group("any").replace(" and ",", ");
             final MagicCardDefinition cardDef = (MagicCardDefinition)card;
             card.add(MagicHandCastActivation.create(cardDef, condition, arg, "Alt"));
@@ -1044,7 +1044,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicCardDefinition cardDef = (MagicCardDefinition)card;
-            card.add(MagicHandCastActivation.awaken(cardDef, ARG.number(arg), ARG.cost(arg)));
+            card.add(MagicHandCastActivation.awaken(cardDef, ARG.number(arg), arg.costsToCast(ARG.cost(arg))));
         }
     },
     CastRestriction("Cast (SN|this spell) " + ARG.ANY, 0) {
@@ -1058,7 +1058,7 @@ public enum MagicAbility {
     AdditionalCost("As an additional cost to cast (SN|this spell), " + ARG.COST, 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            card.add(MagicAdditionalCost.create(new MagicRegularCostEvent(ARG.cost(arg))));
+            card.add(MagicAdditionalCost.create(arg.cost(ARG.cost(arg))));
         }
     },
     HeroicEffect("Whenever you cast a spell that targets SN, " + ARG.EFFECT, 10) {
@@ -1710,7 +1710,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(MagicStatic.StateTrigger(
-                MagicConditionParser.build(ARG.cond(arg)),
+                arg.condition(ARG.cond(arg)),
                 arg.createEffect(ARG.effect(arg))
             ));
         }
@@ -1824,7 +1824,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int[] pt = ARG.pt(arg);
-            final MagicCondition condition = MagicConditionParser.build(ARG.wordrun(arg));
+            final MagicCondition condition = arg.condition(ARG.wordrun(arg));
             final MagicTargetFilter<MagicPermanent> filter = arg.permanents(ARG.wordrun2(arg));
             final MagicAbilityList abList = arg.createAbilities(ARG.any(arg));
             card.add(MagicStatic.genPTStatic(condition, filter, pt[0], pt[1]));
@@ -1834,7 +1834,7 @@ public enum MagicAbility {
     ConditionPumpGroup("As long as " + ARG.WORDRUN + ", " + ARG.WORDRUN2 + " get " + ARG.PT, 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            final MagicCondition condition = MagicConditionParser.build(ARG.wordrun(arg));
+            final MagicCondition condition = arg.condition(ARG.wordrun(arg));
             final MagicTargetFilter<MagicPermanent> filter = arg.permanents(ARG.wordrun2(arg));
             final int[] pt = ARG.pt(arg);
             card.add(MagicStatic.genPTStatic(condition, filter, pt[0], pt[1]));
@@ -1850,7 +1850,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicTargetFilter<MagicPermanent> filter = arg.permanents(ARG.wordrun2(arg));
-            final MagicCondition condition = MagicConditionParser.build(ARG.wordrun(arg));
+            final MagicCondition condition = arg.condition(ARG.wordrun(arg));
             if (arg.group("pt") != null) {
                 final int[] pt = ARG.pt(arg);
                 card.add(MagicStatic.genPTStatic(condition, filter, pt[0], pt[1]));
@@ -1876,7 +1876,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicTargetFilter<MagicPermanent> filter = arg.permanents(ARG.wordrun(arg));
-            final MagicCondition condition = MagicConditionFactory.Unless(MagicConditionParser.build(ARG.wordrun2(arg)));
+            final MagicCondition condition = MagicConditionFactory.Unless(arg.condition(ARG.wordrun2(arg)));
             if (arg.group("pt") != null) {
                 final int [] pt = ARG.pt(arg);
                 card.add(MagicStatic.genPTStatic(condition, filter, pt[0], pt[1]));
@@ -1894,7 +1894,7 @@ public enum MagicAbility {
     ConditionGainGroup("As long as " + ARG.WORDRUN + ", " + ARG.WORDRUN2 + " (has|have) " + ARG.ANY, 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            final MagicCondition condition = MagicConditionParser.build(ARG.wordrun(arg));
+            final MagicCondition condition = arg.condition(ARG.wordrun(arg));
             final MagicTargetFilter<MagicPermanent> filter = arg.permanents(ARG.wordrun2(arg));
             final MagicAbilityList abList = arg.createAbilities(ARG.any(arg));
             card.add(MagicStatic.genABStatic(condition, filter, abList));
