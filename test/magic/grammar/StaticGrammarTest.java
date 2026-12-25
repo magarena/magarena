@@ -246,7 +246,7 @@ public class StaticGrammarTest {
         final ParseTree clause = sentence.child("clause");
         return clause != null &&
             sentence.getLabel() != StaticBuilder.Modifier.Always &&
-            EnumSet.of(StaticBuilder.Clause.CantBlockSelf, StaticBuilder.Clause.ControlsEnchanted).contains(clause.getLabel());
+            EnumSet.of(StaticBuilder.Clause.CantBlockSelf, StaticBuilder.Clause.ControlsEnchanted, StaticBuilder.Clause.HasCharacteristic).contains(clause.getLabel());
     }
 
     private static boolean hasTwoConditions(final String text) {

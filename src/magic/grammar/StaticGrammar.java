@@ -126,6 +126,7 @@ final class StaticGrammar {
             "<BarePermanents>",
             "<BarePermanents> and <BarePermanents>",
             "<BarePermanents> , <BarePermanents> , and <BarePermanents>",
+            "<BarePermanents> , <BarePermanents> , <BarePermanents> , and <BarePermanents>",
             "<SubType> or <SubType> <PermanentTypes>"
         );
         g.rule("GroupQualifier",
@@ -161,6 +162,7 @@ final class StaticGrammar {
         g.labelled("Abilities", StaticBuilder.HAVE, "<Have> <last:GivenAbility>");
         g.rule("Abilities",
             "<last:Limitation>",
+            "<last:CombatLimitation>",
             "<abilities:Abilities> <Separator> <last:GivenAbility>",
             "<abilities:Abilities> <Separator> <Have> <last:GivenAbility>"
         );
@@ -169,6 +171,7 @@ final class StaticGrammar {
             "<keyword:Listed>",
             "<keyword:WithMana>",
             "<limitation:Limitation>",
+            "<limitation:CombatLimitation>",
             "<quoted:Quoted>",
             // these are two abilities
             "<keyword:ProtectionFromColor> and <keyword2:FromColor>"
@@ -179,26 +182,42 @@ final class StaticGrammar {
             g.labelled("FromColor", ability, "from " + color.toLowerCase(Locale.ENGLISH));
         }
 
-        // also things that must or can be done, all of which stand without "have"
-        g.rule("Limitation",
-            "<CombatLimitation>",
-            "doesn't untap during your untap step",
-            "doesn't untap during its controller's untap step",
-            "don't untap during their controllers' untap steps",
-            "its activated abilities can't be activated"
+        // abilities that are granted by an effect or emblem
+        g.rule("GainedAbilities", "<last:GivenAbility>", "<abilities:GainedAbilities> <Separator> <last:GivenAbility>");
+        limitations(g);
+    }
+
+    /** Also things that must or can be done, all of which stand without "have". */
+    private static void limitations(final Grammar g) {
+        g.labelled("Limitation", MagicAbility.DoesNotUntap, "doesn't untap during your untap step");
+        g.labelled("Limitation", MagicAbility.DoesNotUntap, "doesn't untap during its controller's untap step");
+        g.labelled("Limitation", MagicAbility.DoesNotUntap, "don't untap during their controllers' untap steps");
+        g.labelled("Limitation", MagicAbility.CantActivateAbilities, "its activated abilities can't be activated");
+
+        g.labelled("CombatLimitation", MagicAbility.CannotAttack, "can't attack");
+        g.labelled("CombatLimitation", MagicAbility.CannotBlock, "can't block");
+        g.labelled("CombatLimitation", MagicAbility.CannotAttackOrBlock, "can't attack or block");
+        g.labelled("CombatLimitation", MagicAbility.CantBlockPermanent, "can't block <wordrun:SomeOfGroup>");
+        g.labelled("CombatLimitation", MagicAbility.Unblockable, "can't be blocked");
+        g.labelled("CombatLimitation", MagicAbility.CannotBeBlockedByPermanent, "can't be blocked by <wordrun:Blockers>");
+        g.labelled("CombatLimitation", MagicAbility.CannotBeBlockedByPermanent,
+            "can't be blocked by <wordrun:WhiteOrRedBlockers>"
         );
-        g.rule("CombatLimitation",
-            "can't attack", "can't block", "can't attack or block", "can't block <SomeOfGroup>",
-            "can't be blocked", "can't be blocked by <Blockers>", "can't be blocked except by <Blockers>",
-            "can block only creatures with flying",
-            "can attack as though <ItOrThey> didn't have defender",
-            "can block creatures with shadow as though they didn't have shadow",
-            "can block creatures with shadow as though sn had shadow",
-            "attack each combat if able", "attacks each combat if able",
-            "can't activate abilities"
-        );
+        g.labelled("CombatLimitation", MagicAbility.CannotBeBlockedExceptByPermanent, "can't be blocked except by <wordrun:Blockers>");
+        // similar to fear, which is for black
+        g.labelled("CombatLimitation", MagicAbility.WhiteFear, "can't be blocked except by artifact creatures and/or white creatures");
+        g.labelled("CombatLimitation", MagicAbility.RedFear, "can't be blocked except by artifact creatures and/or red creatures");
+        g.labelled("CombatLimitation", MagicAbility.CannotBlockWithoutFlying, "can block only creatures with flying");
+        g.labelled("CombatLimitation", MagicAbility.CanAttackWithDefender, "can attack as though <ItOrThey> didn't have defender");
+        g.labelled("CombatLimitation", MagicAbility.CanBlockShadow, "can block creatures with shadow as though they didn't have shadow");
+        g.labelled("CombatLimitation", MagicAbility.CanBlockShadow, "can block creatures with shadow as though sn had shadow");
+        g.labelled("CombatLimitation", MagicAbility.AttacksEachTurnIfAble, "attack each combat if able");
+        g.labelled("CombatLimitation", MagicAbility.AttacksEachTurnIfAble, "attacks each combat if able");
+        g.labelled("CombatLimitation", MagicAbility.CantActivateAbilities, "can't activate abilities");
         g.terminal("ItOrThey", CommonRules.words("it", "they"));
-        g.rule("Blockers", "<SomeOfGroup>", "<SubTypes> or <SubTypes>", "artifact creatures and/or <Color> creatures");
+        g.rule("Blockers", "<SomeOfGroup>", "<SubTypes> or <SubTypes>", "artifact creatures and/or <OtherColor> creatures");
+        g.terminal("OtherColor", CommonRules.words("blue", "black", "green"));
+        g.rule("WhiteOrRedBlockers", "artifact creatures and/or white creatures", "artifact creatures and/or red creatures");
     }
 
     /** what comes after "for each" */

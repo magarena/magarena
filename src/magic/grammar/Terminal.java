@@ -64,7 +64,7 @@ final class Terminal {
         return new Terminal(accepts, true, Arrays.asList(end.split(" ")), false, Arrays.asList(samples));
     }
 
-    /** text between double quotes, which is a sentence of its own */
+    /** text between double quotes, or single ones inside of those, which is a sentence of its own */
     static Terminal quoted(final String... samples) {
         return new Terminal(null, false, false, Arrays.asList(samples));
     }
@@ -111,6 +111,15 @@ final class Terminal {
     }
 
     private static int matchQuoted(final Tokens tokens, final int start) {
+        if (tokens.lower(start).equals("\u2018")) {
+            // the closing quote is only told apart from an apostrophe by the period before it
+            for (int i = start + 1; i < tokens.size(); i++) {
+                if (tokens.lower(i).endsWith(".'")) {
+                    return i + 1;
+                }
+            }
+            return -1;
+        }
         if (!tokens.lower(start).equals("\"")) {
             return -1;
         }

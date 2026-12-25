@@ -22,6 +22,11 @@ public interface RuleMatch {
         return MagicRuleEventAction.create(text);
     }
 
+    /** creates the abilities listed in a part of the matched text, in the same way as the text was matched */
+    default MagicAbilityList createAbilities(final String text) {
+        return MagicAbility.getAbilityList(text);
+    }
+
     static RuleMatch of(final Matcher matcher) {
         return new RuleMatch() {
             @Override

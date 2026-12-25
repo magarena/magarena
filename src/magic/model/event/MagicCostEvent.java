@@ -288,13 +288,13 @@ public enum MagicCostEvent {
     DamageYou("SN deals " + ARG.NUMBER + " damage to you") {
         @Override
         public MagicEvent toEvent(final RuleMatch arg, final MagicSource source) {
-            return MagicRuleEventAction.create(arg.group()).getEvent(source);
+            return arg.createEffect(arg.group()).getEvent(source);
         }
     },
     DoesntUntap("SN doesn't untap during your next untap step") {
         @Override
         public MagicEvent toEvent(final RuleMatch arg, final MagicSource source) {
-            return MagicRuleEventAction.create(arg.group()).getEvent(source);
+            return arg.createEffect(arg.group()).getEvent(source);
         }
         @Override
         public boolean isIndependent() {

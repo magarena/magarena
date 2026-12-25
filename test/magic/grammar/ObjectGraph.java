@@ -63,6 +63,10 @@ final class ObjectGraph {
         if (a instanceof RuleMatch && b instanceof RuleMatch && a.getClass() != b.getClass()) {
             return diffArguments((RuleMatch)a, (RuleMatch)b, path);
         }
+        if (GrammarTesting.REPLACED.contains(a) && GrammarTesting.REPLACED.contains(b)) {
+            // which of these it is only depends on how it is written
+            return null;
+        }
         if (a == null || b == null || a.getClass() != b.getClass()) {
             return path + ": " + describe(a) + " vs " + describe(b);
         }

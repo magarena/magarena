@@ -103,6 +103,7 @@ final class GrammarTesting {
         if (!AbilityGrammar.addAbility(card, text)) {
             throw new IllegalArgumentException("not covered: " + text);
         }
+        removeReplaced(card);
         return card;
     }
 

@@ -1143,7 +1143,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(MagicStatic.linkedABStatic(
-                MagicAbility.getAbilityList(
+                arg.createAbilities(
                     ARG.any(arg)
                 )
             ));
@@ -1826,7 +1826,7 @@ public enum MagicAbility {
             final int[] pt = ARG.pt(arg);
             final MagicCondition condition = MagicConditionParser.build(ARG.wordrun(arg));
             final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun2(arg));
-            final MagicAbilityList abList = MagicAbility.getAbilityList(ARG.any(arg));
+            final MagicAbilityList abList = arg.createAbilities(ARG.any(arg));
             card.add(MagicStatic.genPTStatic(condition, filter, pt[0], pt[1]));
             card.add(MagicStatic.genABStatic(condition, filter, abList));
         }
@@ -1859,7 +1859,7 @@ public enum MagicAbility {
                 card.add(MagicStatic.genABStatic(
                     condition,
                     filter,
-                    MagicAbility.getAbilityList(
+                    arg.createAbilities(
                         ARG.any(arg)
                     )
                 ));
@@ -1886,7 +1886,7 @@ public enum MagicAbility {
                 card.add(MagicStatic.genABStatic(
                     condition,
                     filter,
-                    MagicAbility.getAbilityList(abText)
+                    arg.createAbilities(abText)
                 ));
             }
         }
@@ -1896,7 +1896,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicCondition condition = MagicConditionParser.build(ARG.wordrun(arg));
             final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun2(arg));
-            final MagicAbilityList abList = MagicAbility.getAbilityList(ARG.any(arg));
+            final MagicAbilityList abList = arg.createAbilities(ARG.any(arg));
             card.add(MagicStatic.genABStatic(condition, filter, abList));
         }
     },
@@ -1919,7 +1919,7 @@ public enum MagicAbility {
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int[] pt = ARG.pt(arg);
             final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
-            final MagicAbilityList abList = MagicAbility.getAbilityList(ARG.any(arg));
+            final MagicAbilityList abList = arg.createAbilities(ARG.any(arg));
             card.add(MagicStatic.genPTStatic(filter, pt[0], pt[1]));
             card.add(MagicStatic.genABStatic(filter, abList));
         }
@@ -1958,7 +1958,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
-            final MagicAbilityList abList = MagicAbility.getAbilityList(ARG.any(arg));
+            final MagicAbilityList abList = arg.createAbilities(ARG.any(arg));
             card.add(MagicStatic.genABStatic(filter, abList));
         }
     },
@@ -1966,7 +1966,7 @@ public enum MagicAbility {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicTargetFilter<MagicPermanent> filter = MagicTargetFilterFactory.Permanent(ARG.wordrun(arg));
-            final MagicAbilityList abList = MagicAbility.getAbilityList(ARG.any(arg));
+            final MagicAbilityList abList = arg.createAbilities(ARG.any(arg));
             card.add(MagicStatic.genABGameStatic(filter, abList));
         }
     },

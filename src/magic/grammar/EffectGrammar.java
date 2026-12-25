@@ -1,5 +1,6 @@
 package magic.grammar;
 
+import magic.model.MagicAbility;
 import magic.model.event.MagicRuleEventAction;
 
 /**
@@ -14,6 +15,7 @@ import magic.model.event.MagicRuleEventAction;
 final class EffectGrammar {
 
     static final String START = "EffectSentence";
+    static final String GRANTED = "Granted";
 
     private EffectGrammar() {}
 
@@ -402,18 +404,18 @@ final class EffectGrammar {
 
     private static void abilities(final Grammar g) {
         g.terminal("Gain", CommonRules.words("gain", "gains"));
-        g.rule("GainedAbilities", "<GivenAbility>", "<GainedAbilities> <Separator> <GivenAbility>");
         effect(g, MagicRuleEventAction.GainAbility, "<it:AffectedPermanents> <Gain> <ability:GainedAbilities>");
         effect(g, MagicRuleEventAction.GainAbility, "<it:AffectedPermanents> <Gain> <ability:GainedAbilities> <ueot:UntilEndOfTurn>");
         g.rule("UntilEndOfTurn", "until end of turn");
 
         effect(g, MagicRuleEventAction.GainAbilityCan, "<it:AffectedPermanents> <ability:CombatLimitation> this turn");
         effect(g, MagicRuleEventAction.GainAbilityCan, "<it:AffectedPermanents> <ability:LimitationThisTurn>");
-        g.rule("LimitationThisTurn",
-            "attack this turn if able",
-            "attacks this turn if able",
-            "can attack this turn as though it didn't have defender"
-        );
+        g.labelled("LimitationThisTurn", MagicAbility.AttacksEachTurnIfAble, "attack this turn if able");
+        g.labelled("LimitationThisTurn", MagicAbility.AttacksEachTurnIfAble, "attacks this turn if able");
+        g.labelled("LimitationThisTurn", MagicAbility.CanAttackWithDefender, "can attack this turn as though it didn't have defender");
+
+        // when only the abilities are left of an effect, see GrantedBuilder
+        g.rule(GRANTED, "<abilities:GainedAbilities>", "<abilities:GainedAbilities> .", "<limitation:LimitationThisTurn>");
 
         g.terminal("Lose", CommonRules.words("lose", "loses"));
         effect(g, MagicRuleEventAction.LoseAbility, "<it:AffectedPermanents> <Lose> <ability:GainedAbilities>");

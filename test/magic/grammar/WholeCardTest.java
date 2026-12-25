@@ -132,6 +132,7 @@ public class WholeCardTest {
 
     private static String diff(final MagicCardDefinition viaRegex, final MagicCardDefinition viaGrammar) {
         GrammarTesting.removeReplaced(viaRegex);
+        GrammarTesting.removeReplaced(viaGrammar);
         return ObjectGraph.diffCard(viaRegex, viaGrammar);
     }
 }

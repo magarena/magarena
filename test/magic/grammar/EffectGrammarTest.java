@@ -123,6 +123,20 @@ public class EffectGrammarTest {
         });
     }
 
+    /** No card has these yet, and the samples for generated text have only few quotes. */
+    @Test
+    public void quotedAbilityIsSameAsRegex() {
+        for (final String text : Arrays.asList(
+            "Target creature gains \"Other creatures you control get +1/+1.\" until end of turn.",
+            "Target creature gains \"Creatures you control have flying.\" until end of turn.",
+            "Creatures you control gain \"{T}: Draw a card.\" and flying until end of turn.",
+            "You get an emblem with \"At the beginning of your upkeep, draw a card.\" and \"Creatures you control have haste.\""
+        )) {
+            final MagicSourceEvent viaRegex = MagicRuleEventAction.create(text);
+            assertNull(text, ObjectGraph.diff(viaRegex, EffectBuilder.build(text)));
+        }
+    }
+
     /** Creates every token of the game in all the ways that the regex knows. */
     @Test
     public void everyTokenIsSameAsRegex() {

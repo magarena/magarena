@@ -1046,7 +1046,7 @@ public enum MagicRuleEventAction {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPlayer> filter = ARG.playersParse(matcher);
-            final MagicAbilityList abilityList = MagicAbility.getAbilityList(ARG.any(matcher));
+            final MagicAbilityList abilityList = matcher.createAbilities(ARG.any(matcher));
             return (game, event) -> {
                 for (final MagicPlayer it : ARG.players(event, matcher, filter)) {
                     abilityList.giveAbility(game, event.getPermanent(), it);
@@ -1311,7 +1311,7 @@ public enum MagicRuleEventAction {
             final MagicAmount eachCount = ARG.each(matcher);
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             final MagicAbilityList abilityList = matcher.group("ability") != null ?
-                MagicAbility.getAbilityList(matcher.group("ability")) : null;
+                matcher.createAbilities(matcher.group("ability")) : null;
             return (game, event) -> {
                 final int power = MagicAmount.countEachProduct(powerCount, eachCount, event);
                 final int toughness = MagicAmount.countEachProduct(toughnessCount, eachCount, event);
@@ -1365,7 +1365,7 @@ public enum MagicRuleEventAction {
             final String[] pt = ARG.ptStr(matcher);
             final MagicAmount powerCounter = MagicAmountParser.build(pt[0]);
             final MagicAmount toughnessCounter = MagicAmountParser.build(pt[1]);
-            final MagicAbilityList abilityList = MagicAbility.getAbilityList(matcher.group("ability"));
+            final MagicAbilityList abilityList = matcher.createAbilities(matcher.group("ability"));
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 final int power = powerCounter.getAmount(event);
@@ -2920,7 +2920,7 @@ public enum MagicRuleEventAction {
     ) {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
-            final MagicAbilityList abilityList = MagicAbility.getAbilityList(matcher.group("ability"));
+            final MagicAbilityList abilityList = matcher.createAbilities(matcher.group("ability"));
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             final boolean duration = matcher.group("ueot") != null ? MagicStatic.UntilEOT : MagicStatic.Forever;
             return (game, event) -> {
@@ -2932,7 +2932,7 @@ public enum MagicRuleEventAction {
 
         @Override
         public MagicTiming getTiming(final RuleMatch matcher) {
-            final MagicAbility ability = MagicAbility.getAbilityList(matcher.group("ability")).getFirst();
+            final MagicAbility ability = matcher.createAbilities(matcher.group("ability")).getFirst();
             switch (ability) {
                 case Haste:
                 case Vigilance:
@@ -2947,7 +2947,7 @@ public enum MagicRuleEventAction {
 
         @Override
         protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
-            final MagicAbility ability = MagicAbility.getAbilityList(matcher.group("ability")).getFirst();
+            final MagicAbility ability = matcher.createAbilities(matcher.group("ability")).getFirst();
             switch (ability) {
                 case Deathtouch:
                     return MagicDeathtouchTargetPicker.create();
@@ -2977,7 +2977,7 @@ public enum MagicRuleEventAction {
         @Override
         public MagicCondition[] getConditions(final RuleMatch matcher) {
             if (matcher.group("sn") != null) {
-                final MagicAbility ability = MagicAbility.getAbilityList(matcher.group("ability")).getFirst();
+                final MagicAbility ability = matcher.createAbilities(matcher.group("ability")).getFirst();
                 return new MagicCondition[]{
                     MagicConditionFactory.NoAbility(ability)
                 };
@@ -3014,7 +3014,7 @@ public enum MagicRuleEventAction {
     ) {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
-            final MagicAbilityList abilityList = MagicAbility.getAbilityList(matcher.group("ability"));
+            final MagicAbilityList abilityList = matcher.createAbilities(matcher.group("ability"));
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 if (filter.isStatic()) {
@@ -3037,7 +3037,7 @@ public enum MagicRuleEventAction {
 
         @Override
         public MagicTiming getTiming(final RuleMatch matcher) {
-            final MagicAbility ability = MagicAbility.getAbilityList(matcher.group("ability")).getFirst();
+            final MagicAbility ability = matcher.createAbilities(matcher.group("ability")).getFirst();
             switch (ability) {
                 case CannotAttack:
                 case AttacksEachTurnIfAble:
@@ -3052,7 +3052,7 @@ public enum MagicRuleEventAction {
 
         @Override
         protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
-            final MagicAbility ability = MagicAbility.getAbilityList(matcher.group("ability")).getFirst();
+            final MagicAbility ability = matcher.createAbilities(matcher.group("ability")).getFirst();
             switch (ability) {
                 case CannotAttack:
                     return new MagicNoCombatTargetPicker(true, false, false);
@@ -3071,7 +3071,7 @@ public enum MagicRuleEventAction {
 
         @Override
         public MagicTargetHint getHint(final RuleMatch matcher) {
-            final MagicAbility ability = MagicAbility.getAbility(matcher.group("ability"));
+            final MagicAbility ability = matcher.createAbilities(matcher.group("ability")).getFirst();
             if (ability.getName().contains("be blocked")) {
                 return MagicTargetHint.Positive;
             } else {
@@ -3095,7 +3095,7 @@ public enum MagicRuleEventAction {
     ) {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
-            final MagicAbilityList abilityList = MagicAbility.getAbilityList(matcher.group("ability"));
+            final MagicAbilityList abilityList = matcher.createAbilities(matcher.group("ability"));
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             final boolean duration = matcher.group("ueot") != null ? MagicStatic.UntilEOT : MagicStatic.Forever;
             return (game, event) -> {
@@ -3112,7 +3112,7 @@ public enum MagicRuleEventAction {
 
         @Override
         protected MagicTargetPicker<?> getPicker(final RuleMatch matcher) {
-            final MagicAbility ability = MagicAbility.getAbilityList(matcher.group("ability")).getFirst();
+            final MagicAbility ability = matcher.createAbilities(matcher.group("ability")).getFirst();
             return new MagicLoseAbilityTargetPicker(ability);
         }
 
@@ -3124,7 +3124,7 @@ public enum MagicRuleEventAction {
         @Override
         public MagicCondition[] getConditions(final RuleMatch matcher) {
             if (matcher.group("sn") != null) {
-                final MagicAbility ability = MagicAbility.getAbilityList(matcher.group("ability")).getFirst();
+                final MagicAbility ability = matcher.createAbilities(matcher.group("ability")).getFirst();
                 return new MagicCondition[]{
                     MagicConditionFactory.HasAbility(ability)
                 };

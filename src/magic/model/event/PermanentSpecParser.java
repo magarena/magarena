@@ -5,7 +5,6 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Set;
 
-import magic.model.MagicAbility;
 import magic.model.MagicAbilityList;
 import magic.model.MagicColor;
 import magic.model.MagicSubType;
@@ -51,7 +50,7 @@ public class PermanentSpecParser {
         }
 
         abilities = matcher.group("ability") == null ? null :
-            MagicAbility.getAbilityList(matcher.group("ability"));
+            matcher.createAbilities(matcher.group("ability"));
 
         duration = matcher.group("duration") != null;
         additionTo = matcher.group("additionTo") != null;

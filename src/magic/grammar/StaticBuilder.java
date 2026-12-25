@@ -1,12 +1,10 @@
 package magic.grammar;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import magic.data.EnglishToInt;
 import magic.exception.ScriptParseException;
 import magic.model.MagicAbility;
-import magic.model.MagicAbilityList;
 import magic.model.MagicAbilityStore;
 import magic.model.MagicAmountParser;
 import magic.model.MagicCardDefinition;
@@ -63,6 +61,12 @@ final class StaticBuilder {
         You,
         Anyone
     }
+
+    /**
+     * For all abilities that change permanents. The regex has many for them that only differ in
+     * how they are written, but there must be one, as the game looks at the first of a list.
+     */
+    private static final MagicAbility GRANTS = MagicAbility.LordGain;
 
     /** label for abilities that start with "have" */
     static final Object HAVE = "Have";
@@ -138,6 +142,11 @@ final class StaticBuilder {
         if ((effect.child("x") != null) != (modifier == Modifier.WhereX)) {
             throw unsupported(sentence);
         }
+        if (modifier == Modifier.Always && isOwnLimitation(clause)) {
+            GrantedBuilder.addLimitation(effect.child("abilities").child("last"), store);
+            return;
+        }
+        store.addAbility(GRANTS);
         switch (modifier) {
             case Always:
                 always(clause, affected, effect, store);
@@ -164,6 +173,18 @@ final class StaticBuilder {
         }
     }
 
+    /** "SN can't block" is an ability of SN itself, not one that it gives. */
+    private static boolean isOwnLimitation(final ParseTree clause) {
+        final ParseTree effect = clause.child("effect");
+        final ParseTree abilities = effect.child("abilities");
+        return isSelf(clause) &&
+            effect.child("pt") == null &&
+            abilities != null &&
+            !startsWithHave(abilities) &&
+            abilities.child("abilities") == null &&
+            abilities.child("last").getLabel() != MagicAbility.CantActivateAbilities;
+    }
+
     private static void always(
         final ParseTree clause,
         final MagicTargetFilter<MagicPermanent> affected,
@@ -172,14 +193,7 @@ final class StaticBuilder {
     ) {
         final ParseTree abilities = effect.child("abilities");
         if (effect.child("pt") == null && !startsWithHave(abilities)) {
-            // "SN can't block" is an ability of SN itself, not one that it gives
-            final String text = "SN " + abilities.getText();
-            final MagicAbility own = isSelf(clause) ? MagicAbility.getAbility(text) : MagicAbility.LordGainCan;
-            if (own != MagicAbility.LordGainCan) {
-                own.addAbility(store, text);
-            } else {
-                store.add(MagicStatic.genABGameStatic(affected, abilities(abilities)));
-            }
+            store.add(MagicStatic.genABGameStatic(affected, GrantedBuilder.build(abilities)));
             return;
         }
         if (effect.child("pt") != null) {
@@ -187,7 +201,7 @@ final class StaticBuilder {
             store.add(MagicStatic.genPTStatic(affected, pt[0], pt[1]));
         }
         if (abilities != null) {
-            store.add(MagicStatic.genABStatic(affected, abilities(abilities)));
+            store.add(MagicStatic.genABStatic(affected, GrantedBuilder.build(abilities)));
         }
     }
 
@@ -202,11 +216,12 @@ final class StaticBuilder {
             store.add(MagicStatic.genPTStatic(condition, affected, pt[0], pt[1]));
         }
         if (effect.child("abilities") != null) {
-            store.add(MagicStatic.genABStatic(condition, affected, abilities(effect.child("abilities"))));
+            store.add(MagicStatic.genABStatic(condition, affected, GrantedBuilder.build(effect.child("abilities"))));
         }
     }
 
     private static void paired(final ParseTree effect, final MagicAbilityStore store) {
+        store.addAbility(GRANTS);
         if (effect.child("x") != null) {
             throw unsupported(effect);
         }
@@ -215,7 +230,7 @@ final class StaticBuilder {
             store.add(MagicStatic.genPTStatic(pt[0], pt[1]));
         }
         if (effect.child("abilities") != null) {
-            store.add(MagicStatic.linkedABStatic(abilities(effect.child("abilities"))));
+            store.add(MagicStatic.linkedABStatic(GrantedBuilder.build(effect.child("abilities"))));
         }
     }
 
@@ -313,40 +328,5 @@ final class StaticBuilder {
         return abilities.child("abilities") != null ?
             startsWithHave(abilities.child("abilities")) :
             abilities.getLabel() == HAVE;
-    }
-
-    private static MagicAbilityList abilities(final ParseTree abilities) {
-        final MagicAbilityList list = new MagicAbilityList();
-        final List<ParseTree> inOrder = new ArrayList<>();
-        for (ParseTree tree = abilities; tree != null; tree = tree.child("abilities")) {
-            inOrder.add(0, tree.child("last"));
-        }
-        for (final ParseTree ability : inOrder) {
-            addAbility(ability, list);
-        }
-        return list;
-    }
-
-    private static void addAbility(final ParseTree given, final MagicAbilityList list) {
-        // a limitation without "have" is not wrapped in an ability
-        final String limitation = given.child("limitation") != null ? given.capture("limitation") : given.getText();
-        if (given.child("keyword") != null) {
-            KeywordBuilder.add(given.child("keyword"), list);
-            if (given.child("keyword2") != null) {
-                KeywordBuilder.add(given.child("keyword2"), list);
-            }
-        } else if (given.child("quoted") != null) {
-            final String quoted = given.capture("quoted");
-            addQuoted(MagicAbility.renameThis(quoted.substring(1, quoted.length() - 1).trim()), list);
-        } else {
-            MagicAbility.getAbility(limitation).addAbility(list, limitation);
-        }
-    }
-
-    private static void addQuoted(final String text, final MagicAbilityList list) {
-        if (!AbilityGrammar.addAbility(list, text)) {
-            // not part of the grammar yet
-            MagicAbility.getAbility(text).addAbility(list, text);
-        }
     }
 }
