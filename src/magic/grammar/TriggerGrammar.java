@@ -2,8 +2,8 @@ package magic.grammar;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
-import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 import magic.exception.ScriptParseException;
@@ -11,10 +11,11 @@ import magic.model.MagicAbility;
 import magic.model.MagicAbilityStore;
 import magic.model.MagicColor;
 import magic.model.MagicSubType;
-import magic.model.RuleMatch;
 
 /**
  * Grammar for "When/Whenever [event or state], [effect]".
+ * <p>
+ * This only describes the sentence, {@link TriggerBuilder} decides what it means.
  * <p>
  * Every sentence must have exactly one derivation. Alternatives are kept apart by
  * what they accept and never by their order, so when a new rule makes a sentence
@@ -26,12 +27,9 @@ public final class TriggerGrammar {
 
     private static final String START = "Trigger";
 
-    // Text after the event that has a rule of its own. The effect terminal of the
-    // same event excludes it. These go away once effects are part of the grammar.
-    private static final Pattern PAID_KICKER = matching("if (it was kicked|its (surge|spectacle) cost was paid), .+");
-    // same text as in MagicAbility.LeavesReturnExile
-    private static final Pattern RETURN_EXILED = matching(
-        "(each player returns|return) (the exiled card(s)? |all cards exiled with it |all cards exiled with SN )?to the battlefield (under (its|their) owner('s|s') control|all cards he or she owns exiled with SN).(\\.)?"
+    // Effects are not part of the grammar yet, so keep them apart from the conditions that are.
+    private static final Pattern PAID = Pattern.compile(
+        "if (it was kicked|its (surge|spectacle) cost was paid), .+", Pattern.CASE_INSENSITIVE
     );
 
     private static final Grammar GRAMMAR = create();
@@ -40,7 +38,7 @@ public final class TriggerGrammar {
     private TriggerGrammar() {}
 
     /**
-     * Returns the only way to read the text, or null if the grammar does not cover it.
+     * Returns the only way to read the text, or null if there is no ability for it.
      * Throws ScriptParseException if there is more than one way.
      */
     public static Match match(final String text) {
@@ -48,7 +46,10 @@ public final class TriggerGrammar {
         if (trees.size() > 1) {
             throw new ScriptParseException("ambiguous trigger \"" + text + "\"\n  " + trees.get(0) + "\n  " + trees.get(1));
         }
-        return trees.isEmpty() ? null : new Match(trees.get(0));
+        final List<TriggerBuilder.Part> parts = trees.isEmpty() ?
+            Collections.<TriggerBuilder.Part>emptyList() :
+            TriggerBuilder.build(trees.get(0));
+        return parts.isEmpty() ? null : new Match(parts);
     }
 
     static List<ParseTree> parse(final String text) {
@@ -59,44 +60,22 @@ public final class TriggerGrammar {
         return GRAMMAR;
     }
 
-    public static final class Match implements RuleMatch {
-        private final ParseTree tree;
+    public static final class Match {
+        private final List<TriggerBuilder.Part> parts;
 
-        private Match(final ParseTree aTree) {
-            tree = aTree;
+        private Match(final List<TriggerBuilder.Part> aParts) {
+            parts = aParts;
         }
 
-        public MagicAbility getAbility() {
-            return (MagicAbility)tree.getProduction().getLabel();
+        List<TriggerBuilder.Part> getParts() {
+            return parts;
         }
 
         public void addAbility(final MagicAbilityStore store) {
-            getAbility().addAbility(store, this);
+            for (final TriggerBuilder.Part part : parts) {
+                part.addAbility(store);
+            }
         }
-
-        @Override
-        public String group() {
-            return tree.getText();
-        }
-
-        @Override
-        public String group(final String name) {
-            return tree.capture(name);
-        }
-
-        @Override
-        public String toString() {
-            return tree.toString();
-        }
-    }
-
-    private static Pattern matching(final String regex) {
-        return Pattern.compile(regex, Pattern.CASE_INSENSITIVE);
-    }
-
-    private static Terminal effect(final Pattern... excluded) {
-        final Predicate<String> accepts = text -> Arrays.stream(excluded).noneMatch(p -> p.matcher(text).matches());
-        return Terminal.tail(accepts, "draw a card.", "SN deals 1 damage to each creature, then you gain 1 life.");
     }
 
     private static Terminal words(final String... words) {
@@ -143,16 +122,6 @@ public final class TriggerGrammar {
         return names;
     }
 
-    private static void trigger(final Grammar g, final MagicAbility ability, final String... events) {
-        for (final String event : events) {
-            sentence(g, ability, event + " , <effect:Effect>");
-        }
-    }
-
-    private static void sentence(final Grammar g, final MagicAbility ability, final String text) {
-        g.labelled(START, ability, "<When> " + text);
-    }
-
     private static Grammar create() {
         final Grammar g = new Grammar();
         vocabulary(g);
@@ -160,6 +129,15 @@ public final class TriggerGrammar {
         spells(g);
         states(g);
         events(g);
+        verbs(g);
+        actions(g);
+        g.rule(START,
+            "<When> <event:Event> , <effect:Effect>",
+            "<When> <event:Event> , <paid:Paid> , <effect:Effect>"
+        );
+        g.labelled("Paid", MagicAbility.EntersKickedEffect, "if it was kicked");
+        g.labelled("Paid", MagicAbility.EntersSurgeEffect, "if its surge cost was paid");
+        g.labelled("Paid", MagicAbility.EntersSpectacleEffect, "if its spectacle cost was paid");
         return g.validate();
     }
 
@@ -188,16 +166,17 @@ public final class TriggerGrammar {
             s -> s.matches("[+-][0-9]+/[+-][0-9]+|[a-z]+"), "+1/+1", "-1/-1", "ice", "loyalty"
         ));
         g.terminal("Pronoun", words("it", "him", "her"));
-        g.terminal("Effect", effect());
-        g.terminal("EnterEffect", effect(PAID_KICKER));
-        g.terminal("LeaveEffect", effect(RETURN_EXILED));
-        g.terminal("ReturnExiled", Terminal.tail(
-            s -> RETURN_EXILED.matcher(s).matches(), "return the exiled card to the battlefield under its owner's control."
+        g.terminal("Effect", Terminal.tail(
+            s -> !PAID.matcher(s).matches(), "draw a card.", "SN deals 1 damage to each creature, then you gain 1 life."
         ));
     }
 
     private static void permanents(final Grammar g) {
-        g.rule("Subject", "sn", "this creature", "<Attached>", "<APermanent>");
+        g.labelled("Subject", TriggerBuilder.Subject.Self, "sn");
+        g.labelled("Subject", TriggerBuilder.Subject.SelfOrAnother, "sn or another <another:Permanent>");
+        g.labelled("Subject", TriggerBuilder.Subject.Other, "<OtherPermanent>");
+        g.rule("OtherPermanent", "this creature", "<Attached>", "<APermanent>");
+        g.rule("SinglePermanent", "sn", "<OtherPermanent>");
         g.rule("Attached", "equipped creature", "enchanted <PermanentNoun>");
         g.rule("APermanent", "<An> <Permanent>", "another <Permanent>");
 
@@ -282,103 +261,87 @@ public final class TriggerGrammar {
     }
 
     private static void events(final Grammar g) {
-        trigger(g, MagicAbility.WhenConditionEffect, "<cond:State>");
+        g.rule("Event", "<subject:Subject> <verb:Verb>", "<subject:Subject> <verb:Verb> or <verb2:Verb>");
+        g.labelled("Event", TriggerBuilder.Player.You, "you <action:YouDo>");
+        g.labelled("Event", TriggerBuilder.Player.Opponent, "an opponent <action:PlayerDoes>");
+        g.labelled("Event", TriggerBuilder.Player.Any, "a player <action:PlayerDoes>");
+        g.labelled("Event", MagicAbility.WhenConditionEffect, "<cond:State>");
 
-        // enters and leaves the battlefield
-        sentence(g, MagicAbility.EntersEffect, "sn enters the battlefield , <effect:EnterEffect>");
-        trigger(g, MagicAbility.EntersKickedEffect, "sn enters the battlefield , if it was kicked");
-        trigger(g, MagicAbility.EntersSurgeEffect, "sn enters the battlefield , if its surge cost was paid");
-        trigger(g, MagicAbility.EntersSpectacleEffect, "sn enters the battlefield , if its spectacle cost was paid");
-        trigger(g, MagicAbility.EntersDiesEffect, "sn enters the battlefield or dies");
-        trigger(g, MagicAbility.EntersAttackEffect, "sn enters the battlefield or attacks");
-        trigger(g, MagicAbility.HauntAbility, "sn enters the battlefield or the creature it haunts dies");
-        trigger(g, MagicAbility.HauntSpell, "the creature sn haunts dies");
-        trigger(g, MagicAbility.OtherEntersEffect, "<wordrun:OtherSubject> enters the battlefield");
-        g.rule("OtherSubject", "this creature", "<Attached>", "<APermanent>");
-        g.rule("ABarePermanent", "<An> <BarePermanent>", "another <BarePermanent>");
-        trigger(g, MagicAbility.OtherYouControlEntersEffect, "<wordrun:ABarePermanent> enters the battlefield under your control");
-        trigger(g, MagicAbility.OtherOppControlEntersEffect, "<wordrun:ABarePermanent> enters the battlefield under an opponent's control");
-        trigger(g, MagicAbility.SelfOrAnotherEntersEffect, "sn or another <wordrun:Permanent> enters the battlefield");
-        trigger(g, MagicAbility.SelfOrAnotherYouControlEntersEffect, "sn or another <wordrun:BarePermanent> enters the battlefield under your control");
-        sentence(g, MagicAbility.LeavesEffect, "<wordrun:Subject> leaves the battlefield , <effect:LeaveEffect>");
-        sentence(g, MagicAbility.LeavesReturnExile, "sn leaves the battlefield , <ReturnExiled>");
-        trigger(g, MagicAbility.SelfOrAnotherLeavesEffect, "sn or another <wordrun:Permanent> leaves the battlefield");
+        g.labelled("Event", MagicAbility.WhenACounterIsPutOnPermanent, "a <word1:CounterType> counter is put on <wordrun:SinglePermanent>");
+        g.labelled("Event", MagicAbility.WhenOneOrMoreCountersArePutOnPermanent, "one or more <word1:CounterType> counters are put on <wordrun:SinglePermanent>");
+        g.labelled("Event", MagicAbility.BattalionEffect, "sn and at least two other creatures attack");
+        g.labelled("Event", MagicAbility.WhenTransform, "this creature transforms into sn");
+        g.labelled("Event", MagicAbility.HauntAbility, "sn enters the battlefield or the creature it haunts dies");
+        g.labelled("Event", MagicAbility.HauntSpell, "the creature sn haunts dies");
+    }
 
-        // dies
-        g.rule("Dies", "dies", "is put into a graveyard from the battlefield");
-        trigger(g, MagicAbility.OtherDiesEffect, "<wordrun:Subject> <Dies>");
-        trigger(g, MagicAbility.SelfOrAnotherDiesEffect, "sn or another <wordrun:Permanent> <Dies>");
-        sentence(g, MagicAbility.RecoverGraveyard,
-            "sn is put into a graveyard from anywhere , its owner shuffles his or her graveyard into his or her library .");
-        sentence(g, MagicAbility.GraveyardToLibrary,
-            "sn is put into a graveyard from anywhere , shuffle it into its owner's library .");
-        g.rule("SacrificedByYou", "sn", "<ABarePermanent>");
-        trigger(g, MagicAbility.YouSacrificeEffect, "you sacrifice <wordrun:SacrificedByYou>");
-        trigger(g, MagicAbility.PlayerSacrificeEffect, "a player sacrifices <wordrun:APermanent>");
+    private static void verb(final Grammar g, final TriggerBuilder.Verb verb, final String... alternatives) {
+        for (final String alternative : alternatives) {
+            g.labelled("Verb", verb, alternative);
+        }
+    }
 
-        // combat
-        trigger(g, MagicAbility.AnyAttacksEffect, "<wordrun:Subject> attacks");
-        trigger(g, MagicAbility.AnyAttacksAloneEffect, "<wordrun:Subject> attacks alone");
-        trigger(g, MagicAbility.AnyAttacksYouEffect,
-            "<wordrun:Subject> attacks you",
-            "<wordrun:Subject> attacks you or a planeswalker you control"
-        );
-        trigger(g, MagicAbility.AnyAttacksNotBlockedEffect, "<wordrun:Subject> attacks and isn't blocked");
-        trigger(g, MagicAbility.CreatureAttacksOrBlocksEffect, "<wordrun:Subject> attacks or blocks");
-        trigger(g, MagicAbility.BattalionEffect, "sn and at least two other creatures attack");
-        trigger(g, MagicAbility.CreatureBlocksEffect, "<wordrun:Subject> blocks");
-        trigger(g, MagicAbility.BlocksCreatureEffect, "sn blocks <wordrun:APermanent>");
-        trigger(g, MagicAbility.BecomesBlockedEffect, "<wordrun:Subject> becomes blocked");
-        trigger(g, MagicAbility.BecomesBlockedByEffect, "sn becomes blocked by <wordrun:APermanent>");
-        trigger(g, MagicAbility.BlocksOrBlockedEffect, "<wordrun:Subject> blocks or becomes blocked");
-        trigger(g, MagicAbility.BlocksOrBlockedByEffect, "sn blocks or becomes blocked by <wordrun:APermanent>");
-        trigger(g, MagicAbility.BlocksOrBecomesBlockedByOneOrMoreEffect, "sn blocks or becomes blocked by one or more <wordrun:Permanents>");
-        trigger(g, MagicAbility.WhenTrigger, "you exert a creature");
+    private static void verbs(final Grammar g) {
+        verb(g, TriggerBuilder.Verb.Enters, "enters the battlefield");
+        verb(g, TriggerBuilder.Verb.EntersUnderYourControl, "enters the battlefield under your control");
+        verb(g, TriggerBuilder.Verb.EntersUnderOpponentsControl, "enters the battlefield under an opponent's control");
+        verb(g, TriggerBuilder.Verb.Leaves, "leaves the battlefield");
+        verb(g, TriggerBuilder.Verb.Dies, "dies", "is put into a graveyard from the battlefield");
+        verb(g, TriggerBuilder.Verb.PutIntoGraveyardFromAnywhere, "is put into a graveyard from anywhere");
 
-        // damage
+        verb(g, TriggerBuilder.Verb.Attacks, "attacks");
+        verb(g, TriggerBuilder.Verb.AttacksAlone, "attacks alone");
+        verb(g, TriggerBuilder.Verb.AttacksYou, "attacks you", "attacks you or a planeswalker you control");
+        verb(g, TriggerBuilder.Verb.AttacksAndIsNotBlocked, "attacks and isn't blocked");
+        verb(g, TriggerBuilder.Verb.Blocks, "blocks");
+        verb(g, TriggerBuilder.Verb.BlocksPermanent, "blocks <wordrun:APermanent>");
+        verb(g, TriggerBuilder.Verb.BecomesBlocked, "becomes blocked");
+        verb(g, TriggerBuilder.Verb.BecomesBlockedBy, "becomes blocked by <wordrun:APermanent>");
+        verb(g, TriggerBuilder.Verb.BecomesBlockedByOneOrMore, "becomes blocked by one or more <wordrun:Permanents>");
+
         g.rule("Combat", "combat");
         g.rule("DamageTarget", "a player", "an opponent", "defending player", "<APermanent>");
-        for (final String damage : Arrays.asList("deals damage", "deals <combat:Combat> damage")) {
-            trigger(g, MagicAbility.DamageToAny, "<wordrun:Subject> " + damage);
-            trigger(g, MagicAbility.DamageToYou, "<wordrun:Subject> " + damage + " to you");
-            trigger(g, MagicAbility.DamageToTarget, "<wordrun:Subject> " + damage + " to <wordrun2:DamageTarget>");
+        verb(g, TriggerBuilder.Verb.DealsDamage, "deals damage", "deals <combat:Combat> damage");
+        verb(g, TriggerBuilder.Verb.DealsDamageToYou, "deals damage to you", "deals <combat:Combat> damage to you");
+        verb(g, TriggerBuilder.Verb.DealsDamageToTarget,
+            "deals damage to <wordrun2:DamageTarget>",
+            "deals <combat:Combat> damage to <wordrun2:DamageTarget>"
+        );
+        verb(g, TriggerBuilder.Verb.IsDealtDamage, "is dealt damage");
+
+        verb(g, TriggerBuilder.Verb.BecomesTapped, "becomes tapped");
+        verb(g, TriggerBuilder.Verb.BecomesUntapped, "becomes untapped");
+        verb(g, TriggerBuilder.Verb.BecomesTarget, "becomes the target of <wordrun:SpellOrAbility>");
+        verb(g, TriggerBuilder.Verb.BecomesMonstrous, "becomes monstrous");
+        verb(g, TriggerBuilder.Verb.BecomesRenowned, "becomes renowned");
+        verb(g, TriggerBuilder.Verb.IsTurnedFaceUp, "is turned face up");
+        verb(g, TriggerBuilder.Verb.Explores, "explores");
+        verb(g, TriggerBuilder.Verb.Exploits, "exploits a creature");
+    }
+
+    /** the same action as in "you draw a card" and "a player draws a card" */
+    private static void action(final Grammar g, final TriggerBuilder.Action action, final String you, final String player, final String... objects) {
+        for (final String object : objects) {
+            g.labelled("YouDo", action, you + " " + object);
+            g.labelled("PlayerDoes", action, player + " " + object);
         }
-        trigger(g, MagicAbility.DealtDamage, "<wordrun:Subject> is dealt damage");
+    }
 
-        // permanent changes state
-        trigger(g, MagicAbility.AnyTappedEffect, "<wordrun:Subject> becomes tapped");
-        trigger(g, MagicAbility.UntappedEffect, "<wordrun:Subject> becomes untapped");
-        trigger(g, MagicAbility.WhenOtherFaceUpEffect, "<wordrun:Subject> is turned face up");
-        trigger(g, MagicAbility.ExploreTrigger, "<wordrun:Subject> explores");
-        trigger(g, MagicAbility.WhenMonstrous, "sn becomes monstrous");
-        trigger(g, MagicAbility.WhenRenowned, "sn becomes renowned");
-        trigger(g, MagicAbility.WhenExploit, "sn exploits a creature");
-        trigger(g, MagicAbility.WhenTransform, "this creature transforms into sn");
-        trigger(g, MagicAbility.WhenACounterIsPutOnPermanent, "a <word1:CounterType> counter is put on <wordrun:Subject>");
-        trigger(g, MagicAbility.WhenOneOrMoreCountersArePutOnPermanent, "one or more <word1:CounterType> counters are put on <wordrun:Subject>");
-        trigger(g, MagicAbility.WhenYouPutOneOrMoreCountersOnPermanent, "you put one or more <word1:CounterType> counters on <wordrun:Subject>");
-
-        // spells and targets
-        trigger(g, MagicAbility.YouCastSN, "you cast sn");
-        trigger(g, MagicAbility.HeroicEffect, "you cast a spell that targets sn");
-        trigger(g, MagicAbility.YouCastSpellEffect, "you cast <An> <wordrun:Spell>");
-        trigger(g, MagicAbility.OpponentCastSpellEffect, "an opponent casts <An> <wordrun:Spell>");
-        trigger(g, MagicAbility.PlayerCastSpellEffect, "a player casts <An> <wordrun:Spell>");
-        trigger(g, MagicAbility.WhenSNTargeted, "sn becomes the target of <wordrun:SpellOrAbility>");
-        trigger(g, MagicAbility.WhenYouTargeted, "you become the target of <wordrun:SpellOrAbility>");
-        trigger(g, MagicAbility.WhenTargeted, "<wordrun2:OtherSubject> becomes the target of <wordrun:SpellOrAbility>");
-
-        // players
-        trigger(g, MagicAbility.WhenGainLife, "you gain life");
-        trigger(g, MagicAbility.WhenDrawCard, "you draw a card");
-        trigger(g, MagicAbility.WhenOppDrawCard, "an opponent draws a card");
-        trigger(g, MagicAbility.WhenPlayerDrawCard, "a player draws a card");
-        trigger(g, MagicAbility.CycleEffect, "you cycle sn");
-        trigger(g, MagicAbility.CycleOtherEffect, "a player cycles a card");
-        trigger(g, MagicAbility.WheneverYouCycleOrDiscard, "you cycle or discard a card", "you cycle or discard another card");
-        trigger(g, MagicAbility.WheneverPlayerDiscard, "a player discards a card");
-        trigger(g, MagicAbility.WheneverOpponentDiscard, "an opponent discards a card");
-        trigger(g, MagicAbility.WhenYouScry, "you scry");
-        trigger(g, MagicAbility.WhenYouSurveil, "you surveil");
+    private static void actions(final Grammar g) {
+        action(g, TriggerBuilder.Action.CastsSelf, "cast", "casts", "sn");
+        action(g, TriggerBuilder.Action.CastsSpellThatTargetsSelf, "cast", "casts", "a spell that targets sn");
+        action(g, TriggerBuilder.Action.CastsSpell, "cast", "casts", "<An> <wordrun:Spell>");
+        action(g, TriggerBuilder.Action.Sacrifices, "sacrifice", "sacrifices", "<wordrun:SinglePermanent>");
+        action(g, TriggerBuilder.Action.GainsLife, "gain", "gains", "life");
+        action(g, TriggerBuilder.Action.Draws, "draw", "draws", "a card");
+        action(g, TriggerBuilder.Action.CyclesSelf, "cycle", "cycles", "sn");
+        action(g, TriggerBuilder.Action.Cycles, "cycle", "cycles", "a card");
+        action(g, TriggerBuilder.Action.Discards, "discard", "discards", "a card");
+        action(g, TriggerBuilder.Action.CyclesOrDiscards, "cycle or discard", "cycles or discards", "a card", "another card");
+        action(g, TriggerBuilder.Action.Scries, "scry", "scries", "");
+        action(g, TriggerBuilder.Action.Surveils, "surveil", "surveils", "");
+        action(g, TriggerBuilder.Action.Exerts, "exert", "exerts", "a creature");
+        action(g, TriggerBuilder.Action.PutsCounters, "put", "puts", "one or more <word1:CounterType> counters on <wordrun:SinglePermanent>");
+        action(g, TriggerBuilder.Action.BecomesTarget, "become", "becomes", "the target of <wordrun:SpellOrAbility>");
     }
 }

@@ -1,6 +1,9 @@
 package magic.grammar;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /** One derivation of a piece of text. */
 final class ParseTree {
@@ -16,23 +19,50 @@ final class ParseTree {
         children = aChildren;
     }
 
-    /** the production that was applied, null for a terminal */
-    Production getProduction() {
-        return production;
+    /** what the applied production means, null if it only gives structure */
+    Object getLabel() {
+        return production == null ? null : production.getLabel();
     }
 
     String getText() {
         return text;
     }
 
-    /** text of the direct child captured under name, null if there is none */
-    String capture(final String name) {
+    /** the direct child captured under name, null if there is none */
+    ParseTree child(final String name) {
         for (int i = 0; i < children.size(); i++) {
             if (name.equals(production.getCapture(i))) {
-                return children.get(i).text;
+                return children.get(i);
             }
         }
         return null;
+    }
+
+    /** text of the direct child captured under name, null if there is none */
+    String capture(final String name) {
+        final ParseTree child = child(name);
+        return child == null ? null : child.text;
+    }
+
+    /** text of all captured direct children by name */
+    Map<String, String> captures() {
+        final Map<String, String> captures = new HashMap<>();
+        for (int i = 0; i < children.size(); i++) {
+            if (production.getCapture(i) != null) {
+                captures.put(production.getCapture(i), children.get(i).text);
+            }
+        }
+        return captures;
+    }
+
+    /** adds all productions used in this tree */
+    void collectProductions(final Set<Production> used) {
+        if (production != null) {
+            used.add(production);
+            for (final ParseTree child : children) {
+                child.collectProductions(used);
+            }
+        }
     }
 
     @Override

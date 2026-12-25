@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -55,6 +56,12 @@ final class Grammar {
         return rules.getOrDefault(symbol, Collections.emptyList());
     }
 
+    Set<Production> getProductions() {
+        final Set<Production> all = new LinkedHashSet<>();
+        rules.values().forEach(all::addAll);
+        return all;
+    }
+
     boolean isRule(final String symbol) {
         return rules.containsKey(symbol);
     }
@@ -102,21 +109,25 @@ final class Grammar {
         path.remove(symbol);
     }
 
-    /** Random text derived from symbol, starting with the given alternative. */
-    String generate(final Production production, final Random random, final int depth) {
+    /** Random text derived from the rule with the given name. */
+    String generate(final String name, final Random random) {
+        return expand("<" + name + ">", random, 10);
+    }
+
+    private String expand(final String symbol, final Random random, final int depth) {
+        if (terminals.containsKey(symbol)) {
+            final List<String> samples = terminals.get(symbol).getSamples();
+            return samples.get(random.nextInt(samples.size()));
+        }
+        if (!isRule(symbol)) {
+            return symbol;
+        }
+        // stop recursion by falling back to the first alternative, which is never recursive
+        final List<Production> options = getProductions(symbol);
+        final Production production = options.get(depth > 0 ? random.nextInt(options.size()) : 0);
         final StringBuilder sb = new StringBuilder();
-        for (final String symbol : production.getRhs()) {
-            final String text;
-            if (isRule(symbol)) {
-                final List<Production> options = getProductions(symbol);
-                // stop recursion by falling back to the first alternative, which is never recursive
-                text = generate(options.get(depth > 0 ? random.nextInt(options.size()) : 0), random, depth - 1);
-            } else if (terminals.containsKey(symbol)) {
-                final List<String> samples = terminals.get(symbol).getSamples();
-                text = samples.get(random.nextInt(samples.size()));
-            } else {
-                text = symbol;
-            }
+        for (final String part : production.getRhs()) {
+            final String text = expand(part, random, depth - 1);
             sb.append(sb.length() == 0 || text.matches("[,.]") ? "" : " ").append(text);
         }
         return sb.toString();
