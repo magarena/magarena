@@ -48,6 +48,10 @@ public final class AbilityGrammar {
         if (casting != null) {
             matches.add(casting::addAbility);
         }
+        final EnteringGrammar.Match entering = EnteringGrammar.match(text);
+        if (entering != null) {
+            matches.add(entering::addAbility);
+        }
         return matches;
     }
 }

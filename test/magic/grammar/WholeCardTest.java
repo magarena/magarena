@@ -69,6 +69,7 @@ public class WholeCardTest {
         final List<String> both = new ArrayList<>();
         final Set<MagicAbility> replaced = GrammarTesting.labels(KeywordGrammar.getGrammar(), "Keywords");
         replaced.addAll(GrammarTesting.labels(CastingGrammar.getGrammar(), "Casting"));
+        replaced.addAll(GrammarTesting.labels(EnteringGrammar.getGrammar(), "Entering"));
         replaced.addAll(REPLACED);
         for (final String text : GrammarTesting.loadAbilities()) {
             final int grammars = AbilityGrammar.match(text).size();
@@ -93,7 +94,8 @@ public class WholeCardTest {
                 StaticGrammar.getGrammar().generate("Static", random),
                 ActivatedGrammar.getGrammar().generate("Activated", random),
                 KeywordGrammar.getGrammar().generate("Keywords", random),
-                CastingGrammar.getGrammar().generate("Casting", random)
+                CastingGrammar.getGrammar().generate("Casting", random),
+                EnteringGrammar.getGrammar().generate("Entering", random)
             )) {
                 if (AbilityGrammar.match(text).size() > 1) {
                     both.add(text);
