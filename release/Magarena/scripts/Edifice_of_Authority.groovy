@@ -1,4 +1,4 @@
-def abilityList = MagicAbility.getAbilityList("SN can't attack or block, its activated abilities can't be activated");
+def abilityList = MagicAbility.getAbilityList("can't attack or block and its activated abilities can't be activated");
 
 def condition = {
     final MagicSource source ->

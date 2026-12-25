@@ -49,6 +49,9 @@ final class TargetGrammar {
         // returning or exiling itself is an action of its own, as it may still be a spell
         otherPermanents(g, "OtherPermanents");
         g.labelled("OtherPermanents", EffectBuilder.Target.CHOICE, "<APermanent>");
+        otherPermanents(g, "CounteredPermanents");
+        g.labelled("CounteredPermanents", EffectBuilder.Target.SN, "sn");
+        g.labelled("CounteredPermanents", EffectBuilder.Target.CHOICE, "<APermanent>");
         g.labelled("ItselfOnly", EffectBuilder.Target.SN, "sn");
         g.labelled("PermanentsOwn", EffectBuilder.Target.RN, "rn's");
         g.labelled("PermanentsOwn", EffectBuilder.Target.SN, "sn's");

@@ -440,8 +440,8 @@ final class EffectGrammar {
     }
 
     private static void counters(final Grammar g) {
-        effect(g, MagicRuleEventAction.PutCounter, "put <amount:An> <word1:CounterType> counter on <permanents:AffectedPermanents>");
-        effect(g, MagicRuleEventAction.PutCounter, "put <amount:AmountOrX> <word1:CounterType> counters on <permanents:AffectedPermanents>");
+        effect(g, MagicRuleEventAction.PutCounter, "put <amount:An> <word1:CounterType> counter on <permanents:CounteredPermanents>");
+        effect(g, MagicRuleEventAction.PutCounter, "put <amount:AmountOrX> <word1:CounterType> counters on <permanents:CounteredPermanents>");
         effect(g, MagicRuleEventAction.RemoveCounter, "remove <amount:An> <word1:CounterType> counter from <permanents:AffectedPermanents>");
         effect(g, MagicRuleEventAction.RemoveCounter,
             "remove <amount:AmountOrX> <word1:CounterType> counters from <permanents:AffectedPermanents>"
@@ -551,6 +551,7 @@ final class EffectGrammar {
         );
 
         g.labelled("GraveyardCards", EffectBuilder.Target.CHOICE, "<CardInGraveyard>");
+        g.labelled("GraveyardCards", EffectBuilder.Target.CHOICE, "<An> <DescribedCard> from your graveyard");
         g.labelled("GraveyardCards", EffectBuilder.Target.GROUP, "<CardsInGraveyards>");
         g.labelled("ExiledCards", EffectBuilder.Target.CHOICE, "<CardInGraveyard>");
         g.labelled("ExiledCards", EffectBuilder.Target.CHOICE, "<An> <DescribedCard> from your hand");

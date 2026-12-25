@@ -3,7 +3,6 @@ package magic.grammar;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
-import java.io.IOException;
 import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.Collections;
@@ -88,7 +87,6 @@ final class GrammarTesting {
 
     // the regex for a name accepts the rest of any sentence
     private static final Pattern MISREAD_NAME = Pattern.compile(" named .* (gets?|is|are|have|has) |permanents? (not )?named .* control");
-    private static final Pattern CHOICE = Pattern.compile("MagicTargetChoice(?:\\.[A-Za-z]+)?\\(\\s*\"([^\"]+)\"");
     private static final List<String> LOCATIONS = Arrays.asList(" from your graveyard", " from your library", " from your hand");
 
     private static final Pattern QUOTED = Pattern.compile("\"([^\"]+)\"");
@@ -251,15 +249,10 @@ final class GrammarTesting {
                     captured.add(((MagicTargetChoice)field.get(null)).getTargetDescription());
                 }
             }
-            for (final File file : SCRIPTS.listFiles((dir, name) -> name.endsWith(".groovy"))) {
-                final Matcher choice = CHOICE.matcher(FileIO.toStr(file));
-                while (choice.find()) {
-                    captured.add(choice.group(1));
-                }
-            }
-        } catch (final IOException | IllegalAccessException ex) {
+        } catch (final IllegalAccessException ex) {
             throw new AssertionError(ex);
         }
+        captured.addAll(ScriptTexts.load().get(ScriptTexts.Kind.Target));
     }
 
     private static void addCaptured(final ParseTree tree, final Predicate<ParseTree> filter, final Set<String> captured) {

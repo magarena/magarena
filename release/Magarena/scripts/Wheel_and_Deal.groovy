@@ -1,4 +1,4 @@
-def effect = MagicRuleEventAction.create("you may have target opponent discards his or her hand~and opponent draws seven cards.")
+def effect = MagicRuleEventAction.create("you may have target opponent discards his or her hand~and each opponent draws seven cards.")
 
 
 [

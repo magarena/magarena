@@ -1,4 +1,4 @@
-def Unblockable = MagicAbility.getAbilityList("SN can't be blocked except by Walls");
+def Unblockable = MagicAbility.getAbilityList("can't be blocked except by Walls");
 
 [
     new MagicPermanentActivation(

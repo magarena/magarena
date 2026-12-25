@@ -1,4 +1,4 @@
-def EXCEPT_BY_WALLS = MagicAbility.getAbilityList("can't be blocked except by creature with defender");
+def EXCEPT_BY_WALLS = MagicAbility.getAbilityList("can't be blocked except by creatures with defender");
 [
     new MagicStatic(MagicLayer.Ability, CREATURE_YOU_CONTROL) {
         @Override
