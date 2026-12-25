@@ -1,5 +1,8 @@
 package magic.grammar;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.function.Function;
 
 import magic.data.EnglishToInt;
@@ -23,10 +26,12 @@ import magic.model.target.MagicTargetFilterFactory;
  */
 final class ConditionBuilder {
 
+    /** label for restrictions that only the AI has to follow */
+    static final Object ARTIFICIAL_ONLY = "ArtificialOnly";
+
     private ConditionBuilder() {}
 
     enum Kind {
-        ArtificialOnly(t -> new MagicArtificialCondition(build(t.child("only")))),
         Both(t -> MagicConditionFactory.compose(build(t.child("first")), build(t.child("second")))),
 
         YouControl(t -> {
@@ -91,6 +96,30 @@ final class ConditionBuilder {
         Kind(final Function<ParseTree, MagicCondition> aBuilder) {
             builder = aBuilder;
         }
+    }
+
+    /** Returns the condition or every restriction of a clause, empty if one of them is not supported. */
+    static List<MagicCondition> buildAll(final ParseTree clause) {
+        final List<MagicCondition> conditions = new ArrayList<>();
+        if (clause.child("restrictions") == null) {
+            conditions.add(build(clause));
+        } else {
+            addRestrictions(clause.child("restrictions"), conditions);
+        }
+        if (conditions.contains(null)) {
+            return Collections.emptyList();
+        }
+        if (clause.getLabel() == ARTIFICIAL_ONLY) {
+            conditions.replaceAll(MagicArtificialCondition::new);
+        }
+        return conditions;
+    }
+
+    private static void addRestrictions(final ParseTree restrictions, final List<MagicCondition> conditions) {
+        if (restrictions.child("restrictions") != null) {
+            addRestrictions(restrictions.child("restrictions"), conditions);
+        }
+        conditions.add(build(restrictions.child("last")));
     }
 
     /** Returns null if there is no condition for it. */

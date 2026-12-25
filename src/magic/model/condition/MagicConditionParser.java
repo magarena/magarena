@@ -863,10 +863,11 @@ public enum MagicConditionParser {
     }
 
     public static List<MagicMatchedCostEvent> buildCost(final String costs) {
-        final String[] splitCosts = costs.split(" and ");
+        // "with AI" is for all of them
+        final String prefix = costs.startsWith("with AI ") ? "with AI " : "";
         final List<MagicMatchedCostEvent> matched = new LinkedList<>();
-        for (String cost : splitCosts) {
-            matched.add(build(cost));
+        for (final String cost : costs.substring(prefix.length()).split("(,)? and ")) {
+            matched.add(build(prefix + cost));
         }
         return matched;
     }

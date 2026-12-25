@@ -1,5 +1,6 @@
 package magic.grammar;
 
+import java.util.Collections;
 import java.util.List;
 
 import magic.exception.ScriptParseException;
@@ -22,15 +23,18 @@ public final class ConditionGrammar {
     private ConditionGrammar() {}
 
     /**
-     * Returns the condition for the only way to read the text, or null if there is none.
+     * Returns the conditions for the only way to read the text, or none if it is not supported.
+     * There is one for each restriction, but "[condition] and [condition]" is a single condition.
      * Throws ScriptParseException if there is more than one way.
      */
-    public static MagicCondition build(final String text) {
+    public static List<MagicCondition> build(final String text) {
         final List<ParseTree> trees = parse(text);
         if (trees.size() > 1) {
             throw new ScriptParseException("ambiguous condition \"" + text + "\"\n  " + trees.get(0) + "\n  " + trees.get(1));
         }
-        return trees.isEmpty() ? null : ConditionBuilder.build(trees.get(0));
+        return trees.isEmpty() ?
+            Collections.<MagicCondition>emptyList() :
+            ConditionBuilder.buildAll(trees.get(0));
     }
 
     static List<ParseTree> parse(final String text) {
@@ -45,9 +49,14 @@ public final class ConditionGrammar {
         final Grammar g = new Grammar();
         CommonRules.addTo(g);
         addTo(g);
-        g.rule(START, "<only:Conditions>", "<only:Restriction>", "<only:Restriction> .");
-        g.labelled(START, ConditionBuilder.Kind.ArtificialOnly, "with ai <only:Restriction>");
-        g.labelled(START, ConditionBuilder.Kind.ArtificialOnly, "with ai <only:Restriction> .");
+        g.rule(START, "<only:Conditions>", "<restrictions:Restrictions>", "<restrictions:Restrictions> .");
+        g.labelled(START, ConditionBuilder.ARTIFICIAL_ONLY, "with ai <restrictions:Restrictions>");
+        g.labelled(START, ConditionBuilder.ARTIFICIAL_ONLY, "with ai <restrictions:Restrictions> .");
+        g.rule("Restrictions",
+            "<last:Restriction>",
+            "<restrictions:Restrictions> and <last:Restriction>",
+            "<restrictions:Restrictions> , and <last:Restriction>"
+        );
         g.rule("Restriction", "only if <only:Condition>", "only <only:Timing>", "<only:Timing>", "<only:Limit>");
         timings(g);
         return g.validate();

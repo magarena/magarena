@@ -1,5 +1,6 @@
 package magic.grammar;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -27,6 +28,7 @@ import java.util.regex.Pattern;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
+import magic.model.condition.MagicArtificialCondition;
 import magic.model.condition.MagicCondition;
 import magic.model.condition.MagicConditionParser;
 
@@ -36,9 +38,13 @@ public class ConditionGrammarTest {
 
     // where conditions are found in rules text and in the strings of Groovy scripts
     private static final List<Pattern> PLACES = Arrays.asList(
-        Pattern.compile("(?i)\\b(?:if|when|whenever|as long as|unless) (?<cond>[^,.\"\\n]+(?:, non[^,.\"\\n]+)?)"),
-        Pattern.compile("(?i)\\b(?<cond>(?:with AI )?only [^.\"\\n]+?\\.?)(?=,? and only |[\"\\n]|$)"),
+        Pattern.compile("(?i)\\b(?:if|when|whenever|as long as|unless) (?<cond>(?:(?! and only )[^,.\"\\n])+(?:, non[^,.\"\\n]+)?)"),
+        Pattern.compile("(?i)\\b(?<cond>(?:with AI )?only [^.\"\\n]+\\.?)"),
         Pattern.compile("(?i)\\b(?<cond>(?:with AI )?no more than [^.\"\\n]+\\.?)")
+    );
+
+    private static final Pattern RESTRICTION = Pattern.compile(
+        "with AI |only |no more than |any time |once |during |before |after ", Pattern.CASE_INSENSITIVE
     );
 
     private static Set<String> conditions;
@@ -54,8 +60,7 @@ public class ConditionGrammarTest {
                 for (final Pattern place : PLACES) {
                     final Matcher matcher = place.matcher(line);
                     while (matcher.find()) {
-                        // each "only" is a restriction of its own
-                        found.add(matcher.group("cond").split(" and only ")[0].trim());
+                        found.add(matcher.group("cond").trim());
                     }
                 }
             }
@@ -124,7 +129,7 @@ public class ConditionGrammarTest {
             int compared = 0;
             for (int i = 0; i < 8000; i++) {
                 final String text = ConditionGrammar.getGrammar().generate("Clause", random);
-                final MagicCondition viaRegex = viaRegex(text);
+                final List<?> viaRegex = viaRegex(text);
                 // the grammar may accept more than the regex
                 if (viaRegex == null) {
                     continue;
@@ -156,6 +161,26 @@ public class ConditionGrammarTest {
         }
     }
 
+    /** "and" separates restrictions, but is part of a condition */
+    @Test
+    public void restrictionsAreSeparate() {
+        assertEquals(1, ConditionGrammar.build("you control no artifacts and an opponent has no cards in hand").size());
+        assertEquals(1, ConditionGrammar.build("only during your upkeep.").size());
+        assertEquals(2, ConditionGrammar.build("only any time you could cast a sorcery, and only if you control a Swamp.").size());
+        assertEquals(3, ConditionGrammar.build("only during combat and only once each turn and only if you control a Swamp.").size());
+    }
+
+    @Test
+    public void withAIIsForAllRestrictions() {
+        final String text = "with AI only during combat and only if you control a Swamp.";
+        final List<MagicCondition> restrictions = ConditionGrammar.build(text);
+        assertEquals(2, restrictions.size());
+        for (final MagicCondition restriction : restrictions) {
+            assertTrue(restriction instanceof MagicArtificialCondition);
+        }
+        assertNull(ObjectGraph.diff(viaRegex(text), restrictions));
+    }
+
     private static MagicConditionParser regexRule(final String text) {
         final String condition = text.replaceFirst("(?i)^with AI ", "").replaceFirst("^only ", "").replaceFirst("^if ", "").replaceFirst("\\.$", "");
         for (final MagicConditionParser rule : MagicConditionParser.values()) {
@@ -167,13 +192,16 @@ public class ConditionGrammarTest {
     }
 
     /** null if the regex does not support it */
-    private static MagicCondition viaRegex(final String text) {
+    private static List<?> viaRegex(final String text) {
         // generated text is in lower case, and effects are given to the regex with "that player" renamed
         final String cased = text.replaceFirst("^with ai ", "with AI ").replaceAll("\\bthat player\\b", "RN");
-        return buildOrNull(() -> MagicConditionParser.buildCompose(cased));
+        return buildOrNull(() -> RESTRICTION.matcher(cased).lookingAt() ?
+            new ArrayList<>(MagicCondition.build(cased)) :
+            new ArrayList<>(Arrays.asList(MagicConditionParser.buildCompose(cased)))
+        );
     }
 
-    private static MagicCondition buildOrNull(final Supplier<MagicCondition> builder) {
+    private static List<?> buildOrNull(final Supplier<List<?>> builder) {
         try {
             return builder.get();
         } catch (final RuntimeException | StackOverflowError ex) {

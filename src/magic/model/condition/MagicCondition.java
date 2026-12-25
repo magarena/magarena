@@ -1,6 +1,5 @@
 package magic.model.condition;
 
-import java.util.LinkedList;
 import java.util.List;
 
 import magic.model.MagicAbility;
@@ -31,12 +30,7 @@ public abstract class MagicCondition implements MagicMatchedCostEvent {
         game.doAction(new PlayAbilityAction(event.getPermanent()));
 
     public static List<MagicMatchedCostEvent> build(final String costs) {
-        final List<MagicMatchedCostEvent> matched = new LinkedList<>();
-        final String[] splitCosts = costs.split("(,)? and ");
-        for (String cost : splitCosts) {
-            matched.add(MagicConditionParser.build(cost));
-        }
-        return matched;
+        return MagicConditionParser.buildCost(costs);
     }
 
     public boolean accept(final MagicEvent event) {
