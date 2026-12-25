@@ -85,16 +85,16 @@ public final class AbilityGrammar {
 
     private static Grammar create() {
         final Grammar g = new Grammar();
-        CommonRules.addTo(g);
-        ConditionGrammar.addTo(g);
-        ConditionGrammar.addRestrictionsTo(g);
-        CostGrammar.addTo(g);
+        g.include(CommonRules::addTo);
+        g.include(ConditionGrammar::addTo);
+        g.include(ConditionGrammar::addRestrictionsTo);
+        g.include(CostGrammar::addTo);
 
-        KeywordGrammar.addTo(g);
-        ActivatedGrammar.addTo(g);
-        TriggerGrammar.addTo(g);
-        StaticGrammar.addTo(g);
-        StatementGrammar.addTo(g);
+        g.include(KeywordGrammar::addTo);
+        g.include(ActivatedGrammar::addTo);
+        g.include(TriggerGrammar::addTo);
+        g.include(StaticGrammar::addTo);
+        g.include(StatementGrammar::addTo);
 
         g.labelled(START, Form.Keywords, "<ability:Keywords>");
         g.labelled(START, Form.Activated, "<ability:Activated>");

@@ -47,12 +47,12 @@ public final class ConditionGrammar {
 
     private static Grammar create() {
         final Grammar g = new Grammar();
-        CommonRules.addTo(g);
-        addTo(g);
+        g.include(CommonRules::addTo);
+        g.include(ConditionGrammar::addTo);
         g.rule(START, "<only:Conditions>", "<restrictions:Restrictions>", "<restrictions:Restrictions> .");
         g.labelled(START, ConditionBuilder.ARTIFICIAL_ONLY, "with ai <restrictions:Restrictions>");
         g.labelled(START, ConditionBuilder.ARTIFICIAL_ONLY, "with ai <restrictions:Restrictions> .");
-        addRestrictionsTo(g);
+        g.include(ConditionGrammar::addRestrictionsTo);
         return g.validate();
     }
 

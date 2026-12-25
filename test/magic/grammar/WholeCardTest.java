@@ -1,6 +1,5 @@
 package magic.grammar;
 
-import static magic.grammar.GrammarTesting.REPLACED;
 import static magic.grammar.GrammarTesting.assertNone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -13,20 +12,18 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
-import java.util.Set;
 
 import org.junit.BeforeClass;
 import org.junit.Test;
 
 import magic.data.CardDefinitions;
 import magic.data.CardProperty;
-import magic.model.MagicAbility;
 import magic.model.MagicCardDefinition;
 import magic.utility.FileIO;
 
 /**
- * Builds whole cards with the grammar, and the regex for what it does not cover,
- * to compare them with the cards as built by the regex alone. Leaves out Groovy code.
+ * Builds the abilities of whole cards with the grammar alone, to compare them with
+ * the cards as built by the regex. Leaves out Groovy code.
  */
 public class WholeCardTest {
 
@@ -58,29 +55,20 @@ public class WholeCardTest {
         }
         assertNone("different", different);
         assertTrue("only " + cards + " cards", cards > 13000);
-        assertTrue("only " + withGrammar + " cards use a grammar", withGrammar > 7000);
+        assertTrue("only " + withGrammar + " cards use a grammar", withGrammar > 10000);
     }
 
-    /** A family must not go back to the regex unnoticed. */
+    /** No ability may go back to the regex unnoticed. */
     @Test
-    public void everyFamilyIsCoveredInOneWay() {
-        final List<String> uncovered = new ArrayList<>();
-        final List<String> ambiguous = new ArrayList<>();
-        final Set<MagicAbility> replaced = GrammarTesting.labels(AbilityGrammar.getGrammar(), "Keywords");
-        replaced.addAll(GrammarTesting.labels(AbilityGrammar.getGrammar(), "Statement"));
-        replaced.addAll(GrammarTesting.CLAUSES);
-        replaced.addAll(REPLACED);
+    public void everyAbilityHasOneParse() {
+        final List<String> failures = new ArrayList<>();
         for (final String text : GrammarTesting.loadAbilities()) {
             final int parses = AbilityGrammar.parse(text).size();
-            final MagicAbility rule = GrammarTesting.regexRule(text);
-            if (parses == 0 && (GrammarTesting.isTrigger(text) || GrammarTesting.isActivated(text) || rule == null || replaced.contains(rule))) {
-                uncovered.add(text);
-            } else if (parses > 1) {
-                ambiguous.add(text);
+            if (parses != 1) {
+                failures.add(parses + " for " + text);
             }
         }
-        assertNone("not covered", uncovered);
-        assertNone("ambiguous", ambiguous);
+        assertNone("not unique", failures);
     }
 
     @Test
@@ -119,17 +107,13 @@ public class WholeCardTest {
         }
     }
 
-    /** In the same order as MagicCardDefinition.loadAbilities. Returns how many were added by a grammar. */
+    /** In the same order as MagicCardDefinition.loadAbilities. Returns how many were added. */
     private static int addAbilities(final MagicCardDefinition card, final String abilities) {
         int added = 0;
         for (final String text : abilities.split("\\s*;\\s*")) {
-            if (text.isEmpty()) {
-                continue;
-            }
-            if (AbilityGrammar.addAbility(card, text)) {
+            if (!text.isEmpty()) {
+                assertTrue("not covered: " + text, AbilityGrammar.addAbility(card, text));
                 added++;
-            } else {
-                CardProperty.LOAD_ABILITY.setProperty(card, text);
             }
         }
         return added;

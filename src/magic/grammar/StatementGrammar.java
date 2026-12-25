@@ -21,6 +21,7 @@ final class StatementGrammar {
     static void addTo(final Grammar g) {
         casting(g);
         entering(g);
+        others(g);
     }
 
     private static void casting(final Grammar g) {
@@ -55,5 +56,18 @@ final class StatementGrammar {
             "if a spell or ability an opponent controls causes you to discard sn , " +
             "put it onto the battlefield instead of putting it into your graveyard"
         );
+    }
+
+    private static void others(final Grammar g) {
+        statement(g, MagicAbility.ChooseNotUntap, "you may choose not to untap sn during your untap step");
+        statement(g, MagicAbility.CannotBeTheTargetOfNonGreen,
+            "sn can't be the target of nongreen spells or abilities from nongreen sources"
+        );
+        statement(g, MagicAbility.CannotBeTheTargetOfBlackOrRedOpponentSpell,
+            "sn can't be the target of black or red spells your opponents control"
+        );
+        statement(g, MagicAbility.ExertWhenAttack, "you may exert sn as it attacks");
+        // the trigger is part of the choice, it cannot stand by itself
+        statement(g, MagicAbility.ExertTrigger, "you may exert sn as it attacks . when you do , <effect:ConditionalEffect>");
     }
 }

@@ -26,9 +26,9 @@ final class ActivatedGrammar {
         ));
         g.labelled(START, ActivatedBuilder.Kind.Effect, "<costs:Costs> : <effect:ActivatedEffect>");
         g.labelled(START, ActivatedBuilder.Kind.Effect, "<costs:Costs> : <effect:ActivatedEffect> <limits:Limits>");
-        g.rule("Limits", "<last:Limit>", "<limits:Limits> <last:Limit>");
-        g.rule("Limit", RESTRICTED + " <restrictions:Restrictions> .");
-        g.labelled("Limit", ConditionBuilder.ARTIFICIAL_ONLY, RESTRICTED + " with ai <restrictions:Restrictions> .");
+        g.rule("Limits", "<last:ActivationLimit>", "<limits:Limits> <last:ActivationLimit>");
+        g.rule("ActivationLimit", RESTRICTED + " <restrictions:Restrictions> .");
+        g.labelled("ActivationLimit", ConditionBuilder.ARTIFICIAL_ONLY, RESTRICTED + " with ai <restrictions:Restrictions> .");
 
         mana(g);
 

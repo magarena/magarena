@@ -50,7 +50,11 @@ final class StaticBuilder {
         EntersWithCounters,
         CostsLess,
         CostsMore,
-        HasAlternativeCost
+        HasAlternativeCost,
+        HasCharacteristic,
+        PreventsDamage,
+        CantBlockSelf,
+        ControlsEnchanted
     }
 
     /** whose spells have another cost */
@@ -92,6 +96,18 @@ final class StaticBuilder {
             case HasAlternativeCost:
                 alternativeCost(sentence, modifier, clause, store);
                 break;
+            case HasCharacteristic:
+                only((MagicAbility)clause.child("characteristic").getLabel(), sentence, modifier, clause, store);
+                break;
+            case PreventsDamage:
+                only((MagicAbility)clause.child("damage").getLabel(), sentence, modifier, clause, store);
+                break;
+            case CantBlockSelf:
+                only(MagicAbility.CannotBeBlockedByPermanent2, sentence, modifier, clause, store);
+                break;
+            case ControlsEnchanted:
+                only(MagicAbility.ControlEnchanted, sentence, modifier, clause, store);
+                break;
             default:
                 throw new IllegalArgumentException("unknown clause " + clause);
         }
@@ -99,6 +115,20 @@ final class StaticBuilder {
 
     private static ScriptParseException unsupported(final ParseTree sentence) {
         return new ScriptParseException("unsupported static ability \"" + sentence.getText() + "\"");
+    }
+
+    /** The game only has this ability without a modifier, the captures of the clause are its arguments. */
+    private static void only(
+        final MagicAbility ability,
+        final ParseTree sentence,
+        final Modifier modifier,
+        final ParseTree clause,
+        final MagicAbilityStore store
+    ) {
+        if (modifier != Modifier.Always) {
+            throw unsupported(sentence);
+        }
+        ability.addAbility(store, clause);
     }
 
     private static void changes(final ParseTree sentence, final Modifier modifier, final ParseTree clause, final MagicAbilityStore store) {

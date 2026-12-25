@@ -129,6 +129,8 @@ public class StaticGrammarTest {
             final String clause = grammar.generate("Affected", random, 5) + " " + grammar.generate("Change", random, 5);
             final String condition = grammar.generate("Conditions", random, 5);
             texts.add(clause + ".");
+            // the others mostly exist without a condition
+            texts.add(grammar.generate("Clause", random, 5) + ".");
             texts.add(clause + " as long as " + condition + ".");
             texts.add("As long as " + condition + ", " + clause + ".");
         }
@@ -148,6 +150,8 @@ public class StaticGrammarTest {
             "SN enters the battlefield tapped as long as you control a Swamp.",
             "SN costs {1} more to cast for each creature you control.",
             "Red spells you cast cost {1} less to cast if you control a Swamp.",
+            "SN's power is equal to the number of creatures you control unless you control a Swamp.",
+            "Prevent all damage that would be dealt to you as long as you control a Swamp.",
             "Creatures you control get +X/+X.",
             "Creatures you control get +1/+1, where X is the number of creatures you control."
         )) {
@@ -234,7 +238,15 @@ public class StaticGrammarTest {
 
     /** "Creatures you control have cycling {2}" is taken for cycling of a type with a long name. No card has such text. */
     private static boolean isMisreadByRegex(final String text) {
-        return regexRule(text) == MagicAbility.TypeCycling;
+        if (regexRule(text) == MagicAbility.TypeCycling) {
+            return true;
+        }
+        // these cannot have a condition in the game, which the regex takes for part of something else
+        final ParseTree sentence = AbilityGrammar.match(text).child("ability").child("sentence");
+        final ParseTree clause = sentence.child("clause");
+        return clause != null &&
+            sentence.getLabel() != StaticBuilder.Modifier.Always &&
+            EnumSet.of(StaticBuilder.Clause.CantBlockSelf, StaticBuilder.Clause.ControlsEnchanted).contains(clause.getLabel());
     }
 
     private static boolean hasTwoConditions(final String text) {

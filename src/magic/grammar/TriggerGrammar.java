@@ -5,7 +5,8 @@ import java.util.Locale;
 import magic.model.MagicAbility;
 
 /**
- * Grammar for "When/Whenever [event or state], [effect]" and "At [time], [effect]".
+ * Grammar for "When/Whenever [event or state], [effect]", "At [time], [effect]"
+ * and "[chapters of a saga] \u2014 [effect]".
  * <p>
  * This only describes the sentence, {@link TriggerBuilder} decides what it means.
  * <p>
@@ -26,8 +27,11 @@ final class TriggerGrammar {
         g.rule("Trigger",
             "<When> <event:Event> , <effect:ConditionalEffect>",
             "<When> <event:Event> , if <paid:Paid> , <effect:TriggerEffect>",
-            "at <time:Time> , <effect:ConditionalEffect>"
+            "at <time:Time> , <effect:ConditionalEffect>",
+            "<chapters:Chapters> \u2014 <effect:ConditionalEffect>"
         );
+        g.terminal("Chapter", CommonRules.words("i", "ii", "iii"));
+        g.rule("Chapters", "<Chapter>", "<Chapters> , <Chapter>");
         g.rule("ConditionalEffect", "<TriggerEffect>", "if <Conditions> , <TriggerEffect>");
         // effects are not part of the grammar yet, only a condition in front of them is
         g.terminal("TriggerEffect", Terminal.tail(

@@ -36,6 +36,9 @@ final class StaticGrammar {
         changes(g);
         entering(g);
         costs(g);
+        characteristics(g);
+        damage(g);
+        others(g);
         counted(g);
         amounts(g);
     }
@@ -74,6 +77,32 @@ final class StaticGrammar {
         g.rule("ItsManaCost", "sn's mana cost", "this spell's mana cost");
     }
 
+    private static void characteristics(final Grammar g) {
+        g.labelled("Clause", StaticBuilder.Clause.HasCharacteristic, "<characteristic:OwnPT> equal to <any:Amounts>");
+        g.labelled("Clause", StaticBuilder.Clause.HasCharacteristic,
+            "<characteristic:OwnPT> equal to <number:Number> plus <any:Amounts>"
+        );
+        g.labelled("OwnPT", MagicAbility.CDAPT, "sn's power and toughness are each");
+        g.labelled("OwnPT", MagicAbility.CDAPower, "sn's power is");
+        g.labelled("OwnPT", MagicAbility.CDAToughness, "sn's toughness is");
+    }
+
+    private static void damage(final Grammar g) {
+        g.labelled("Clause", StaticBuilder.Clause.PreventsDamage,
+            "prevent all <damage:Damage> that would be dealt to <wordrun:Protected>"
+        );
+        g.labelled("Damage", MagicAbility.PreventDamageDealtTo, "damage");
+        g.labelled("Damage", MagicAbility.PreventCombatDamageDealtTo, "combat damage");
+        g.labelled("Damage", MagicAbility.PreventNonCombatDamageDealtTo, "noncombat damage");
+        g.rule("Protected", "you", "sn", "<Attached>", "<Group>");
+    }
+
+    private static void others(final Grammar g) {
+        g.labelled("Clause", StaticBuilder.Clause.CantBlockSelf, "<wordrun:SomeOfGroup> can't block it");
+        g.labelled("Clause", StaticBuilder.Clause.ControlsEnchanted, "you control enchanted <any:EnchantedNoun>");
+        g.rule("EnchantedNoun", "<PermanentNoun>", "<PermanentType> <PermanentNoun>", "<SubType>");
+    }
+
     private static void affected(final Grammar g) {
         g.rule("Affected", "sn", "it", "<Attached>", "<Group>");
 
@@ -103,6 +132,7 @@ final class StaticGrammar {
             "<PermanentQualifier>",
             "with power or toughness <Number> <Bound>",
             "with power less than sn's power",
+            "with power greater than sn's power",
             "blocking or blocked by sn"
         );
         g.rule("EachOfGroup", "<Permanent>", "<PermanentCores> <ThatIs>", "<PermanentCores> <Control> <ThatIs>");
@@ -156,6 +186,7 @@ final class StaticGrammar {
             "can block only creatures with flying",
             "can attack as though <ItOrThey> didn't have defender",
             "can block creatures with shadow as though they didn't have shadow",
+            "can block creatures with shadow as though sn had shadow",
             "attack each combat if able", "attacks each combat if able",
             "doesn't untap during your untap step",
             "doesn't untap during its controller's untap step",
@@ -190,6 +221,11 @@ final class StaticGrammar {
         g.rule("Amounts",
             "the number of <SomeOfGroup>",
             "the number of <SomeOfGroup> on the battlefield",
+            "the number of other <SomeOfGroup>",
+            "the number of other <SomeOfGroup> on the battlefield",
+            "the number of <CounterType> counters on <Self>",
+            "the number of experience counters you have",
+            "the number of basic land types among lands you control",
             "the number of <Cards> in <CardZone>",
             "the number of <SpellType> and <SpellType> cards in <CardZone>",
             "your life total"

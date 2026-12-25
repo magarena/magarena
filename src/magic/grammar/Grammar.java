@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * A context-free grammar.
@@ -23,6 +24,15 @@ import java.util.Set;
 final class Grammar {
     private final Map<String, List<Production>> rules = new LinkedHashMap<>();
     private final Map<String, Terminal> terminals = new HashMap<>();
+    // rules of parts that are complete
+    private final Set<String> closed = new HashSet<>();
+
+    /** Adds a part of the grammar. Its rules cannot have the name of a rule in another part, as they would be merged. */
+    Grammar include(final Consumer<Grammar> part) {
+        closed.addAll(rules.keySet());
+        part.accept(this);
+        return this;
+    }
 
     Grammar terminal(final String name, final Terminal terminal) {
         if (terminals.put("<" + name + ">", terminal) != null) {
@@ -39,6 +49,9 @@ final class Grammar {
     }
 
     Grammar labelled(final String name, final Object label, final String alternative) {
+        if (closed.contains("<" + name + ">")) {
+            throw new IllegalArgumentException("another part already has a rule " + name);
+        }
         final List<String> rhs = new ArrayList<>();
         final List<String> captures = new ArrayList<>();
         for (final String part : alternative.trim().split("\\s+")) {

@@ -166,6 +166,12 @@ public class TriggerGrammarTest {
         assertEquals(2, parser.parse("a or a or a").size());
     }
 
+    /** Rules with the same name would become one rule without notice. */
+    @Test(expected = IllegalArgumentException.class)
+    public void partsCannotShareRuleName() {
+        new Grammar().include(g -> g.rule("Item", "a")).include(g -> g.rule("Item", "b"));
+    }
+
     private static String names(final List<TriggerBuilder.Part> parts) {
         final List<String> names = new ArrayList<>();
         for (final TriggerBuilder.Part part : parts) {
@@ -180,7 +186,7 @@ public class TriggerGrammarTest {
 
     private static Map<String, String> arguments(final RuleMatch match) {
         final Map<String, String> arguments = new TreeMap<>();
-        for (final String name : Arrays.asList("effect", "wordrun", "wordrun2", "word1", "cond", "combat")) {
+        for (final String name : Arrays.asList("effect", "wordrun", "wordrun2", "word1", "cond", "combat", "chapters")) {
             try {
                 final String argument = match.group(name);
                 if (argument != null) {

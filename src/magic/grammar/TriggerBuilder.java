@@ -257,6 +257,9 @@ final class TriggerBuilder {
         if (trigger.child("time") != null) {
             return atTime(trigger);
         }
+        if (trigger.child("chapters") != null) {
+            return single(MagicAbility.Chapter, trigger, trigger.captures());
+        }
         final ParseTree event = trigger.child("event");
         final ParseTree paid = trigger.child("paid");
         final String effect = trigger.capture("effect");

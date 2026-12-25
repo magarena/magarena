@@ -48,7 +48,7 @@ final class GrammarTesting {
         MagicAbility.LordGainCan
     );
 
-    /** The regex rules for the clauses about entering the battlefield and costs in {@link StaticGrammar}. */
+    /** The regex rules for the other clauses in {@link StaticGrammar}. */
     static final Set<MagicAbility> CLAUSES = EnumSet.of(
         MagicAbility.EntersTapped,
         MagicAbility.EntersTappedUnless,
@@ -61,10 +61,18 @@ final class GrammarTesting {
         MagicAbility.SelfLessToCastEach,
         MagicAbility.SelfLessToCastCond,
         MagicAbility.AlternateCost2,
-        MagicAbility.AlternateCostIf
+        MagicAbility.AlternateCostIf,
+        MagicAbility.CDAPT,
+        MagicAbility.CDAPower,
+        MagicAbility.CDAToughness,
+        MagicAbility.PreventDamageDealtTo,
+        MagicAbility.PreventCombatDamageDealtTo,
+        MagicAbility.PreventNonCombatDamageDealtTo,
+        MagicAbility.CannotBeBlockedByPermanent2,
+        MagicAbility.ControlEnchanted
     );
 
-    private static final Pattern TRIGGER = Pattern.compile("(when|whenever|at) ", Pattern.CASE_INSENSITIVE);
+    private static final Pattern TRIGGER = Pattern.compile("(when|whenever|at) |[I, ]+ \u2014 ", Pattern.CASE_INSENSITIVE);
     private static final Pattern ACTIVATED = Pattern.compile("[^\"\u2018]+: .*");
 
     private GrammarTesting() {}
