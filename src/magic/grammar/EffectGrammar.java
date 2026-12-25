@@ -8,7 +8,7 @@ import magic.model.event.MagicRuleEventAction;
  * <p>
  * An effect may have a condition, and be optional or have a cost, no matter which action it is.
  * <p>
- * It is a sentence of its own, the abilities in {@link AbilityGrammar} only find where it starts and ends.
+ * It is part of the abilities in {@link AbilityGrammar}, but also stands by itself on instants and sorceries.
  * <p>
  * The text is that of MagicRuleEventAction.renameThisThat, in which RN stands for "that creature" or "that player".
  */
@@ -17,12 +17,16 @@ final class EffectGrammar {
     static final String START = "EffectSentence";
     /** the same, but there is more of the effect after it */
     static final String CONTINUED = "ContinuedEffectSentence";
+    static final String WITH_RIDERS = "Effects";
     static final String GRANTED = "Granted";
 
     private EffectGrammar() {}
 
-    /** Adds "EffectSentence" and "ContinuedEffectSentence". Needs {@link TargetGrammar}. */
+    /** Adds "Effects", and "EffectSentence" for just one of them. Needs {@link TargetGrammar}. */
     static void addTo(final Grammar g) {
+        g.rule(WITH_RIDERS, "<first:" + START + ">", "<first:" + CONTINUED + "> ~ <riders:Riders>");
+        // sentences of their own, which refer to the first one in a way that is not rules text
+        g.terminal("Riders", Terminal.tailBefore(ActivatedGrammar.RESTRICTED, s -> true, "draw a card.", "then you gain 1 life."));
         g.rule("UnendedEffect", "<action:Effect>");
         g.rule("EndedSteps", "<action:EffectInSteps>", "<action:EffectInSteps> .");
         g.rule("EndedCost", "<cost:Cost>", "<cost:Cost> .");
@@ -566,7 +570,7 @@ final class EffectGrammar {
         g.labelled("ExiledCards", EffectBuilder.Target.GROUP, "<CardsInGraveyards>");
         g.rule("CardInGraveyard", "target <DescribedCard> from <AGraveyard>", "another target <DescribedCard> from <AGraveyard>");
         g.rule("CardsInGraveyards", "all <DescribedCards> from <Graveyards>");
-        g.rule("AGraveyard", "your graveyard", "a graveyard", "an opponent's graveyard");
+        g.rule("AGraveyard", "your graveyard", "a graveyard", "an opponent's graveyard", "that player's graveyard");
         g.rule("Graveyards", "your graveyard", "all graveyards", "your opponents' graveyards");
     }
 

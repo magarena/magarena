@@ -3,7 +3,6 @@ package magic.grammar;
 import static magic.grammar.GrammarTesting.assertNone;
 import static magic.grammar.GrammarTesting.buildOrNull;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -90,6 +89,9 @@ public class TriggerGrammarTest {
         int compared = 0;
         for (int i = 0; i < 8000; i++) {
             final String text = AbilityGrammar.getGrammar().generate("Trigger", random);
+            if (!GrammarTesting.isRenamed(text)) {
+                continue;
+            }
             final List<TriggerBuilder.Part> parts = parts(text);
             if (parts.isEmpty() || !regexCovers(text)) {
                 continue;
@@ -144,7 +146,7 @@ public class TriggerGrammarTest {
         final Random random = new Random(4);
         final Set<MagicAbility> compared = EnumSet.noneOf(MagicAbility.class);
         for (int i = 0; i < 200; i++) {
-            final String effect = AbilityGrammar.getGrammar().generate(TriggerGrammar.ABILITY_EFFECT, random);
+            final String effect = AbilityGrammar.getGrammar().generate(TriggerGrammar.ABILITY_EFFECT, random, 2);
             final MagicAbility ability = (MagicAbility)parser.parse(effect).get(0).getLabel();
             final String text = events.get(ability) + effect;
             assertEquals(text, ability, MagicAbility.getAbility(text));
@@ -157,7 +159,7 @@ public class TriggerGrammarTest {
             }
 
             final String other = "When SN dies, " + effect;
-            assertNotEquals(other, ability, parts(other).get(0).getAbility());
+            assertEquals(other, Collections.emptyList(), parts(other));
         }
         assertEquals(events.keySet(), compared);
     }

@@ -35,6 +35,10 @@ enum Quality {
 
     YOU_CONTROL((source, player, target) -> target.getController() == player),
     OPPONENT_CONTROLS((source, player, target) -> target.getOpponent() == player),
+    /** only for an effect that is replaced by one for each player, see MagicEventFactory.getVersions */
+    THAT_PLAYER_CONTROLS(tree -> {
+        throw new ScriptParseException("not known who \"" + tree.getText() + "\" is about");
+    }),
     DEFENDING_PLAYER_CONTROLS(Description.ofPermanent(p -> p.getController() == p.getGame().getDefendingPlayer())),
     YOU_OWN((source, player, target) -> ((MagicPermanent)target).isOwner(player)),
     YOU_OWN_OR_CONTROL(YOU_OWN.description.or(YOU_CONTROL.description)),

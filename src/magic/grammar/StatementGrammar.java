@@ -25,11 +25,11 @@ final class StatementGrammar {
     }
 
     private static void casting(final Grammar g) {
-        statement(g, MagicAbility.CannotBeCountered, "this spell can't be countered");
-        statement(g, MagicAbility.CastRestriction, "cast <ThisSpell> <restricted:Restricted>");
+        statement(g, MagicAbility.CannotBeCountered, "sn can't be countered");
+        statement(g, MagicAbility.CastRestriction, "cast sn <restricted:Restricted>");
         g.rule("Restricted", "<restrictions:Restrictions>");
         g.labelled("Restricted", ConditionBuilder.ARTIFICIAL_ONLY, "with ai <restrictions:Restrictions>");
-        statement(g, MagicAbility.AdditionalCost, "as an additional cost to cast <ThisSpell> , <cost:Cost>");
+        statement(g, MagicAbility.AdditionalCost, "as an additional cost to cast sn , <cost:Cost>");
 
         // not rules text, but how a script writes an ability of another kind that comes down to this
         g.terminal("CostName", Terminal.tail(s -> true, "Pay 2 life", "Pay 4R"));
@@ -67,7 +67,7 @@ final class StatementGrammar {
             "sn can't be the target of black or red spells your opponents control"
         );
         statement(g, MagicAbility.ExertWhenAttack, "you may exert sn as it attacks");
-        // the trigger is part of the choice, it cannot stand by itself
-        statement(g, MagicAbility.ExertTrigger, "you may exert sn as it attacks . when you do , <effect:ConditionalEffect>");
+        // the trigger is part of the choice, it cannot stand by itself, and its effect has a period of its own
+        g.labelled("WithTrigger", MagicAbility.ExertTrigger, "you may exert sn as it attacks . when you do , <effect:Effects>");
     }
 }

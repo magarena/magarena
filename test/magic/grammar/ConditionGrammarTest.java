@@ -171,7 +171,8 @@ public class ConditionGrammarTest {
     }
 
     private static MagicConditionParser regexRule(final String text) {
-        final String condition = text.replaceFirst("(?i)^with AI ", "").replaceFirst("^only ", "").replaceFirst("^if ", "").replaceFirst("\\.$", "");
+        final String condition = text.replaceFirst("(?i)^with AI ", "").replaceFirst("^only ", "").replaceFirst("^if ", "").replaceFirst("\\.$", "")
+            .replace("cast sn during", "cast this spell during");
         for (final MagicConditionParser rule : MagicConditionParser.values()) {
             if (rule.matcher(condition).matches()) {
                 return rule;

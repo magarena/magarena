@@ -127,7 +127,12 @@ final class GrammarTesting {
 
     /** For the regex, whatever comes after "named" is part of the name. */
     static boolean hasMisreadName(final String text) {
-        return text.matches("(?i).*\\bnamed [^.\"]* (or an?|blocking|defending) .*");
+        return text.matches("(?i).*\\bnamed [^.\"]* (or an?|blocking|defending|that player) .*");
+    }
+
+    /** The grammar can generate "that creature" where it has to be RN. */
+    static boolean isRenamed(final String text) {
+        return MagicRuleEventAction.renameThisThat(text).equals(text);
     }
 
     /** Every distinct ability of a card script. */
@@ -150,7 +155,7 @@ final class GrammarTesting {
         for (final String other : testedElsewhere) {
             parts.removeAll(AbilityGrammar.getGrammar().getReachable(other));
         }
-        assertGeneratedHaveOneParse(AbilityGrammar.getGrammar(), start, parts, AbilityGrammar::parse, text -> {});
+        assertGeneratedHaveOneParse(AbilityGrammar.getGrammar(), start, parts, AbilityGrammar::parseRenamed, text -> {});
     }
 
     static void assertGeneratedHaveOneParse(
@@ -191,7 +196,10 @@ final class GrammarTesting {
 
     /** Every distinct amount in the abilities and effects of card scripts. */
     static Set<String> loadAmounts() {
-        return loadCaptured(tree -> AMOUNTS.contains(tree.getSymbol()));
+        final Set<String> amounts = loadCaptured(tree -> AMOUNTS.contains(tree.getSymbol()));
+        // only for an effect that is replaced by one for each player
+        amounts.removeIf(text -> text.contains("that player controls"));
+        return amounts;
     }
 
     /** the text of each captured part of an ability or effect of a card script for which the filter is true */
@@ -201,8 +209,9 @@ final class GrammarTesting {
             AbilityGrammar.parse(text).forEach(tree -> addCaptured(tree, filter, captured));
         }
         for (final String text : loadEffects()) {
-            for (final List<ParseTree> trees : EffectBuilder.parseParts(text)) {
-                trees.forEach(tree -> addCaptured(tree, filter, captured));
+            for (final ParseTree effect : EffectBuilder.parse(text)) {
+                addCaptured(effect, filter, captured);
+                EffectBuilder.parseRiders(effect).forEach(trees -> trees.forEach(tree -> addCaptured(tree, filter, captured)));
             }
         }
         return captured;
@@ -332,15 +341,25 @@ final class GrammarTesting {
         assertTrue("never generated: " + unused, unused.isEmpty());
     }
 
-    /** All abilities that rules of the grammar are labelled with. */
+    /** All abilities that rules of the grammar are labelled with, except for those that can only be in an effect. */
     static Set<MagicAbility> labels(final Grammar grammar, final String start) {
+        final Set<Production> parts = new HashSet<>();
+        addParts(grammar, "<" + start + ">", parts);
         final Set<MagicAbility> labels = EnumSet.noneOf(MagicAbility.class);
-        for (final Production production : grammar.getReachable(start)) {
+        for (final Production production : parts) {
             if (production.getLabel() instanceof MagicAbility) {
                 labels.add((MagicAbility)production.getLabel());
             }
         }
         return labels;
+    }
+
+    private static void addParts(final Grammar grammar, final String symbol, final Set<Production> parts) {
+        for (final Production production : grammar.getProductions(symbol)) {
+            if (!symbol.equals("<" + EffectGrammar.WITH_RIDERS + ">") && parts.add(production)) {
+                production.getRhs().forEach(part -> addParts(grammar, part, parts));
+            }
+        }
     }
 
     static <T> T buildOrNull(final Supplier<T> builder) {

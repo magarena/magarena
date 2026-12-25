@@ -50,6 +50,12 @@ final class ParseTree implements GrammarMatch {
     }
 
     @Override
+    public ParseTree getEffect() {
+        final ParseTree effect = child("effect");
+        return effect != null && effect.symbol.equals("<" + EffectGrammar.WITH_RIDERS + ">") ? effect : null;
+    }
+
+    @Override
     public String group() {
         return text;
     }

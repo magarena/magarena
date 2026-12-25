@@ -5,6 +5,7 @@ import java.util.List;
 
 import magic.exception.ScriptParseException;
 import magic.model.condition.MagicCondition;
+import magic.model.event.MagicRuleEventAction;
 
 /**
  * Grammar for conditions, such as "you control a creature", and for restrictions on
@@ -38,7 +39,7 @@ public final class ConditionGrammar {
     }
 
     static List<ParseTree> parse(final String text) {
-        return PARSER.parse(text);
+        return PARSER.parse(MagicRuleEventAction.renameThisThat(text));
     }
 
     static Grammar getGrammar() {
@@ -145,14 +146,13 @@ public final class ConditionGrammar {
         condition(g, MagicCondition.INSTANT_OR_SORCERY_IN_A_GRAVEYARD, "there is an instant or sorcery card in a graveyard");
         condition(g, MagicCondition.LIBRARY_HAS_20_OR_LESS_CARDS_CONDITION, "a library has twenty or fewer cards in it");
 
-        g.rule("ThatPlayer", "rn", "that player");
         condition(g, ConditionBuilder.Kind.YourHandAtLeast, "you have <amount:Amount> or more cards in hand");
         condition(g, ConditionBuilder.Kind.YourHandAtMost, "you have <amount:Amount> or fewer cards in hand");
-        condition(g, ConditionBuilder.Kind.ThatHandAtLeast, "<ThatPlayer> has <amount:Amount> or more cards in hand");
-        condition(g, ConditionBuilder.Kind.ThatHandAtMost, "<ThatPlayer> has <amount:Amount> or fewer cards in hand");
+        condition(g, ConditionBuilder.Kind.ThatHandAtLeast, "rn has <amount:Amount> or more cards in hand");
+        condition(g, ConditionBuilder.Kind.ThatHandAtMost, "rn has <amount:Amount> or fewer cards in hand");
         condition(g, MagicCondition.EXACTLY_SEVEN_CARDS_IN_HAND_CONDITION, "you have exactly seven cards in hand");
         condition(g, MagicCondition.HELLBENT, "you have no cards in hand");
-        condition(g, MagicCondition.THAT_HELLBENT, "<ThatPlayer> has no cards in hand");
+        condition(g, MagicCondition.THAT_HELLBENT, "rn has no cards in hand");
         condition(g, MagicCondition.OPPONENT_HELLBENT, "an opponent has no cards in hand");
         condition(g, MagicCondition.ANY_HELLBENT, "a player has no cards in hand");
         condition(g, MagicCondition.MOST_CARDS_IN_HAND_CONDITION, "you have more cards in hand than each opponent");
@@ -178,7 +178,7 @@ public final class ConditionGrammar {
         condition(g, MagicCondition.EMINENCE, "sn is in the command zone or on the battlefield");
         condition(g, MagicCondition.WAS_KICKED, "sn was kicked", "sn's surge cost was paid");
         condition(g, MagicCondition.CAST_FROM_HAND, "you cast it from your hand");
-        condition(g, MagicCondition.ADDENDUM, "you cast this spell during your main phase");
+        condition(g, MagicCondition.ADDENDUM, "you cast sn during your main phase");
         condition(g, ConditionBuilder.Kind.HasKeyword, "<Self> has <keyword:Keyword>");
 
         condition(g, ConditionBuilder.Kind.CountersAtLeast,

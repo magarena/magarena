@@ -90,7 +90,7 @@ public class KeywordGrammarTest {
             }
             final MagicCardDefinition viaRegex = buildOrNull(() -> viaRegex(text));
             // the grammar may accept more than the regex
-            if (viaRegex == null) {
+            if (viaRegex == null || GrammarTesting.hasMisreadName(text)) {
                 continue;
             }
             keywords(text).forEach(keyword -> compared.add((MagicAbility)keyword.getLabel()));

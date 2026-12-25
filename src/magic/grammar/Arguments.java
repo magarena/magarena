@@ -18,6 +18,11 @@ final class Arguments implements GrammarMatch {
     }
 
     @Override
+    public ParseTree getEffect() {
+        return null;
+    }
+
+    @Override
     public String group() {
         return text;
     }

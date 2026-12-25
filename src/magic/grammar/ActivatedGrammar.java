@@ -1,7 +1,5 @@
 package magic.grammar;
 
-import java.util.Locale;
-
 import magic.model.event.MagicCostEvent;
 
 /**
@@ -13,19 +11,14 @@ import magic.model.event.MagicCostEvent;
 final class ActivatedGrammar {
 
     private static final String START = "Activated";
-    private static final String RESTRICTED = "activate this ability";
+    static final String RESTRICTED = "activate this ability";
 
     private ActivatedGrammar() {}
 
     /** Adds "Activated". */
     static void addTo(final Grammar g) {
-        // the effect is a sentence of its own, see EffectBuilder, only the restrictions after it are read here
-        g.terminal("ActivatedEffect", Terminal.tailBefore(RESTRICTED,
-            s -> !s.toLowerCase(Locale.ENGLISH).startsWith("add "),
-            "draw a card.", "SN deals 1 damage to each creature, then you gain 1 life."
-        ));
-        g.labelled(START, ActivatedBuilder.Kind.Effect, "<costs:Costs> : <effect:ActivatedEffect>");
-        g.labelled(START, ActivatedBuilder.Kind.Effect, "<costs:Costs> : <effect:ActivatedEffect> <limits:Limits>");
+        g.labelled(START, ActivatedBuilder.Kind.Effect, "<costs:Costs> : <effect:Effects>");
+        g.labelled(START, ActivatedBuilder.Kind.Effect, "<costs:Costs> : <effect:Effects> <limits:Limits>");
         g.rule("Limits", "<last:ActivationLimit>", "<limits:Limits> <last:ActivationLimit>");
         g.rule("ActivationLimit", RESTRICTED + " <restrictions:Restrictions> .");
         g.labelled("ActivationLimit", ConditionBuilder.ARTIFICIAL_ONLY, RESTRICTED + " with ai <restrictions:Restrictions> .");
@@ -33,8 +26,7 @@ final class ActivatedGrammar {
         mana(g);
 
         g.terminal("Loyalty", Terminal.token(s -> s.matches("[+\u2212]?[0-9]+"), "+1", "0", "\u22123"));
-        g.terminal("LoyaltyEffect", Terminal.tail(s -> true, "draw a card."));
-        g.labelled(START, ActivatedBuilder.Kind.Loyalty, "<Loyalty> : <effect:LoyaltyEffect>");
+        g.labelled(START, ActivatedBuilder.Kind.Loyalty, "<Loyalty> : <effect:Effects>");
     }
 
     private static void mana(final Grammar g) {

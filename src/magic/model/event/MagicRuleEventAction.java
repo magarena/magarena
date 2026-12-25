@@ -3704,14 +3704,17 @@ public enum MagicRuleEventAction {
         }
     }
 
-    /** Replaces "this creature" by SN and "that creature" by RN. */
+    /**
+     * Replaces "this creature" by SN and "that creature" by RN. The text may be a whole ability, in which
+     * the target of an event is not a target of the effect, so what follows is still about the event.
+     */
     public static String renameThisThat(final String text) {
-        final String replaceThis = text.replaceAll("\\b(T|t)his " + ARG.THING + "( |\\.|'s|\\b)" + ARG.EVENQUOTES, "SN$3");
+        final String replaceThis = text.replaceAll("(?<![Aa]ctivate )\\b(T|t)his " + ARG.THING + "( |\\.|'s|\\b)" + ARG.EVENQUOTES, "SN$3");
 
         // only perform 'that' replacement for part of text before before first occurrence of 'target'
-        final String[] parts = replaceThis.replaceAll("\\b(T|t)arget\\b", "|$1arget|").split("\\|");
+        final String[] parts = replaceThis.replaceAll("(?<!becomes? the )\\b(T|t)arget\\b", "|$1arget|").split("\\|");
         parts[0] = parts[0].replaceAll("\\b(T|t)hat " + ARG.THING + "( |\\.|'s|\\b)" + ARG.EVENQUOTES, "RN$3");
-        parts[0] = parts[0].replaceAll("\\b(T|t)hat " + ARG.PLAYER + "( |\\.)" + ARG.EVENQUOTES, "RN$3");
+        parts[0] = parts[0].replaceAll("\\b(T|t)hat " + ARG.PLAYER + "(?! controls)( |\\.)" + ARG.EVENQUOTES, "RN$3");
         return String.join("", parts);
     }
 

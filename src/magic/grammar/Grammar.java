@@ -192,7 +192,7 @@ final class Grammar {
             if (isOnPath) {
                 rest = Collections.emptyList();
             }
-            final boolean isJoined = sb.length() == 0 || text.matches("[,.:\u2014]( .*)?") || sb.charAt(sb.length() - 1) == '\u2014';
+            final boolean isJoined = sb.length() == 0 || text.matches("[,.:~\u2014]( .*)?") || "~\u2014".indexOf(sb.charAt(sb.length() - 1)) != -1;
             sb.append(isJoined ? "" : " ").append(text);
         }
         return sb.toString();

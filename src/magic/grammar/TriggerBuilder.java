@@ -195,18 +195,21 @@ final class TriggerBuilder {
         }
     }
 
-    private static final EarleyParser ABILITY_EFFECT = new EarleyParser(AbilityGrammar.getGrammar(), TriggerGrammar.ABILITY_EFFECT);
-
     /** An ability together with its arguments. */
     static final class Part implements GrammarMatch {
         private final MagicAbility ability;
         private final String text;
+        private final ParseTree effect;
         private final Map<String, String> arguments;
 
-        private Part(final MagicAbility aAbility, final String aText, final Map<String, String> aArguments) {
+        private Part(final MagicAbility aAbility, final String aText, final ParseTree aEffect, final Map<String, String> aArguments) {
             ability = aAbility;
             text = aText;
+            effect = aEffect;
             arguments = aArguments;
+            if (effect != null) {
+                arguments.put("effect", effect.getText());
+            }
         }
 
         MagicAbility getAbility() {
@@ -215,6 +218,11 @@ final class TriggerBuilder {
 
         void addAbility(final MagicAbilityStore store) {
             ability.addAbility(store, this);
+        }
+
+        @Override
+        public ParseTree getEffect() {
+            return effect;
         }
 
         @Override
@@ -240,74 +248,60 @@ final class TriggerBuilder {
 
     /** Returns the abilities for a trigger, empty if there is none for it. */
     static List<Part> parts(final ParseTree trigger) {
+        if (trigger.child("special") != null) {
+            return special(trigger);
+        }
         if (trigger.child("time") != null) {
-            return atTime(trigger);
+            return single(ability(trigger.child("time")), trigger, Collections.emptyMap());
         }
         if (trigger.child("chapters") != null) {
             return single(MagicAbility.Chapter, trigger, trigger.captures());
         }
         final ParseTree event = trigger.child("event");
         final ParseTree paid = trigger.child("paid");
-        final String effect = trigger.capture("effect");
-
-        final List<Part> parts;
         if (paid != null) {
-            parts = isSelf(event, Verb.Enters) ?
+            return isSelf(event, Verb.Enters) ?
                 single((MagicAbility)paid.getLabel(), trigger, Collections.emptyMap()) :
                 Collections.emptyList();
-        } else if (event.getLabel() instanceof MagicAbility) {
-            parts = single((MagicAbility)event.getLabel(), trigger, event.captures());
-        } else if (event.getLabel() instanceof Player) {
+        }
+        if (event.getLabel() instanceof MagicAbility) {
+            return single((MagicAbility)event.getLabel(), trigger, event.captures());
+        }
+        if (event.getLabel() instanceof Player) {
             final ParseTree action = event.child("action");
-            parts = single(((Action)action.getLabel()).getAbility((Player)event.getLabel()), trigger, action.captures());
-        } else {
-            final MagicAbility special = special(event, effect);
-            parts = special != null ?
-                single(special, trigger, Collections.emptyMap()) :
-                permanentDoes(trigger, event);
+            return single(((Action)action.getLabel()).getAbility((Player)event.getLabel()), trigger, action.captures());
         }
-        for (final Part part : parts) {
-            part.arguments.put("effect", effect);
-        }
-        return parts;
+        return permanentDoes(trigger, event);
     }
 
-    private static List<Part> atTime(final ParseTree trigger) {
-        final ParseTree time = trigger.child("time");
-        final MagicAbility ability = time.getLabel() != null ?
+    private static MagicAbility ability(final ParseTree time) {
+        return time.getLabel() != null ?
             (MagicAbility)time.getLabel() :
             ((Step)time.child("step").getLabel()).getAbility((Player)time.child("whose").getLabel());
-        final String effect = trigger.capture("effect");
-        final ParseTree special = ability == MagicAbility.YourUpkeepEffect ? abilityEffect(effect) : null;
-        return special != null && special.getLabel() == MagicAbility.Kinship ?
-            single(MagicAbility.Kinship, trigger, special.captures()) :
-            single(ability, trigger, Collections.singletonMap("effect", effect));
     }
 
     private static List<Part> single(final MagicAbility ability, final ParseTree trigger, final Map<String, String> arguments) {
+        final ParseTree special = trigger.child("special");
         return ability == null ?
             Collections.emptyList() :
-            Collections.singletonList(new Part(ability, trigger.getText(), new HashMap<>(arguments)));
+            Collections.singletonList(new Part(
+                ability, trigger.getText(), (special != null ? special : trigger).getEffect(), new HashMap<>(arguments)
+            ));
     }
 
-    /** the ability that includes both the event and the effect, or null if there is none */
-    private static MagicAbility special(final ParseTree event, final String effect) {
-        final boolean leaves = isSelf(event, Verb.Leaves);
-        if (!leaves && !isSelf(event, Verb.PutIntoGraveyardFromAnywhere)) {
-            return null;
+    /** The effect is labelled with the ability that includes both the event and the effect. */
+    private static List<Part> special(final ParseTree trigger) {
+        final MagicAbility ability = (MagicAbility)trigger.child("special").getLabel();
+        final ParseTree event = trigger.child("event");
+        final boolean isPart;
+        if (ability == MagicAbility.Kinship) {
+            isPart = event == null && ability(trigger.child("time")) == MagicAbility.YourUpkeepEffect;
+        } else if (ability == MagicAbility.LeavesReturnExile) {
+            isPart = event != null && isSelf(event, Verb.Leaves);
+        } else {
+            isPart = event != null && isSelf(event, Verb.PutIntoGraveyardFromAnywhere);
         }
-        final ParseTree special = abilityEffect(effect);
-        if (special == null || special.getLabel() == MagicAbility.Kinship) {
-            return null;
-        }
-        final MagicAbility ability = (MagicAbility)special.getLabel();
-        return leaves == (ability == MagicAbility.LeavesReturnExile) ? ability : null;
-    }
-
-    /** labelled with the ability that it is part of, null if it is an effect like any other */
-    private static ParseTree abilityEffect(final String effect) {
-        final List<ParseTree> trees = ABILITY_EFFECT.parse(effect);
-        return trees.size() == 1 ? trees.get(0) : null;
+        return isPart ? single(ability, trigger, Collections.emptyMap()) : Collections.emptyList();
     }
 
     private static boolean isSelf(final ParseTree event, final Verb verb) {

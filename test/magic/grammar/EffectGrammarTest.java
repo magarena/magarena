@@ -46,7 +46,10 @@ public class EffectGrammarTest {
     public void everyEffectHasOneParse() {
         final List<String> problems = new ArrayList<>();
         for (final String text : effects) {
-            for (final List<ParseTree> trees : EffectBuilder.parseParts(text)) {
+            final List<List<ParseTree>> parts = new ArrayList<>();
+            parts.add(EffectBuilder.parse(text));
+            parts.get(0).forEach(effect -> parts.addAll(EffectBuilder.parseRiders(effect)));
+            for (final List<ParseTree> trees : parts) {
                 if (trees.size() != 1) {
                     problems.add(text + "\n    " + trees);
                 }
@@ -70,10 +73,7 @@ public class EffectGrammarTest {
     @Test
     public void generatedEffectHasOneParse() {
         GrammarTesting.assertGeneratedHaveOneParse(
-            AbilityGrammar.getGrammar(), EffectGrammar.START, text -> EffectBuilder.parse(text, true), text -> {}
-        );
-        GrammarTesting.assertGeneratedHaveOneParse(
-            AbilityGrammar.getGrammar(), EffectGrammar.CONTINUED, text -> EffectBuilder.parse(text, false), text -> {}
+            AbilityGrammar.getGrammar(), EffectGrammar.WITH_RIDERS, EffectBuilder::parse, text -> {}
         );
     }
 
@@ -129,7 +129,7 @@ public class EffectGrammarTest {
     public void commaNeedsMoreAfterIt() {
         assertNotNull(EffectBuilder.build("Draw a card,~then discard a card."));
         assertNull(EffectBuilder.build("Draw a card,"));
-        assertNull(EffectBuilder.build("Draw a card,~then discard a card,"));
+        assertNull(buildOrNull(() -> EffectBuilder.build("Draw a card,~then discard a card,")));
     }
 
     /** No card has these yet, and the samples for generated text have only few quotes. */

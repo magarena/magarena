@@ -107,7 +107,7 @@ final class CommonRules {
     }
 
     private static void permanents(final Grammar g) {
-        g.rule("OtherPermanent", "this creature", "<Attached>", "<APermanent>");
+        g.rule("OtherPermanent", "<Attached>", "<APermanent>");
         g.rule("SinglePermanent", "sn", "<OtherPermanent>");
         g.rule("Attached", "equipped creature", "enchanted <PermanentNoun>");
         g.rule("APermanent", "<An> <Permanent>", "another <Permanent>");
@@ -150,6 +150,7 @@ final class CommonRules {
         g.labelled("Control", Quality.OPPONENT_CONTROLS, "an opponent controls");
         g.labelled("Control", Quality.OPPONENT_CONTROLS, "your opponents control");
         g.labelled("Control", Quality.OPPONENT_CONTROLS, "you don't control");
+        g.labelled("Control", Quality.THAT_PLAYER_CONTROLS, "that player controls");
         g.rule("Bound", "or less", "or greater");
 
         g.rule("Permanents",

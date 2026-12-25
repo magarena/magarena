@@ -1,7 +1,5 @@
 package magic.grammar;
 
-import java.util.Locale;
-
 import magic.model.MagicAbility;
 
 /**
@@ -9,8 +7,6 @@ import magic.model.MagicAbility;
  * and "[chapters of a saga] \u2014 [effect]".
  * <p>
  * This only describes the sentence, {@link TriggerBuilder} decides what it means.
- * <p>
- * The effect is a sentence of its own, see {@link EffectBuilder}.
  */
 final class TriggerGrammar {
 
@@ -28,19 +24,15 @@ final class TriggerGrammar {
         times(g);
         effects(g);
         g.rule("Trigger",
-            "<When> <event:Event> , <effect:ConditionalEffect>",
-            "<When> <event:Event> , if <paid:Paid> , <effect:TriggerEffect>",
-            "at <time:Time> , <effect:ConditionalEffect>",
-            "<chapters:Chapters> \u2014 <effect:ConditionalEffect>"
+            "<When> <event:Event> , <effect:Effects>",
+            "<When> <event:Event> , <special:AbilityEffect>",
+            "<When> <event:Event> , if <paid:Paid> , <effect:Effects>",
+            "at <time:Time> , <effect:Effects>",
+            "at <time:Time> , <special:AbilityEffect>",
+            "<chapters:Chapters> \u2014 <effect:Effects>"
         );
         g.terminal("Chapter", CommonRules.words("i", "ii", "iii"));
         g.rule("Chapters", "<Chapter>", "<Chapters> , <Chapter>");
-        g.rule("ConditionalEffect", "<TriggerEffect>", "if <Conditions> , <TriggerEffect>");
-        // the effect is a sentence of its own, only a condition in front of it is read here
-        g.terminal("TriggerEffect", Terminal.tail(
-            s -> !s.toLowerCase(Locale.ENGLISH).startsWith("if "),
-            "draw a card.", "SN deals 1 damage to each creature, then you gain 1 life."
-        ));
         g.labelled("Paid", MagicAbility.EntersKickedEffect, "it was kicked");
         g.labelled("Paid", MagicAbility.EntersSurgeEffect, "its surge cost was paid");
         g.labelled("Paid", MagicAbility.EntersSpectacleEffect, "its spectacle cost was paid");
@@ -57,7 +49,7 @@ final class TriggerGrammar {
         g.labelled(ABILITY_EFFECT, MagicAbility.RecoverGraveyard, "its owner shuffles his or her graveyard into his or her library .");
         g.labelled(ABILITY_EFFECT, MagicAbility.GraveyardToLibrary, "shuffle it into its owner's library .");
         g.labelled(ABILITY_EFFECT, MagicAbility.Kinship,
-            "you may look at the top card of your library . if it shares a creature type with sn , you may reveal it . if you do , <effect:TriggerEffect>"
+            "you may look at the top card of your library . if it shares a creature type with sn , you may reveal it . if you do , <effect:Effects>"
         );
     }
 
@@ -92,7 +84,7 @@ final class TriggerGrammar {
         g.labelled("Event", MagicAbility.WhenACounterIsPutOnPermanent, "a <word1:CounterType> counter is put on <wordrun:SinglePermanent>");
         g.labelled("Event", MagicAbility.WhenOneOrMoreCountersArePutOnPermanent, "one or more <word1:CounterType> counters are put on <wordrun:SinglePermanent>");
         g.labelled("Event", MagicAbility.BattalionEffect, "sn and at least two other creatures attack");
-        g.labelled("Event", MagicAbility.WhenTransform, "this creature transforms into sn");
+        g.labelled("Event", MagicAbility.WhenTransform, "sn transforms into sn");
         g.labelled("Event", MagicAbility.HauntAbility, "sn enters the battlefield or the creature it haunts dies");
         g.labelled("Event", MagicAbility.HauntSpell, "the creature sn haunts dies");
     }

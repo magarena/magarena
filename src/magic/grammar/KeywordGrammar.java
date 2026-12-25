@@ -76,7 +76,8 @@ final class KeywordGrammar {
         g.rule("Keywords",
             "<list:List>", "<list:List> .",
             "<only:WithMana>", "<only:WithMana> .",
-            "<only:Unlisted>", "<only:Unlisted> ."
+            "<only:Unlisted>", "<only:Unlisted> .",
+            "<only:WithEffect>"
         );
         g.rule("List", "<last:Listed>", "<list:List> , <last:Listed>");
         listed(g);
@@ -144,9 +145,8 @@ final class KeywordGrammar {
         g.labelled("Unlisted", MagicAbility.Enchant, "enchant <wordrun:Enchanted>");
         g.rule("Enchanted", "<Permanent>", "creature with another aura attached to it");
 
-        // the effect is a sentence of its own, see EffectBuilder
-        g.terminal("TributeEffect", Terminal.tail(s -> true, "draw a card.", "SN gains haste until end of turn."));
-        g.labelled("Unlisted", MagicAbility.Tribute, "tribute <number:Number> effect <effect:TributeEffect>");
+        // the effect has a period of its own
+        g.labelled("WithEffect", MagicAbility.Tribute, "tribute <number:Number> effect <effect:Effects>");
     }
 
     /** For example "first strike" for FirstStrike. */

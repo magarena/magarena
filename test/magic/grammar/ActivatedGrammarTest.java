@@ -93,7 +93,7 @@ public class ActivatedGrammarTest {
                 // the regex only looks for these with a capital
                 .replace("activate this ability", "Activate this ability")
                 .replaceAll("\\bsn\\b", "SN");
-            if (isMisreadByRegex(AbilityGrammar.match(text).child("ability"))) {
+            if (!GrammarTesting.isRenamed(text) || GrammarTesting.hasMisreadName(text) || isMisreadByRegex(AbilityGrammar.match(text).child("ability"))) {
                 continue;
             }
             final MagicCardDefinition viaRegex = buildOrNull(() -> viaRegex(text));

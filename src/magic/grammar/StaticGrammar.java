@@ -20,7 +20,7 @@ final class StaticGrammar {
 
     /** Adds "Static". Needs {@link KeywordGrammar}, {@link StatementGrammar} and {@link AmountGrammar}. */
     static void addTo(final Grammar g) {
-        g.rule("Static", "<sentence:Sentence>", "<sentence:Sentence> .", "<statement:Statement>", "<statement:Statement> .");
+        g.rule("Static", "<sentence:Sentence>", "<sentence:Sentence> .", "<statement:Statement>", "<statement:Statement> .", "<statement:WithTrigger>");
         g.labelled("Sentence", StaticBuilder.Modifier.Always, "<clause:Clause>");
         g.labelled("Sentence", StaticBuilder.Modifier.AsLongAs, "<clause:Clause> as long as <condition:Conditions>");
         g.labelled("Sentence", StaticBuilder.Modifier.AsLongAs, "as long as <condition:Conditions> , <clause:Clause>");
@@ -61,18 +61,16 @@ final class StaticGrammar {
         g.terminal("CostOrCosts", CommonRules.words("cost", "costs"));
         g.labelled("Clause", StaticBuilder.Clause.CostsLess, "<spells:SpellsWithCost> <CostOrCosts> <manacost:Mana> less to cast");
         g.labelled("Clause", StaticBuilder.Clause.CostsMore, "<spells:SpellsWithCost> <CostOrCosts> <manacost:Mana> more to cast");
-        g.labelled("SpellsWithCost", StaticBuilder.Caster.Self, "<ThisSpell>");
+        g.labelled("SpellsWithCost", StaticBuilder.Caster.Self, "sn");
         g.labelled("SpellsWithCost", StaticBuilder.Caster.You, "<wordrun:Spells> you cast");
         g.labelled("SpellsWithCost", StaticBuilder.Caster.Anyone, "<wordrun:Spells>");
-        g.rule("ThisSpell", "sn", "this spell");
         g.rule("Spells",
             "spells", "<CardAdjectives> spells", "<SubType> and <SubType> spells", "<SpellType> and <SpellType> spells"
         );
 
-        g.labelled("Clause", StaticBuilder.Clause.HasAlternativeCost, "you may <costs:OneOrTwoCosts> rather than pay <ItsManaCost>");
+        g.labelled("Clause", StaticBuilder.Clause.HasAlternativeCost, "you may <costs:OneOrTwoCosts> rather than pay sn's mana cost");
         g.rule("OneOrTwoCosts", "<last:Cost>", "<costs:OneCost> and <last:Cost>");
         g.rule("OneCost", "<last:Cost>");
-        g.rule("ItsManaCost", "sn's mana cost", "this spell's mana cost");
     }
 
     private static void characteristics(final Grammar g) {

@@ -4,6 +4,7 @@ import java.util.List;
 
 import magic.exception.ScriptParseException;
 import magic.model.MagicAbilityStore;
+import magic.model.event.MagicRuleEventAction;
 
 /**
  * Grammar for an ability of a card, which has one of four forms.
@@ -56,6 +57,11 @@ public final class AbilityGrammar {
     }
 
     static List<ParseTree> parse(final String text) {
+        return parseRenamed(MagicRuleEventAction.renameThisThat(text));
+    }
+
+    /** For text in which SN and RN are already used where possible. */
+    static List<ParseTree> parseRenamed(final String text) {
         return PARSER.parse(text);
     }
 
