@@ -8,7 +8,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -26,7 +25,7 @@ import magic.model.MagicCardDefinition;
 import magic.utility.FileIO;
 
 /**
- * Builds whole cards with all grammars together, and the regex for what they do not cover,
+ * Builds whole cards with the grammar, and the regex for what it does not cover,
  * to compare them with the cards as built by the regex alone. Leaves out Groovy code.
  */
 public class WholeCardTest {
@@ -64,45 +63,39 @@ public class WholeCardTest {
 
     /** A family must not go back to the regex unnoticed. */
     @Test
-    public void onlyOneGrammarCoversEachAbility() {
+    public void everyFamilyIsCoveredInOneWay() {
         final List<String> uncovered = new ArrayList<>();
-        final List<String> both = new ArrayList<>();
-        final Set<MagicAbility> replaced = GrammarTesting.labels(KeywordGrammar.getGrammar(), "Keywords");
-        replaced.addAll(GrammarTesting.labels(CastingGrammar.getGrammar(), "Casting"));
-        replaced.addAll(GrammarTesting.labels(EnteringGrammar.getGrammar(), "Entering"));
+        final List<String> ambiguous = new ArrayList<>();
+        final Set<MagicAbility> replaced = GrammarTesting.labels(AbilityGrammar.getGrammar(), "Keywords");
+        replaced.addAll(GrammarTesting.labels(AbilityGrammar.getGrammar(), "Statement"));
+        replaced.addAll(GrammarTesting.CLAUSES);
         replaced.addAll(REPLACED);
         for (final String text : GrammarTesting.loadAbilities()) {
-            final int grammars = AbilityGrammar.match(text).size();
-            final MagicAbility rule = Arrays.stream(MagicAbility.values()).filter(a -> a.matches(text)).findFirst().orElse(null);
-            if (grammars == 0 && (TriggerGrammar.isTrigger(text) || ActivatedGrammar.isActivated(text) || rule == null || replaced.contains(rule))) {
+            final int parses = AbilityGrammar.parse(text).size();
+            final MagicAbility rule = GrammarTesting.regexRule(text);
+            if (parses == 0 && (GrammarTesting.isTrigger(text) || GrammarTesting.isActivated(text) || rule == null || replaced.contains(rule))) {
                 uncovered.add(text);
-            } else if (grammars > 1) {
-                both.add(text);
+            } else if (parses > 1) {
+                ambiguous.add(text);
             }
         }
         assertNone("not covered", uncovered);
-        assertNone("covered by both", both);
+        assertNone("ambiguous", ambiguous);
     }
 
     @Test
-    public void generatedTextHasOneGrammar() {
+    public void generatedAbilityHasOneParse() {
         final Random random = new Random(3);
-        final List<String> both = new ArrayList<>();
+        final List<String> failures = new ArrayList<>();
         for (int i = 0; i < 5000; i++) {
-            for (final String text : Arrays.asList(
-                TriggerGrammar.getGrammar().generate("Trigger", random),
-                StaticGrammar.getGrammar().generate("Static", random),
-                ActivatedGrammar.getGrammar().generate("Activated", random),
-                KeywordGrammar.getGrammar().generate("Keywords", random),
-                CastingGrammar.getGrammar().generate("Casting", random),
-                EnteringGrammar.getGrammar().generate("Entering", random)
-            )) {
-                if (AbilityGrammar.match(text).size() > 1) {
-                    both.add(text);
+            for (final String form : Arrays.asList("Trigger", "Sentence", "Activated", "Keywords", "Statement", "Ability")) {
+                final String text = AbilityGrammar.getGrammar().generate(form, random);
+                if (AbilityGrammar.parse(text).size() != 1) {
+                    failures.add(text);
                 }
             }
         }
-        assertNone("covered by both", both);
+        assertNone("not unique", failures);
     }
 
     /** The comparison means nothing if it cannot tell cards apart. */
@@ -153,10 +146,8 @@ public class WholeCardTest {
         return card;
     }
 
-    private static String diff(final MagicCardDefinition viaRegex, final MagicCardDefinition viaGrammar) throws Exception {
-        final Field flags = MagicCardDefinition.class.getDeclaredField("abilityFlags");
-        flags.setAccessible(true);
-        ((Set<?>)flags.get(viaRegex)).removeAll(REPLACED);
+    private static String diff(final MagicCardDefinition viaRegex, final MagicCardDefinition viaGrammar) {
+        GrammarTesting.removeReplaced(viaRegex);
         return ObjectGraph.diffCard(viaRegex, viaGrammar);
     }
 }

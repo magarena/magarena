@@ -3,14 +3,17 @@ package magic.grammar;
 import static magic.grammar.GrammarTesting.assertNone;
 import static magic.grammar.GrammarTesting.buildOrNull;
 import static magic.grammar.GrammarTesting.inSmallStack;
+import static magic.grammar.GrammarTesting.regexRule;
+import static magic.grammar.GrammarTesting.viaGrammar;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -21,12 +24,18 @@ import java.util.TreeSet;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
+import magic.exception.ScriptParseException;
 import magic.model.MagicAbility;
-import magic.model.MagicAbilityList;
-import magic.model.MagicAbilityStore;
-import magic.model.MagicChangeCardDefinition;
+import magic.model.MagicCardDefinition;
 
+/** Tests the static abilities that are not fixed sentences, for those see StatementGrammarTest. */
 public class StaticGrammarTest {
+
+    /** the rules for all static abilities that the grammar covers */
+    private static final Set<MagicAbility> RULES = EnumSet.copyOf(GrammarTesting.REPLACED);
+    static {
+        RULES.addAll(GrammarTesting.CLAUSES);
+    }
 
     private static Set<String> abilities;
     private static Set<String> statics;
@@ -36,18 +45,18 @@ public class StaticGrammarTest {
         abilities = GrammarTesting.loadAbilities();
         statics = new TreeSet<>();
         for (final String text : abilities) {
-            if (GrammarTesting.REPLACED.contains(regexRule(text))) {
+            if (RULES.contains(regexRule(text))) {
                 statics.add(text);
             }
         }
-        assertTrue("found only " + statics.size() + " static abilities", statics.size() > 1000);
+        assertTrue("found only " + statics.size() + " static abilities", statics.size() > 1300);
     }
 
     @Test
     public void everyStaticHasOneParse() {
         final List<String> problems = new ArrayList<>();
         for (final String text : statics) {
-            final List<ParseTree> trees = StaticGrammar.parse(text);
+            final List<ParseTree> trees = AbilityGrammar.parse(text);
             if (trees.size() != 1) {
                 problems.add(text + "\n    " + trees);
             }
@@ -60,9 +69,9 @@ public class StaticGrammarTest {
     public void builtAbilityIsSameAsRegex() {
         final List<String> different = new ArrayList<>();
         for (final String text : abilities) {
-            final StaticGrammar.Match match = StaticGrammar.match(text);
-            if (match != null) {
-                final String diff = ObjectGraph.diff(viaRegex(text), viaGrammar(match));
+            final ParseTree tree = AbilityGrammar.match(text);
+            if (tree != null && tree.getLabel() == AbilityGrammar.Form.Static) {
+                final String diff = ObjectGraph.diffCard(viaRegex(text), viaGrammar(text));
                 if (diff != null) {
                     different.add(text + "\n    " + regexRule(text) + " " + diff);
                 }
@@ -73,7 +82,8 @@ public class StaticGrammarTest {
 
     @Test
     public void generatedStaticHasOneParse() {
-        GrammarTesting.assertGeneratedHaveOneParse(StaticGrammar.getGrammar(), "Static", StaticGrammar::parse, text -> {});
+        // the keywords that it can give are those of KeywordGrammarTest
+        GrammarTesting.assertGeneratedHaveOneParse("Static", "Keywords");
     }
 
     /** Text that no card uses yet must not get another meaning than it has with the regex. */
@@ -82,50 +92,96 @@ public class StaticGrammarTest {
         inSmallStack(() -> {
             final Random random = new Random(2);
             final Map<String, String> different = new TreeMap<>();
-            final Set<Object> kinds = new HashSet<>();
+            final Set<MagicAbility> rules = EnumSet.noneOf(MagicAbility.class);
             int compared = 0;
-            for (int i = 0; i < 4500; i++) {
-                // simple text, as the regex does not support most of the longer descriptions
-                final String text = StaticGrammar.getGrammar().generate("Static", random, 5);
-                final MagicAbilityList viaRegex = buildOrNull(() -> viaRegex(text));
+            for (final String text : generate(random)) {
+                final MagicCardDefinition viaRegex = buildOrNull(() -> viaRegex(text));
                 // the grammar may accept more than the regex, which has no "[condition] and [condition]" here
-                if (viaRegex == null || hasTwoConditions(text)) {
+                if (viaRegex == null || hasTwoConditions(text) || isMisreadByRegex(text)) {
                     continue;
                 }
                 compared++;
-                kinds.add(StaticGrammar.parse(text).get(0).child("sentence").getLabel());
-                final String diff = ObjectGraph.diff(viaRegex, buildOrNull(() -> viaGrammar(StaticGrammar.match(text))));
+                rules.add(regexRule(text));
+                final MagicCardDefinition viaGrammar = buildOrNull(() -> viaGrammar(text));
+                final String diff = viaGrammar == null ? "unsupported" : ObjectGraph.diffCard(viaRegex, viaGrammar);
                 if (diff != null) {
                     different.putIfAbsent(regexRule(text).name(), text + "\n    " + regexRule(text).name() + " " + diff);
                 }
             }
-            assertTrue("compared only " + compared, compared > 800);
-            assertEquals(StaticBuilder.Kind.values().length, kinds.size());
             assertNone("different", new ArrayList<>(different.values()));
+            assertTrue("compared only " + compared, compared > 800);
+            final Set<MagicAbility> missing = EnumSet.copyOf(RULES);
+            missing.removeAll(rules);
+            assertEquals(EnumSet.noneOf(MagicAbility.class), missing);
         });
+    }
+
+    private static List<String> generate(final Random random) {
+        final Grammar grammar = AbilityGrammar.getGrammar();
+        final List<String> texts = new ArrayList<>();
+        // simple text, as the regex does not support most of the longer descriptions
+        for (int i = 0; i < 7000; i++) {
+            // most of the regex need the final period
+            texts.add(grammar.generate("Sentence", random, 5) + (i % 4 == 0 ? "" : "."));
+        }
+        // most of the regex are for these, a single kind of clause
+        for (int i = 0; i < 1500; i++) {
+            final String clause = grammar.generate("Affected", random, 5) + " " + grammar.generate("Change", random, 5);
+            final String condition = grammar.generate("Conditions", random, 5);
+            texts.add(clause + ".");
+            texts.add(clause + " as long as " + condition + ".");
+            texts.add("As long as " + condition + ", " + clause + ".");
+        }
+        // the game only has these with certain amounts of mana, which are rare in the text above
+        for (int i = 0; i < 300; i++) {
+            texts.add("SN costs {1} less to cast for each " + grammar.generate("Counted", random, 5) + ".");
+            texts.add("SN costs {2} less to cast if " + grammar.generate("Conditions", random, 5) + ".");
+        }
+        return texts;
+    }
+
+    /** Clauses can have every modifier in the grammar, but not all of them exist in the game. */
+    @Test
+    public void unsupportedModifierIsRejected() {
+        for (final String text : Arrays.asList(
+            "Creatures you control enter the battlefield tapped unless you control a Swamp.",
+            "SN enters the battlefield tapped as long as you control a Swamp.",
+            "SN costs {1} more to cast for each creature you control.",
+            "Red spells you cast cost {1} less to cast if you control a Swamp.",
+            "Creatures you control get +X/+X.",
+            "Creatures you control get +1/+1, where X is the number of creatures you control."
+        )) {
+            assertEquals(text, 1, AbilityGrammar.parse(text).size());
+            try {
+                viaGrammar(text);
+            } catch (final ScriptParseException ex) {
+                continue;
+            }
+            fail(text);
+        }
     }
 
     /** The order of the condition and the effect does not matter. */
     @Test
     public void conditionMayComeFirstOrLast() {
-        assertNull(ObjectGraph.diff(
-            viaGrammar(StaticGrammar.match("As long as you control an artifact, SN gets +1/+1 and has flying.")),
-            viaGrammar(StaticGrammar.match("SN gets +1/+1 and has flying as long as you control an artifact."))
+        assertNull(ObjectGraph.diffCard(
+            viaGrammar("As long as you control an artifact, SN gets +1/+1 and has flying."),
+            viaGrammar("SN gets +1/+1 and has flying as long as you control an artifact.")
         ));
     }
 
     @Test
     public void quotedTextIsOneAbility() {
         final String text = "Enchanted creature has flying and \"When SN enters the battlefield, draw three cards, then discard two cards.\"";
-        assertEquals(1, StaticGrammar.parse(text).size());
-        assertNull(ObjectGraph.diff(viaRegex(text), viaGrammar(StaticGrammar.match(text))));
+        assertEquals(1, AbilityGrammar.parse(text).size());
+        assertNull(ObjectGraph.diffCard(viaRegex(text), viaGrammar(text)));
     }
 
     /** The other tests mean nothing if the comparison cannot tell abilities apart. */
     @Test
     public void comparisonDetectsChanges() {
         final String text = "Creatures you control get +1/+1 and have flying.";
-        assertNull(ObjectGraph.diff(viaRegex(text), viaRegex(text)));
+        assertNull(ObjectGraph.diffCard(viaRegex(text), viaRegex(text)));
         for (final String other : Arrays.asList(
             "Creatures you control get +1/+2 and have flying.",
             "Creatures you control get +1/+1 and have trample.",
@@ -133,43 +189,63 @@ public class StaticGrammarTest {
             "Creatures your opponents control get +1/+1 and have flying.",
             "Creatures you control get +1/+1 and have \"{T}: Draw a card.\""
         )) {
-            assertNotNull(other, ObjectGraph.diff(viaRegex(text), viaRegex(other)));
+            assertNotNull(other, ObjectGraph.diffCard(viaRegex(text), viaRegex(other)));
         }
     }
 
+    @Test
+    public void comparisonDetectsChangesOfCosts() {
+        final String text = "If you control a Swamp, you may pay {1} and sacrifice a creature rather than pay this spell's mana cost.";
+        assertNull(ObjectGraph.diffCard(viaRegex(text), viaRegex(text)));
+        for (final String other : Arrays.asList(
+            "If you control an Island, you may pay {1} and sacrifice a creature rather than pay this spell's mana cost.",
+            "If you control a Swamp, you may pay {2} and sacrifice a creature rather than pay this spell's mana cost.",
+            "If you control a Swamp, you may pay {1} and sacrifice a land rather than pay this spell's mana cost.",
+            "If you control a Swamp, you may sacrifice a creature rather than pay this spell's mana cost.",
+            "You may pay {1} and sacrifice a creature rather than pay this spell's mana cost."
+        )) {
+            assertNotNull(other, ObjectGraph.diffCard(viaRegex(text), viaRegex(other)));
+        }
+        assertNotNull(ObjectGraph.diffCard(
+            viaRegex("Red spells you cast cost {1} less to cast."), viaRegex("Red spells you cast cost {1} more to cast.")
+        ));
+    }
+
+    @Test
+    public void comparisonDetectsChangesOfEntering() {
+        final String text = "SN enters the battlefield with two charge counters on it if you control a Swamp.";
+        assertNull(ObjectGraph.diffCard(viaRegex(text), viaRegex(text)));
+        for (final String other : Arrays.asList(
+            "SN enters the battlefield with three charge counters on it if you control a Swamp.",
+            "SN enters the battlefield with two ice counters on it if you control a Swamp.",
+            "SN enters the battlefield with two charge counters on it if you control an Island.",
+            "SN enters the battlefield with two charge counters on it."
+        )) {
+            assertNotNull(other, ObjectGraph.diffCard(viaRegex(text), viaRegex(other)));
+        }
+        assertNotNull(ObjectGraph.diffCard(
+            viaRegex("SN enters the battlefield tapped unless you control a Forest or an Island."),
+            viaRegex("SN enters the battlefield tapped unless you control a Forest or a Plains.")
+        ));
+        assertNotNull(ObjectGraph.diffCard(
+            viaRegex("Creatures enter the battlefield tapped."), viaRegex("Creatures your opponents control enter the battlefield tapped.")
+        ));
+    }
+
+    /** "Creatures you control have cycling {2}" is taken for cycling of a type with a long name. No card has such text. */
+    private static boolean isMisreadByRegex(final String text) {
+        return regexRule(text) == MagicAbility.TypeCycling;
+    }
+
     private static boolean hasTwoConditions(final String text) {
-        final ParseTree condition = StaticGrammar.parse(text).get(0).child("sentence").child("condition");
+        final ParseTree condition = AbilityGrammar.match(text).child("ability").child("sentence").child("condition");
         return condition != null && condition.getLabel() == ConditionBuilder.Kind.Both;
     }
 
-    private static MagicAbility regexRule(final String text) {
-        return Arrays.stream(MagicAbility.values()).filter(ability -> ability.matches(text)).findFirst().orElse(null);
-    }
-
-    /**
-     * Leaves out which of the replaced rules matched, which depends on details such as the
-     * final period. It makes no difference in the game, see REPLACED.
-     */
-    private static MagicAbilityList viaRegex(final String text) {
-        final MagicAbilityList list = new MagicAbilityList();
-        MagicAbility.getAbility(text).addAbility(new MagicAbilityStore() {
-            @Override
-            public void add(final MagicChangeCardDefinition change) {
-                list.add(change);
-            }
-            @Override
-            public void addAbility(final MagicAbility ability) {
-                if (!GrammarTesting.REPLACED.contains(ability)) {
-                    list.addAbility(ability);
-                }
-            }
-        }, text);
-        return list;
-    }
-
-    private static MagicAbilityList viaGrammar(final StaticGrammar.Match match) {
-        final MagicAbilityList list = new MagicAbilityList();
-        match.addAbility(list);
-        return list;
+    private static MagicCardDefinition viaRegex(final String text) {
+        final MagicCardDefinition card = new MagicCardDefinition();
+        MagicAbility.getAbility(text).addAbility(card, text);
+        GrammarTesting.removeReplaced(card);
+        return card;
     }
 }

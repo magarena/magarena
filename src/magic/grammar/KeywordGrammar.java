@@ -4,25 +4,18 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 
-import magic.exception.ScriptParseException;
 import magic.model.MagicAbility;
-import magic.model.MagicAbilityStore;
 import magic.model.MagicSubType;
-import magic.model.RuleMatch;
 
 /**
  * Grammar for keyword abilities, such as "Cycling {2}", or a list of them, such as "Flying, haste".
  * <p>
  * Every keyword is labelled with its ability, and the names of its captures are those
- * of the arguments of that ability. As in {@link TriggerGrammar}, every sentence must
- * have exactly one derivation.
+ * of the arguments of that ability.
  */
-public final class KeywordGrammar {
-
-    private static final String START = "Keywords";
+final class KeywordGrammar {
 
     /** Keywords that are nothing but their name, which is also the name of the ability. */
     private static final Set<MagicAbility> NAME_ONLY = EnumSet.of(
@@ -41,9 +34,13 @@ public final class KeywordGrammar {
         MagicAbility.SplitSecond, MagicAbility.Storm, MagicAbility.Swampwalk, MagicAbility.TotemArmor,
         MagicAbility.Trample, MagicAbility.Undaunted, MagicAbility.Undying, MagicAbility.Unleash,
         MagicAbility.Vigilance, MagicAbility.Wither,
-        MagicAbility.ProtectionFromBlack, MagicAbility.ProtectionFromBlue, MagicAbility.ProtectionFromGreen,
-        MagicAbility.ProtectionFromRed, MagicAbility.ProtectionFromWhite, MagicAbility.ProtectionFromAllColors,
+        MagicAbility.ProtectionFromAllColors,
         MagicAbility.ProtectionFromColoredSpells, MagicAbility.ProtectionFromEverything
+    );
+
+    static final Set<MagicAbility> PROTECTION_FROM_COLOR = EnumSet.of(
+        MagicAbility.ProtectionFromBlack, MagicAbility.ProtectionFromBlue, MagicAbility.ProtectionFromGreen,
+        MagicAbility.ProtectionFromRed, MagicAbility.ProtectionFromWhite
     );
 
     /** Keywords followed by a number. */
@@ -72,89 +69,27 @@ public final class KeywordGrammar {
         MagicAbility.Equip, MagicAbility.Eternalize, MagicAbility.Flashback, MagicAbility.Morph
     );
 
-    private static final Grammar GRAMMAR = create();
-    private static final EarleyParser PARSER = new EarleyParser(GRAMMAR, START);
-
     private KeywordGrammar() {}
 
-    /**
-     * Returns the only way to read the text, or null if there is none.
-     * Throws ScriptParseException if there is more than one way.
-     */
-    public static Match match(final String text) {
-        final List<ParseTree> trees = parse(text);
-        if (trees.size() > 1) {
-            throw new ScriptParseException("ambiguous keyword \"" + text + "\"\n  " + trees.get(0) + "\n  " + trees.get(1));
-        }
-        return trees.isEmpty() ? null : new Match(trees.get(0));
-    }
-
-    static List<ParseTree> parse(final String text) {
-        return PARSER.parse(text);
-    }
-
-    static Grammar getGrammar() {
-        return GRAMMAR;
-    }
-
-    public static final class Match {
-        private final List<ParseTree> keywords = new ArrayList<>();
-
-        private Match(final ParseTree tree) {
-            if (tree.child("only") != null) {
-                keywords.add(tree.child("only"));
-            }
-            for (ParseTree list = tree.child("list"); list != null; list = list.child("list")) {
-                keywords.add(0, list.child("last"));
-            }
-        }
-
-        /** the keywords in the same order as in the text */
-        List<ParseTree> getKeywords() {
-            return keywords;
-        }
-
-        public void addAbility(final MagicAbilityStore store) {
-            for (final ParseTree keyword : keywords) {
-                ((MagicAbility)keyword.getLabel()).addAbility(store, arguments(keyword));
-            }
-        }
-
-        /** The type is the first part of a word in "Forestcycling", all else is captured by itself. */
-        private static RuleMatch arguments(final ParseTree keyword) {
-            final String typeCycling = keyword.capture("typecycling");
-            return typeCycling == null ? keyword : new RuleMatch() {
-                @Override
-                public String group() {
-                    return keyword.group();
-                }
-                @Override
-                public String group(final String name) {
-                    return name.equals("wordrun") ?
-                        typeCycling.substring(0, typeCycling.length() - "cycling".length()) :
-                        keyword.group(name);
-                }
-            };
-        }
-    }
-
-    private static Grammar create() {
-        final Grammar g = new Grammar();
-        CommonRules.addTo(g);
-        ConditionGrammar.addTo(g);
-        CostGrammar.addTo(g);
-
-        g.rule(START, "<list:List>", "<list:List> .", "<only:Unlisted>", "<only:Unlisted> .");
+    /** Adds "Keywords". */
+    static void addTo(final Grammar g) {
+        g.rule("Keywords",
+            "<list:List>", "<list:List> .",
+            "<only:WithMana>", "<only:WithMana> .",
+            "<only:Unlisted>", "<only:Unlisted> ."
+        );
         g.rule("List", "<last:Listed>", "<list:List> , <last:Listed>");
         listed(g);
         withCost(g);
         withDescription(g);
-        return g.validate();
     }
 
     /** Keywords that can be part of a list. */
     private static void listed(final Grammar g) {
         for (final MagicAbility ability : NAME_ONLY) {
+            g.labelled("Listed", ability, name(ability));
+        }
+        for (final MagicAbility ability : PROTECTION_FROM_COLOR) {
             g.labelled("Listed", ability, name(ability));
         }
         g.labelled("Listed", MagicAbility.JumpStart, "jump-start");
@@ -173,24 +108,24 @@ public final class KeywordGrammar {
     /** Keywords that stand by themselves, as what follows them may have a comma. */
     private static void withCost(final Grammar g) {
         for (final MagicAbility ability : WITH_MANA) {
-            g.labelled("Unlisted", ability, name(ability) + " <manacost:Mana>");
+            g.labelled("WithMana", ability, name(ability) + " <manacost:Mana>");
         }
         // costs that are more than just mana come after a dash
         for (final MagicAbility ability : WITH_COST) {
-            g.labelled("Unlisted", ability, name(ability) + " <cost:Mana>");
+            g.labelled("WithMana", ability, name(ability) + " <cost:Mana>");
             g.labelled("Unlisted", ability, name(ability) + " \u2014 <cost:Cost>");
         }
         for (final MagicAbility ability : WITH_COSTS) {
-            g.labelled("Unlisted", ability, name(ability) + " <cost:Mana>");
+            g.labelled("WithMana", ability, name(ability) + " <cost:Mana>");
             g.labelled("Unlisted", ability, name(ability) + " \u2014 <cost:Costs>");
         }
-        g.labelled("Unlisted", MagicAbility.Megamorph, "megamorph <cost:Mana>");
-        g.labelled("Unlisted", MagicAbility.Outlast, "outlast <cost:Mana>");
+        g.labelled("WithMana", MagicAbility.Megamorph, "megamorph <cost:Mana>");
+        g.labelled("WithMana", MagicAbility.Outlast, "outlast <cost:Mana>");
         g.labelled("Unlisted", MagicAbility.EquipCond, "equip <cost:Mana> to a <wordrun:BarePermanent>");
         g.labelled("Unlisted", MagicAbility.LevelUp, "level up <manacost:Mana> <number:Number>");
-        g.labelled("Unlisted", MagicAbility.Awaken, "awaken <number:Number> \u2014 <cost:Mana>");
-        g.labelled("Unlisted", MagicAbility.Reinforce, "reinforce <number:Number> \u2014 <manacost:Mana>");
-        g.labelled("Unlisted", MagicAbility.Suspend, "suspend <number:Number> \u2014 <manacost:Mana>");
+        g.labelled("WithMana", MagicAbility.Awaken, "awaken <number:Number> \u2014 <cost:Mana>");
+        g.labelled("WithMana", MagicAbility.Reinforce, "reinforce <number:Number> \u2014 <manacost:Mana>");
+        g.labelled("WithMana", MagicAbility.Suspend, "suspend <number:Number> \u2014 <manacost:Mana>");
 
         final List<String> typeCycling = new ArrayList<>();
         for (final MagicSubType subType : MagicSubType.values()) {
@@ -198,7 +133,7 @@ public final class KeywordGrammar {
         }
         g.terminal("SubTypeCycling", Terminal.words(typeCycling));
         g.rule("TypeCycling", "<SubTypeCycling>", "basic landcycling");
-        g.labelled("Unlisted", MagicAbility.TypeCycling, "<typecycling:TypeCycling> <cost:Mana>");
+        g.labelled("WithMana", MagicAbility.TypeCycling, "<typecycling:TypeCycling> <cost:Mana>");
         g.labelled("Unlisted", MagicAbility.TypeCycling, "<typecycling:TypeCycling> \u2014 <cost:Cost>");
     }
 
@@ -210,8 +145,8 @@ public final class KeywordGrammar {
         g.rule("Enchanted", "<Permanent>", "creature with another aura attached to it");
 
         // effects are not part of the grammar yet
-        g.terminal("Effect", Terminal.tail(s -> true, "draw a card.", "SN gains haste until end of turn."));
-        g.labelled("Unlisted", MagicAbility.Tribute, "tribute <number:Number> effect <effect:Effect>");
+        g.terminal("TributeEffect", Terminal.tail(s -> true, "draw a card.", "SN gains haste until end of turn."));
+        g.labelled("Unlisted", MagicAbility.Tribute, "tribute <number:Number> effect <effect:TributeEffect>");
     }
 
     /** For example "first strike" for FirstStrike. */

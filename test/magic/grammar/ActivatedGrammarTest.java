@@ -3,6 +3,7 @@ package magic.grammar;
 import static magic.grammar.GrammarTesting.assertNone;
 import static magic.grammar.GrammarTesting.buildOrNull;
 import static magic.grammar.GrammarTesting.inSmallStack;
+import static magic.grammar.GrammarTesting.viaGrammar;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -47,7 +48,7 @@ public class ActivatedGrammarTest {
                 activated.add(MagicAbility.renameThis(quoted.group(1)));
             }
         }
-        activated.removeIf(text -> !ActivatedGrammar.isActivated(text));
+        activated.removeIf(text -> !GrammarTesting.isActivated(text));
         assertTrue("only " + activated.size(), activated.size() > 2800);
     }
 
@@ -55,7 +56,7 @@ public class ActivatedGrammarTest {
     public void everyActivatedAbilityHasOneParse() {
         final List<String> failures = new ArrayList<>();
         for (final String text : activated) {
-            final List<ParseTree> trees = ActivatedGrammar.parse(text);
+            final List<ParseTree> trees = AbilityGrammar.parse(text);
             if (trees.size() != 1) {
                 failures.add(text + "\n    " + trees);
             }
@@ -67,8 +68,7 @@ public class ActivatedGrammarTest {
     public void builtAbilityIsSameAsRegex() {
         final List<String> different = new ArrayList<>();
         for (final String text : activated) {
-            final ActivatedGrammar.Match match = ActivatedGrammar.match(text);
-            final String diff = match == null ? "unsupported" : ObjectGraph.diffCard(viaRegex(text), viaGrammar(match));
+            final String diff = AbilityGrammar.match(text) == null ? "unsupported" : ObjectGraph.diffCard(viaRegex(text), viaGrammar(text));
             if (diff != null) {
                 different.add(text + "\n    " + diff);
             }
@@ -78,7 +78,7 @@ public class ActivatedGrammarTest {
 
     @Test
     public void generatedAbilityHasOneParse() {
-        GrammarTesting.assertGeneratedHaveOneParse(ActivatedGrammar.getGrammar(), "Activated", ActivatedGrammar::parse, text -> {});
+        GrammarTesting.assertGeneratedHaveOneParse("Activated");
     }
 
     /** Text that no card uses yet must not get another meaning than it has with the regex. */
@@ -89,13 +89,13 @@ public class ActivatedGrammarTest {
             final Map<String, String> different = new TreeMap<>();
             final Set<MagicCostEvent> costs = EnumSet.noneOf(MagicCostEvent.class);
             int compared = 0;
-            for (int i = 0; i < 2500; i++) {
+            for (int i = 0; i < 4000; i++) {
                 // simple text, as the regex does not support most of the longer descriptions
-                final String text = ActivatedGrammar.getGrammar().generate("Activated", random, 5)
+                final String text = AbilityGrammar.getGrammar().generate("Activated", random, 5)
                     // the regex only looks for these with a capital
                     .replace("activate this ability", "Activate this ability")
                     .replaceAll("\\bsn\\b", "SN");
-                if (isMisreadByRegex(ActivatedGrammar.parse(text).get(0))) {
+                if (isMisreadByRegex(AbilityGrammar.match(text).child("ability"))) {
                     continue;
                 }
                 final MagicCardDefinition viaRegex = buildOrNull(() -> viaRegex(text));
@@ -104,8 +104,8 @@ public class ActivatedGrammarTest {
                     continue;
                 }
                 compared++;
-                addCosts(ActivatedGrammar.parse(text).get(0), costs);
-                final MagicCardDefinition viaGrammar = buildOrNull(() -> viaGrammar(ActivatedGrammar.match(text)));
+                addCosts(AbilityGrammar.match(text).child("ability"), costs);
+                final MagicCardDefinition viaGrammar = buildOrNull(() -> viaGrammar(text));
                 final String diff = viaGrammar == null ? "unsupported" : ObjectGraph.diffCard(viaRegex, viaGrammar);
                 if (diff != null) {
                     different.putIfAbsent(diff.replaceAll("[0-9]+", "#"), text + "\n    " + diff);
@@ -141,7 +141,7 @@ public class ActivatedGrammarTest {
     @Test
     public void restrictionInQuotesIsPartOfEffect() {
         final String effect = "SN gains \"{T}: Draw a card. Activate this ability only once each turn.\" until end of turn.";
-        final ParseTree tree = ActivatedGrammar.parse("{1}: " + effect + " Activate this ability only during combat.").get(0);
+        final ParseTree tree = AbilityGrammar.match("{1}: " + effect + " Activate this ability only during combat.").child("ability");
         assertEquals(effect, tree.capture("effect"));
         assertEquals("Activate this ability only during combat.", tree.capture("limits"));
     }
@@ -177,12 +177,6 @@ public class ActivatedGrammarTest {
     private static MagicCardDefinition viaRegex(final String text) {
         final MagicCardDefinition card = new MagicCardDefinition();
         MagicAbility.getAbility(text).addAbility(card, text);
-        return card;
-    }
-
-    private static MagicCardDefinition viaGrammar(final ActivatedGrammar.Match match) {
-        final MagicCardDefinition card = new MagicCardDefinition();
-        match.addAbility(card);
         return card;
     }
 }

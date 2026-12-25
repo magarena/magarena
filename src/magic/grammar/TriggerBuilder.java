@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import magic.exception.ScriptParseException;
 import magic.model.MagicAbility;
 import magic.model.MagicAbilityStore;
 import magic.model.RuleMatch;
@@ -241,8 +242,18 @@ final class TriggerBuilder {
         }
     }
 
+    static void build(final ParseTree trigger, final MagicAbilityStore store) {
+        final List<Part> parts = parts(trigger);
+        if (parts.isEmpty()) {
+            throw new ScriptParseException("unknown trigger \"" + trigger.getText() + "\"");
+        }
+        for (final Part part : parts) {
+            part.addAbility(store);
+        }
+    }
+
     /** Returns the abilities for a trigger, empty if there is none for it. */
-    static List<Part> build(final ParseTree trigger) {
+    static List<Part> parts(final ParseTree trigger) {
         if (trigger.child("time") != null) {
             return atTime(trigger);
         }

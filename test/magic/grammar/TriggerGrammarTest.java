@@ -10,6 +10,7 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -33,7 +34,7 @@ public class TriggerGrammarTest {
     @BeforeClass
     public static void loadTriggers() {
         triggers = GrammarTesting.loadAbilities();
-        triggers.removeIf(text -> !TriggerGrammar.isTrigger(text));
+        triggers.removeIf(text -> !GrammarTesting.isTrigger(text));
         assertTrue("found only " + triggers.size() + " triggers", triggers.size() > 2800);
     }
 
@@ -42,10 +43,10 @@ public class TriggerGrammarTest {
         final List<String> ambiguous = new ArrayList<>();
         final List<String> unsupported = new ArrayList<>();
         for (final String text : triggers) {
-            final List<ParseTree> trees = TriggerGrammar.parse(text);
+            final List<ParseTree> trees = AbilityGrammar.parse(text);
             if (trees.size() > 1) {
                 ambiguous.add(text + "\n    " + trees.get(0) + "\n    " + trees.get(1));
-            } else if (TriggerGrammar.match(text) == null) {
+            } else if (trees.isEmpty() || parts(text).isEmpty()) {
                 unsupported.add(text);
             }
         }
@@ -59,11 +60,11 @@ public class TriggerGrammarTest {
     public void builtAbilityIsSameAsRegex() {
         final List<String> different = new ArrayList<>();
         for (final String text : triggers) {
-            final TriggerGrammar.Match match = TriggerGrammar.match(text);
-            if (match != null) {
-                final String diff = ObjectGraph.diff(viaRegex(text), viaGrammar(match));
+            final List<TriggerBuilder.Part> parts = parts(text);
+            if (!parts.isEmpty()) {
+                final String diff = ObjectGraph.diff(viaRegex(text), viaGrammar(text));
                 if (diff != null) {
-                    different.add(text + "\n    " + MagicAbility.getAbility(text).name() + " vs " + names(match) + " " + diff);
+                    different.add(text + "\n    " + MagicAbility.getAbility(text).name() + " vs " + names(parts) + " " + diff);
                 }
             }
         }
@@ -72,7 +73,7 @@ public class TriggerGrammarTest {
 
     @Test
     public void generatedTriggerHasOneParse() {
-        GrammarTesting.assertGeneratedHaveOneParse(TriggerGrammar.getGrammar(), "Trigger", TriggerGrammar::parse, text -> {});
+        GrammarTesting.assertGeneratedHaveOneParse("Trigger");
     }
 
     /** Text that no card uses yet must not get another meaning than it has with the regex. */
@@ -86,16 +87,16 @@ public class TriggerGrammarTest {
         final Map<String, String> different = new TreeMap<>();
         int compared = 0;
         for (int i = 0; i < 8000; i++) {
-            final String text = TriggerGrammar.getGrammar().generate("Trigger", random);
-            final TriggerGrammar.Match match = TriggerGrammar.match(text);
-            if (match == null || !regexCovers(text)) {
+            final String text = AbilityGrammar.getGrammar().generate("Trigger", random);
+            final List<TriggerBuilder.Part> parts = parts(text);
+            if (parts.isEmpty() || !regexCovers(text)) {
                 continue;
             }
             compared++;
             final MagicAbility expected = MagicAbility.getAbility(text);
-            final TriggerBuilder.Part part = match.getParts().get(0);
+            final TriggerBuilder.Part part = parts.get(0);
             // same builder with the same arguments, no need to build
-            if (match.getParts().size() == 1 &&
+            if (parts.size() == 1 &&
                 expected == part.getAbility() &&
                 arguments(RuleMatch.of(expected.matched(text))).equals(arguments(part))) {
                 continue;
@@ -105,9 +106,9 @@ public class TriggerGrammarTest {
             if (viaRegex == null) {
                 continue;
             }
-            final String diff = ObjectGraph.diff(viaRegex, buildOrNull(() -> viaGrammar(match)));
+            final String diff = ObjectGraph.diff(viaRegex, buildOrNull(() -> viaGrammar(text)));
             if (diff != null) {
-                different.putIfAbsent(expected.name() + " vs " + names(match), text + "\n    " + expected.name() + " vs " + names(match) + " " + diff);
+                different.putIfAbsent(expected.name() + " vs " + names(parts), text + "\n    " + expected.name() + " vs " + names(parts) + " " + diff);
             }
         }
         assertTrue("compared only " + compared, compared > 1000);
@@ -122,8 +123,8 @@ public class TriggerGrammarTest {
         )) {
             assertNull(ObjectGraph.diff(viaRegex("When" + text), viaRegex("Whenever" + text)));
             assertNull(ObjectGraph.diff(
-                viaGrammar(TriggerGrammar.match("When" + text)),
-                viaGrammar(TriggerGrammar.match("Whenever" + text))
+                viaGrammar("When" + text),
+                viaGrammar("Whenever" + text)
             ));
         }
     }
@@ -135,7 +136,7 @@ public class TriggerGrammarTest {
         for (final String text : Arrays.asList("Whenever SN attacks, draw a card.", "Whenever SN dies, draw a card.")) {
             MagicAbility.getAbility(text).addAbility(both, text);
         }
-        assertNull(ObjectGraph.diff(both, viaGrammar(TriggerGrammar.match("Whenever SN attacks or dies, draw a card."))));
+        assertNull(ObjectGraph.diff(both, viaGrammar("Whenever SN attacks or dies, draw a card.")));
     }
 
     /** The other tests mean nothing if the comparison cannot tell abilities apart. */
@@ -165,9 +166,9 @@ public class TriggerGrammarTest {
         assertEquals(2, parser.parse("a or a or a").size());
     }
 
-    private static String names(final TriggerGrammar.Match match) {
+    private static String names(final List<TriggerBuilder.Part> parts) {
         final List<String> names = new ArrayList<>();
-        for (final TriggerBuilder.Part part : match.getParts()) {
+        for (final TriggerBuilder.Part part : parts) {
             names.add(part.getAbility().name());
         }
         return String.join(" and ", names);
@@ -198,9 +199,15 @@ public class TriggerGrammarTest {
         return list;
     }
 
-    private static MagicAbilityList viaGrammar(final TriggerGrammar.Match match) {
+    /** what the trigger consists of, empty if the grammar does not cover it */
+    private static List<TriggerBuilder.Part> parts(final String text) {
+        final ParseTree tree = AbilityGrammar.match(text);
+        return tree == null ? Collections.emptyList() : TriggerBuilder.parts(tree.child("ability"));
+    }
+
+    private static MagicAbilityList viaGrammar(final String text) {
         final MagicAbilityList list = new MagicAbilityList();
-        match.addAbility(list);
+        assertTrue(text, AbilityGrammar.addAbility(list, text));
         return list;
     }
 }

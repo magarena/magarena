@@ -1,80 +1,77 @@
 package magic.grammar;
 
-import java.util.List;
+import java.util.Locale;
 
-import magic.exception.ScriptParseException;
-import magic.model.MagicAbilityStore;
+import magic.model.MagicAbility;
 
 /**
- * Grammar for "[permanents] get +N/+N and have [abilities]", which may only be true
- * "as long as" or "unless" there is some condition.
+ * Grammar for static abilities, which are statements about how something is.
  * <p>
- * This only describes the sentence, {@link StaticBuilder} decides what it means.
- * As in {@link TriggerGrammar}, every sentence must have exactly one derivation.
+ * Most consist of a clause, "[who] [is different in some way]", that may only be true
+ * "as long as", "unless" or "if" there is some condition, or counts "for each" of something.
+ * Every kind of clause can have every modifier in the grammar, {@link StaticBuilder}
+ * decides what it means and which of them the game has.
  * <p>
  * An ability in quotes is a sentence of its own that is parsed separately.
  */
-public final class StaticGrammar {
-
-    private static final String START = "Static";
-
-    private static final Grammar GRAMMAR = create();
-    private static final EarleyParser PARSER = new EarleyParser(GRAMMAR, START);
+final class StaticGrammar {
 
     private StaticGrammar() {}
 
-    /**
-     * Returns the only way to read the text, or null if there is none.
-     * Throws ScriptParseException if there is more than one way.
-     */
-    public static Match match(final String text) {
-        final List<ParseTree> trees = parse(text);
-        if (trees.size() > 1) {
-            throw new ScriptParseException("ambiguous static ability \"" + text + "\"\n  " + trees.get(0) + "\n  " + trees.get(1));
-        }
-        return trees.isEmpty() ? null : new Match(trees.get(0));
-    }
-
-    static List<ParseTree> parse(final String text) {
-        return PARSER.parse(text);
-    }
-
-    static Grammar getGrammar() {
-        return GRAMMAR;
-    }
-
-    public static final class Match {
-        private final ParseTree tree;
-
-        private Match(final ParseTree aTree) {
-            tree = aTree;
-        }
-
-        /** Throws ScriptParseException if it has a part that is not supported. */
-        public void addAbility(final MagicAbilityStore store) {
-            StaticBuilder.build(tree.child("sentence"), store);
-        }
-    }
-
-    private static Grammar create() {
-        final Grammar g = new Grammar();
-        CommonRules.addTo(g);
-        ConditionGrammar.addTo(g);
-        affected(g);
-        abilities(g);
-        addCountedTo(g);
-        amounts(g);
-
-        g.rule(START, "<sentence:Sentence>", "<sentence:Sentence> .");
-        g.labelled("Sentence", StaticBuilder.Kind.Always, "<affected:Affected> <effect:Effect>");
-        g.labelled("Sentence", StaticBuilder.Kind.AsLongAs, "<affected:Affected> <effect:Effect> as long as <condition:Conditions>");
-        g.labelled("Sentence", StaticBuilder.Kind.AsLongAs, "as long as <condition:Conditions> , <affected:Affected> <effect:Effect>");
-        g.labelled("Sentence", StaticBuilder.Kind.Unless, "<affected:Affected> <effect:Effect> unless <condition:Conditions>");
-        g.labelled("Sentence", StaticBuilder.Kind.ForEach, "<affected:Affected> <Get> <pt:PT> for each <amount:Counted>");
-        g.labelled("Sentence", StaticBuilder.Kind.WhereX, "<affected:Affected> <Get> <pt:XPT> , where x is <amount:Amounts>");
-        g.labelled("Sentence", StaticBuilder.Kind.Paired, "as long as sn is paired with another creature , <Pair> <effect:Effect>");
+    /** Adds "Static". Needs {@link KeywordGrammar} and {@link StatementGrammar}. */
+    static void addTo(final Grammar g) {
+        g.rule("Static", "<sentence:Sentence>", "<sentence:Sentence> .", "<statement:Statement>", "<statement:Statement> .");
+        g.labelled("Sentence", StaticBuilder.Modifier.Always, "<clause:Clause>");
+        g.labelled("Sentence", StaticBuilder.Modifier.AsLongAs, "<clause:Clause> as long as <condition:Conditions>");
+        g.labelled("Sentence", StaticBuilder.Modifier.AsLongAs, "as long as <condition:Conditions> , <clause:Clause>");
+        g.labelled("Sentence", StaticBuilder.Modifier.Unless, "<clause:Clause> unless <condition:Conditions>");
+        g.labelled("Sentence", StaticBuilder.Modifier.If, "<clause:Clause> if <condition:Conditions>");
+        g.labelled("Sentence", StaticBuilder.Modifier.If, "if <condition:Conditions> , <clause:Clause>");
+        g.labelled("Sentence", StaticBuilder.Modifier.ForEach, "<clause:Clause> for each <amount:Counted>");
+        g.labelled("Sentence", StaticBuilder.Modifier.WhereX, "<clause:Clause> , where x is <amount:Amounts>");
+        g.labelled("Sentence", StaticBuilder.Modifier.Paired, "as long as sn is paired with another creature , <Pair> <effect:Change>");
         g.rule("Pair", "both creatures", "each of those creatures");
-        return g.validate();
+
+        affected(g);
+        changes(g);
+        entering(g);
+        costs(g);
+        counted(g);
+        amounts(g);
+    }
+
+    private static void entering(final Grammar g) {
+        g.terminal("Enter", CommonRules.words("enter", "enters"));
+        g.rule("Itself", "sn");
+        for (final String enters : new String[]{"<affected:Itself> enters", "<affected:Group> <Enter>"}) {
+            g.labelled("Clause", StaticBuilder.Clause.EntersTapped, enters + " the battlefield tapped");
+            // word1 is how many and word2 is the type of counter
+            g.labelled("Clause", StaticBuilder.Clause.EntersWithCounters,
+                enters + " the battlefield with <word1:An> <word2:CounterType> counter on it"
+            );
+            g.labelled("Clause", StaticBuilder.Clause.EntersWithCounters,
+                enters + " the battlefield with <word1:AmountOrX> <word2:CounterType> counters on it"
+            );
+        }
+        g.rule("AmountOrX", "<Amount>", "x");
+    }
+
+    private static void costs(final Grammar g) {
+        g.terminal("CostOrCosts", CommonRules.words("cost", "costs"));
+        g.labelled("Clause", StaticBuilder.Clause.CostsLess, "<spells:SpellsWithCost> <CostOrCosts> <manacost:Mana> less to cast");
+        g.labelled("Clause", StaticBuilder.Clause.CostsMore, "<spells:SpellsWithCost> <CostOrCosts> <manacost:Mana> more to cast");
+        g.labelled("SpellsWithCost", StaticBuilder.Caster.Self, "<ThisSpell>");
+        g.labelled("SpellsWithCost", StaticBuilder.Caster.You, "<wordrun:Spells> you cast");
+        g.labelled("SpellsWithCost", StaticBuilder.Caster.Anyone, "<wordrun:Spells>");
+        g.rule("ThisSpell", "sn", "this spell");
+        g.rule("Spells",
+            "spells", "<CardAdjectives> spells", "<SubType> and <SubType> spells", "<SpellType> and <SpellType> spells"
+        );
+
+        g.labelled("Clause", StaticBuilder.Clause.HasAlternativeCost, "you may <costs:OneOrTwoCosts> rather than pay <ItsManaCost>");
+        g.rule("OneOrTwoCosts", "<last:Cost>", "<costs:OneCost> and <last:Cost>");
+        g.rule("OneCost", "<last:Cost>");
+        g.rule("ItsManaCost", "sn's mana cost", "this spell's mana cost");
     }
 
     private static void affected(final Grammar g) {
@@ -91,11 +88,17 @@ public final class StaticGrammar {
         g.rule("SomeOfGroup",
             "<GroupNouns>",
             "<GroupNouns> <Control>",
+            "<GroupNouns> played by your opponents",
             "<GroupNouns> <GroupQualifier>",
             "<GroupNouns> <Control> <GroupQualifier>",
             "<GroupNouns> <GroupQualifier> <Control>"
         );
-        g.rule("GroupNouns", "<BarePermanents>", "<BarePermanents> and <BarePermanents>", "<SubType> or <SubType> <PermanentTypes>");
+        g.rule("GroupNouns",
+            "<BarePermanents>",
+            "<BarePermanents> and <BarePermanents>",
+            "<BarePermanents> , <BarePermanents> , and <BarePermanents>",
+            "<SubType> or <SubType> <PermanentTypes>"
+        );
         g.rule("GroupQualifier",
             "<PermanentQualifier>",
             "with power or toughness <Number> <Bound>",
@@ -110,41 +113,44 @@ public final class StaticGrammar {
         );
     }
 
-    private static void abilities(final Grammar g) {
+    private static void changes(final Grammar g) {
+        g.labelled("Clause", StaticBuilder.Clause.Changes, "<affected:Affected> <effect:Change>");
         g.terminal("PT", Terminal.token(s -> s.matches("[+-][0-9]+/[+-][0-9]+"), "+1/+1", "-2/-0", "+0/+3"));
         g.terminal("XPT", Terminal.token(s -> s.matches("[+-][x0]/[+-][x0]"), "+x/+x", "-x/-0"));
         g.terminal("Get", CommonRules.words("get", "gets"));
         g.terminal("Have", CommonRules.words("have", "has"));
         g.terminal("Quoted", Terminal.quoted("\"When SN dies, draw a card.\"", "\"{T}: Draw a card.\""));
-        g.terminal("ManaCost", Terminal.token(s -> s.matches("(\\{[0-9a-z/]+\\})+"), "{0}", "{2}"));
 
-        g.rule("Effect", "<Get> <pt:PT>", "<Get> <pt:PT> <Separator> <abilities:Abilities>", "<abilities:Abilities>");
+        g.rule("Change",
+            "<Get> <pt:PT>",
+            "<Get> <x:XPT>",
+            "<Get> <pt:PT> <Separator> <abilities:Abilities>",
+            "<abilities:Abilities>"
+        );
         g.rule("Separator", "and", ",", ", and");
-        g.labelled("Abilities", StaticBuilder.HAVE, "<Have> <last:Ability>");
+        g.labelled("Abilities", StaticBuilder.HAVE, "<Have> <last:GivenAbility>");
         g.rule("Abilities",
-            "<last:Restriction>",
-            "<abilities:Abilities> <Separator> <last:Ability>",
-            "<abilities:Abilities> <Separator> <Have> <last:Ability>"
+            "<last:Limitation>",
+            "<abilities:Abilities> <Separator> <last:GivenAbility>",
+            "<abilities:Abilities> <Separator> <Have> <last:GivenAbility>"
         );
 
-        g.rule("Ability",
-            "<ability:KeywordAbility>",
-            "<ability:Restriction>",
+        g.rule("GivenAbility",
+            "<keyword:Listed>",
+            "<keyword:WithMana>",
+            "<limitation:Limitation>",
+            "<quoted:Quoted>",
             // these are two abilities
-            "<ability:ProtectionFromColor> and <ability2:FromColor>"
+            "<keyword:ProtectionFromColor> and <keyword2:FromColor>"
         );
-        g.labelled("Ability", StaticBuilder.QUOTED, "<ability:Quoted>");
-        g.rule("KeywordAbility",
-            "<Keyword>", "first strike", "double strike", "nonbasic landwalk",
-            "annihilator <Number>", "afflict <Number>", "poisonous <Number>", "equip <ManaCost>",
-            "<ProtectionFromColor>",
-            "protection from all colors", "protection from multicolored", "protection from <BarePermanents>"
-        );
-        g.rule("ProtectionFromColor", "protection <FromColor>");
-        g.rule("FromColor", "from <Color>");
+        for (final MagicAbility ability : KeywordGrammar.PROTECTION_FROM_COLOR) {
+            final String color = ability.name().replace("ProtectionFrom", "");
+            g.labelled("ProtectionFromColor", ability, "protection from " + color.toLowerCase(Locale.ENGLISH));
+            g.labelled("FromColor", ability, "from " + color.toLowerCase(Locale.ENGLISH));
+        }
 
         // also things that must or can be done, all of which stand without "have"
-        g.rule("Restriction",
+        g.rule("Limitation",
             "can't attack", "can't block", "can't attack or block", "can't block <SomeOfGroup>",
             "can't be blocked", "can't be blocked by <Blockers>", "can't be blocked except by <Blockers>",
             "can block only creatures with flying",
@@ -161,8 +167,8 @@ public final class StaticGrammar {
         g.rule("Blockers", "<SomeOfGroup>", "<SubTypes> or <SubTypes>", "artifact creatures and/or <Color> creatures");
     }
 
-    /** Adds "Counted", what comes after "for each". Needs {@link ConditionGrammar#addTo}. */
-    static void addCountedTo(final Grammar g) {
+    /** what comes after "for each" */
+    private static void counted(final Grammar g) {
         g.rule("Counted",
             "<Permanent>",
             "other <Permanent>",
@@ -173,6 +179,8 @@ public final class StaticGrammar {
             "<SubType> attached to <Self>",
             "<CounterType> counter on <Self>",
             "<Card> in <CardZone>",
+            "<SpellType> and <SpellType> card in <CardZone>",
+            "time it was kicked",
             "basic land type among lands you control"
         );
         g.rule("CardZone", "your hand", "your graveyard", "all graveyards", "your opponents' graveyards");

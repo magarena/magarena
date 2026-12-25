@@ -1,107 +1,42 @@
 package magic.grammar;
 
-import java.util.Collections;
-import java.util.List;
 import java.util.Locale;
-import java.util.regex.Pattern;
 
-import magic.exception.ScriptParseException;
 import magic.model.MagicAbility;
-import magic.model.MagicAbilityStore;
 
 /**
  * Grammar for "When/Whenever [event or state], [effect]" and "At [time], [effect]".
  * <p>
  * This only describes the sentence, {@link TriggerBuilder} decides what it means.
  * <p>
- * Every sentence must have exactly one derivation. Alternatives are kept apart by
- * what they accept and never by their order, so when a new rule makes a sentence
- * ambiguous, narrow the rules involved.
- * <p>
  * Effects are not parsed yet, their text is handed as is to MagicRuleEventAction.
  */
-public final class TriggerGrammar {
-
-    private static final String START = "Trigger";
-
-    private static final Pattern TRIGGER = Pattern.compile("(when|whenever|at) ", Pattern.CASE_INSENSITIVE);
-
-    private static final Grammar GRAMMAR = create();
-    private static final EarleyParser PARSER = new EarleyParser(GRAMMAR, START);
+final class TriggerGrammar {
 
     private TriggerGrammar() {}
 
-    /**
-     * Returns the only way to read the text, or null if there is no ability for it.
-     * Throws ScriptParseException if there is more than one way.
-     */
-    public static Match match(final String text) {
-        final List<ParseTree> trees = parse(text);
-        if (trees.size() > 1) {
-            throw new ScriptParseException("ambiguous trigger \"" + text + "\"\n  " + trees.get(0) + "\n  " + trees.get(1));
-        }
-        final List<TriggerBuilder.Part> parts = trees.isEmpty() ?
-            Collections.<TriggerBuilder.Part>emptyList() :
-            TriggerBuilder.build(trees.get(0));
-        return parts.isEmpty() ? null : new Match(parts);
-    }
-
-    /** True if the text starts like a trigger, so it should be one that the grammar covers. */
-    static boolean isTrigger(final String text) {
-        return TRIGGER.matcher(text).lookingAt();
-    }
-
-    static List<ParseTree> parse(final String text) {
-        return PARSER.parse(text);
-    }
-
-    static Grammar getGrammar() {
-        return GRAMMAR;
-    }
-
-    public static final class Match {
-        private final List<TriggerBuilder.Part> parts;
-
-        private Match(final List<TriggerBuilder.Part> aParts) {
-            parts = aParts;
-        }
-
-        List<TriggerBuilder.Part> getParts() {
-            return parts;
-        }
-
-        public void addAbility(final MagicAbilityStore store) {
-            for (final TriggerBuilder.Part part : parts) {
-                part.addAbility(store);
-            }
-        }
-    }
-
-    private static Grammar create() {
-        final Grammar g = new Grammar();
-        CommonRules.addTo(g);
-        ConditionGrammar.addTo(g);
+    /** Adds "Trigger". */
+    static void addTo(final Grammar g) {
         g.terminal("When", CommonRules.words("when", "whenever"));
         spells(g);
         events(g);
         verbs(g);
         actions(g);
         times(g);
-        g.rule(START,
+        g.rule("Trigger",
             "<When> <event:Event> , <effect:ConditionalEffect>",
-            "<When> <event:Event> , if <paid:Paid> , <effect:Effect>",
+            "<When> <event:Event> , if <paid:Paid> , <effect:TriggerEffect>",
             "at <time:Time> , <effect:ConditionalEffect>"
         );
-        g.rule("ConditionalEffect", "<Effect>", "if <Conditions> , <Effect>");
+        g.rule("ConditionalEffect", "<TriggerEffect>", "if <Conditions> , <TriggerEffect>");
         // effects are not part of the grammar yet, only a condition in front of them is
-        g.terminal("Effect", Terminal.tail(
+        g.terminal("TriggerEffect", Terminal.tail(
             s -> !s.toLowerCase(Locale.ENGLISH).startsWith("if "),
             "draw a card.", "SN deals 1 damage to each creature, then you gain 1 life."
         ));
         g.labelled("Paid", MagicAbility.EntersKickedEffect, "it was kicked");
         g.labelled("Paid", MagicAbility.EntersSurgeEffect, "its surge cost was paid");
         g.labelled("Paid", MagicAbility.EntersSpectacleEffect, "its spectacle cost was paid");
-        return g.validate();
     }
 
     private static void spells(final Grammar g) {

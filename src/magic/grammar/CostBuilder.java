@@ -3,7 +3,6 @@ package magic.grammar;
 import java.util.ArrayList;
 import java.util.List;
 
-import magic.model.RuleMatch;
 import magic.model.event.MagicCostEvent;
 import magic.model.event.MagicMatchedCostEvent;
 import magic.model.event.MagicRegularCostEvent;
@@ -46,15 +45,6 @@ final class CostBuilder {
     }
 
     private static MagicMatchedCostEvent manaToCast(final String text, final String mana) {
-        return new MagicRegularCostEvent(MagicCostEvent.AltManaCost, new RuleMatch() {
-            @Override
-            public String group() {
-                return text;
-            }
-            @Override
-            public String group(final String name) {
-                return name.equals("manacost") ? mana : null;
-            }
-        });
+        return new MagicRegularCostEvent(MagicCostEvent.AltManaCost, new Arguments(text).with("manacost", mana));
     }
 }

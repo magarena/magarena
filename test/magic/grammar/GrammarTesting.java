@@ -3,6 +3,8 @@ package magic.grammar;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
+import java.lang.reflect.Field;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
@@ -15,8 +17,10 @@ import java.util.concurrent.FutureTask;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 
 import magic.model.MagicAbility;
+import magic.model.MagicCardDefinition;
 import magic.utility.FileIO;
 
 /** What the tests of all grammars have in common. */
@@ -44,7 +48,60 @@ final class GrammarTesting {
         MagicAbility.LordGainCan
     );
 
+    /** The regex rules for the clauses about entering the battlefield and costs in {@link StaticGrammar}. */
+    static final Set<MagicAbility> CLAUSES = EnumSet.of(
+        MagicAbility.EntersTapped,
+        MagicAbility.EntersTappedUnless,
+        MagicAbility.OtherEntersTapped,
+        MagicAbility.EntersWithCounter,
+        MagicAbility.EntersWithCounterCond,
+        MagicAbility.YourCardLessToCast,
+        MagicAbility.YourCardMoreToCast,
+        MagicAbility.CardMoreToCast,
+        MagicAbility.SelfLessToCastEach,
+        MagicAbility.SelfLessToCastCond,
+        MagicAbility.AlternateCost2,
+        MagicAbility.AlternateCostIf
+    );
+
+    private static final Pattern TRIGGER = Pattern.compile("(when|whenever|at) ", Pattern.CASE_INSENSITIVE);
+    private static final Pattern ACTIVATED = Pattern.compile("[^\"\u2018]+: .*");
+
     private GrammarTesting() {}
+
+    /** True if the text starts like a trigger, so it should be one that the grammar covers. */
+    static boolean isTrigger(final String text) {
+        return TRIGGER.matcher(text).lookingAt();
+    }
+
+    /** True if the text has a cost, so it should be an activated ability that the grammar covers. */
+    static boolean isActivated(final String text) {
+        return ACTIVATED.matcher(text).matches();
+    }
+
+    /** The first regex that matches, or null if there is none. */
+    static MagicAbility regexRule(final String text) {
+        return Arrays.stream(MagicAbility.values()).filter(ability -> ability.matches(text)).findFirst().orElse(null);
+    }
+
+    static MagicCardDefinition viaGrammar(final String text) {
+        final MagicCardDefinition card = new MagicCardDefinition();
+        if (!AbilityGrammar.addAbility(card, text)) {
+            throw new IllegalArgumentException("not covered: " + text);
+        }
+        return card;
+    }
+
+    /** Which of the replaced rules matched depends on details such as the final period, see REPLACED. */
+    static void removeReplaced(final MagicCardDefinition card) {
+        try {
+            final Field flags = MagicCardDefinition.class.getDeclaredField("abilityFlags");
+            flags.setAccessible(true);
+            ((Set<?>)flags.get(card)).removeAll(REPLACED);
+        } catch (final ReflectiveOperationException ex) {
+            throw new AssertionError(ex);
+        }
+    }
 
     /** Every distinct ability of a card script. */
     static Set<String> loadAbilities() {
@@ -61,18 +118,37 @@ final class GrammarTesting {
         return abilities;
     }
 
-    /**
-     * Looks for ambiguity that no card shows yet, with a fixed seed to be repeatable.
-     * Also fails if a part of the grammar was never used.
-     */
+    static void assertGeneratedHaveOneParse(final String start, final String... testedElsewhere) {
+        final Set<Production> parts = AbilityGrammar.getGrammar().getReachable(start);
+        for (final String other : testedElsewhere) {
+            parts.removeAll(AbilityGrammar.getGrammar().getReachable(other));
+        }
+        assertGeneratedHaveOneParse(AbilityGrammar.getGrammar(), start, parts, AbilityGrammar::parse, text -> {});
+    }
+
     static void assertGeneratedHaveOneParse(
         final Grammar grammar,
         final String start,
         final Function<String, List<ParseTree>> parser,
         final Consumer<String> visitor
     ) {
+        assertGeneratedHaveOneParse(grammar, start, grammar.getReachable(start), parser, visitor);
+    }
+
+    /**
+     * Looks for ambiguity that no card shows yet, with a fixed seed to be repeatable.
+     * The text can be from a part of the grammar, but is parsed as any ability.
+     * Also fails if one of the parts was never used.
+     */
+    static void assertGeneratedHaveOneParse(
+        final Grammar grammar,
+        final String start,
+        final Set<Production> parts,
+        final Function<String, List<ParseTree>> parser,
+        final Consumer<String> visitor
+    ) {
         final Random random = new Random(1);
-        final Set<Production> unused = grammar.getReachable(start);
+        final Set<Production> unused = new HashSet<>(parts);
         final List<String> failures = new ArrayList<>();
         for (int i = 0; i < 30000; i++) {
             final String text = grammar.generate(start, random);

@@ -3,6 +3,8 @@ package magic.grammar;
 import static magic.grammar.GrammarTesting.assertNone;
 import static magic.grammar.GrammarTesting.buildOrNull;
 import static magic.grammar.GrammarTesting.inSmallStack;
+import static magic.grammar.GrammarTesting.regexRule;
+import static magic.grammar.GrammarTesting.viaGrammar;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -36,7 +38,7 @@ public class KeywordGrammarTest {
 
     @BeforeClass
     public static void loadAbilities() {
-        final Set<MagicAbility> keywords = GrammarTesting.labels(KeywordGrammar.getGrammar(), "Keywords");
+        final Set<MagicAbility> keywords = GrammarTesting.labels(AbilityGrammar.getGrammar(), "Keywords");
         for (final String text : GrammarTesting.loadAbilities()) {
             final MagicAbility rule = regexRule(text);
             // only lists have no rule of their own
@@ -51,7 +53,7 @@ public class KeywordGrammarTest {
     public void everyKeywordHasOneParse() {
         final List<String> failures = new ArrayList<>();
         for (final String text : texts) {
-            final List<ParseTree> trees = KeywordGrammar.parse(text);
+            final List<ParseTree> trees = AbilityGrammar.parse(text);
             if (trees.size() != 1) {
                 failures.add(text + "\n    " + trees);
             }
@@ -63,8 +65,7 @@ public class KeywordGrammarTest {
     public void builtKeywordIsSameAsRegex() {
         final List<String> different = new ArrayList<>();
         for (final String text : texts) {
-            final KeywordGrammar.Match match = KeywordGrammar.match(text);
-            final String diff = match == null ? "unsupported" : ObjectGraph.diffCard(viaRegex(text), viaGrammar(match));
+            final String diff = AbilityGrammar.match(text) == null ? "unsupported" : ObjectGraph.diffCard(viaRegex(text), viaGrammar(text));
             if (diff != null) {
                 different.add(text + "\n    " + diff);
             }
@@ -74,7 +75,7 @@ public class KeywordGrammarTest {
 
     @Test
     public void generatedKeywordHasOneParse() {
-        GrammarTesting.assertGeneratedHaveOneParse(KeywordGrammar.getGrammar(), "Keywords", KeywordGrammar::parse, text -> {});
+        GrammarTesting.assertGeneratedHaveOneParse("Keywords");
     }
 
     /** Text that no card uses yet must not get another meaning than it has with the regex. */
@@ -85,7 +86,7 @@ public class KeywordGrammarTest {
             final Map<String, String> different = new TreeMap<>();
             final Set<MagicAbility> compared = EnumSet.noneOf(MagicAbility.class);
             for (int i = 0; i < 6000; i++) {
-                final String text = KeywordGrammar.getGrammar().generate("Keywords", random, 5);
+                final String text = AbilityGrammar.getGrammar().generate("Keywords", random, 5);
                 // first read as a single keyword, which fails but leaves its marker behind, no card has such text
                 if (text.matches("protection from [^,]*,.*")) {
                     continue;
@@ -95,16 +96,15 @@ public class KeywordGrammarTest {
                 if (viaRegex == null) {
                     continue;
                 }
-                final KeywordGrammar.Match match = KeywordGrammar.match(text);
-                match.getKeywords().forEach(keyword -> compared.add((MagicAbility)keyword.getLabel()));
-                final MagicCardDefinition viaGrammar = buildOrNull(() -> viaGrammar(match));
+                keywords(text).forEach(keyword -> compared.add((MagicAbility)keyword.getLabel()));
+                final MagicCardDefinition viaGrammar = buildOrNull(() -> viaGrammar(text));
                 final String diff = viaGrammar == null ? "unsupported" : ObjectGraph.diffCard(viaRegex, viaGrammar);
                 if (diff != null) {
                     different.putIfAbsent(diff.replaceAll("[0-9]+", "#"), text + "\n    " + diff);
                 }
             }
             assertNone("different", new ArrayList<>(different.values()));
-            final Set<MagicAbility> missing = GrammarTesting.labels(KeywordGrammar.getGrammar(), "Keywords");
+            final Set<MagicAbility> missing = GrammarTesting.labels(AbilityGrammar.getGrammar(), "Keywords");
             missing.removeAll(compared);
             assertEquals(EnumSet.noneOf(MagicAbility.class), missing);
         });
@@ -116,7 +116,7 @@ public class KeywordGrammarTest {
         final List<String> different = new ArrayList<>();
         int compared = 0;
         for (final String text : texts) {
-            for (final ParseTree keyword : KeywordGrammar.match(text).getKeywords()) {
+            for (final ParseTree keyword : keywords(text)) {
                 final List<MagicMatchedCostEvent> costs = costs(keyword.child("cost"));
                 if (costs.isEmpty()) {
                     continue;
@@ -146,6 +146,10 @@ public class KeywordGrammarTest {
         assertNotNull(ObjectGraph.diffCard(viaRegex("Flying, haste"), viaRegex("Flying")));
     }
 
+    private static List<ParseTree> keywords(final String text) {
+        return KeywordBuilder.inOrder(AbilityGrammar.match(text).child("ability"));
+    }
+
     private static List<MagicMatchedCostEvent> costs(final ParseTree cost) {
         final List<MagicMatchedCostEvent> costs = new ArrayList<>();
         // an amount of mana by itself is not a cost in the grammar
@@ -156,20 +160,10 @@ public class KeywordGrammarTest {
         return costs;
     }
 
-    private static MagicAbility regexRule(final String text) {
-        return Arrays.stream(MagicAbility.values()).filter(ability -> ability.matches(text)).findFirst().orElse(null);
-    }
-
     /** as the game does it, which tries to read the text as a list if it has no meaning by itself */
     private static MagicCardDefinition viaRegex(final String text) {
         final MagicCardDefinition card = new MagicCardDefinition();
         CardProperty.LOAD_ABILITY.setProperty(card, text);
-        return card;
-    }
-
-    private static MagicCardDefinition viaGrammar(final KeywordGrammar.Match match) {
-        final MagicCardDefinition card = new MagicCardDefinition();
-        match.addAbility(card);
         return card;
     }
 }

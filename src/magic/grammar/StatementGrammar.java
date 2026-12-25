@@ -1,0 +1,59 @@
+package magic.grammar;
+
+import magic.model.MagicAbility;
+import magic.model.event.MagicCostEvent;
+
+/**
+ * Rules for static abilities that are a fixed sentence, unlike those in {@link StaticGrammar}.
+ * Each is labelled with its ability, see {@link StatementBuilder}.
+ */
+final class StatementGrammar {
+
+    private StatementGrammar() {}
+
+    private static void statement(final Grammar g, final MagicAbility ability, final String... alternatives) {
+        for (final String alternative : alternatives) {
+            g.labelled("Statement", ability, alternative);
+        }
+    }
+
+    /** Adds "Statement". */
+    static void addTo(final Grammar g) {
+        casting(g);
+        entering(g);
+    }
+
+    private static void casting(final Grammar g) {
+        statement(g, MagicAbility.CannotBeCountered, "this spell can't be countered");
+        statement(g, MagicAbility.CastRestriction, "cast <ThisSpell> <restricted:Restricted>");
+        g.rule("Restricted", "<restrictions:Restrictions>");
+        g.labelled("Restricted", ConditionBuilder.ARTIFICIAL_ONLY, "with ai <restrictions:Restrictions>");
+        statement(g, MagicAbility.AdditionalCost, "as an additional cost to cast <ThisSpell> , <cost:Cost>");
+
+        // not rules text, but how a script writes an ability of another kind that comes down to this
+        g.terminal("CostName", Terminal.tail(s -> true, "Pay 2 life", "Pay 4R"));
+        statement(g, MagicAbility.AlternateCost, "alt cost <costs:NamedCosts> named <name:CostName>");
+        // no permanents, as those can be "named" too
+        g.rule("NamedCosts", "<last:NamedCost>", "<costs:NamedCosts> , <last:NamedCost>");
+        g.labelled("NamedCost", MagicCostEvent.PayMana, "<manacost:Mana>");
+        g.labelled("NamedCost", MagicCostEvent.PayLife, "pay <number:Number> life");
+    }
+
+    private static void entering(final Grammar g) {
+        statement(g, MagicAbility.EntersChooseOpponent, "as sn enters the battlefield , choose an opponent");
+        statement(g, MagicAbility.EntersChoosePlayer, "as sn enters the battlefield , choose a player");
+        statement(g, MagicAbility.EntersAsCopy, "you may have sn enter the battlefield as a copy of any <wordrun:Copied>");
+        g.rule("Copied", "<BarePermanent> on the battlefield", "<PermanentCores> <Control>", "<Card> in a graveyard");
+        statement(g, MagicAbility.ShockLand,
+            "as sn enters the battlefield , you may <cost:Cost> . if you don't , sn enters the battlefield tapped"
+        );
+
+        statement(g, MagicAbility.LibraryInsteadOfGraveyard,
+            "if sn would be put into a graveyard from anywhere , reveal sn and shuffle it into its owner's library instead"
+        );
+        statement(g, MagicAbility.OpponentDiscardOntoBattlefield,
+            "if a spell or ability an opponent controls causes you to discard sn , " +
+            "put it onto the battlefield instead of putting it into your graveyard"
+        );
+    }
+}

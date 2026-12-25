@@ -1,57 +1,105 @@
 package magic.grammar;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 
 import magic.exception.ScriptParseException;
 import magic.model.MagicAbilityStore;
 
-/** All kinds of abilities that have a grammar. */
+/**
+ * Grammar for an ability of a card, which has one of four forms.
+ * <p>
+ * The grammar only describes the sentence, the builder of each form decides what it means.
+ * <p>
+ * Every sentence must have exactly one derivation. Alternatives are kept apart by
+ * what they accept and never by their order, so when a new rule makes a sentence
+ * ambiguous, narrow the rules involved.
+ */
 public final class AbilityGrammar {
+
+    private static final String START = "Ability";
+
+    enum Form {
+        Keywords,
+        Activated,
+        Triggered,
+        Static
+    }
+
+    private static final Grammar GRAMMAR = create();
+    private static final EarleyParser PARSER = new EarleyParser(GRAMMAR, START);
 
     private AbilityGrammar() {}
 
     /**
-     * Adds the ability described by the text, or returns false if no grammar covers it.
-     * No text may be covered by more than one, so the order in which they are tried has no meaning.
+     * Adds the ability described by the text, or returns false if the grammar does not cover it.
+     * Throws ScriptParseException if the grammar covers it but there is no such ability in the game.
      */
     public static boolean addAbility(final MagicAbilityStore store, final String text) {
-        final List<Consumer<MagicAbilityStore>> matches = match(text);
-        if (matches.size() > 1) {
-            throw new ScriptParseException("more than one kind of ability: \"" + text + "\"");
+        final ParseTree tree = match(text);
+        if (tree == null) {
+            return false;
         }
-        matches.forEach(match -> match.accept(store));
-        return !matches.isEmpty();
+        build(tree, store);
+        return true;
     }
 
-    /** What adds the ability, for each grammar that covers the text. */
-    static List<Consumer<MagicAbilityStore>> match(final String text) {
-        final List<Consumer<MagicAbilityStore>> matches = new ArrayList<>();
-        final TriggerGrammar.Match trigger = TriggerGrammar.match(text);
-        if (trigger != null) {
-            matches.add(trigger::addAbility);
+    /**
+     * Returns the only way to read the text, or null if there is none.
+     * Throws ScriptParseException if there is more than one way.
+     */
+    static ParseTree match(final String text) {
+        final List<ParseTree> trees = parse(text);
+        if (trees.size() > 1) {
+            throw new ScriptParseException("ambiguous ability \"" + text + "\"\n  " + trees.get(0) + "\n  " + trees.get(1));
         }
-        final StaticGrammar.Match given = StaticGrammar.match(text);
-        if (given != null) {
-            matches.add(given::addAbility);
+        return trees.isEmpty() ? null : trees.get(0);
+    }
+
+    static List<ParseTree> parse(final String text) {
+        return PARSER.parse(text);
+    }
+
+    static Grammar getGrammar() {
+        return GRAMMAR;
+    }
+
+    private static void build(final ParseTree tree, final MagicAbilityStore store) {
+        final ParseTree ability = tree.child("ability");
+        switch ((Form)tree.getLabel()) {
+            case Keywords:
+                KeywordBuilder.build(ability, store);
+                break;
+            case Activated:
+                ActivatedBuilder.build(ability, store);
+                break;
+            case Triggered:
+                TriggerBuilder.build(ability, store);
+                break;
+            case Static:
+                StaticBuilder.build(ability, store);
+                break;
+            default:
+                throw new IllegalArgumentException("unknown form " + tree);
         }
-        final ActivatedGrammar.Match activated = ActivatedGrammar.match(text);
-        if (activated != null) {
-            matches.add(activated::addAbility);
-        }
-        final KeywordGrammar.Match keywords = KeywordGrammar.match(text);
-        if (keywords != null) {
-            matches.add(keywords::addAbility);
-        }
-        final CastingGrammar.Match casting = CastingGrammar.match(text);
-        if (casting != null) {
-            matches.add(casting::addAbility);
-        }
-        final EnteringGrammar.Match entering = EnteringGrammar.match(text);
-        if (entering != null) {
-            matches.add(entering::addAbility);
-        }
-        return matches;
+    }
+
+    private static Grammar create() {
+        final Grammar g = new Grammar();
+        CommonRules.addTo(g);
+        ConditionGrammar.addTo(g);
+        ConditionGrammar.addRestrictionsTo(g);
+        CostGrammar.addTo(g);
+
+        KeywordGrammar.addTo(g);
+        ActivatedGrammar.addTo(g);
+        TriggerGrammar.addTo(g);
+        StaticGrammar.addTo(g);
+        StatementGrammar.addTo(g);
+
+        g.labelled(START, Form.Keywords, "<ability:Keywords>");
+        g.labelled(START, Form.Activated, "<ability:Activated>");
+        g.labelled(START, Form.Triggered, "<ability:Trigger>");
+        g.labelled(START, Form.Static, "<ability:Static>");
+        return g.validate();
     }
 }
