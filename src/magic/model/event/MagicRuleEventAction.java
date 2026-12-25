@@ -2299,6 +2299,16 @@ public enum MagicRuleEventAction {
     ) {
         @Override
         public MagicEventAction getAction(final Matcher matcher) {
+            if (matcher.group("pn") != null && ARG.wordrun(matcher).equalsIgnoreCase("it")) {
+                // there is nothing to choose, but only its controller can sacrifice it
+                return (game, event) -> {
+                    if (event.getSource().isPermanent() &&
+                        event.getPermanent().isValid() &&
+                        event.getPermanent().isController(event.getPlayer())) {
+                        game.doAction(new SacrificeAction(event.getPermanent()));
+                    }
+                };
+            }
             final MagicTargetFilter<MagicPlayer> pfilter = ARG.playersParse(matcher);
             final int amt = ARG.amount(matcher);
             final String chosen = MagicTargetFilterFactory.toSingular(ARG.wordrun(matcher)) + " you control";

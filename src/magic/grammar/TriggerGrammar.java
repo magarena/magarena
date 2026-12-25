@@ -33,7 +33,6 @@ public final class TriggerGrammar {
     private static final Pattern RETURN_EXILED = matching(
         "(each player returns|return) (the exiled card(s)? |all cards exiled with it |all cards exiled with SN )?to the battlefield (under (its|their) owner('s|s') control|all cards he or she owns exiled with SN).(\\.)?"
     );
-    private static final Pattern SACRIFICE_IT = matching("sacrifice it\\.");
 
     private static final Grammar GRAMMAR = create();
     private static final EarleyParser PARSER = new EarleyParser(GRAMMAR, START);
@@ -192,7 +191,6 @@ public final class TriggerGrammar {
         g.terminal("Effect", effect());
         g.terminal("EnterEffect", effect(PAID_KICKER));
         g.terminal("LeaveEffect", effect(RETURN_EXILED));
-        g.terminal("TargetedEffect", effect(SACRIFICE_IT));
         g.terminal("ReturnExiled", Terminal.tail(
             s -> RETURN_EXILED.matcher(s).matches(), "return the exiled card to the battlefield under its owner's control."
         ));
@@ -258,9 +256,7 @@ public final class TriggerGrammar {
             "with <Keyword>",
             "during your turn"
         );
-        g.rule("SpellOrAbility", "<AnySpellOrAbility>", "<SomeSpellOrAbility>");
-        g.rule("AnySpellOrAbility", "a spell or ability");
-        g.rule("SomeSpellOrAbility", "<An> <SpellCore>", "<An> <SpellCore> <Control>", "a spell or ability <Control>");
+        g.rule("SpellOrAbility", "<An> <SpellCore>", "<An> <SpellCore> <Control>", "a spell or ability", "a spell or ability <Control>");
     }
 
     // something that is true for a while, unlike an event that happens at one moment
@@ -368,9 +364,7 @@ public final class TriggerGrammar {
         trigger(g, MagicAbility.YouCastSpellEffect, "you cast <An> <wordrun:Spell>");
         trigger(g, MagicAbility.OpponentCastSpellEffect, "an opponent casts <An> <wordrun:Spell>");
         trigger(g, MagicAbility.PlayerCastSpellEffect, "a player casts <An> <wordrun:Spell>");
-        trigger(g, MagicAbility.WhenSNTargeted, "sn becomes the target of <wordrun:SomeSpellOrAbility>");
-        sentence(g, MagicAbility.WhenSNTargeted, "sn becomes the target of <wordrun:AnySpellOrAbility> , <effect:TargetedEffect>");
-        sentence(g, MagicAbility.SacWhenTargeted, "sn becomes the target of a spell or ability , sacrifice it .");
+        trigger(g, MagicAbility.WhenSNTargeted, "sn becomes the target of <wordrun:SpellOrAbility>");
         trigger(g, MagicAbility.WhenYouTargeted, "you become the target of <wordrun:SpellOrAbility>");
         trigger(g, MagicAbility.WhenTargeted, "<wordrun2:OtherSubject> becomes the target of <wordrun:SpellOrAbility>");
 

@@ -122,7 +122,6 @@ import magic.model.trigger.StormTrigger;
 import magic.model.trigger.ThisAttacksTrigger;
 import magic.model.trigger.ThisBecomesBlockedByTrigger;
 import magic.model.trigger.ThisBecomesBlockedTrigger;
-import magic.model.trigger.ThisBecomesTargetTrigger;
 import magic.model.trigger.ThisBlocksTrigger;
 import magic.model.trigger.ThisCombatDamagePlayerTrigger;
 import magic.model.trigger.ThisCycleTrigger;
@@ -857,7 +856,7 @@ public enum MagicAbility {
             EntersKickedEffect.addAbilityImpl(card, arg);
         }
     },
-    EntersEffect("When SN enters the battlefield, " + ARG.EFFECT, 10) {
+    EntersEffect("When(ever)? SN enters the battlefield, " + ARG.EFFECT, 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(EntersBattlefieldTrigger.create(
@@ -1558,12 +1557,6 @@ public enum MagicAbility {
                 MagicTargetFilterFactory.ItemOnStack(ARG.wordrun(arg)),
                 MagicRuleEventAction.create(ARG.effect(arg))
             ));
-        }
-    },
-    SacWhenTargeted("When SN becomes the target of a spell or ability, sacrifice it\\.",-10) {
-        @Override
-        protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
-            card.add(ThisBecomesTargetTrigger.SacWhenTargeted);
         }
     },
     WhenSNTargeted("When(ever)? SN becomes the target of (?<wordrun>[^\\,]*), " + ARG.EFFECT, 0) {

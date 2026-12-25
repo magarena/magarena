@@ -1,3 +1,8 @@
+def SAC_WHEN_TARGETED = BecomesTargetTrigger.createThis(
+    SPELL_OR_ABILITY,
+    MagicRuleEventAction.create("sacrifice it.")
+);
+
 def ST = new MagicStatic(MagicLayer.Type) {
     @Override
     public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
@@ -26,7 +31,7 @@ def ST = new MagicStatic(MagicLayer.Type) {
                     final MagicPermanent perm ->
                     final MagicGame G = perm.getGame();
                     G.doAction(new AddStaticAction(perm, ST));
-                    G.doAction(new AddTriggerAction(perm, ThisBecomesTargetTrigger.SacWhenTargeted));
+                    G.doAction(new AddTriggerAction(perm, SAC_WHEN_TARGETED));
                 }));
             } else {
                 game.doAction(new PlayCardFromStackAction(

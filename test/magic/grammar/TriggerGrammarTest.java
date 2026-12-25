@@ -14,12 +14,16 @@ import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+import java.util.function.Supplier;
 
 import org.junit.BeforeClass;
 import org.junit.Test;
 
 import magic.model.MagicAbility;
 import magic.model.MagicAbilityList;
+import magic.model.RuleMatch;
 import magic.utility.FileIO;
 
 public class TriggerGrammarTest {
@@ -97,6 +101,65 @@ public class TriggerGrammarTest {
         assertNone("not unique", new ArrayList<>(failures.values()));
     }
 
+    /** Text that no card uses yet must not get another meaning than it has with the regex. */
+    @Test
+    public void generatedTriggerIsSameAsRegex() throws Exception {
+        final FutureTask<Void> task = new FutureTask<>(this::compareGeneratedTriggers, null);
+        // a small stack, as it is slow to run out of a large one: see buildOrNull
+        new Thread(null, task, "generated triggers", 256 * 1024).start();
+        try {
+            task.get();
+        } catch (final ExecutionException ex) {
+            throw new AssertionError(ex.getCause().getMessage(), ex.getCause());
+        }
+    }
+
+    private void compareGeneratedTriggers() {
+        final Random random = new Random(2);
+        final Map<String, String> different = new TreeMap<>();
+        int compared = 0;
+        for (final Production rule : TriggerGrammar.getGrammar().getProductions("<Trigger>")) {
+            for (int i = 0; i < 100; i++) {
+                final String text = TriggerGrammar.getGrammar().generate(rule, random, 8);
+                final TriggerGrammar.Match match = TriggerGrammar.match(text);
+                if (match == null || !regexCovers(text)) {
+                    continue;
+                }
+                compared++;
+                final MagicAbility expected = MagicAbility.getAbility(text);
+                // same builder with the same arguments, no need to build
+                if (expected == match.getAbility() && arguments(RuleMatch.of(expected.matched(text))).equals(arguments(match))) {
+                    continue;
+                }
+                final MagicAbilityList viaRegex = buildOrNull(() -> viaRegex(text));
+                // the grammar may accept more than the regex
+                if (viaRegex == null) {
+                    continue;
+                }
+                final String diff = ObjectGraph.diff(viaRegex, buildOrNull(() -> viaGrammar(match)));
+                if (diff != null) {
+                    different.putIfAbsent(rule.toString(), text + "\n    " + expected.name() + " vs " + match.getAbility().name() + " " + diff);
+                }
+            }
+        }
+        assertTrue("compared only " + compared, compared > 1000);
+        assertNone("different", new ArrayList<>(different.values()));
+    }
+
+    @Test
+    public void wheneverIsSameAsWhen() {
+        for (final String text : Arrays.asList(
+            " SN enters the battlefield, draw a card.",
+            " SN becomes the target of a spell or ability, sacrifice it."
+        )) {
+            assertNull(ObjectGraph.diff(viaRegex("When" + text), viaRegex("Whenever" + text)));
+            assertNull(ObjectGraph.diff(
+                viaGrammar(TriggerGrammar.match("When" + text)),
+                viaGrammar(TriggerGrammar.match("Whenever" + text))
+            ));
+        }
+    }
+
     /** The other tests mean nothing if the comparison cannot tell abilities apart. */
     @Test
     public void comparisonDetectsChanges() {
@@ -122,6 +185,34 @@ public class TriggerGrammarTest {
         assertEquals(0, parser.parse("a or").size());
         assertEquals(1, parser.parse("a or a").size());
         assertEquals(2, parser.parse("a or a or a").size());
+    }
+
+    private static boolean regexCovers(final String text) {
+        return Arrays.stream(MagicAbility.values()).anyMatch(ability -> ability.matches(text));
+    }
+
+    private static Map<String, String> arguments(final RuleMatch match) {
+        final Map<String, String> arguments = new TreeMap<>();
+        for (final String name : Arrays.asList("effect", "wordrun", "wordrun2", "word1", "cond", "combat")) {
+            try {
+                final String argument = match.group(name);
+                if (argument != null) {
+                    arguments.put(name, argument.trim());
+                }
+            } catch (final IllegalArgumentException ex) {
+                // the regex has no such group
+            }
+        }
+        return arguments;
+    }
+
+    private static MagicAbilityList buildOrNull(final Supplier<MagicAbilityList> builder) {
+        try {
+            return builder.get();
+        } catch (final RuntimeException | StackOverflowError ex) {
+            // some unknown filters make MagicTargetFilterFactory recurse without end
+            return null;
+        }
     }
 
     private static MagicAbilityList viaRegex(final String text) {

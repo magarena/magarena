@@ -2,7 +2,6 @@ package magic.model.trigger;
 
 import magic.model.MagicGame;
 import magic.model.MagicPermanent;
-import magic.model.action.SacrificeAction;
 import magic.model.event.MagicEvent;
 import magic.model.event.MagicSourceEvent;
 import magic.model.stack.MagicItemOnStack;
@@ -48,20 +47,4 @@ public abstract class ThisBecomesTargetTrigger extends BecomesTargetTrigger {
             }
         };
     }
-
-    public static final ThisBecomesTargetTrigger SacWhenTargeted = new ThisBecomesTargetTrigger() {
-        @Override
-        public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicItemOnStack target) {
-            return new MagicEvent(
-                permanent,
-                this,
-                "Sacrifice SN."
-            );
-        }
-
-        @Override
-        public void executeEvent(final MagicGame game, final MagicEvent event) {
-            game.doAction(new SacrificeAction(event.getPermanent()));
-        }
-    };
 }
