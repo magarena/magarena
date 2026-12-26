@@ -5,8 +5,8 @@ rarity=C
 type=Enchantment
 subtype=Aura
 cost={U}
-ability=Enchant land
+ability=Enchant land;\
+        Enchanted land is an Island.
 timing=aura
 enchant=default,land
 oracle=Enchant land\nEnchanted land is an Island.
-requires_groovy_code

@@ -6,8 +6,8 @@ type=Enchantment
 subtype=Aura
 cost={1}{U}
 ability=Enchant land;\
+        Enchanted land is an Island.;\
         Cycling {2}
 timing=aura
 enchant=default,land
 oracle=Enchant land\nEnchanted land is an Island.\nCycling {2}
-requires_groovy_code=Sea's Claim

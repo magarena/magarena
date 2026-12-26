@@ -123,8 +123,20 @@ public class PermanentSpecParser {
         }
     }
 
+    /** Such as "Plains", the only types that replace others. */
+    private boolean isOnlyBasicLand() {
+        return !additionTo && pt == null && colors == null && abilities == null &&
+            types.isEmpty() && !subTypes.isEmpty() && MagicSubType.ALL_BASIC_LANDS.containsAll(subTypes);
+    }
+
     /** For as long as they are affected by the card. */
     public void addStatics(final MagicAbilityStore card, final MagicTargetFilter<MagicPermanent> affected) {
+        if (isOnlyBasicLand()) {
+            for (final MagicStatic mstatic : MagicStatic.genBasicLandStatics(affected, subTypes)) {
+                card.add(mstatic);
+            }
+            return;
+        }
         if (!additionTo && !(types.isEmpty() && subTypes.isEmpty())) {
             throw new ScriptParseException("unsupported loss of other types");
         }

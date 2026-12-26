@@ -6,8 +6,8 @@ type=Enchantment
 subtype=Aura
 cost={2}{B}
 ability=Enchant land;\
-        When SN enters the battlefield, draw a card.
+        When SN enters the battlefield, draw a card.;\
+        Enchanted land is a Swamp.
 timing=aura
 enchant=default,land
 oracle=Enchant land\nWhen Tainted Well enters the battlefield, draw a card.\nEnchanted land is a Swamp.
-requires_groovy_code=Evil Presence

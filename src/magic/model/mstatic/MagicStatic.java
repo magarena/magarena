@@ -1,5 +1,9 @@
 package magic.model.mstatic;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.Set;
 
 import magic.model.MagicAbility;
@@ -23,7 +27,9 @@ import magic.model.action.PutStateTriggerOnStackAction;
 import magic.model.action.RemoveStaticAction;
 import magic.model.condition.MagicCondition;
 import magic.model.event.MagicEvent;
+import magic.model.event.MagicManaActivation;
 import magic.model.event.MagicSourceEvent;
+import magic.model.event.MagicTapManaActivation;
 import magic.model.target.MagicPermanentTargetFilter;
 import magic.model.target.MagicTargetFilter;
 import magic.model.target.MagicTargetFilterFactory;
@@ -259,6 +265,38 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
                 flags.addAll(givenSubTypeFlags);
             }
         };
+    }
+
+    /** Lands become other basic lands: they lose their land types and abilities, and have the mana abilities of the new types. */
+    public static List<MagicStatic> genBasicLandStatics(final MagicTargetFilter<MagicPermanent> affected, final Set<MagicSubType> basicLandTypes) {
+        final MagicStatic type = new MagicStatic(MagicLayer.Type, affected) {
+            @Override
+            public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
+                flags.removeAll(MagicSubType.ALL_LANDS);
+                flags.addAll(basicLandTypes);
+            }
+        };
+        final List<MagicManaActivation> mana = new ArrayList<>();
+        for (final MagicColor color : MagicColor.values()) {
+            if (basicLandTypes.contains(color.getLandSubType())) {
+                mana.add(new MagicTapManaActivation(Collections.singletonList(color.getManaType())));
+            }
+        }
+        final MagicStatic ability = new MagicStatic(MagicLayer.Ability) {
+            @Override
+            public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
+                permanent.loseAllAbilities();
+                for (final MagicManaActivation act : mana) {
+                    permanent.addAbility(act);
+                }
+            }
+            @Override
+            public boolean accept(final MagicGame game, final MagicPermanent source, final MagicPermanent target) {
+                // after "All Mountains are Plains" there are no Mountains left
+                return target.applied(source, type);
+            }
+        };
+        return Arrays.asList(type, ability);
     }
 
     public static MagicStatic genColorStatic(final MagicTargetFilter<MagicPermanent> affected, final int givenColorFlags, final boolean isAddition) {

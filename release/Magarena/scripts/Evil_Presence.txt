@@ -5,8 +5,8 @@ rarity=C
 type=Enchantment
 subtype=Aura
 cost={B}
-ability=Enchant land
+ability=Enchant land;\
+        Enchanted land is a Swamp.
 timing=aura
 enchant=default,land
 oracle=Enchant land\nEnchanted land is a Swamp.
-requires_groovy_code

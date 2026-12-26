@@ -153,6 +153,16 @@ final class StaticGrammar {
         g.rule("IsColor", "is <NewColors>");
         g.rule("AreColor", "are <NewColors>");
         g.rule("EveryBasicLand", "every basic land type");
+        // these replace the other types of a land
+        for (final String land : new String[]{"plains", "island", "swamp", "mountain", "forest"}) {
+            g.rule("BasicLand", land);
+            g.rule("BasicLands", land.equals("plains") ? land : land + "s");
+        }
+        CommonRules.list(g, "ListOfBasicLands", "BasicLand", "and");
+        for (final String one : new String[]{"<wordrun:Attached>", "<wordrun:EachInGroup>"}) {
+            g.rule("Is", one + " is <An> <all:BasicLand>", one + " is <An> <all:ListOfBasicLands>");
+        }
+        g.rule("Is", "<wordrun:SeveralInGroup> are <all:BasicLands>");
         // like NewKind, these already have a type
         g.rule("OtherSubTypes", "<SubTypes>", "<NewSubTypes> <SubTypes>");
         g.rule("OtherKinds", "<NewKinds>", "<OtherSubTypes>", "<NewColors> <OtherSubTypes>");

@@ -5,8 +5,8 @@ rarity=C
 type=Enchantment
 subtype=Aura
 cost={G}
-ability=Enchant land
+ability=Enchant land;\
+        Enchanted land is a Mountain, Forest, and Plains.
 timing=aura
 enchant=default,land
 oracle=Enchant land\nEnchanted land is a Mountain, Forest, and Plains.
-requires_groovy_code
