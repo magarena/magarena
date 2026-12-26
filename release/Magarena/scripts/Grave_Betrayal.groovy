@@ -22,7 +22,10 @@ def DelayedTrigger = {
             game.doAction(new ReanimateAction(
                 event.getRefCard(),
                 event.getPlayer(),
-                [MagicPlayMod.UNDYING, MagicPlayMod.BLACK_ZOMBIE]
+                [
+                    MagicPlayMod.UNDYING,
+                    MagicPlayMod.build("It is a black Zombie in addition to its other colors and types").get(0)
+                ]
             ));
         }
     };

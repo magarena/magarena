@@ -378,24 +378,10 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         }
     };
 
-    public static MagicStatic Zombie = new MagicStatic(MagicLayer.Type) {
-        @Override
-        public void modSubTypeFlags(final MagicPermanent permanent,final Set<MagicSubType> flags) {
-            flags.add(MagicSubType.Zombie);
-        }
-    };
-
     public static MagicStatic Vampire = new MagicStatic(MagicLayer.Type) {
         @Override
         public void modSubTypeFlags(final MagicPermanent permanent,final Set<MagicSubType> flags) {
             flags.add(MagicSubType.Vampire);
-        }
-    };
-
-    public static MagicStatic Spirit = new MagicStatic(MagicLayer.Type) {
-        @Override
-        public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
-            flags.add(MagicSubType.Spirit);
         }
     };
 
@@ -410,13 +396,6 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         @Override
         public int getColorFlags(final MagicPermanent permanent, final int flags) {
             return MagicColor.White.getMask();
-        }
-    };
-
-    public static MagicStatic AddBlack = new MagicStatic(MagicLayer.Color) {
-        @Override
-        public int getColorFlags(final MagicPermanent permanent,final int flags) {
-            return flags | MagicColor.Black.getMask();
         }
     };
 

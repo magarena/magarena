@@ -29,7 +29,10 @@
                 game.doAction(new PlayTokenAction(
                     event.getPlayer(),
                     it,
-                    [MagicPlayMod.ARTIFACT, MagicPlayMod.HASTE_UEOT, MagicPlayMod.SACRIFICE_AT_END_OF_TURN]
+                    MagicPlayMod.build(
+                        "It's an artifact in addition to its other types. It gains haste until end of turn. " +
+                        "Sacrifice it at the beginning of the next end step"
+                    )
                 ));
             });
         }

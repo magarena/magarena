@@ -19,7 +19,11 @@
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             if (event.isYes()) {
-                game.doAction(new ReanimateAction(event.getRefCard(), event.getPlayer(), [MagicPlayMod.ZOMBIE]));
+                game.doAction(new ReanimateAction(
+                    event.getRefCard(),
+                    event.getPlayer(),
+                    MagicPlayMod.build("It's a Zombie in addition to its other creature types")
+                ));
             }
         }
     }

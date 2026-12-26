@@ -142,31 +142,6 @@ public enum MagicPlayMod implements MagicPermanentAction {
             perm.changeCounters(MagicCounterType.Corpse,1);
         }
     },
-    ARTIFACT() {
-        @Override
-        protected void doAction(final MagicGame game, final MagicPermanent perm) {
-            game.doAction(new AddStaticAction(perm, MagicStatic.Artifact));
-        }
-    },
-    ZOMBIE() {
-        @Override
-        protected void doAction(final MagicGame game, final MagicPermanent perm) {
-            game.doAction(new AddStaticAction(perm, MagicStatic.Zombie));
-        }
-    },
-    SPIRIT() {
-        @Override
-        protected void doAction(final MagicGame game, final MagicPermanent perm) {
-            game.doAction(new AddStaticAction(perm, MagicStatic.Spirit));
-        }
-    },
-    BLACK_ZOMBIE() {
-        @Override
-        protected void doAction(final MagicGame game, final MagicPermanent perm) {
-            game.doAction(new AddStaticAction(perm, MagicStatic.AddBlack));
-            game.doAction(new AddStaticAction(perm, MagicStatic.Zombie));
-        }
-    },
     BESTOWED() {
         @Override
         protected void doAction(final MagicGame game, final MagicPermanent perm) {
