@@ -4,6 +4,7 @@ import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import magic.grammar.RulesText;
 import magic.model.MagicAbility;
 import magic.model.MagicCardDefinition;
 import magic.model.MagicChangeCardDefinition;
@@ -30,7 +31,7 @@ public abstract class MagicSpellCardEvent implements MagicCardEvent,MagicEventAc
     }
 
     public static MagicSpellCardEvent create(final MagicCardDefinition cdef, final String rule) {
-        return create(cdef, rule, MagicRuleEventAction::create);
+        return create(cdef, rule, text -> RulesText.parser().spellEffect(text, cdef));
     }
 
     public static MagicSpellCardEvent create(

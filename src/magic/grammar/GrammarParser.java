@@ -14,7 +14,6 @@ import magic.model.MagicPlayer;
 import magic.model.condition.MagicCondition;
 import magic.model.event.MagicMatchedCostEvent;
 import magic.model.event.MagicRegularCostEvent;
-import magic.model.event.MagicRuleEventAction;
 import magic.model.event.MagicSourceEvent;
 import magic.model.stack.MagicItemOnStack;
 import magic.model.target.MagicTarget;
@@ -53,8 +52,8 @@ final class GrammarParser implements RulesParser {
     }
 
     @Override
-    public void checkEffect(final String text, final MagicCardDefinition card) {
-        EffectBuilder.parse(MagicRuleEventAction.renameThisThat(text)).forEach(effect -> MeaningCheck.check(effect, card));
+    public MagicSourceEvent spellEffect(final String text, final MagicCardDefinition card) {
+        return EffectBuilder.buildOrThrow(text, effect -> MeaningCheck.check(effect, card));
     }
 
     @Override

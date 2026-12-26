@@ -11,6 +11,8 @@ final class ParseTree implements GrammarMatch {
     private final Production production;
     private final String text;
     private final List<ParseTree> children;
+    // parsed when they are needed, as their text is not that of a part of this
+    private List<ParseTree> riders;
 
     ParseTree(final String aSymbol, final Production aProduction, final String aText, final List<ParseTree> aChildren) {
         symbol = aSymbol;
@@ -63,6 +65,14 @@ final class ParseTree implements GrammarMatch {
     @Override
     public String group(final String name) {
         return capture(name);
+    }
+
+    /** what comes after an effect, only for a match of EffectGrammar.WITH_RIDERS */
+    List<ParseTree> getRiders() {
+        if (riders == null) {
+            riders = EffectBuilder.matchRiders(this);
+        }
+        return riders;
     }
 
     List<ParseTree> getChildren() {

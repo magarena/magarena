@@ -50,7 +50,7 @@ final class MeaningCheck {
         final boolean isDeadNow = isDead || isDeathOfSelf(tree.child("event"));
         tree.getChildren().forEach(child -> check(child, isDeadNow));
         if (tree.child("riders") != null) {
-            EffectBuilder.parseRiders(tree).forEach(ways -> ways.forEach(rider -> check(rider, isDeadNow)));
+            tree.getRiders().forEach(rider -> check(rider, isDeadNow));
         }
     }
 

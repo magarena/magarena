@@ -182,7 +182,6 @@ public enum CardProperty {
     LOAD_EFFECT() {
         @Override
         public void setProperty(final MagicCardDefinition card, final String value) {
-            RulesText.parser().checkEffect(value, card);
             card.add(MagicSpellCardEvent.create(card, value));
         }
     },

@@ -7,6 +7,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import magic.exception.ScriptParseException;
 import magic.model.condition.MagicCondition;
@@ -42,11 +43,17 @@ final class EffectBuilder {
 
     /** The text may still have "that creature" for RN. Throws ScriptParseException if there is no such effect. */
     static MagicSourceEvent buildOrThrow(final String text) {
-        final MagicSourceEvent effect = build(MagicRuleEventAction.renameThisThat(text));
+        return buildOrThrow(text, effect -> {});
+    }
+
+    /** The check can throw an exception for what was parsed, before the effect is built. */
+    static MagicSourceEvent buildOrThrow(final String text, final Consumer<ParseTree> check) {
+        final ParseTree effect = match(MagicRuleEventAction.renameThisThat(text), PARSER);
         if (effect == null) {
             throw new ScriptParseException("unknown effect \"" + text + "\"");
         }
-        return effect;
+        check.accept(effect);
+        return build(effect);
     }
 
     /** Returns null if the grammar does not cover the text, and throws ScriptParseException if it is ambiguous. */
@@ -58,15 +65,10 @@ final class EffectBuilder {
     /** Throws ScriptParseException if there is no such rider. */
     static MagicSourceEvent build(final ParseTree effect) {
         final List<String> parts = new ArrayList<>(Collections.singletonList(effect.capture("first")));
+        parts.addAll(riders(effect));
         final List<MagicSourceEvent> riders = new ArrayList<>();
-        for (final Iterator<String> rest = riders(effect).iterator(); rest.hasNext();) {
-            final String part = rest.next();
-            final String text = MagicRuleEventAction.getRider(part);
-            final ParseTree rider = match(text, rest.hasNext() ? CONTINUED : LAST);
-            if (rider == null) {
-                throw new ScriptParseException("unknown effect \"" + text + "\"");
-            }
-            parts.add(part);
+        for (final ParseTree rider : effect.getRiders()) {
+            final String text = MagicRuleEventAction.getRider(parts.get(riders.size() + 1));
             riders.add(build(rider, new String[]{text}, Collections.emptyList()));
         }
         return build(effect.child("first"), parts.toArray(new String[0]), riders);
@@ -88,6 +90,20 @@ final class EffectBuilder {
     /** The ways to read the text, without its riders. */
     static List<ParseTree> parse(final String text) {
         return PARSER.parse(text);
+    }
+
+    /** The only way to read each rider. Throws ScriptParseException if there is none or more than one. */
+    static List<ParseTree> matchRiders(final ParseTree effect) {
+        final List<ParseTree> trees = new ArrayList<>();
+        for (final Iterator<String> rest = riders(effect).iterator(); rest.hasNext();) {
+            final String text = MagicRuleEventAction.getRider(rest.next());
+            final ParseTree rider = match(text, rest.hasNext() ? CONTINUED : LAST);
+            if (rider == null) {
+                throw new ScriptParseException("unknown effect \"" + text + "\"");
+            }
+            trees.add(rider);
+        }
+        return trees;
     }
 
     /** The ways to read each rider. */
