@@ -41,7 +41,8 @@ public abstract class MagicStackFilterImpl implements MagicTargetFilter<MagicIte
         // Items on stack
         if (acceptType(MagicTargetType.Stack)) {
             for (final MagicItemOnStack targetItemOnStack : game.getStack()) {
-                if (accept(source,player,targetItemOnStack) &&
+                if (!targetItemOnStack.isChoosing() &&
+                    accept(source,player,targetItemOnStack) &&
                     targetHint.accept(player,targetItemOnStack)) {
                     targets.add(targetItemOnStack);
                 }

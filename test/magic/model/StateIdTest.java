@@ -46,12 +46,14 @@ import magic.model.event.MagicActivation;
 import magic.model.event.MagicCoinFlipEvent;
 import magic.model.event.MagicEvent;
 import magic.model.event.MagicEventAction;
+import magic.model.event.MagicPermanentActivation;
 import magic.model.event.MagicUniquenessEvent;
 import magic.model.event.PermanentSpecParser;
 import magic.model.mstatic.MagicLayer;
 import magic.model.mstatic.MagicPermanentStatic;
 import magic.model.mstatic.MagicStatic;
 import magic.model.stack.MagicCardOnStack;
+import magic.model.stack.MagicItemOnStack;
 import magic.model.target.MagicDamageTargetPicker;
 import magic.model.target.MagicEquipTargetPicker;
 import magic.model.target.MagicLegendaryCopiesFilter;
@@ -59,6 +61,7 @@ import magic.model.target.MagicPTTargetFilter;
 import magic.model.target.MagicTarget;
 import magic.model.target.MagicTargetFilterFactory;
 import magic.model.target.MagicTargetFilterFactory.Control;
+import magic.model.target.MagicTargetNone;
 import magic.model.target.MagicTargetType;
 import magic.model.target.Operator;
 import magic.model.trigger.AtEndOfTurnTrigger;
@@ -367,6 +370,24 @@ public class StateIdTest {
         final MagicPermanent guildmage = put("Azorius Guildmage");
         for (final MagicActivation<MagicPermanent> activation : guildmage.getActivations()) {
             assertEquals(activation.getEvent(guildmage).getStateId(), activation.getEvent(guildmage).getStateId());
+        }
+    }
+
+    /** It is on the stack as it chooses, and one that has itself does not have an id. */
+    @Test
+    public void abilityIsNotItsOwnTarget() {
+        final MagicPermanent guildmage = put("Azorius Guildmage");
+        final MagicPermanentActivation counter = (MagicPermanentActivation)new ArrayList<>(guildmage.getActivations()).stream()
+            .filter(it -> ((MagicPermanentActivation)it).getPermanentEvent(guildmage, MagicPayedCost.NO_COST).getDescription().contains("activated"))
+            .findFirst().get();
+        for (int i = 0; i < 2; i++) {
+            final MagicItemOnStack earlier = game.getStack().isEmpty() ? null : game.getStack().peek();
+            game.addEvent(counter.getEvent(guildmage));
+            game.executeNextEvent();
+            final List<Object[]> options = game.getNextEvent().getArtificialChoiceResults(game);
+            assertEquals(1, options.size());
+            assertEquals(earlier == null ? MagicTargetNone.getInstance() : earlier, options.get(0)[0]);
+            game.executeNextEvent(options.get(0));
         }
     }
 

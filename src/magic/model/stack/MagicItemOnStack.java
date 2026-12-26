@@ -98,6 +98,11 @@ public abstract class MagicItemOnStack extends MagicObjectImpl implements MagicT
         return getEvent().hasChoice();
     }
 
+    /** It is on the stack before its choices are made, so that it must not be one of its own targets. */
+    public boolean isChoosing() {
+        return hasChoice() && choiceResults.length == 0;
+    }
+
     public void setChoiceResults(final Object[] choiceResults) {
         this.choiceResults=choiceResults;
     }
