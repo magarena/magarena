@@ -2531,6 +2531,9 @@ public class MagicTargetFilterFactory {
         add("enchanted land", ENCHANTED_LAND);
         add("enchanted permanent", ENCHANTED_PERMANENT);
         add("enchanted artifact", ENCHANTED_ARTIFACT);
+        // these can only be enchanted for as long as they have the type
+        add("enchanted wall", ENCHANTED_PERMANENT);
+        add("enchanted mountain", ENCHANTED_PERMANENT);
         add("equipped creature", EQUIPPED_CREATURE);
         add("nonlegendary creature", NON_LEGENDARY_CREATURE);
         add("colorless creature", COLORLESS_CREATURE);

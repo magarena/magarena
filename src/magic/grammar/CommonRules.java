@@ -128,7 +128,7 @@ final class CommonRules {
     private static void permanents(final Grammar g) {
         g.rule("OtherPermanent", "<Attached>", "<APermanent>");
         g.rule("SinglePermanent", "sn", "<OtherPermanent>");
-        g.rule("Attached", "equipped creature", "enchanted <PermanentNoun>");
+        g.rule("Attached", "equipped creature", "enchanted <PermanentNoun>", "enchanted wall", "enchanted mountain");
         g.rule("APermanent", "<An> <Permanent>", "another <Permanent>");
         described(g, "");
         described(g, "s");

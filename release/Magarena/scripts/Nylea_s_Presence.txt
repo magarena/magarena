@@ -6,8 +6,8 @@ type=Enchantment
 subtype=Aura
 cost={1}{G}
 ability=Enchant land;\
-        When SN enters the battlefield, draw a card.
-given_subtype=Plains,Island,Swamp,Mountain,Forest
+        When SN enters the battlefield, draw a card.;\
+        Enchanted land is every basic land type in addition to its other types.
 timing=aura
 enchant=pump,pos land
 oracle=Enchant land\nWhen Nylea's Presence enters the battlefield, draw a card.\nEnchanted land is every basic land type in addition to its other types.

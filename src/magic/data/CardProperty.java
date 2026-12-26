@@ -5,17 +5,13 @@ import java.text.SimpleDateFormat;
 
 import magic.exception.ScriptParseException;
 import magic.grammar.RulesText;
-import magic.model.MagicAbility;
 import magic.model.MagicCardDefinition;
-import magic.model.MagicColor;
 import magic.model.MagicManaCost;
 import magic.model.MagicStaticType;
-import magic.model.MagicSubType;
 import magic.model.MagicType;
 import magic.model.event.MagicPlayAuraEvent;
 import magic.model.event.MagicSpellCardEvent;
 import magic.model.event.MagicTiming;
-import magic.model.mstatic.MagicStatic;
 
 public enum CardProperty {
 
@@ -123,43 +119,6 @@ public enum CardProperty {
                     }
                 }
             }
-        }
-    },
-    SET_PT() {
-        @Override
-        public void setProperty(final MagicCardDefinition card, final String value) {
-            final String[] pt = value.split("/");
-            card.add(MagicStatic.genPTSetStatic(Integer.parseInt(pt[0]), Integer.parseInt(pt[1])));
-        }
-    },
-    GIVEN_ABILITY() {
-        @Override
-        public void setProperty(final MagicCardDefinition card, final String value) {
-            card.add(MagicStatic.linkedABStatic(MagicAbility.getAbilityList(value.split(SEMI))));
-        }
-    },
-    GIVEN_SUBTYPE() {
-        @Override
-        public void setProperty(final MagicCardDefinition card, final String value) {
-            card.add(MagicStatic.genSTStatic(MagicSubType.getSubTypes(value.split(COMMA))));
-        }
-    },
-    GIVEN_TYPE() {
-        @Override
-        public void setProperty(final MagicCardDefinition card, final String value) {
-            card.add(MagicStatic.genTypeStatic(MagicType.getTypes(value.split(COMMA))));
-        }
-    },
-    GIVEN_COLOR() {
-        @Override
-        public void setProperty(final MagicCardDefinition card, final String value) {
-            card.add(MagicStatic.AddLinkedColor(MagicColor.getFlags(value)));
-        }
-    },
-    OVERWRITE_COLOR() {
-        @Override
-        public void setProperty(final MagicCardDefinition card, final String value) {
-            card.add(MagicStatic.SetLinkedColor(MagicColor.getFlags(value)));
         }
     },
     STATIC() {

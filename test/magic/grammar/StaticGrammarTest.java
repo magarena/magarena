@@ -130,6 +130,7 @@ public class StaticGrammarTest {
             texts.add(grammar.generate("Clause", random, 5) + ".");
             texts.add(clause + " as long as " + condition + ".");
             texts.add("As long as " + condition + ", " + clause + ".");
+            texts.add(clause + " unless " + condition + ".");
         }
         // the game only has these with certain amounts of mana, which are rare in the text above
         for (int i = 0; i < 300; i++) {
@@ -159,6 +160,33 @@ public class StaticGrammarTest {
                 continue;
             }
             fail(text);
+        }
+    }
+
+    /** Whatever else changes is the same as without "is a ...". */
+    @Test
+    public void attachedIs() {
+        for (final String text : Arrays.asList(
+            "Enchanted creature gets +1/+2, has flying, and is an Angel in addition to its other types.",
+            "Equipped creature gets +2/+2, has flying, and is a white Angel in addition to its other colors and types.",
+            "Equipped creature gets +2/+0, has vigilance, and is a Pirate in addition to its other creature types.",
+            "Equipped creature gets +1/+1 and is an artifact in addition to its other types.",
+            "Enchanted creature can't block and is a black Zombie in addition to its other colors and types.",
+            "Enchanted permanent is an artifact in addition to its other types.",
+            "Enchanted artifact is a creature with base power and toughness 5/5 in addition to its other types.",
+            "Enchanted land is every basic land type in addition to its other types.",
+            "Enchanted land is a 5/6 green Treefolk creature that's still a land.",
+            "Enchanted Mountain is a 7/7 red Giant creature with haste. It's still a land.",
+            "Enchanted creature has base power and toughness 8/8 and has trample.",
+            "Enchanted creature gets +3/-1 and is black."
+        )) {
+            assertEquals(text, 1, AbilityGrammar.parse(text).size());
+            assertEquals(text, MagicAbility.AttachedIs, regexRule(text));
+            assertNull(text, ObjectGraph.diffCard(viaRegex(text), viaGrammar(text)));
+        }
+        final String wall = "Enchanted creature is a Wall in addition to its other types.";
+        for (final String other : Arrays.asList("a Knight", "a blue Wall", "a Wall artifact", "a Wall with base power and toughness 0/4")) {
+            assertNotNull(other, ObjectGraph.diffCard(viaGrammar(wall), viaGrammar(wall.replace("a Wall", other))));
         }
     }
 

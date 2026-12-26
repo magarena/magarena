@@ -5,8 +5,7 @@ rarity=M
 type=Enchantment
 subtype=Aura
 cost={2}{W}{W}
-ability=Enchanted creature gets +4/+4 and has flying and first strike.
-given_subtype=Angel
+ability=Enchanted creature gets +4/+4, has flying and first strike, and is an Angel in addition to its other types.
 timing=aura
 enchant=pump,pos creature
 requires_groovy_code

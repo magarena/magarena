@@ -104,14 +104,6 @@ public enum MagicType {
         return types;
     }
 
-    public static int getTypes(final String[] typeNames) {
-        int givenTypeFlags = 0;
-        for (final String typeName : typeNames) {
-            givenTypeFlags |= getType(typeName).getMask();
-        }
-        return givenTypeFlags;
-    }
-
     public boolean hasType(final int flags) {
         return (flags & getMask()) != 0;
     }

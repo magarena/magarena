@@ -5,8 +5,7 @@ rarity=U
 type=Artifact
 subtype=Equipment
 cost={2}
-ability=Equipped creature gets +1/+1.;\
+ability=Equipped creature gets +1/+1 and is an artifact in addition to its other types.;\
         Equip {2}
-given_type=Artifact
 timing=equipment
 oracle=Equipped creature gets +1/+1 and is an artifact in addition to its other types.\nEquip {2}

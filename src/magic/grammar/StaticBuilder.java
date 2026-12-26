@@ -42,6 +42,7 @@ final class StaticBuilder {
 
     enum Clause {
         Changes,
+        Is,
         EntersTapped,
         EntersWithCounters,
         CostsLess,
@@ -84,6 +85,9 @@ final class StaticBuilder {
         switch ((Clause)clause.getLabel()) {
             case Changes:
                 changes(sentence, modifier, clause, store);
+                break;
+            case Is:
+                only(MagicAbility.AttachedIs, sentence, modifier, clause, store);
                 break;
             case EntersTapped:
                 entersTapped(sentence, modifier, clause, store);

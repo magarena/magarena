@@ -150,6 +150,26 @@ final class StaticGrammar {
             "<Get> <pt:PT> <Separator> <abilities:Abilities>",
             "<abilities:Abilities>"
         );
+        // any is an ability by itself
+        for (final String attached : new String[]{"<wordrun:Attached> ", "<wordrun:Attached> <any:Change> <Separator> "}) {
+            for (final String is : new String[]{
+                "is <all:NewColors>",
+                "is <An> <all:NewKind> <additionTo:InAddition>",
+                "is <An> <all:NewKind> with base power and toughness <pt2:BasePT> <additionTo:InAddition>",
+                "is <all:EveryBasicLand> <additionTo:InAddition>"
+            }) {
+                g.labelled("Clause", StaticBuilder.Clause.Is, attached + is);
+            }
+        }
+        for (final String still : new String[]{" <additionTo:ThatIsStill>", " . <additionTo:ItIsStill>"}) {
+            for (final String abilities : new String[]{"", " with <ability:GainedAbilities>"}) {
+                g.labelled("Clause", StaticBuilder.Clause.Is, "<wordrun:Attached> is <An> <pt:BasePT> <all:NewKind>" + abilities + still);
+            }
+        }
+        for (final String abilities : new String[]{"", " and has <ability:GainedAbilities>"}) {
+            g.labelled("Clause", StaticBuilder.Clause.Is, "<wordrun:Attached> has base power and toughness <pt2:BasePT>" + abilities);
+        }
+        g.rule("EveryBasicLand", "every basic land type");
         g.rule("Separator", "and", ",", ", and");
         g.labelled("Abilities", StaticBuilder.HAVE, "<Have> <last:GivenAbility>");
         g.rule("Abilities",

@@ -238,7 +238,7 @@ public enum MagicPlayMod implements MagicPermanentAction {
 
     /** such as "That creature is a black Zombie in addition to its other colors and types", a color before "and is" replaces the others */
     private static final Pattern IS_ALSO = Pattern.compile(
-        "(it's|(it|that [a-z]+) is) ((?<colors>[^.]+) and is )?an? (?<kind>[^.]+)" + PermanentSpecParser.ADDITIONTO, Pattern.CASE_INSENSITIVE
+        "(it's|(it|that [a-z]+) is) ((?<colors>[^.]+) and is )?an? " + PermanentSpecParser.KIND + PermanentSpecParser.ADDITIONTO, Pattern.CASE_INSENSITIVE
     );
 
     private static MagicPermanentAction becomes(final String kind, final boolean isAddition) {

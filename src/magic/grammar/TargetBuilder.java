@@ -189,6 +189,8 @@ final class TargetBuilder {
     private static MagicPermanentFilterImpl permanent(final ParseTree tree) {
         switch (tree.getText().toLowerCase()) {
             case "enchanted permanent":
+            case "enchanted wall":
+            case "enchanted mountain":
                 return MagicTargetFilterFactory.ENCHANTED_PERMANENT;
             case "enchanted artifact":
                 return MagicTargetFilterFactory.ENCHANTED_ARTIFACT;

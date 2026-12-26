@@ -54,6 +54,7 @@ import magic.model.event.MagicSuspendActivation;
 import magic.model.event.MagicTransmuteActivation;
 import magic.model.event.MagicTypeCyclingActivation;
 import magic.model.event.MagicUnearthActivation;
+import magic.model.event.PermanentSpecParser;
 import magic.model.mstatic.MagicCDA;
 import magic.model.mstatic.MagicStatic;
 import magic.model.target.MagicTargetFilter;
@@ -1919,6 +1920,16 @@ public enum MagicAbility {
             ));
         }
     },
+    /** "any" is what else changes, which is an ability by itself */
+    AttachedIs("(?<wordrun>(equipped|enchanted) [a-z]+)( (?<any>[^\"]+?)(,| and|, and))?" + PermanentSpecParser.IS, 0) {
+        @Override
+        protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
+            if (arg.group("any") != null) {
+                arg.parser().addAbility(arg.group("wordrun") + " " + arg.group("any"), card);
+            }
+            PermanentSpecParser.ofAttached(arg).addToAttached(card);
+        }
+    },
     LordPumpGain(ARG.WORDRUN + " get(s)? " + ARG.PT + "(,)? (and|has|and have) " + ARG.ANY, 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
@@ -1959,7 +1970,8 @@ public enum MagicAbility {
             card.add(MagicStatic.genPTStatic(affected, count, pt));
         }
     },
-    LordGain(ARG.WORDRUN + " (have|has) " + ARG.ANY, 0) {
+    // not for "can attack as though it didn't have defender"
+    LordGain(ARG.WORDRUN + " (?<!didn't )(have|has) " + ARG.ANY, 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicTargetFilter<MagicPermanent> filter = arg.permanents(ARG.wordrun(arg));

@@ -57,6 +57,7 @@ final class GrammarTesting {
 
     /** The regex rules for the other clauses in {@link StaticGrammar}. */
     static final Set<MagicAbility> CLAUSES = EnumSet.of(
+        MagicAbility.AttachedIs,
         MagicAbility.EntersTapped,
         MagicAbility.EntersTappedUnless,
         MagicAbility.OtherEntersTapped,
