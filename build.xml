@@ -42,6 +42,18 @@
     </junit>
   </target>
 
+  <!-- test-cards - Checks the state ids of the effects of all cards, which keeps most of the computer busy -->
+  <target name="test-cards" depends="buildtest">
+    <junit haltonerror="true" haltonfailure="true" fork="yes">
+      <classpath refid="classpath.test.full" />
+      <syspropertyset>
+        <propertyref name="processes" />
+      </syspropertyset>
+      <test name="magic.model.AllCardsStateIdCheck" />
+      <formatter type="brief" usefile="false"/>
+    </junit>
+  </target>
+
   <property name="testdir" location="test" />
   <property name="srcdir" location="src" />
   <property name="full-compile" value="true" />
