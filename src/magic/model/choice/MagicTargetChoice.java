@@ -14,7 +14,6 @@ import magic.model.MagicGame;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
-import magic.model.MurmurHash3;
 import magic.model.event.MagicEvent;
 import magic.model.target.MagicOtherPermanentTargetFilter;
 import magic.model.target.MagicTarget;
@@ -427,16 +426,6 @@ public class MagicTargetChoice extends MagicChoice {
     @Override
     public final int getTargetChoiceResultIndex() {
         return 0;
-    }
-
-    @Override
-    public long getStateId() {
-        return MurmurHash3.hash(new long[] {
-            targetDescription.hashCode(),
-            targetFilter.hashCode(),
-            (targeted ? 1L : -1L),
-            targetHint.hashCode()
-        });
     }
 
     @Override

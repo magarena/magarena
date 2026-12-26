@@ -13,6 +13,7 @@ import magic.model.MagicGame;
 import magic.model.MagicPlayer;
 import magic.model.MagicRandom;
 import magic.model.MagicSource;
+import magic.model.ValueHash;
 import magic.model.event.MagicEvent;
 import magic.model.target.MagicTargetNone;
 
@@ -77,8 +78,10 @@ public abstract class MagicChoice {
         return -1;
     }
 
-    public long getStateId() {
-        return description.hashCode();
+    /** Is of all that it keeps, as it can be made during the game and is part of the state id of an event. */
+    @Override
+    public int hashCode() {
+        return ValueHash.of(this);
     }
 
     public boolean isValid() {

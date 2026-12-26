@@ -3,6 +3,7 @@ package magic.model;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
@@ -55,11 +56,16 @@ public final class ValueHash {
         try {
             for (int i = 0; i < kept.length; i++) {
                 final Object value = kept[i].get(object);
-                keys[i + 1] = Objects.hashCode(value instanceof Reference ? ((Reference<?>)value).get() : value);
+                keys[i + 1] = getHash(value instanceof Reference ? ((Reference<?>)value).get() : value);
             }
         } catch (final IllegalAccessException ex) {
             throw new RuntimeException(ex);
         }
         return Long.hashCode(MurmurHash3.hash(keys));
+    }
+
+    /** An array does not have a hash code of what is in it. */
+    private static int getHash(final Object value) {
+        return value instanceof Object[] ? Arrays.hashCode((Object[])value) : Objects.hashCode(value);
     }
 }

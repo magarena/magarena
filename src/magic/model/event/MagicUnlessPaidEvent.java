@@ -24,7 +24,12 @@ public class MagicUnlessPaidEvent extends MagicSourceEvent {
                 MagicMessage.replaceName(
                     "Pay " + cost.getText() + "? If you don't, " + forPayer(penalty), source, player, ref
                 ),
-                (it, payer) -> new MagicPayManaCostEvent(it, payer, cost),
+                new MagicMayChoice.Cost() {
+                    @Override
+                    public MagicEvent apply(final MagicSource it, final MagicPlayer payer) {
+                        return new MagicPayManaCostEvent(it, payer, cost);
+                    }
+                },
                 MagicChoice.NONE
             ),
             (game, event) -> {

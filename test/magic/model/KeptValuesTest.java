@@ -23,6 +23,9 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 import magic.data.GeneralConfig;
+import magic.model.choice.MagicChoice;
+import magic.model.choice.MagicFromCardListChoice;
+import magic.model.choice.MagicTargetChoice;
 import magic.model.condition.MagicCondition;
 import magic.model.event.MagicEquipActivation;
 import magic.model.event.MagicEventAction;
@@ -80,11 +83,13 @@ public class KeptValuesTest {
         MagicTargetPicker.class,
         MagicEventAction.class,
         MagicCondition.class,
+        MagicChoice.class,
         MagicAbilityList.class
     );
 
     private static boolean hasOwnHash(final Class<?> type) {
-        return UNCHANGING.stream().anyMatch(cls -> cls.isAssignableFrom(type)) &&
+        // has cards, see StateIdTest
+        return type != MagicFromCardListChoice.class && UNCHANGING.stream().anyMatch(cls -> cls.isAssignableFrom(type)) &&
             (!MagicEventAction.class.isAssignableFrom(type) || MagicTrigger.class.isAssignableFrom(type) ||
             Arrays.stream(type.getDeclaredMethods()).anyMatch(method -> method.getName().equals("hashCode")));
     }
@@ -117,6 +122,8 @@ public class KeptValuesTest {
             return isOther ? MagicAmountFactory.XCost : MagicAmountFactory.One;
         } else if (type == MagicPermanentFilterImpl.class) {
             return isOther ? MagicTargetFilterFactory.LAND : MagicTargetFilterFactory.CREATURE;
+        } else if (type == MagicTargetChoice.class || type == MagicChoice.class) {
+            return isOther ? MagicTargetChoice.NEG_TARGET_CREATURE : MagicTargetChoice.NONE;
         } else if (type == MagicCardFilterImpl.class) {
             return MagicTargetFilterFactory.cardName(isOther ? "b" : "a");
         } else if (type == MagicStackFilterImpl.class) {

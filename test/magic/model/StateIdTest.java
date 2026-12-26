@@ -35,6 +35,12 @@ import magic.model.action.MagicPermanentAction;
 import magic.model.action.MagicPlayMod;
 import magic.model.action.PlayCardFromStackAction;
 import magic.model.choice.MagicChoice;
+import magic.model.choice.MagicFromCardFilterChoice;
+import magic.model.choice.MagicFromCardListChoice;
+import magic.model.choice.MagicKickerChoice;
+import magic.model.choice.MagicMayChoice;
+import magic.model.choice.MagicOrChoice;
+import magic.model.choice.MagicPayManaCostChoice;
 import magic.model.choice.MagicTargetChoice;
 import magic.model.event.MagicCoinFlipEvent;
 import magic.model.event.MagicEvent;
@@ -317,6 +323,41 @@ public class StateIdTest {
             final int id = filters.get(i).get().hashCode();
             assertEquals("filter " + i, id, filters.get(i).get().hashCode());
             assertTrue("filter " + i + " has the id of another one", ids.add(id));
+        }
+    }
+
+    @Test
+    public void choicesMadeDuringGame() {
+        final List<MagicCard> forest = Arrays.asList(new MagicCard(CardDefinitions.getCard("Forest"), game.getPlayer(0), 4000));
+        final List<MagicCard> island = Arrays.asList(new MagicCard(CardDefinitions.getCard("Island"), game.getPlayer(0), 4001));
+        final List<Supplier<MagicChoice>> choices = Arrays.asList(
+            () -> new MagicPayManaCostChoice(MagicManaCost.create("{1}")),
+            () -> new MagicPayManaCostChoice(MagicManaCost.create("{2}")),
+            () -> new MagicKickerChoice(MagicManaCost.create("{1}"), "kicker"),
+            () -> new MagicKickerChoice(MagicManaCost.create("{2}"), "kicker"),
+            () -> new MagicKickerChoice(MagicTargetChoice.NEG_TARGET_CREATURE, MagicManaCost.create("{2}"), "kicker"),
+            () -> MagicMayChoice.Pay("{1}"),
+            () -> MagicMayChoice.Pay("{2}"),
+            () -> MagicMayChoice.Pay("{2}", MagicTargetChoice.NEG_TARGET_CREATURE),
+            () -> MagicMayChoice.PayLife(1),
+            () -> MagicMayChoice.PayLife(2),
+            () -> new MagicMayChoice("Pay?", MagicTargetChoice.NEG_TARGET_CREATURE),
+            () -> new MagicMayChoice("Pay?", MagicTargetChoice.POS_TARGET_CREATURE),
+            () -> new MagicOrChoice("Pay?", MagicTargetChoice.NEG_TARGET_CREATURE),
+            () -> new MagicOrChoice("Pay?", MagicTargetChoice.POS_TARGET_CREATURE),
+            () -> new MagicFromCardFilterChoice(MagicTargetFilterFactory.card(MagicType.Artifact), 1, true, "to exile"),
+            () -> new MagicFromCardFilterChoice(MagicTargetFilterFactory.card(MagicType.Creature), 1, true, "to exile"),
+            () -> new MagicFromCardListChoice(forest, 1),
+            () -> new MagicFromCardListChoice(island, 1),
+            () -> new MagicFromCardListChoice(island, forest, 1),
+            () -> new MagicMayChoice("Pay?", new MagicFromCardListChoice(forest, 1)),
+            () -> new MagicMayChoice("Pay?", new MagicFromCardListChoice(island, 1))
+        );
+        final Set<Integer> ids = new HashSet<>();
+        for (int i = 0; i < choices.size(); i++) {
+            final int id = choices.get(i).get().hashCode();
+            assertEquals("choice " + i, id, choices.get(i).get().hashCode());
+            assertTrue("choice " + i + " has the id of another one", ids.add(id));
         }
     }
 

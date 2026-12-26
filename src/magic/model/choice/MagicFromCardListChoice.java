@@ -70,13 +70,16 @@ public class MagicFromCardListChoice extends MagicChoice {
         upTo = aUpTo;
     }
 
+    /** By hand as it has cards, which are of one copy of the game and can change, so this is of their state ids. */
     @Override
-    public long getStateId() {
-        return MurmurHash3.hash(new long[] {
-            super.getStateId(),
+    public int hashCode() {
+        return Long.hashCode(MurmurHash3.hash(new long[] {
+            getDescription().hashCode(),
             new MagicCardList(choiceList).getStateId(),
             showList.getStateId(),
-        });
+            amount,
+            upTo ? 1 : 0,
+        }));
     }
 
     private static String genDescription(final int amount, final String description, final boolean aUpTo) {

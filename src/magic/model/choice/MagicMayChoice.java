@@ -16,7 +16,7 @@ import magic.model.MagicGame;
 import magic.model.MagicManaCost;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
-import magic.model.MurmurHash3;
+import magic.model.ValueHash;
 import magic.model.event.MagicEvent;
 import magic.model.event.MagicMatchedCostEvent;
 import magic.model.event.MagicPayLifeEvent;
@@ -32,6 +32,14 @@ public class MagicMayChoice extends MagicChoice {
     private final int manaChoiceResultIndex;
     private final int targetChoiceResultIndex;
     private final BiFunction<MagicSource, MagicPlayer, MagicEvent> cost; // may be null
+
+    /** Makes the cost, has the same hash code each time that it is made with the same values, unlike a function. */
+    public abstract static class Cost implements BiFunction<MagicSource, MagicPlayer, MagicEvent> {
+        @Override
+        public final int hashCode() {
+            return ValueHash.of(this);
+        }
+    }
 
     /** Nothing to choose, but it is only an option if the cost can be paid. */
     public static MagicChoice satisfied(final BiFunction<MagicSource, MagicPlayer, MagicEvent> cost) {
@@ -55,7 +63,12 @@ public class MagicMayChoice extends MagicChoice {
     public static MagicMayChoice Pay(final MagicManaCost cost, final MagicChoice choice) {
         return new MagicMayChoice(
             "Pay " + cost.getText() + "?",
-            (source, player) -> new MagicPayManaCostEvent(source, player, cost),
+            new Cost() {
+                @Override
+                public MagicEvent apply(final MagicSource source, final MagicPlayer player) {
+                    return new MagicPayManaCostEvent(source, player, cost);
+                }
+            },
             choice
         );
     }
@@ -68,7 +81,12 @@ public class MagicMayChoice extends MagicChoice {
     public static MagicMayChoice PayLife(final int amount) {
         return new MagicMayChoice(
             "Pay " + amount + " life?",
-            (source, player) -> new MagicPayLifeEvent(source, player, amount),
+            new Cost() {
+                @Override
+                public MagicEvent apply(final MagicSource source, final MagicPlayer player) {
+                    return new MagicPayLifeEvent(source, player, amount);
+                }
+            },
             MagicChoice.NONE
         );
     }
@@ -82,7 +100,12 @@ public class MagicMayChoice extends MagicChoice {
     }
 
     public MagicMayChoice(final String description,final MagicMatchedCostEvent cost) {
-        this(description, (source, player) -> cost.getEvent(source), MagicChoice.NONE);
+        this(description, new Cost() {
+            @Override
+            public MagicEvent apply(final MagicSource source, final MagicPlayer player) {
+                return cost.getEvent(source);
+            }
+        }, MagicChoice.NONE);
     }
 
     /** Only asks if the cost can be paid, which is done on resolution. */
@@ -139,16 +162,6 @@ public class MagicMayChoice extends MagicChoice {
     /** Pays the cost that the player was asked for, MagicEvent.NONE if there is none. */
     public MagicEvent getCostEvent(final MagicSource source, final MagicPlayer player) {
         return cost != null ? cost.apply(source, player) : MagicEvent.NONE;
-    }
-
-    @Override
-    public long getStateId() {
-        final long[] keys = new long[choices.length + 1];
-        keys[0] = super.getStateId();
-        for (int i = 0; i < choices.length; i++) {
-            keys[i + 1] = choices[i].getStateId();
-        }
-        return MurmurHash3.hash(keys);
     }
 
     @Override
