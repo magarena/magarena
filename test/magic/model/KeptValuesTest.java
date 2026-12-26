@@ -25,6 +25,7 @@ import org.junit.Test;
 import magic.data.GeneralConfig;
 import magic.model.choice.MagicChoice;
 import magic.model.choice.MagicFromCardListChoice;
+import magic.model.choice.MagicMayChoice;
 import magic.model.choice.MagicTargetChoice;
 import magic.model.condition.MagicCondition;
 import magic.model.event.MagicEquipActivation;
@@ -84,6 +85,7 @@ public class KeptValuesTest {
         MagicEventAction.class,
         MagicCondition.class,
         MagicChoice.class,
+        MagicMayChoice.Cost.class,
         MagicAbilityList.class
     );
 
@@ -124,6 +126,8 @@ public class KeptValuesTest {
             return isOther ? MagicTargetFilterFactory.LAND : MagicTargetFilterFactory.CREATURE;
         } else if (type == MagicTargetChoice.class || type == MagicChoice.class) {
             return isOther ? MagicTargetChoice.NEG_TARGET_CREATURE : MagicTargetChoice.NONE;
+        } else if (type == MagicMayChoice.Cost.class) {
+            return MagicMayChoice.payMana(MagicManaCost.create(isOther ? "{2}" : "{1}"));
         } else if (type == MagicCardFilterImpl.class) {
             return MagicTargetFilterFactory.cardName(isOther ? "b" : "a");
         } else if (type == MagicStackFilterImpl.class) {

@@ -7,7 +7,6 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.function.BiFunction;
 
 import magic.data.GeneralConfig;
 import magic.exception.UndoClickedException;
@@ -31,18 +30,29 @@ public class MagicMayChoice extends MagicChoice {
     private final MagicTargetChoice targetChoice;
     private final int manaChoiceResultIndex;
     private final int targetChoiceResultIndex;
-    private final BiFunction<MagicSource, MagicPlayer, MagicEvent> cost; // may be null
+    private final Cost cost; // may be null
 
-    /** Makes the cost, has the same hash code each time that it is made with the same values, unlike a function. */
-    public abstract static class Cost implements BiFunction<MagicSource, MagicPlayer, MagicEvent> {
+    /** Has the same hash code each time that it is made with the same values. A function does not, so it can not be one. */
+    public abstract static class Cost {
+        public abstract MagicEvent getEvent(final MagicSource source, final MagicPlayer player);
+
         @Override
         public final int hashCode() {
             return ValueHash.of(this);
         }
     }
 
+    public static Cost payMana(final MagicManaCost cost) {
+        return new Cost() {
+            @Override
+            public MagicEvent getEvent(final MagicSource source, final MagicPlayer player) {
+                return new MagicPayManaCostEvent(source, player, cost);
+            }
+        };
+    }
+
     /** Nothing to choose, but it is only an option if the cost can be paid. */
-    public static MagicChoice satisfied(final BiFunction<MagicSource, MagicPlayer, MagicEvent> cost) {
+    public static MagicChoice satisfied(final Cost cost) {
         return new MagicChoice("satisfied") {
             @Override
             public Collection<Object> getArtificialOptions(final MagicGame game, final MagicEvent event) {
@@ -54,7 +64,7 @@ public class MagicMayChoice extends MagicChoice {
             }
             @Override
             public boolean hasOptions(final MagicGame game,final MagicPlayer player,final MagicSource source,final boolean hints) {
-                return cost.apply(source, player).isSatisfied();
+                return cost.getEvent(source, player).isSatisfied();
             }
         };
     }
@@ -63,12 +73,7 @@ public class MagicMayChoice extends MagicChoice {
     public static MagicMayChoice Pay(final MagicManaCost cost, final MagicChoice choice) {
         return new MagicMayChoice(
             "Pay " + cost.getText() + "?",
-            new Cost() {
-                @Override
-                public MagicEvent apply(final MagicSource source, final MagicPlayer player) {
-                    return new MagicPayManaCostEvent(source, player, cost);
-                }
-            },
+            payMana(cost),
             choice
         );
     }
@@ -83,7 +88,7 @@ public class MagicMayChoice extends MagicChoice {
             "Pay " + amount + " life?",
             new Cost() {
                 @Override
-                public MagicEvent apply(final MagicSource source, final MagicPlayer player) {
+                public MagicEvent getEvent(final MagicSource source, final MagicPlayer player) {
                     return new MagicPayLifeEvent(source, player, amount);
                 }
             },
@@ -102,14 +107,14 @@ public class MagicMayChoice extends MagicChoice {
     public MagicMayChoice(final String description,final MagicMatchedCostEvent cost) {
         this(description, new Cost() {
             @Override
-            public MagicEvent apply(final MagicSource source, final MagicPlayer player) {
+            public MagicEvent getEvent(final MagicSource source, final MagicPlayer player) {
                 return cost.getEvent(source);
             }
         }, MagicChoice.NONE);
     }
 
     /** Only asks if the cost can be paid, which is done on resolution. */
-    public MagicMayChoice(final String description, final BiFunction<MagicSource, MagicPlayer, MagicEvent> cost, final MagicChoice choice) {
+    public MagicMayChoice(final String description, final Cost cost, final MagicChoice choice) {
         this(cost, description, choice, satisfied(cost));
     }
 
@@ -117,7 +122,7 @@ public class MagicMayChoice extends MagicChoice {
         this(null, description, aChoices);
     }
 
-    private MagicMayChoice(final BiFunction<MagicSource, MagicPlayer, MagicEvent> aCost, final String description, final MagicChoice... aChoices) {
+    private MagicMayChoice(final Cost aCost, final String description, final MagicChoice... aChoices) {
         super(description);
         cost = aCost;
 
@@ -161,7 +166,7 @@ public class MagicMayChoice extends MagicChoice {
 
     /** Pays the cost that the player was asked for, MagicEvent.NONE if there is none. */
     public MagicEvent getCostEvent(final MagicSource source, final MagicPlayer player) {
-        return cost != null ? cost.apply(source, player) : MagicEvent.NONE;
+        return cost != null ? cost.getEvent(source, player) : MagicEvent.NONE;
     }
 
     @Override

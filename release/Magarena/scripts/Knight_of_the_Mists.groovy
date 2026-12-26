@@ -1,9 +1,6 @@
 def choice = MagicTargetChoice.Negative("target Knight");
 
-def cost = {
-    final MagicSource source, final MagicPlayer player ->
-    return new MagicPayManaCostEvent(source, player, "{U}");
-}
+def cost = MagicMayChoice.payMana(MagicManaCost.create("{U}"));
 
 def destroy = {
     final MagicGame game, final MagicEvent event ->
@@ -32,7 +29,7 @@ def destroy = {
             if (event.isMode(2)) {
                 destroy(game, event);
             } else if (event.isMode(1)) {
-                final MagicEvent costEvent = cost(event.getSource(), event.getPlayer());
+                final MagicEvent costEvent = cost.getEvent(event.getSource(), event.getPlayer());
                 game.addEvent(costEvent.isSatisfied() ? costEvent : new MagicEvent(
                     event.getSource(),
                     choice,

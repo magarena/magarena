@@ -3634,7 +3634,7 @@ public enum MagicRuleEventAction {
                 MagicMessage.replaceName((mana != null ? "Pay " + mana.getText() : pnMayPay) + then, source, player, ref),
                 new MagicMayChoice.Cost() {
                     @Override
-                    public MagicEvent apply(final MagicSource it, final MagicPlayer payer) {
+                    public MagicEvent getEvent(final MagicSource it, final MagicPlayer payer) {
                         return mana != null ? new MagicPayManaCostEvent(it, mana) : cost.getEvent(it);
                     }
                 },

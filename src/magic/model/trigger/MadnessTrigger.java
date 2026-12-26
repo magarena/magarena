@@ -11,7 +11,6 @@ import magic.model.action.ShiftCardAction;
 import magic.model.choice.MagicChoice;
 import magic.model.choice.MagicMayChoice;
 import magic.model.event.MagicEvent;
-import magic.model.event.MagicPayManaCostEvent;
 
 public class MadnessTrigger extends ThisPutIntoGraveyardTrigger {
 
@@ -46,7 +45,7 @@ public class MadnessTrigger extends ThisPutIntoGraveyardTrigger {
             act.card,
             new MagicMayChoice(
                 "Cast " + act.card + " by paying " + modCost + "? (Madness)",
-                (source, player) -> new MagicPayManaCostEvent(source, player, modCost),
+                MagicMayChoice.payMana(modCost),
                 MagicChoice.NONE
             ),
             this,

@@ -39,11 +39,9 @@ import magic.model.action.PlayCardFromStackAction;
 import magic.model.action.StackResolveAction;
 import magic.model.choice.MagicChoice;
 import magic.model.choice.MagicFromCardListChoice;
-import magic.model.choice.MagicMayChoice;
 import magic.model.event.MagicActivation;
 import magic.model.event.MagicEvent;
 import magic.model.event.MagicEventAction;
-import magic.model.event.MagicPayLifeEvent;
 import magic.model.event.MagicPermanentActivation;
 import magic.model.stack.MagicCardOnStack;
 import magic.model.stack.MagicItemOnStack;
@@ -160,10 +158,8 @@ public class AllCardsStateIdCheck {
 
         // a function is only made again if it captures something
         final int amount = player.getLife() / 2;
-        check("function", () -> made(
-            new MagicMayChoice("Pay?", (source, payer) -> new MagicPayLifeEvent(source, payer, amount), MagicChoice.NONE), nothing
-        ));
-        assertProblems("function: has another id if made again, by its choice");
+        check("function", () -> made(MagicChoice.NONE, (aGame, event) -> event.getPlayer().setLife(amount)));
+        assertProblems("function: has another id if made again, by its action");
 
         check("copy", () -> made(MagicChoice.NONE, (aGame, event) -> event.getPlayer().setLife(System.identityHashCode(aGame))));
         assertProblems("copy: has another id in a copy of the game after the same steps");
