@@ -165,6 +165,7 @@ final class StaticGrammar {
             g.rule("Is", one + " is <An> <all:BasicLand>", one + " is <An> <all:ListOfBasicLands>", one + " is <An> <all:OnlyBasicLand>");
         }
         g.rule("Is", "<wordrun:SeveralInGroup> are <all:BasicLands>");
+        loses(g);
         // like NewKind, these already have a type
         g.rule("OtherSubTypes", "<SubTypes>", "<NewSubTypes> <SubTypes>");
         g.rule("OtherKinds", "<NewKinds>", "<OtherSubTypes>", "<NewColors> <OtherSubTypes>");
@@ -217,6 +218,26 @@ final class StaticGrammar {
         for (final String abilities : new String[]{"", " and " + have + " <ability:GainedAbilities>"}) {
             g.rule("Is", affected + " " + have + " base power and toughness <pt2:BasePT>" + abilities);
         }
+    }
+
+    /** What permanents are instead of something else, or without their abilities. */
+    private static void loses(final Grammar g) {
+        g.rule("OnlyCreatureTypes", "<CreatureType>", "<OnlyCreatureTypes> <CreatureType>");
+        g.rule("NewCreatureTypes", "<OnlyCreatureTypes>", "<NewColors> <OnlyCreatureTypes>");
+        g.rule("OnlyArtifactCreature", "<OnlyCreatureTypes> artifact creature");
+        g.rule("LosesAbilities", "and loses all abilities");
+        g.rule("LosesTypes", ", card types , and creature types");
+        final String withPT = " with base power and toughness <pt2:BasePT> ";
+        for (final String one : new String[]{"<wordrun:Attached>", "<wordrun:EachInGroup>"}) {
+            g.rule("Is",
+                one + " is <An> <all:NewCreatureTypes>" + withPT + "<lose2:LosesAbilities>",
+                one + " is <An> <all:OnlyArtifactCreature>" + withPT +
+                    "and has <ability:GainedAbilities> , and it loses all other abilities <loseTypes:LosesTypes>",
+                one + " <lose:LoseAll> and has base power and toughness <pt2:BasePT>"
+            );
+        }
+        g.rule("Is", "<wordrun:SeveralInGroup> <lose:LoseAll> and have base power and toughness <pt2:BasePT>");
+        g.rule("LoseAll", "lose all abilities", "loses all abilities");
     }
 
     /** Also things that must or can be done, all of which stand without "have". */

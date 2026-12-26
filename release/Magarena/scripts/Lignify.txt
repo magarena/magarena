@@ -6,8 +6,8 @@ rarity=C
 type=Tribal,Enchantment
 subtype=Treefolk,Aura
 cost={1}{G}
-ability=Enchant creature
+ability=Enchant creature;\
+        Enchanted creature is a Treefolk with base power and toughness 0/4 and loses all abilities.
 timing=aura
 enchant=default,creature
 oracle=Enchant creature\nEnchanted creature is a Treefolk with base power and toughness 0/4 and loses all abilities.
-requires_groovy_code

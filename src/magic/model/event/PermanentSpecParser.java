@@ -28,6 +28,8 @@ public class PermanentSpecParser {
     public final MagicAbilityList abilities;
     public final boolean duration;
     public final boolean additionTo;
+    private final boolean losesAbilities;
+    private final boolean losesTypes;
 
     private static final String IN_ADDITION_TEXT = " in addition to (its|their) other (types|colors|creature types|land types|colors and types)";
 
@@ -43,30 +45,39 @@ public class PermanentSpecParser {
     public static final String KIND = "(?<kind>[^.\"]+?)";
 
     /** what some permanents are because of a static ability, see {@link #ofStatic} */
-    public static final String IS = " ((is|are)( an?)?( (?<pt>[0-9]+/[0-9]+))? (?<all>[^.\"]+?)|has|have)(( with)? base power and toughness (?<pt2>[0-9]+/[0-9]+))?( (with|and has|and have) (?<ability>.+?))?(?<additionTo>" + IN_ADDITION_TEXT + "|" + STILL_TEXT + ")?";
+    public static final String IS = "(?<lose> loses? all abilities and)? ((is|are)( an?)?( (?<pt>[0-9]+/[0-9]+))? (?<all>[^.\"]+?)|has|have)(( with)? base power and toughness (?<pt2>[0-9]+/[0-9]+))?( (with|and has|and have) (?<ability>.+?))?(?<additionTo>" + IN_ADDITION_TEXT + "|" + STILL_TEXT + ")?" +
+        "(?<lose2>,? and (it )?loses all (other )?abilities(?<loseTypes>, card types, and creature types)?)?";
 
     public static final String DURATION = "(?<duration> until end of turn)?";
 
     private static final String EVERY_BASIC_LAND = "every basic land type";
 
     public PermanentSpecParser(final RuleMatch matcher) {
-        this(matcher, matcher.group("legendary") != null, matcher.group("duration") != null);
+        this(matcher, matcher.group("legendary") != null, matcher.group("duration") != null, false, false);
     }
 
-    private PermanentSpecParser(final RuleMatch matcher, final boolean isLegendary, final boolean aDuration) {
+    private PermanentSpecParser(
+        final RuleMatch matcher,
+        final boolean isLegendary,
+        final boolean aDuration,
+        final boolean aLosesAbilities,
+        final boolean aLosesTypes
+    ) {
         this(
             matcher.group("pt") != null ? matcher.group("pt") : matcher.group("pt2"),
             matcher.group("all"),
             isLegendary,
             matcher.group("ability") == null ? null : matcher.createAbilities(matcher.group("ability")),
             aDuration,
-            matcher.group("additionTo") != null
+            matcher.group("additionTo") != null,
+            aLosesAbilities,
+            aLosesTypes
         );
     }
 
     /** Only the colors, subtypes and types, such as "black Zombie", from then on. */
     public PermanentSpecParser(final String kind, final boolean aAdditionTo) {
-        this(null, kind, false, null, MagicStatic.Forever, aAdditionTo);
+        this(null, kind, false, null, MagicStatic.Forever, aAdditionTo, false, false);
     }
 
     private PermanentSpecParser(
@@ -75,7 +86,9 @@ public class PermanentSpecParser {
         final boolean isLegendary,
         final MagicAbilityList aAbilities,
         final boolean aDuration,
-        final boolean aAdditionTo
+        final boolean aAdditionTo,
+        final boolean aLosesAbilities,
+        final boolean aLosesTypes
     ) {
         final boolean isEveryBasicLand = EVERY_BASIC_LAND.equalsIgnoreCase(kind);
         final List<String> tokens = split(isEveryBasicLand ? null : kind);
@@ -90,11 +103,19 @@ public class PermanentSpecParser {
         abilities = aAbilities;
         duration = aDuration;
         additionTo = aAdditionTo;
+        losesAbilities = aLosesAbilities;
+        losesTypes = aLosesTypes;
     }
 
     /** For text that matches {@link #IS}. */
     public static PermanentSpecParser ofStatic(final RuleMatch matcher) {
-        return new PermanentSpecParser(matcher, false, MagicStatic.Forever);
+        return new PermanentSpecParser(
+            matcher,
+            false,
+            MagicStatic.Forever,
+            matcher.group("lose") != null || matcher.group("lose2") != null || matcher.group("loseTypes") != null,
+            matcher.group("loseTypes") != null
+        );
     }
 
     private static int[] parsePT(final String text) {
@@ -124,10 +145,15 @@ public class PermanentSpecParser {
         }
     }
 
-    /** Such as "Plains" or "Forest land", the only types that replace others. */
+    /** Such as "Plains" or "Forest land", which replace other types and abilities. */
     private boolean isOnlyBasicLand() {
-        return !additionTo && pt == null && abilities == null &&
+        return !additionTo && !losesAbilities && pt == null && abilities == null &&
             (types.isEmpty() || isOnlyLand()) && !subTypes.isEmpty() && MagicSubType.ALL_BASIC_LANDS.containsAll(subTypes);
+    }
+
+    /** Such as "Treefolk", which replaces other creature types. */
+    private boolean isOnlyCreatureType() {
+        return !additionTo && types.isEmpty() && !subTypes.isEmpty() && MagicSubType.ALL_CREATURES.containsAll(subTypes);
     }
 
     private boolean isOnlyLand() {
@@ -137,7 +163,8 @@ public class PermanentSpecParser {
     /** For as long as they are affected by the card. */
     public void addStatics(final MagicAbilityStore card, final MagicTargetFilter<MagicPermanent> affected) {
         final boolean isBasicLand = isOnlyBasicLand();
-        if (!additionTo && !isBasicLand && !(types.isEmpty() && subTypes.isEmpty())) {
+        final boolean isReplacing = losesTypes || isOnlyCreatureType();
+        if (!additionTo && !isBasicLand && !isReplacing && !(types.isEmpty() && subTypes.isEmpty())) {
             throw new ScriptParseException("unsupported loss of other types");
         }
         if (pt != null) {
@@ -154,17 +181,21 @@ public class PermanentSpecParser {
             card.add(MagicStatic.genBasicLandStatic(affected, subTypes, isOnlyLand(), MagicStatic.Forever));
             return;
         }
-        if (!types.isEmpty()) {
+        if (isReplacing) {
+            card.add(MagicStatic.genReplaceTypesStatic(affected, types, subTypes));
+        } else if (!types.isEmpty()) {
             int flags = 0;
             for (final MagicType type : types) {
                 flags |= type.getMask();
             }
             card.add(MagicStatic.genTypeStatic(affected, flags));
         }
-        if (!subTypes.isEmpty()) {
+        if (!isReplacing && !subTypes.isEmpty()) {
             card.add(MagicStatic.genSTStatic(affected, subTypes));
         }
-        if (abilities != null) {
+        if (losesAbilities) {
+            card.add(MagicStatic.genLoseAbilitiesStatic(affected, abilities));
+        } else if (abilities != null) {
             card.add(MagicStatic.genABStatic(affected, abilities));
         }
     }

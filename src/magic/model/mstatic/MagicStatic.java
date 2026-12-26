@@ -1,6 +1,7 @@
 package magic.model.mstatic;
 
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.Set;
 
 import magic.model.MagicAbility;
@@ -177,6 +178,22 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         };
     }
 
+    /** Other abilities than those in the list, which can be null, are lost. */
+    public static MagicStatic genLoseAbilitiesStatic(final MagicTargetFilter<MagicPermanent> affected, final MagicAbilityList abilityList) {
+        return new MagicStatic(MagicLayer.Ability, affected) {
+            @Override
+            public boolean losesAbilities() {
+                return true;
+            }
+            @Override
+            public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
+                if (abilityList != null) {
+                    abilityList.giveAbility(permanent, flags);
+                }
+            }
+        };
+    }
+
     public static MagicStatic genABStatic(final MagicTargetFilter<MagicPermanent> filter, final MagicAbilityList abilityList) {
         return new MagicStatic(MagicLayer.Ability, filter) {
             @Override
@@ -267,6 +284,38 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         };
     }
 
+    /** Other card types, if there are any new ones, and other creature types are lost. */
+    public static MagicStatic genReplaceTypesStatic(
+        final MagicTargetFilter<MagicPermanent> affected,
+        final Set<MagicType> types,
+        final Set<MagicSubType> subTypes
+    ) {
+        return new MagicStatic(MagicLayer.Type, affected) {
+            @Override
+            public int getTypeFlags(final MagicPermanent permanent, final int flags) {
+                return types.isEmpty() ? flags : replaceCardTypes(flags, types);
+            }
+            @Override
+            public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
+                flags.removeAll(types.isEmpty() ? MagicSubType.ALL_CREATURES : EnumSet.allOf(MagicSubType.class));
+                flags.addAll(subTypes);
+            }
+        };
+    }
+
+    /** Supertypes such as legendary are not card types, so they stay. */
+    private static int replaceCardTypes(final int flags, final Set<MagicType> types) {
+        int supertypes = 0;
+        for (final MagicType supertype : MagicType.SUPERTYPES) {
+            supertypes |= supertype.getMask();
+        }
+        int result = flags & supertypes;
+        for (final MagicType type : types) {
+            result |= type.getMask();
+        }
+        return result;
+    }
+
     /**
      * Lands become other basic lands: they lose their land types and abilities. The mana abilities are from
      * the new types, see {@link MagicPermanentStatic#BasicLandEffect}.
@@ -278,11 +327,6 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         final boolean isOnlyLand,
         final boolean duration
     ) {
-        int mask = 0;
-        for (final MagicType supertype : MagicType.SUPERTYPES) {
-            mask |= supertype.getMask();
-        }
-        final int supertypes = mask;
         return new MagicStatic(MagicLayer.Type, affected, duration) {
             @Override
             public boolean losesAbilities() {
@@ -290,7 +334,7 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
             }
             @Override
             public int getTypeFlags(final MagicPermanent permanent, final int flags) {
-                return isOnlyLand ? flags & supertypes | MagicType.Land.getMask() : flags;
+                return isOnlyLand ? replaceCardTypes(flags, Collections.singleton(MagicType.Land)) : flags;
             }
             @Override
             public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {

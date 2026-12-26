@@ -71,6 +71,11 @@ final class CommonRules {
         g.terminal("Color", Terminal.words(colors("")));
         g.terminal("NonColor", Terminal.words(colors("non")));
         g.terminal("SubType", Terminal.words(subTypes()));
+        final List<String> creatureTypes = new ArrayList<>();
+        for (final MagicSubType subType : MagicSubType.ALL_CREATURES) {
+            creatureTypes.add(subType.toString());
+        }
+        g.terminal("CreatureType", Terminal.words(creatureTypes));
         g.terminal("SubTypes", Terminal.words(plurals(subTypes())));
         // not "Merfolk", which is the same for several
         final List<String> singular = subTypes();

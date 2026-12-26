@@ -496,6 +496,7 @@ final class EffectGrammar {
         for (final String abilities : new String[]{"", " with <ability:GainedAbilities>", " and gains <ability:GainedAbilities>"}) {
             g.rule("NewForm",
                 "<all:NewColors>" + abilities,
+                "<all:BasicLands>" + abilities,
                 "<An> <all:NewKind> with base power and toughness <pt2:BasePT>" + abilities,
                 "<all:NewKinds>" + abilities,
                 "<pt:BasePT> <all:NewKinds>" + abilities

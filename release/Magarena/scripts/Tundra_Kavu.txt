@@ -6,6 +6,7 @@ type=Creature
 subtype=Kavu
 cost={2}{R}
 pt=2/2
+ability={T}: Target land becomes a Plains until end of turn.;\
+        {T}: Target land becomes an Island until end of turn.
 timing=main
-requires_groovy_code
 oracle={T}: Target land becomes a Plains or an Island until end of turn.
