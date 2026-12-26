@@ -20,6 +20,8 @@ public class AttachAction extends MagicAction {
     private MagicPermanent oldAttachedCreature = MagicPermanent.NONE;
     private Collection<MagicPermanentStatic> oldStatics = Collections.emptyList();
     private boolean validCreature;
+    // stored as it may no longer be what it was when this is undone
+    private boolean isEquipment;
 
     public AttachAction(final MagicPermanent aAttachable,final MagicPermanent aCreature) {
         attachable = aAttachable;
@@ -27,13 +29,13 @@ public class AttachAction extends MagicAction {
     }
 
     private MagicPermanent getAttached() {
-        return attachable.isEquipment() ?
+        return isEquipment ?
             attachable.getEquippedCreature() :
             attachable.getEnchantedPermanent();
     }
 
     private void detach(final MagicPermanent old) {
-        if (attachable.isEquipment()) {
+        if (isEquipment) {
             old.removeEquipment(attachable);
         } else {
             old.removeAura(attachable);
@@ -41,7 +43,7 @@ public class AttachAction extends MagicAction {
     }
 
     private void attach(final MagicPermanent perm) {
-        if (attachable.isEquipment()) {
+        if (isEquipment) {
             perm.addEquipment(attachable);
             attachable.setEquippedCreature(perm);
         } else {
@@ -73,6 +75,7 @@ public class AttachAction extends MagicAction {
     public void doAction(final MagicGame game) {
         int score = ArtificialScoringSystem.getTurnScore(game);
 
+        isEquipment = attachable.isEquipment();
         oldAttachedCreature = getAttached();
         if (oldAttachedCreature.isValid()) {
             score-=oldAttachedCreature.getScore();

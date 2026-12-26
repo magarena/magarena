@@ -9,6 +9,7 @@ import magic.model.MagicMessage;
 import magic.model.MagicPayedCost;
 import magic.model.MagicPermanent;
 import magic.model.MagicPermanentState;
+import magic.model.action.ChangeChosenPlayerAction;
 import magic.model.action.ChangeCountersAction;
 import magic.model.action.ChangeStateAction;
 import magic.model.action.GainAbilityAction;
@@ -67,7 +68,7 @@ public abstract class EntersBattlefieldTrigger extends MagicTrigger<MagicPayedCo
     public static final EntersBattlefieldTrigger ChooseOpponent = new EntersBattlefieldTrigger(MagicTrigger.REPLACEMENT) {
         @Override
         public MagicEvent executeTrigger(final MagicGame game, final MagicPermanent permanent, final MagicPayedCost payedCost) {
-            permanent.setChosenPlayer(permanent.getOpponent());
+            game.doAction(new ChangeChosenPlayerAction(permanent, permanent.getOpponent()));
             return MagicEvent.NONE;
         }
     };
@@ -85,7 +86,7 @@ public abstract class EntersBattlefieldTrigger extends MagicTrigger<MagicPayedCo
 
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            event.processTargetPlayer(game, player -> event.getPermanent().setChosenPlayer(player));
+            event.processTargetPlayer(game, player -> game.doAction(new ChangeChosenPlayerAction(event.getPermanent(), player)));
         }
     };
 

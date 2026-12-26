@@ -11,6 +11,7 @@ public class ChangeControlAction extends MagicAction {
     private final MagicPlayer curr;
     private final MagicPermanent perm;
     private final int score;
+    private boolean wasSummoned;
 
     public ChangeControlAction(final MagicPlayer curr, final MagicPermanent perm, final int score) {
         this.curr = curr;
@@ -28,6 +29,7 @@ public class ChangeControlAction extends MagicAction {
         prev.removePermanent(perm);
         curr.addPermanent(perm);
 
+        wasSummoned = perm.hasState(MagicPermanentState.Summoned);
         perm.setState(MagicPermanentState.Summoned);
         game.doAction(new RemoveFromCombatAction(perm));
         game.doAction(ChangeStateAction.Clear(perm,MagicPermanentState.ExcludeFromCombat));
@@ -47,7 +49,9 @@ public class ChangeControlAction extends MagicAction {
         final MagicPlayer prev = curr.getOpponent();
         curr.removePermanent(perm);
         prev.addPermanent(perm);
-        perm.clearState(MagicPermanentState.Summoned);
+        if (!wasSummoned) {
+            perm.clearState(MagicPermanentState.Summoned);
+        }
     }
 
     @Override

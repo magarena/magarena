@@ -193,7 +193,8 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
             equipmentPermanents.getStateId(),
             auraPermanents.getStateId(),
             blockingCreatures.getStateId(),
-            //pairedCreature.getStateId(),
+            // not its state id, as each is paired with the other
+            pairedCreature.getId(),
             exiledCards.getStateId(),
             chosenPlayer.getId(),
             getCountersHash(),
