@@ -3,35 +3,27 @@ package magic.model.event;
 import magic.model.MagicCopyable;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
-import magic.model.RuleMatch;
 import magic.model.choice.MagicChoice;
 import magic.model.choice.MagicChoiceFactory;
 import magic.model.condition.MagicCondition;
-import magic.model.target.MagicTargetPicker;
 
 public class MagicSourceEvent implements MagicCopyable, MagicEventFactory {
-    private final MagicRuleEventAction rule;
-    private final RuleMatch matcher;
+    private final MagicParsedEffect parsed;
     private final MagicCondition ifCond;
     private final MagicChoiceFactory choiceFact;
-    private final MagicTargetPicker<?> picker;
     private final MagicEventAction action;
     private final String text;
 
     public MagicSourceEvent(
-        final MagicRuleEventAction aRule,
-        final RuleMatch aMatcher,
+        final MagicParsedEffect aParsed,
         final MagicCondition aIfCond,
         final MagicChoiceFactory aChoiceFact,
-        final MagicTargetPicker<?> aPicker,
         final MagicEventAction aAction,
         final String aText
     ) {
-        rule = aRule;
-        matcher = aMatcher;
+        parsed = aParsed;
         ifCond = aIfCond;
         choiceFact = aChoiceFact;
-        picker = aPicker;
         action = aAction;
         text = aText;
     }
@@ -42,7 +34,7 @@ public class MagicSourceEvent implements MagicCopyable, MagicEventFactory {
             source,
             player,
             choiceFact.build(source, player, ref),
-            picker,
+            parsed.picker,
             ref,
             action,
             text
@@ -67,41 +59,39 @@ public class MagicSourceEvent implements MagicCopyable, MagicEventFactory {
     }
 
     public MagicRuleEventAction getRule() {
-        return rule;
+        return parsed.rule;
     }
 
     public MagicCondition[] getConditions() {
-        return rule.getConditions(matcher);
+        return parsed.conditions;
     }
 
     public MagicTiming getTiming() {
-        return rule.getTiming(matcher);
+        return parsed.timing;
     }
 
     public String getName() {
-        return rule.getName(matcher);
+        return parsed.name;
     }
 
     public boolean isIndependent() {
-        return rule.isIndependent();
+        return parsed.rule.isIndependent();
     }
 
+    /** what the effect does, without its condition, cost and "you may" */
     public MagicEventAction getAction() {
-        return rule.getAction(matcher);
+        return parsed.action;
     }
 
     public MagicChoice getChoice() {
-        return rule.getChoice(matcher);
+        return parsed.choice;
     }
 
     public MagicChoice getEventChoice() {
         return choiceFact.build(MagicSource.NONE, MagicPlayer.NONE, MagicEvent.NO_REF);
     }
 
-    public MagicTargetPicker<?> getPicker() {
-        return rule.getPicker(matcher);
-    }
-
+    /** the complete action of the event */
     public MagicEventAction getEventAction() {
         return action;
     }

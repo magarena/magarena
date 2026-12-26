@@ -4,8 +4,11 @@ import java.lang.reflect.Array;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -16,6 +19,7 @@ import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import groovy.lang.MetaClass;
 import magic.model.MagicCardDefinition;
 import magic.model.RuleMatch;
 import magic.model.event.MagicActivation;
@@ -57,6 +61,45 @@ final class ObjectGraph {
         final ObjectGraph graph = new ObjectGraph(true);
         graph.seen.put(a, b);
         return graph.diffFields(a, b, "");
+    }
+
+    /** Returns every object of the given type that a card has, but not those of other definitions it refers to. */
+    static <T> List<T> find(final MagicCardDefinition card, final Class<T> type) {
+        final List<T> found = new ArrayList<>();
+        final Map<Object, Object> seen = new IdentityHashMap<>();
+        final Deque<Object> todo = new ArrayDeque<>(contents(card));
+        while (!todo.isEmpty()) {
+            final Object obj = todo.pop();
+            if (obj instanceof MagicCardDefinition || obj instanceof Enum || obj instanceof Class || obj instanceof MetaClass || seen.put(obj, obj) != null) {
+                continue;
+            }
+            if (type.isInstance(obj)) {
+                found.add(type.cast(obj));
+            }
+            todo.addAll(contents(obj));
+        }
+        return found;
+    }
+
+    private static List<Object> contents(final Object obj) {
+        final List<Object> contents = new ArrayList<>();
+        if (obj instanceof Object[]) {
+            contents.addAll(Arrays.asList((Object[])obj));
+        } else if (obj instanceof Proxy) {
+            contents.add(Proxy.getInvocationHandler(obj));
+        } else if (obj.getClass().getName().startsWith("java.")) {
+            contents.addAll(obj instanceof Collection ? (Collection<?>)obj : obj instanceof Map ? ((Map<?, ?>)obj).values() : contents);
+        } else if (!obj.getClass().isArray()) {
+            for (final Field field : fields(obj.getClass())) {
+                try {
+                    contents.add(field.get(obj));
+                } catch (final IllegalAccessException ex) {
+                    throw new RuntimeException(ex);
+                }
+            }
+        }
+        contents.removeIf(Objects::isNull);
+        return contents;
     }
 
     private String diff(final Object a, final Object b, final String path) {

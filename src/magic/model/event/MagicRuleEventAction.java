@@ -3592,7 +3592,7 @@ public enum MagicRuleEventAction {
     }
 
     /** Also removes the asterisks from the parts. */
-    private static MagicEventAction computeEventAction(final MagicEventAction main, final String[] part, final List<MagicSourceEvent> riders) {
+    static MagicEventAction computeEventAction(final MagicEventAction main, final String[] part, final List<MagicSourceEvent> riders) {
         if (riders.isEmpty()) {
             return main;
         }
@@ -3786,11 +3786,9 @@ public enum MagicRuleEventAction {
         final String innerEffect = costRuleAction.getEffect(costMatcher);
         final String ruleWithoutMay = innerEffect.isEmpty() ? costMatcher.group() : innerEffect;
 
-        // action may be composed from rule and riders
-        final MagicEventAction action = computeEventAction(ruleAction.getAction(matcher), part, riders);
-
-        final MagicTargetPicker<?> picker = ruleAction.getTargetPicker(matcher);
-        final MagicChoice choice = ruleAction.getChoice(matcher);
+        final MagicParsedEffect parsed = new MagicParsedEffect(ruleAction, matcher, part, riders);
+        final MagicEventAction action = parsed.action;
+        final MagicChoice choice = parsed.choice;
 
         final String contextRule = personalize(addChoiceIndicator(choice, concat(ruleWithoutMay, part)));
         final String playerRule = personalize(addChoiceIndicator(choice, concat(rule, part)));
@@ -3803,11 +3801,9 @@ public enum MagicRuleEventAction {
         final boolean optional = costRuleAction.isOptional();
 
         return new MagicSourceEvent(
-            ruleAction,
-            matcher,
+            parsed,
             ifCond,
             choiceFact,
-            picker,
             (game, event) -> {
                 if (!ifCond.accept(event)) {
                     return;

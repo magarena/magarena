@@ -12,10 +12,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Random;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import org.junit.BeforeClass;
@@ -25,8 +27,14 @@ import groovy.lang.GroovyShell;
 import groovy.lang.Script;
 import magic.data.CardDefinitions;
 import magic.model.MagicAbility;
+import magic.model.MagicCard;
 import magic.model.MagicCardDefinition;
 import magic.model.MagicChangeCardDefinition;
+import magic.model.MagicPayedCost;
+import magic.model.MagicPermanent;
+import magic.model.event.MagicPermanentActivation;
+import magic.model.event.MagicRegularCostEvent;
+import magic.model.event.MagicSourceEvent;
 import magic.utility.FileIO;
 
 /**
@@ -113,6 +121,54 @@ public class WholeCardTest {
         assertNone("uses the regex", failures);
         // the regex works again
         assertNotNull(MagicAbility.getAbility("flying"));
+    }
+
+    /** Costs, effects and activations of a loaded card still work when nothing can read rules text. */
+    @Test
+    public void loadedCardDoesNotReadText() throws Exception {
+        final Map<String, Supplier<Object>> uses = new LinkedHashMap<>();
+        for (final File script : GrammarTesting.SCRIPTS.listFiles((dir, name) -> name.endsWith(".txt"))) {
+            final Properties properties = FileIO.toProp(script);
+            final MagicCardDefinition card = loadWithRegex(
+                script, properties.getProperty("ability"), properties.getProperty("effect"), compileGroovy(script)
+            );
+            final String name = script.getName() + " ";
+            for (final MagicRegularCostEvent cost : ObjectGraph.find(card, MagicRegularCostEvent.class)) {
+                uses.put(name + "cost of permanent " + uses.size(), () -> cost.getEvent(MagicPermanent.NONE));
+                uses.put(name + "cost of card " + uses.size(), () -> cost.getEvent(MagicCard.NONE));
+            }
+            for (final MagicSourceEvent effect : ObjectGraph.find(card, MagicSourceEvent.class)) {
+                uses.put(name + "effect " + uses.size(), () -> effect.getEvent(MagicPermanent.NONE));
+                uses.put(name + "action " + uses.size(), effect::getAction);
+                uses.put(name + "choice " + uses.size(), effect::getChoice);
+            }
+            for (final MagicPermanentActivation activation : ObjectGraph.find(card, MagicPermanentActivation.class)) {
+                uses.put(name + "activation cost " + uses.size(), () -> activation.getCostEvent(MagicPermanent.NONE));
+                uses.put(name + "activation " + uses.size(), () -> activation.getPermanentEvent(MagicPermanent.NONE, MagicPayedCost.NO_COST));
+            }
+        }
+        // some need a permanent, a card or a game
+        uses.values().removeIf(use -> !works(use));
+        assertTrue("only " + uses.size(), uses.size() > 60000);
+        final List<String> failures = new ArrayList<>();
+        try (WithoutRegex withoutRegex = new WithoutRegex()) {
+            withoutRegex.assertDisabled();
+            uses.forEach((name, use) -> {
+                if (!works(use)) {
+                    failures.add(name);
+                }
+            });
+        }
+        assertNone("reads rules text", failures);
+    }
+
+    private static boolean works(final Supplier<Object> use) {
+        try {
+            use.get();
+            return true;
+        } catch (final RuntimeException e) {
+            return false;
+        }
     }
 
     /** The comparison means nothing if it cannot tell cards apart. */
