@@ -136,6 +136,22 @@ public class EffectGrammarTest {
         assertNull(buildOrNull(() -> EffectBuilder.build("Draw a card,~then discard a card,")));
     }
 
+    /**
+     * The regex takes "reveal that card" as part of the name, so this compares with a wording that it can read.
+     * Only the text that is shown differs, which is compared last.
+     */
+    @Test
+    public void revealThatCardIsSameAsRevealIt() {
+        for (final String card : Arrays.asList("a creature card", "a card named Forest")) {
+            final String text = "Search your library for " + card + ", reveal it, then shuffle your library and put that card on top of it.";
+            final MagicSourceEvent viaRegex = RulesText.REGEX.effect(text);
+            final String diff = ObjectGraph.diff(viaRegex, EffectBuilder.build(text.replace("reveal it", "reveal that card")));
+            assertTrue(diff, diff.startsWith(".text: "));
+            final String hidden = ObjectGraph.diff(viaRegex, EffectBuilder.build(text.replace(", reveal it", "")));
+            assertTrue(hidden, hidden.startsWith(".parsed.action"));
+        }
+    }
+
     /** No card has these yet, and the samples for generated text have only few quotes. */
     @Test
     public void quotedAbilityIsSameAsRegex() {
@@ -273,9 +289,12 @@ public class EffectGrammarTest {
         return labels;
     }
 
-    /** For the regex everything after "still" is part of what it still is, no card has such a text. */
+    /**
+     * For the regex everything after "still" is part of what it still is, and "reveal that card"
+     * is part of the name of the card to search for. No card has such a text.
+     */
     private static boolean isMisreadByRegex(final String text) {
-        return text.matches("(?i).* still [^.]* unless you .*");
+        return text.matches("(?i).* still [^.]* unless you .*|.* named [^.]*, reveal that card, then shuffle .*");
     }
 
     /** null if the game does not have the effect */

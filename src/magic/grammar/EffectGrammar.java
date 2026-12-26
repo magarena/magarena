@@ -688,13 +688,11 @@ final class EffectGrammar {
         g.rule("ThemOrThoseCards", "them", "those cards");
         g.rule("RevealThem", "reveal them", "reveal those cards");
         g.rule("RevealIt", "reveal it", "reveal that card");
-        // for the regex "that card" is part of what to search for, unless a period follows
-        g.rule("RevealOnlyIt", "reveal it");
         searchLibrary(g, "Effect", ", then", ". then");
         searchLibrary(g, "EffectInSteps", ". if you do ,");
         final String searchFor = "search your library for <card:SearchedCard> ";
         effect(g, MagicRuleEventAction.SearchLibraryToTopLibrary, searchFor + ", then <ShuffleAndPutOnTop>");
-        effect(g, MagicRuleEventAction.SearchLibraryToTopLibrary, searchFor + ", <reveal:RevealOnlyIt> , then <ShuffleAndPutOnTop>");
+        effect(g, MagicRuleEventAction.SearchLibraryToTopLibrary, searchFor + ", <reveal:RevealIt> , then <ShuffleAndPutOnTop>");
         effect(g, MagicRuleEventAction.SearchLibraryToTopLibrary, searchFor + "and <reveal:RevealIt> . <ShuffleAndPutOnTop>");
         g.labelled("EffectInSteps", MagicRuleEventAction.SearchLibraryToTopLibrary,
             searchFor + "and <reveal:RevealIt> . if you do , <ShuffleAndPutOnTop>"
