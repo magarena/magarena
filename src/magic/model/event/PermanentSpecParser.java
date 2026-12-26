@@ -16,6 +16,7 @@ import magic.model.MagicType;
 import magic.model.RuleMatch;
 import magic.model.action.BecomesAction;
 import magic.model.mstatic.MagicStatic;
+import magic.model.target.MagicTargetFilter;
 
 public class PermanentSpecParser {
     public final int[] pt;
@@ -27,7 +28,7 @@ public class PermanentSpecParser {
     public final boolean duration;
     public final boolean additionTo;
 
-    private static final String IN_ADDITION_TEXT = " in addition to its other (types|colors|creature types|colors and types)";
+    private static final String IN_ADDITION_TEXT = " in addition to (its|their) other (types|colors|creature types|land types|colors and types)";
 
     private static final String STILL_TEXT = "((\\.)? It's| that's|\\. They're| that are) still (an? )?[a-z]+";
 
@@ -40,8 +41,8 @@ public class PermanentSpecParser {
     /** the colors, subtypes and types of "is a [kind] in addition to its other types" */
     public static final String KIND = "(?<kind>[^.\"]+?)";
 
-    /** what something is while it is enchanted or equipped, see {@link #ofAttached} */
-    public static final String IS = " (is( an?)?( (?<pt>[0-9]+/[0-9]+))? (?<all>[^.\"]+?)|has)(( with)? base power and toughness (?<pt2>[0-9]+/[0-9]+))?( (with|and has) (?<ability>.+?))?(?<additionTo>" + IN_ADDITION_TEXT + "|" + STILL_TEXT + ")?";
+    /** what some permanents are because of a static ability, see {@link #ofStatic} */
+    public static final String IS = " ((is|are)( an?)?( (?<pt>[0-9]+/[0-9]+))? (?<all>[^.\"]+?)|has|have)(( with)? base power and toughness (?<pt2>[0-9]+/[0-9]+))?( (with|and has|and have) (?<ability>.+?))?(?<additionTo>" + IN_ADDITION_TEXT + "|" + STILL_TEXT + ")?";
 
     public static final String DURATION = "(?<duration> until end of turn)?";
 
@@ -91,7 +92,7 @@ public class PermanentSpecParser {
     }
 
     /** For text that matches {@link #IS}. */
-    public static PermanentSpecParser ofAttached(final RuleMatch matcher) {
+    public static PermanentSpecParser ofStatic(final RuleMatch matcher) {
         return new PermanentSpecParser(matcher, false, MagicStatic.Forever);
     }
 
@@ -122,33 +123,33 @@ public class PermanentSpecParser {
         }
     }
 
-    /** For as long as something is enchanted or equipped by the card. */
-    public void addToAttached(final MagicAbilityStore card) {
+    /** For as long as they are affected by the card. */
+    public void addStatics(final MagicAbilityStore card, final MagicTargetFilter<MagicPermanent> affected) {
         if (!additionTo && !(types.isEmpty() && subTypes.isEmpty())) {
             throw new ScriptParseException("unsupported loss of other types");
         }
         if (pt != null) {
-            card.add(MagicStatic.genPTSetStatic(pt[0], pt[1]));
+            card.add(MagicStatic.genPTSetStatic(affected, pt[0], pt[1]));
         }
         if (colors != null) {
             int flags = 0;
             for (final MagicColor color : colors) {
                 flags |= color.getMask();
             }
-            card.add(additionTo ? MagicStatic.AddLinkedColor(flags) : MagicStatic.SetLinkedColor(flags));
+            card.add(MagicStatic.genColorStatic(affected, flags, additionTo));
         }
         if (!types.isEmpty()) {
             int flags = 0;
             for (final MagicType type : types) {
                 flags |= type.getMask();
             }
-            card.add(MagicStatic.genTypeStatic(flags));
+            card.add(MagicStatic.genTypeStatic(affected, flags));
         }
         if (!subTypes.isEmpty()) {
-            card.add(MagicStatic.genSTStatic(subTypes));
+            card.add(MagicStatic.genSTStatic(affected, subTypes));
         }
         if (abilities != null) {
-            card.add(MagicStatic.linkedABStatic(abilities));
+            card.add(MagicStatic.genABStatic(affected, abilities));
         }
     }
 

@@ -165,7 +165,7 @@ public class StaticGrammarTest {
 
     /** Whatever else changes is the same as without "is a ...". */
     @Test
-    public void attachedIs() {
+    public void lordIs() {
         for (final String text : Arrays.asList(
             "Enchanted creature gets +1/+2, has flying, and is an Angel in addition to its other types.",
             "Equipped creature gets +2/+2, has flying, and is a white Angel in addition to its other colors and types.",
@@ -178,10 +178,19 @@ public class StaticGrammarTest {
             "Enchanted land is a 5/6 green Treefolk creature that's still a land.",
             "Enchanted Mountain is a 7/7 red Giant creature with haste. It's still a land.",
             "Enchanted creature has base power and toughness 8/8 and has trample.",
-            "Enchanted creature gets +3/-1 and is black."
+            "Enchanted creature gets +3/-1 and is black.",
+            "All Slivers are colorless.",
+            "Creatures you control are Slivers in addition to their other creature types.",
+            "All Goblins are black and are Zombies in addition to their other creature types.",
+            "Each land is a Swamp in addition to its other land types.",
+            "Lands you control are every basic land type in addition to their other types.",
+            "Forests you control are 1/1 green Elf creatures that are still lands.",
+            "Lands you control are 2/2 creatures with first strike. They're still lands.",
+            "Each creature with a gold counter on it is a Wall in addition to its other creature types and has defender.",
+            "Each creature you control is a Vampire in addition to its other creature types and has \"When SN dies, draw a card.\""
         )) {
             assertEquals(text, 1, AbilityGrammar.parse(text).size());
-            assertEquals(text, MagicAbility.AttachedIs, regexRule(text));
+            assertEquals(text, MagicAbility.LordIs, regexRule(text));
             assertNull(text, ObjectGraph.diffCard(viaRegex(text), viaGrammar(text)));
         }
         final String wall = "Enchanted creature is a Wall in addition to its other types.";

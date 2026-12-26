@@ -4,6 +4,6 @@ value=3.861
 rarity=R
 type=Enchantment
 cost={3}{W/U}{W/U}
+ability=All permanents are enchantments in addition to their other types.
 timing=enchantment
 oracle=All permanents are enchantments in addition to their other types.
-requires_groovy_code

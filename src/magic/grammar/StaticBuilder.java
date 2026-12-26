@@ -87,7 +87,7 @@ final class StaticBuilder {
                 changes(sentence, modifier, clause, store);
                 break;
             case Is:
-                only(MagicAbility.AttachedIs, sentence, modifier, clause, store);
+                only(MagicAbility.LordIs, sentence, modifier, clause.child("is"), store);
                 break;
             case EntersTapped:
                 entersTapped(sentence, modifier, clause, store);

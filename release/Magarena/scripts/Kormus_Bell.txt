@@ -4,6 +4,6 @@ value=3.868
 rarity=R
 type=Artifact
 cost={4}
+ability=All Swamps are 1/1 black creatures that are still lands.
 timing=artifact
-requires_groovy_code
 oracle=All Swamps are 1/1 black creatures that are still lands.

@@ -522,10 +522,9 @@ final class EffectGrammar {
         g.rule("ThatIsStill", "that's still <An> <PermanentType>", "that are still <PermanentTypes>");
         g.rule("ItIsStill", "it's still <An> <PermanentType>");
         g.rule("TheyAreStill", "they're still <PermanentTypes>");
-        g.rule("InAddition",
-            "in addition to its other types", "in addition to its other colors", "in addition to its other creature types",
-            "in addition to its other colors and types"
-        );
+        for (final String other : new String[]{"types", "colors", "creature types", "land types", "colors and types"}) {
+            g.rule("InAddition", "in addition to its other " + other, "in addition to their other " + other);
+        }
 
         effect(g, MagicRuleEventAction.Transform, "transform <permanents:AffectedPermanents>");
 

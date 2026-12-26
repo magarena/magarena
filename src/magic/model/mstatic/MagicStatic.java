@@ -157,15 +157,16 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         };
     }
 
+    /** only for what has the effect */
     public static MagicStatic genPTSetStatic(final int givenPower, final int givenToughness) {
-        return new MagicStatic(MagicLayer.SetPT) {
+        return genPTSetStatic(MagicTargetFilterFactory.NONE, givenPower, givenToughness);
+    }
+
+    public static MagicStatic genPTSetStatic(final MagicTargetFilter<MagicPermanent> affected, final int givenPower, final int givenToughness) {
+        return new MagicStatic(MagicLayer.SetPT, affected) {
             @Override
             public void modPowerToughness(final MagicPermanent source, final MagicPermanent permanent, final MagicPowerToughness pt) {
                 pt.set(givenPower, givenToughness);
-            }
-            @Override
-            public boolean accept(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {
-                return MagicStatic.acceptLinked(game, source, target);
             }
         };
     }
@@ -242,54 +243,29 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         };
     }
 
-    public static MagicStatic genTypeStatic(final int givenTypeFlags) {
-        return new MagicStatic(MagicLayer.Type) {
+    public static MagicStatic genTypeStatic(final MagicTargetFilter<MagicPermanent> affected, final int givenTypeFlags) {
+        return new MagicStatic(MagicLayer.Type, affected) {
             @Override
             public int getTypeFlags(final MagicPermanent permanent,final int flags) {
                 return flags | givenTypeFlags;
             }
-            @Override
-            public boolean accept(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {
-                return MagicStatic.acceptLinked(game, source, target);
-            }
         };
     }
 
-    public static MagicStatic genSTStatic(final Set<MagicSubType> givenSubTypeFlags) {
-        return new MagicStatic(MagicLayer.Type) {
+    public static MagicStatic genSTStatic(final MagicTargetFilter<MagicPermanent> affected, final Set<MagicSubType> givenSubTypeFlags) {
+        return new MagicStatic(MagicLayer.Type, affected) {
             @Override
             public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
                 flags.addAll(givenSubTypeFlags);
             }
-            @Override
-            public boolean accept(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {
-                return MagicStatic.acceptLinked(game, source, target);
-            }
         };
     }
 
-    public static MagicStatic AddLinkedColor(final int givenColorFlags) {
-        return new MagicStatic(MagicLayer.Color) {
+    public static MagicStatic genColorStatic(final MagicTargetFilter<MagicPermanent> affected, final int givenColorFlags, final boolean isAddition) {
+        return new MagicStatic(MagicLayer.Color, affected) {
             @Override
             public int getColorFlags(final MagicPermanent permanent, final int flags) {
-                return flags | givenColorFlags;
-            }
-            @Override
-            public boolean accept(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {
-                return MagicStatic.acceptLinked(game, source, target);
-            }
-        };
-    }
-
-    public static MagicStatic SetLinkedColor(final int givenColorFlags) {
-        return new MagicStatic(MagicLayer.Color) {
-            @Override
-            public int getColorFlags(final MagicPermanent permanent, final int flags) {
-                return givenColorFlags;
-            }
-            @Override
-            public boolean accept(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {
-                return MagicStatic.acceptLinked(game, source, target);
+                return isAddition ? flags | givenColorFlags : givenColorFlags;
             }
         };
     }

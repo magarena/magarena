@@ -153,7 +153,7 @@ public enum MagicAbility {
     CannotBeTheTargetOfNonGreen("(SN )?can't be the target of nongreen spells or abilities from nongreen sources\\.",10),
     CannotBeTheTargetOfBlackOrRedOpponentSpell("(SN )?can't be the target of black or red spells your opponents control\\.",10),
     CanBlockShadow("(SN )?can block creatures with shadow as though (they didn't have shadow|SN had shadow)",10),
-    CanAttackWithDefender("can attack (this turn )?as though (it|they) didn't have defender", 10),
+    CanAttackWithDefender("(SN )?can attack (this turn )?as though (it|they) didn't have defender", 10),
     Hexproof(keyword("hexproof"),80),
     Deathtouch(keyword("deathtouch"),60),
     Defender(keyword("defender"),-100),
@@ -1921,13 +1921,20 @@ public enum MagicAbility {
         }
     },
     /** "any" is what else changes, which is an ability by itself */
-    AttachedIs("(?<wordrun>(equipped|enchanted) [a-z]+)( (?<any>[^\"]+?)(,| and|, and))?" + PermanentSpecParser.IS, 0) {
+    LordIs("(?!.* where X is )" + ARG.WORDRUN + "(?<! that)( (?<any>(gets?|has|have|can|can't|is|are|doesn't|don't|attacks?) [^\"]+?)(,| and|, and))?" + PermanentSpecParser.IS +
+        "( and (has|have) (?<also>.+))?", 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
+            final String affected = ARG.wordrun(arg);
+            final MagicTargetFilter<MagicPermanent> filter = affected.matches("(?i)(equipped|enchanted) [a-z]+") ?
+                MagicTargetFilterFactory.ATTACHED : arg.permanents(affected);
             if (arg.group("any") != null) {
-                arg.parser().addAbility(arg.group("wordrun") + " " + arg.group("any"), card);
+                arg.parser().addAbility(affected + " " + arg.group("any"), card);
             }
-            PermanentSpecParser.ofAttached(arg).addToAttached(card);
+            PermanentSpecParser.ofStatic(arg).addStatics(card, filter);
+            if (arg.group("also") != null) {
+                card.add(MagicStatic.genABStatic(filter, arg.createAbilities(arg.group("also"))));
+            }
         }
     },
     LordPumpGain(ARG.WORDRUN + " get(s)? " + ARG.PT + "(,)? (and|has|and have) " + ARG.ANY, 0) {

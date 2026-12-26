@@ -4,6 +4,6 @@ value=3.611
 rarity=R
 type=Enchantment
 cost={3}{G}
+ability=All Forests are 1/1 creatures that are still lands.
 timing=enchantment
-requires_groovy_code
 oracle=All Forests are 1/1 creatures that are still lands.

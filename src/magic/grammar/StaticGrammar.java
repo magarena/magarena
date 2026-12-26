@@ -104,13 +104,9 @@ final class StaticGrammar {
     private static void affected(final Grammar g) {
         g.rule("Affected", "sn", "it", "<Attached>", "<Group>");
 
-        g.rule("Group",
-            "<SomeOfGroup>",
-            "all <SomeOfGroup>",
-            "other <SomeOfGroup>",
-            "each <EachOfGroup>",
-            "each other <EachOfGroup>"
-        );
+        g.rule("Group", "<SeveralInGroup>", "<EachInGroup>");
+        g.rule("SeveralInGroup", "<SomeOfGroup>", "all <SomeOfGroup>", "other <SomeOfGroup>");
+        g.rule("EachInGroup", "each <EachOfGroup>", "each other <EachOfGroup>");
         // like several permanents, but there can be more kinds of them
         CommonRules.bare(g, "SomeOfGroup", "GroupNouns", "GroupQualifier");
         CommonRules.controlled(g, "SomeOfGroup", "GroupNouns", "GroupQualifier");
@@ -150,26 +146,16 @@ final class StaticGrammar {
             "<Get> <pt:PT> <Separator> <abilities:Abilities>",
             "<abilities:Abilities>"
         );
-        // any is an ability by itself
-        for (final String attached : new String[]{"<wordrun:Attached> ", "<wordrun:Attached> <any:Change> <Separator> "}) {
-            for (final String is : new String[]{
-                "is <all:NewColors>",
-                "is <An> <all:NewKind> <additionTo:InAddition>",
-                "is <An> <all:NewKind> with base power and toughness <pt2:BasePT> <additionTo:InAddition>",
-                "is <all:EveryBasicLand> <additionTo:InAddition>"
-            }) {
-                g.labelled("Clause", StaticBuilder.Clause.Is, attached + is);
-            }
-        }
-        for (final String still : new String[]{" <additionTo:ThatIsStill>", " . <additionTo:ItIsStill>"}) {
-            for (final String abilities : new String[]{"", " with <ability:GainedAbilities>"}) {
-                g.labelled("Clause", StaticBuilder.Clause.Is, "<wordrun:Attached> is <An> <pt:BasePT> <all:NewKind>" + abilities + still);
-            }
-        }
-        for (final String abilities : new String[]{"", " and has <ability:GainedAbilities>"}) {
-            g.labelled("Clause", StaticBuilder.Clause.Is, "<wordrun:Attached> has base power and toughness <pt2:BasePT>" + abilities);
-        }
+        g.labelled("Clause", StaticBuilder.Clause.Is, "<is:Is>");
+        is(g, "<wordrun:Attached>", "is", "has", "<An> <all:NewKind>", "<An> <pt:BasePT> <all:NewKind>");
+        is(g, "<wordrun:EachInGroup>", "is", "has", "<An> <all:NewKind>", "<An> <pt:BasePT> <all:NewKind>");
+        is(g, "<wordrun:SeveralInGroup>", "are", "have", "<all:OtherKinds>", "<pt:BasePT> <all:NewKinds>");
+        g.rule("IsColor", "is <NewColors>");
+        g.rule("AreColor", "are <NewColors>");
         g.rule("EveryBasicLand", "every basic land type");
+        // like NewKind, these already have a type
+        g.rule("OtherSubTypes", "<SubTypes>", "<NewSubTypes> <SubTypes>");
+        g.rule("OtherKinds", "<NewKinds>", "<OtherSubTypes>", "<NewColors> <OtherSubTypes>");
         g.rule("Separator", "and", ",", ", and");
         g.labelled("Abilities", StaticBuilder.HAVE, "<Have> <last:GivenAbility>");
         g.rule("Abilities",
@@ -197,6 +183,28 @@ final class StaticGrammar {
         // abilities that are granted by an effect or emblem
         g.rule("GainedAbilities", "<last:GivenAbility>", "<abilities:GainedAbilities> <Separator> <last:GivenAbility>");
         limitations(g);
+    }
+
+    /** What permanents are, for one or several of them. The captures are the arguments of {@link MagicAbility#LordIs}. */
+    private static void is(final Grammar g, final String affected, final String be, final String have, final String kind, final String kindWithPT) {
+        final String having = " and " + have + " <also:GainedAbilities>";
+        final String color = be.equals("is") ? "IsColor" : "AreColor";
+        // any is an ability by itself
+        for (final String start : new String[]{affected + " ", affected + " <any:Change> <Separator> ", affected + " <any:" + color + "> <Separator> "}) {
+            g.rule("Is", start + be + " <all:NewColors>");
+            for (final String is : new String[]{kind, kind + " with base power and toughness <pt2:BasePT>", "<all:EveryBasicLand>"}) {
+                g.rule("Is", start + be + " " + is + " <additionTo:InAddition>");
+                g.rule("Is", start + be + " " + is + " <additionTo:InAddition>" + having);
+            }
+        }
+        for (final String abilities : new String[]{"", " with <ability:GainedAbilities>"}) {
+            for (final String still : new String[]{" <additionTo:ThatIsStill>", " . <additionTo:ItIsStill>", " . <additionTo:TheyAreStill>"}) {
+                g.rule("Is", affected + " " + be + " " + kindWithPT + abilities + still);
+            }
+        }
+        for (final String abilities : new String[]{"", " and " + have + " <ability:GainedAbilities>"}) {
+            g.rule("Is", affected + " " + have + " base power and toughness <pt2:BasePT>" + abilities);
+        }
     }
 
     /** Also things that must or can be done, all of which stand without "have". */

@@ -4,6 +4,6 @@ value=3.862
 rarity=R
 type=World,Enchantment
 cost={2}{G}{G}
+ability=All lands are 1/1 creatures that are still lands.
 timing=enchantment
-requires_groovy_code
 oracle=All lands are 1/1 creatures that are still lands.

@@ -23,6 +23,7 @@ import magic.model.MagicPlayer;
 import magic.model.MagicSource;
 import magic.model.MagicSubType;
 import magic.model.MagicType;
+import magic.model.mstatic.MagicStatic;
 import magic.model.stack.MagicAbilityOnStack;
 import magic.model.stack.MagicItemOnStack;
 
@@ -1007,6 +1008,19 @@ public class MagicTargetFilterFactory {
         }
     };
 
+    /** whatever the source is attached to, also while it is not yet known what type that has */
+    public static final MagicPermanentFilterImpl ATTACHED = new MagicPermanentFilterImpl() {
+        @Override
+        public boolean accept(final MagicSource source, final MagicPlayer player, final MagicPermanent target) {
+            return MagicStatic.acceptLinked(target.getGame(), (MagicPermanent)source, target);
+        }
+
+        @Override
+        public boolean isStatic() {
+            return true;
+        }
+    };
+
     public static final MagicPermanentFilterImpl ENCHANTED_ARTIFACT = new MagicPermanentFilterImpl() {
         @Override
         public boolean accept(final MagicSource source, final MagicPlayer player, final MagicPermanent target) {
@@ -1342,6 +1356,8 @@ public class MagicTargetFilterFactory {
     };
 
     public static final MagicPermanentFilterImpl CREATURE_PLUSONE_COUNTER = creature(MagicCounterType.PlusOne, Control.Any);
+
+    public static final MagicPermanentFilterImpl CREATURE_GOLD_COUNTER = creature(MagicCounterType.Gold, Control.Any);
 
     public static final MagicPermanentFilterImpl CREATURE_LEVEL_COUNTER = creature(MagicCounterType.Level, Control.Any);
 
@@ -2500,6 +2516,7 @@ public class MagicTargetFilterFactory {
         add("creature with a -1/-1 counter on it", CREATURE_MINUSONE_COUNTER);
         add("creature that has a -1/-1 counter on it", CREATURE_MINUSONE_COUNTER);
         add("creature with a level counter on it", CREATURE_LEVEL_COUNTER);
+        add("creature with a gold counter on it", CREATURE_GOLD_COUNTER);
         add("creature that has a fate counter on it", CREATURE_FATE_COUNTER);
         add("creature with a counter on it", CREATURE_WITH_COUNTER);
         add("creature with another Aura attached to it", CREATURE_WITH_ANOTHER_AURA);

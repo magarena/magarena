@@ -7,6 +7,6 @@ subtype=Sliver
 cost={B}{R}
 pt=2/2
 static=all
+ability=All Slivers are colorless.
 timing=main
-requires_groovy_code
 oracle=All Slivers are colorless.
