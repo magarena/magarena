@@ -1,7 +1,9 @@
 package magic.model;
 
 import java.lang.reflect.Field;
-import java.util.Arrays;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 import groovy.lang.GroovyObject;
@@ -17,17 +19,22 @@ import groovy.lang.Reference;
  */
 public final class ValueHash {
 
-    // Groovy stores each value that is used from the code around an object in a field of this type
+    // for a class of a card script the values that are used from the code around it, which Groovy stores in references,
+    // for one in Java also what it is made in, as a filter made from another one uses that
     private static final ClassValue<Field[]> KEPT = new ClassValue<Field[]>() {
         @Override
         protected Field[] computeValue(final Class<?> type) {
-            final Field[] fields = Arrays.stream(type.getDeclaredFields())
-                .filter(field -> field.getType() == Reference.class)
-                .toArray(Field[]::new);
-            for (final Field field : fields) {
-                field.setAccessible(true);
+            final boolean isScript = GroovyObject.class.isAssignableFrom(type);
+            final List<Field> fields = new ArrayList<>();
+            for (Class<?> cls = type; cls != Object.class; cls = cls.getSuperclass()) {
+                for (final Field field : cls.getDeclaredFields()) {
+                    if (isScript ? field.getType() == Reference.class : !Modifier.isStatic(field.getModifiers())) {
+                        field.setAccessible(true);
+                        fields.add(field);
+                    }
+                }
             }
-            return fields;
+            return fields.toArray(new Field[0]);
         }
     };
 
@@ -42,13 +49,14 @@ public final class ValueHash {
         return Long.hashCode(MurmurHash3.hash(keys));
     }
 
-    /** Finds the values of a trigger or static of a card script, which are plain or made once, see ScriptStateCheck. */
-    public static int ofScript(final GroovyObject object) {
+    /** Finds the values, for filters and for what card scripts make, see ScriptStateCheck. */
+    public static int ofKept(final Object object) {
         final Field[] kept = KEPT.get(object.getClass());
         final Object[] values = new Object[kept.length];
         try {
             for (int i = 0; i < kept.length; i++) {
-                values[i] = ((Reference<?>)kept[i].get(object)).get();
+                final Object value = kept[i].get(object);
+                values[i] = value instanceof Reference ? ((Reference<?>)value).get() : value;
             }
         } catch (final IllegalAccessException ex) {
             throw new RuntimeException(ex);

@@ -11,6 +11,13 @@ import magic.model.event.MagicEvent;
 import magic.model.stack.MagicItemOnStack;
 
 public abstract class MagicStackFilterImpl implements MagicTargetFilter<MagicItemOnStack> {
+
+    /** Is of all that it keeps, as it can be made during the game and is part of the state id of a choice. */
+    @Override
+    public int hashCode() {
+        return ValueHash.ofKept(this);
+    }
+
     @Override
     public List<MagicItemOnStack> filter(final MagicSource source) {
         return filter(source, source.getController(), MagicTargetHint.None);
@@ -80,11 +87,6 @@ public abstract class MagicStackFilterImpl implements MagicTargetFilter<MagicIte
     public MagicStackFilterImpl cmcLEQ(int cmc) {
         final MagicStackFilterImpl curr = this;
         return new MagicStackFilterImpl() {
-            // the same each time, as it can be made during the game and is part of the state id of a choice
-            @Override
-            public int hashCode() {
-                return ValueHash.of(this, curr, cmc);
-            }
             @Override
             public boolean accept(final MagicSource source, final MagicPlayer player, final MagicItemOnStack item) {
                 return curr.accept(source, player, item) && item.getConvertedCost() <= cmc;

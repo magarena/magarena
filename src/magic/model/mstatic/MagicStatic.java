@@ -88,7 +88,7 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
     public int hashCode() {
         if (this instanceof GroovyObject) {
             if (scriptHash == 0) {
-                scriptHash = ValueHash.ofScript((GroovyObject)this);
+                scriptHash = ValueHash.ofKept(this);
             }
             return scriptHash;
         }

@@ -60,7 +60,7 @@ public abstract class MagicTrigger<T> implements MagicEventAction,MagicChangeCar
     public int hashCode() {
         if (this instanceof GroovyObject) {
             if (scriptHash == 0) {
-                scriptHash = ValueHash.ofScript((GroovyObject)this);
+                scriptHash = ValueHash.ofKept(this);
             }
             return scriptHash;
         }

@@ -6,9 +6,17 @@ import java.util.List;
 import magic.model.MagicGame;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
+import magic.model.ValueHash;
 import magic.model.event.MagicEvent;
 
 public abstract class MagicPlayerFilterImpl implements MagicTargetFilter<MagicPlayer> {
+
+    /** Is of all that it keeps, as it can be made during the game and is part of the state id of a choice. */
+    @Override
+    public int hashCode() {
+        return ValueHash.ofKept(this);
+    }
+
     @Override
     public List<MagicPlayer> filter(final MagicSource source) {
         return filter(source, source.getController(), MagicTargetHint.None);

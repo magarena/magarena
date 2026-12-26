@@ -23,7 +23,6 @@ import magic.model.MagicPlayer;
 import magic.model.MagicSource;
 import magic.model.MagicSubType;
 import magic.model.MagicType;
-import magic.model.ValueHash;
 import magic.model.mstatic.MagicStatic;
 import magic.model.stack.MagicAbilityOnStack;
 import magic.model.stack.MagicItemOnStack;
@@ -3544,10 +3543,6 @@ public class MagicTargetFilterFactory {
             @Override
             public boolean accept(final MagicSource source, final MagicPlayer player, final MagicCard target) {
                 return target.getName().equalsIgnoreCase(name);
-            }
-            @Override
-            public int hashCode() {
-                return ValueHash.of(this, name);
             }
         };
     }

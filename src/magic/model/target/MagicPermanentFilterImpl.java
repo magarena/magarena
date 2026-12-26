@@ -8,9 +8,17 @@ import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
 import magic.model.MagicType;
+import magic.model.ValueHash;
 import magic.model.event.MagicEvent;
 
 public abstract class MagicPermanentFilterImpl implements MagicTargetFilter<MagicPermanent> {
+
+    /** Is of all that it keeps, as it can be made during the game and is part of the state id of a choice. */
+    @Override
+    public int hashCode() {
+        return ValueHash.ofKept(this);
+    }
+
     @Override
     public List<MagicPermanent> filter(final MagicSource source) {
         return filter(source, source.getController(), MagicTargetHint.None);

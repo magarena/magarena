@@ -16,6 +16,13 @@ import magic.model.ValueHash;
 import magic.model.event.MagicEvent;
 
 public abstract class MagicCardFilterImpl implements MagicTargetFilter<MagicCard> {
+
+    /** Is of all that it keeps, as it can be made during the game and is part of the state id of a choice. */
+    @Override
+    public int hashCode() {
+        return ValueHash.ofKept(this);
+    }
+
     @Override
     public List<MagicCard> filter(final MagicSource source) {
         return filter(source, source.getController(), MagicTargetHint.None);
@@ -221,10 +228,6 @@ public abstract class MagicCardFilterImpl implements MagicTargetFilter<MagicCard
     public MagicCardFilterImpl from(final MagicTargetType location) {
         final MagicCardFilterImpl curr = this;
         return new MagicCardFilterImpl() {
-            @Override
-            public int hashCode() {
-                return ValueHash.of(this, curr, location);
-            }
             @Override
             public boolean accept(final MagicSource source,final MagicPlayer player,final MagicCard target) {
                 return curr.accept(source, player, target);

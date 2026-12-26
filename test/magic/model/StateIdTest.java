@@ -13,6 +13,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 import org.junit.Before;
 import org.junit.BeforeClass;
@@ -50,6 +51,7 @@ import magic.model.target.MagicLegendaryCopiesFilter;
 import magic.model.target.MagicPTTargetFilter;
 import magic.model.target.MagicTarget;
 import magic.model.target.MagicTargetFilterFactory;
+import magic.model.target.MagicTargetFilterFactory.Control;
 import magic.model.target.MagicTargetType;
 import magic.model.target.Operator;
 import magic.model.trigger.AtEndOfTurnTrigger;
@@ -288,6 +290,34 @@ public class StateIdTest {
         }
         checkWaiting("win", perm -> new MagicCoinFlipEvent(waiting(perm, MagicChoice.NONE, MagicPayedCost.NOT_SPELL), action, MagicEventAction.NONE), ids);
         checkWaiting("lose", perm -> new MagicCoinFlipEvent(waiting(perm, MagicChoice.NONE, MagicPayedCost.NOT_SPELL), MagicEventAction.NONE, action), ids);
+    }
+
+    @Test
+    public void filtersMadeFromOthers() {
+        final List<Supplier<Object>> filters = Arrays.asList(
+            () -> MagicTargetFilterFactory.card(MagicType.Artifact),
+            () -> MagicTargetFilterFactory.card(MagicType.Artifact).cmcLT(3),
+            () -> MagicTargetFilterFactory.card(MagicType.Artifact).cmcLT(4),
+            () -> MagicTargetFilterFactory.card(MagicType.Artifact).cmcLEQ(3),
+            () -> MagicTargetFilterFactory.card(MagicType.Creature).cmcLT(3),
+            () -> MagicTargetFilterFactory.card(MagicType.Creature).cmcLT(3).from(MagicTargetType.Hand),
+            () -> MagicTargetFilterFactory.card(MagicType.Creature).cmcLT(3).from(MagicTargetType.Graveyard),
+            () -> MagicTargetFilterFactory.permanent(MagicType.Creature, Control.Any),
+            () -> MagicTargetFilterFactory.permanent(MagicType.Creature, Control.You),
+            () -> MagicTargetFilterFactory.permanent(MagicType.Creature, Control.You).cmcLEQ(3),
+            () -> MagicTargetFilterFactory.permanent(MagicType.Artifact, Control.You).cmcLEQ(3),
+            () -> MagicTargetFilterFactory.permanent(MagicType.Artifact, Control.You).cmcLEQ(3).andAttacking(),
+            () -> MagicTargetFilterFactory.creature(MagicCounterType.PlusOne, Control.You),
+            () -> MagicTargetFilterFactory.creature(MagicCounterType.MinusOne, Control.You),
+            () -> MagicTargetFilterFactory.spell(MagicType.Artifact).cmcLEQ(3),
+            () -> MagicTargetFilterFactory.spell(MagicType.Creature).cmcLEQ(3)
+        );
+        final Set<Integer> ids = new HashSet<>();
+        for (int i = 0; i < filters.size(); i++) {
+            final int id = filters.get(i).get().hashCode();
+            assertEquals("filter " + i, id, filters.get(i).get().hashCode());
+            assertTrue("filter " + i + " has the id of another one", ids.add(id));
+        }
     }
 
     /** Changing one as it is used would change the state id, and what is picked in other copies of the game. */

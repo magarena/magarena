@@ -3,7 +3,6 @@ package magic.model.target;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
-import magic.model.ValueHash;
 
 // Permanent reference can not be used because game is copied.
 public class MagicOtherPermanentTargetFilter extends MagicPermanentFilterImpl {
@@ -31,11 +30,5 @@ public class MagicOtherPermanentTargetFilter extends MagicPermanentFilterImpl {
     @Override
     public boolean acceptType(final MagicTargetType targetType) {
         return targetFilter.acceptType(targetType);
-    }
-
-    // the same each time, as it is made during the game and is part of the state id of a choice
-    @Override
-    public int hashCode() {
-        return ValueHash.of(this, targetFilter, id);
     }
 }

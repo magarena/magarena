@@ -25,6 +25,7 @@ import magic.model.event.MagicEventAction;
 import magic.model.event.MagicTapManaActivation;
 import magic.model.mstatic.MagicStatic;
 import magic.model.target.MagicCardFilterImpl;
+import magic.model.target.MagicPermanentFilterImpl;
 import magic.model.target.MagicStackFilterImpl;
 import magic.model.target.MagicTargetFilter;
 import magic.model.target.MagicTargetFilterFactory;
@@ -33,7 +34,7 @@ import magic.model.trigger.MagicTrigger;
 
 /**
  * What is made in Java during the game and never changes has its own hash code, see ValueHash. It has to be of all that is
- * kept, or different states have the same id. For triggers and statics of card scripts this is done by ValueHash.
+ * kept, or different states have the same id. For filters and what card scripts make this is done by ValueHash.
  */
 public class KeptValuesTest {
 
@@ -78,7 +79,8 @@ public class KeptValuesTest {
 
     private static boolean hasOwnHash(final Class<?> type) {
         return UNCHANGING.stream().anyMatch(cls -> cls.isAssignableFrom(type)) &&
-            Arrays.stream(type.getDeclaredMethods()).anyMatch(method -> method.getName().equals("hashCode"));
+            (MagicTargetFilter.class.isAssignableFrom(type) ||
+            Arrays.stream(type.getDeclaredMethods()).anyMatch(method -> method.getName().equals("hashCode")));
     }
 
     /** Without the constructor, as only what is kept matters. */
@@ -107,6 +109,8 @@ public class KeptValuesTest {
             return list;
         } else if (type == MagicAmount.class) {
             return isOther ? MagicAmountFactory.XCost : MagicAmountFactory.One;
+        } else if (type == MagicPermanentFilterImpl.class) {
+            return isOther ? MagicTargetFilterFactory.LAND : MagicTargetFilterFactory.CREATURE;
         } else if (type == MagicCardFilterImpl.class) {
             return MagicTargetFilterFactory.cardName(isOther ? "b" : "a");
         } else if (type == MagicStackFilterImpl.class) {
@@ -147,13 +151,13 @@ public class KeptValuesTest {
     @Test
     public void hashHasAllThatIsKept() throws Exception {
         final List<Class<?>> classes = getClasses();
-        assertTrue("found " + classes.size(), classes.size() > 50);
+        assertTrue("found " + classes.size(), classes.size() > 200);
         final List<String> missing = new ArrayList<>();
         for (final Class<?> type : classes) {
             final Object object = create(type);
             final List<Field> kept = new ArrayList<>();
             for (final Field field : type.getDeclaredFields()) {
-                if (!Modifier.isStatic(field.getModifiers()) && !field.getName().startsWith("this$")) {
+                if (!Modifier.isStatic(field.getModifiers()) && (MagicTargetFilter.class.isAssignableFrom(field.getType()) || !field.getName().startsWith("this$"))) {
                     field.setAccessible(true);
                     field.set(object, getValue(field.getType(), false));
                     kept.add(field);
