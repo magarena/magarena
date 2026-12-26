@@ -13,9 +13,9 @@ import magic.model.MagicSubType;
 /**
  * Grammar for keyword abilities, such as "Cycling {2}", or a list of them, such as "Flying, haste".
  * <p>
- * The keywords are those of {@link MagicAbility}, so a new one only has to be added there. Only those
- * with arguments other than numbers and costs have a rule here. Every keyword is labelled with its ability,
- * and the names of its captures are those of the arguments of that ability.
+ * The keywords are those of {@link MagicAbility}, so a new one only has to be added there, unless it has
+ * another kind of argument. Every keyword is labelled with its ability, and the names of its captures
+ * are those of the arguments of that ability.
  */
 final class KeywordGrammar {
 
@@ -47,23 +47,35 @@ final class KeywordGrammar {
         BY_NAME.forEach((name, ability) -> keyword(g, ability, name, ability.getKeyword().getArguments()));
         protection(g);
         typeCycling(g);
-        withDescription(g);
+        g.labelled("Unlisted", MagicAbility.EquipCond, "equip <cost:Mana> to a <wordrun:BarePermanent>");
+        g.rule("Enchanted", "<Permanent>", "creature with another aura attached to it");
+        g.rule("Championed", "creature", "<SubType>", "<SubType> or <SubType>");
     }
 
-    /**
-     * Adds a keyword to those that can be part of a list if it has no cost. The others stand by themselves,
-     * as a cost may have a comma, unless it is just mana. A cost that is more than that comes after a dash.
-     */
+    /** Adds the ways to write a keyword, given the text so far and the arguments that are left. */
     private static void keyword(final Grammar g, final MagicAbility ability, final String text, final List<MagicKeyword.Argument> arguments) {
         if (arguments.isEmpty()) {
-            g.labelled(text.contains("Costs>") ? "Unlisted" : text.contains("Mana>") ? "WithMana" : "Listed", ability, text);
+            g.labelled(form(text), ability, text);
             return;
         }
         final MagicKeyword.Argument first = arguments.get(0);
-        for (final char separator : first.getSeparators().toCharArray()) {
-            final boolean isDash = separator == MagicKeyword.DASH;
-            keyword(g, ability, text + (isDash ? " " + separator + " " : " ") + argument(first.getKind(), isDash), arguments.subList(1, arguments.size()));
+        for (final String separator : first.getSeparators()) {
+            final boolean isDash = separator.equals(MagicKeyword.DASH);
+            keyword(g, ability,
+                text + (isDash ? " " + separator + " " : separator) + argument(first.getKind(), isDash),
+                arguments.subList(1, arguments.size())
+            );
         }
+    }
+
+    /** Only a keyword with nothing but numbers can be in a list, as what follows the others may have a comma. */
+    private static String form(final String text) {
+        if (text.contains("Effects>")) {
+            return "WithEffect";
+        } else if (text.contains("Mana>")) {
+            return "WithMana";
+        }
+        return text.replace("<number:Number>", "").contains("<") ? "Unlisted" : "Listed";
     }
 
     private static String argument(final MagicKeyword.Kind kind, final boolean isAfterDash) {
@@ -72,8 +84,20 @@ final class KeywordGrammar {
                 return "<number:Number>";
             case Mana:
                 return "<manacost:Mana>";
-            default:
+            case Cost:
+                // more than just mana only comes after a dash
                 return isAfterDash ? "<cost:Costs>" : "<cost:Mana>";
+            case Permanents:
+                return "<wordrun:BarePermanents>";
+            case Enchanted:
+                return "<wordrun:Enchanted>";
+            case Championed:
+                return "<An> <any:Championed>";
+            case Effect:
+                // has a period of its own
+                return "<effect:Effects>";
+            default:
+                throw new IllegalArgumentException("no rule for " + kind);
         }
     }
 
@@ -92,17 +116,5 @@ final class KeywordGrammar {
         g.rule("TypeCycling", "<SubTypeCycling>", "basic landcycling");
         g.labelled("WithMana", MagicAbility.TypeCycling, "<typecycling:TypeCycling> <cost:Mana>");
         g.labelled("Unlisted", MagicAbility.TypeCycling, "<typecycling:TypeCycling> \u2014 <cost:Cost>");
-    }
-
-    private static void withDescription(final Grammar g) {
-        g.labelled("Unlisted", MagicAbility.EquipCond, "equip <cost:Mana> to a <wordrun:BarePermanent>");
-        g.labelled("Unlisted", MagicAbility.Affinity, "affinity for <wordrun:BarePermanents>");
-        g.labelled("Unlisted", MagicAbility.Champion, "champion <An> <any:Championed>");
-        g.rule("Championed", "creature", "<SubType>", "<SubType> or <SubType>");
-        g.labelled("Unlisted", MagicAbility.Enchant, "enchant <wordrun:Enchanted>");
-        g.rule("Enchanted", "<Permanent>", "creature with another aura attached to it");
-
-        // the effect has a period of its own
-        g.labelled("WithEffect", MagicAbility.Tribute, "tribute <number:Number> effect <effect:Effects>");
     }
 }

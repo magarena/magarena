@@ -209,9 +209,6 @@ public class TargetGrammarTest {
     @Test
     public void everyKeywordIsKnownInDescriptions() {
         for (final String keyword : KeywordGrammar.byName().keySet()) {
-            if (keyword.equals("protection from colored spells")) {
-                continue;
-            }
             for (final String target : Arrays.asList("creature with %s", "creatures with %s", "card with %s from your graveyard", "spell with %s")) {
                 final String text = String.format(target, keyword);
                 if (!keyword.equals("scavenge") || text.startsWith("card")) {

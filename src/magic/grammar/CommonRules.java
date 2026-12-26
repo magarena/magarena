@@ -110,8 +110,8 @@ final class CommonRules {
 
     private static void keywords(final Grammar g) {
         final Map<Boolean, List<String>> names = KeywordGrammar.byName().keySet().stream()
-            // the first has a rule of its own, as it must be payable, and the other is changed by toSingular
-            .filter(name -> !name.matches("scavenge|protection from colored spells"))
+            // has a rule of its own for cards, as it must be payable
+            .filter(name -> !name.equals("scavenge"))
             .collect(Collectors.partitioningBy(name -> name.contains(" ")));
         g.terminal("KeywordWord", Terminal.words(names.get(false)));
         g.rule("Keyword", "<KeywordWord>");

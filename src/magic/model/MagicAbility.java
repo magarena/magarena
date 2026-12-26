@@ -371,7 +371,7 @@ public enum MagicAbility {
             card.add(new RampageTrigger(n));
         }
     },
-    Champion("champion (a |an )?" + ARG.ANY,-10) {
+    Champion(keyword("champion", CHAMPIONED),-10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(new ChampionTrigger(ARG.any(arg)));
@@ -611,7 +611,7 @@ public enum MagicAbility {
             card.add(MagicMorphCastActivation.Megamorph);
         }
     },
-    Affinity("affinity for " + ARG.WORDRUN, 10) {
+    Affinity(keyword("affinity", FOR_PERMANENTS), 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicCardDefinition cardDef = (MagicCardDefinition)card;
@@ -688,7 +688,7 @@ public enum MagicAbility {
             card.add(DamageIsDealtTrigger.Poisonous(n));
         }
     },
-    Tribute("tribute " + ARG.NUMBER + " effect " + ARG.EFFECT, 10) {
+    Tribute(keyword("tribute", NUMBER, EFFECT), 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int n = ARG.number(arg);
@@ -1726,7 +1726,7 @@ public enum MagicAbility {
             card.add(MagicStatic.ControlEnchanted);
         }
     },
-    Enchant("Enchant " + ARG.WORDRUN, 0) {
+    Enchant(keyword("enchant", ENCHANTED), 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             //Cannot implement target pickers
