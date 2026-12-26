@@ -4,6 +4,6 @@ value=2.079
 rarity=C
 type=Instant
 cost={2}{U}
+effect=Counter target spell unless its controller pays {1} for each card in your hand.
 timing=counter
-requires_groovy_code
 oracle=Counter target spell unless its controller pays {1} for each card in your hand.

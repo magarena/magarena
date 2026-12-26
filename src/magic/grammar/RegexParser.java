@@ -45,7 +45,8 @@ import magic.model.target.MagicTargetType;
  */
 final class RegexParser implements RulesParser {
 
-    private static final String COMMA = "\\s*,\\s*";
+    // but not the one in "half your life, rounded up"
+    private static final String COMMA = "\\s*,(?!\\s*rounded)\\s*";
 
     private static final Pattern INTERVENING_IF = Pattern.compile("if " + ARG.COND + ", " + ARG.ANY, Pattern.CASE_INSENSITIVE);
 

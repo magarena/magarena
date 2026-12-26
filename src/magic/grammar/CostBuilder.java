@@ -65,6 +65,9 @@ final class CostBuilder {
         boolean hasMana = false;
         for (final ParseTree cost : inOrder(costs)) {
             if (!hasMana && cost.getLabel() == MagicCostEvent.PayMana) {
+                if (cost.capture("wordrun") != null) {
+                    throw new ScriptParseException("unsupported cost to cast \"" + cost.getText() + "\"");
+                }
                 final String mana = cost.capture("manacost");
                 events.add(manaToCast(cost.getText().replace(mana, "alt mana cost " + mana), mana));
                 hasMana = true;

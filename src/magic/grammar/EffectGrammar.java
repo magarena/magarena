@@ -1,5 +1,9 @@
 package magic.grammar;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
 import magic.model.MagicAbility;
 import magic.model.event.MagicRuleEventAction;
 
@@ -743,10 +747,16 @@ final class EffectGrammar {
             g.labelled("Countered", EffectBuilder.Target.CHOICE, "target " + item);
         }
         effect(g, MagicRuleEventAction.CounterSpell, "counter <items:Countered>");
-        effect(g, MagicRuleEventAction.CounterUnless, "counter <items:Countered> unless its controller pays <cost:Mana>");
-        effect(g, MagicRuleEventAction.CounterSpellToExile,
-            "counter <items:Countered> . if that spell is countered this way , exile it instead of putting it into its owner's graveyard"
-        );
+        final String toExile = " . if that spell is countered this way , <exile:Exile> it instead of putting it into its owner's graveyard";
+        g.rule("Exile", "exile");
+        final String unless = "counter <items:Countered> unless its controller pays ";
+        final List<String> payments = new ArrayList<>(Arrays.asList(CostGrammar.countedMana("cost")));
+        payments.add("<cost:Mana>");
+        for (final String payment : payments) {
+            effect(g, MagicRuleEventAction.CounterUnless, unless + payment);
+            effect(g, MagicRuleEventAction.CounterUnless, unless + payment + toExile);
+        }
+        effect(g, MagicRuleEventAction.CounterSpellToExile, "counter <items:Countered>" + toExile);
 
         effect(g, MagicRuleEventAction.CopySpell, "copy <choice:CopiedSpell> . you may choose new targets for the copy");
         effect(g, MagicRuleEventAction.CopySpell, "copy <choice:CopiedSpell> . you may choose new targets for that copy");

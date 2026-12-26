@@ -52,4 +52,18 @@ public class MagicManaCostTest {
         MagicManaCost phy = MagicManaCost.create("{R/P}{G/P}{W/P}");
         assertEquals("{W/P}", phy.reducedBy(MagicManaCost.create("{R}{G}{U}")).toString());
     }
+
+    @Test
+    public void testTimes() {
+        assertEquals("{6}", MagicManaCost.create("{2}").times(3).getText());
+        assertEquals("{3}", MagicManaCost.create("{X}").times(3).getText());
+        assertEquals("{0}", MagicManaCost.create("{1}").times(0).getText());
+        MagicManaCost.create("{2}").checkCountable();
+        MagicManaCost.create("{X}").checkCountable();
+    }
+
+    @Test(expected = RuntimeException.class)
+    public void testColoredManaIsNotCountable() {
+        MagicManaCost.create("{R}").checkCountable();
+    }
 }

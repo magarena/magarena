@@ -5,6 +5,6 @@ value=3.034
 rarity=C
 type=Instant
 cost={X}{W}{U}
+effect=Counter target spell unless its controller pays {X}.~You gain X life.
 timing=counter
-requires_groovy_code
 oracle=Counter target spell unless its controller pays {X}. You gain X life.

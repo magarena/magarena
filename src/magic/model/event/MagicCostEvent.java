@@ -5,6 +5,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import magic.model.ARG;
+import magic.model.MagicAmount;
+import magic.model.MagicAmountFactory;
 import magic.model.MagicCard;
 import magic.model.MagicCounterType;
 import magic.model.MagicLocationType;
@@ -178,6 +180,12 @@ public enum MagicCostEvent {
             return source -> new MagicPayLifeEvent(source, number);
         }
     },
+    PayHalfLife("Pay half your life, rounded up") {
+        @Override
+        public Function<MagicSource, MagicEvent> getEvent(final RuleMatch arg) {
+            return source -> new MagicPayLifeEvent(source, source.getController().getHalfLifeRoundUp());
+        }
+    },
     PayEnergy("Pay " + ARG.ENERGY) {
         @Override
         public Function<MagicSource, MagicEvent> getEvent(final RuleMatch arg) {
@@ -223,11 +231,16 @@ public enum MagicCostEvent {
             return source -> new MagicAddCounterChosenEvent(source, counterType);
         }
     },
-    PayMana("(pay )?" + ARG.MANACOST) {
+    PayMana("(pay )?" + ARG.MANACOST + ARG.EACH) {
         @Override
         public Function<MagicSource, MagicEvent> getEvent(final RuleMatch arg) {
             final MagicManaCost cost = MagicManaCost.create(ARG.manacost(arg));
-            return source -> new MagicPayManaCostEvent(source, cost);
+            final MagicAmount count = ARG.each(arg);
+            if (count == MagicAmountFactory.One) {
+                return source -> new MagicPayManaCostEvent(source, cost);
+            }
+            cost.checkCountable();
+            return source -> new MagicPayManaCostEvent(source, cost.times(count.getPositiveAmount(source, source.getController())));
         }
     },
     AltManaCost("(pay )?alt mana cost " + ARG.MANACOST) {
@@ -343,7 +356,8 @@ public enum MagicCostEvent {
     public static final MagicCostEvent build(final String cost) {
         for (final MagicCostEvent rule : values()) {
             final Matcher arg = rule.matcher(cost);
-            if (arg.matches() && (arg.groupCount() == 0 || rule.getEvent(RuleMatch.of(arg)).apply(MagicPermanent.NONE).isValid())) {
+            // mana cannot be anything else, and how much it is may depend on the game
+            if (arg.matches() && (arg.groupCount() == 0 || rule == PayMana || rule.getEvent(RuleMatch.of(arg)).apply(MagicPermanent.NONE).isValid())) {
                 return rule;
             }
         }

@@ -407,7 +407,8 @@ public enum MagicRuleEventAction {
         }
     },
     CounterUnless(
-        "counter " + ARG.ITEMS + " unless its controller pays (?<cost>[^\\.]*)",
+        "counter " + ARG.ITEMS + " unless its controller pays (?<cost>[^ ,\\.]*)" + ARG.EACH +
+        "(?<exile>\\. if that spell is countered this way, exile it instead of putting it into its owner's graveyard)?",
         MagicTargetHint.Negative,
         MagicTiming.Counter,
         "Counter"
@@ -415,13 +416,24 @@ public enum MagicRuleEventAction {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicManaCost cost = MagicManaCost.create(matcher.group("cost"));
+            final MagicAmount each = ARG.each(matcher);
+            final MagicAmount count = cost.hasX() && each == MagicAmountFactory.One ? MagicAmountFactory.XCost : each;
+            if (count != MagicAmountFactory.One) {
+                cost.checkCountable();
+            }
+            final MagicLocationType toLocation = matcher.group("exile") != null ? MagicLocationType.Exile : MagicLocationType.Graveyard;
             final Function<MagicEvent, List<MagicItemOnStack>> items = ARG.items(matcher);
             return (game, event) -> {
+                final int number = count.getPositiveAmount(event);
+                if (count != MagicAmountFactory.One) {
+                    game.logAppendValue(event.getPlayer(), number);
+                }
                 for (final MagicItemOnStack item : items.apply(event)) {
                     game.addEvent(new MagicCounterUnlessEvent(
                         event.getSource(),
                         item,
-                        cost
+                        count == MagicAmountFactory.One ? cost : cost.times(number),
+                        toLocation
                     ));
                 }
             };

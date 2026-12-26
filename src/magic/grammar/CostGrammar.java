@@ -23,9 +23,15 @@ final class CostGrammar {
         g.terminal("Mana", Terminal.token(
             Terminal.matching("(\\{(" + CommonRules.NUMBER + "|[" + COLORS + "cxs]|[2" + COLORS + "]/[" + COLORS + "p])\\})+"), "{0}", "{2}{R}", "{X}", "{G/W}"
         ));
+        g.terminal("GenericMana", Terminal.token(Terminal.matching("\\{" + CommonRules.NUMBER + "\\}"), "{1}", "{2}"));
+        g.rule("XMana", "{x}");
         g.terminal("Energy", Terminal.token(Terminal.matching("(\\{e\\})+"), "{E}", "{E}{E}{E}"));
         cost(g, MagicCostEvent.PayMana, "<manacost:Mana>", "pay <manacost:Mana>");
+        for (final String counted : countedMana("manacost")) {
+            cost(g, MagicCostEvent.PayMana, "pay " + counted);
+        }
         cost(g, MagicCostEvent.PayLife, "pay <number:Number> life");
+        cost(g, MagicCostEvent.PayHalfLife, "pay half your life , rounded up");
         cost(g, MagicCostEvent.PayEnergy, "pay <energy:Energy>");
         cost(g, MagicCostEvent.TapSelf, "{t}");
         cost(g, MagicCostEvent.UntapSelf, "{q}");
@@ -35,6 +41,14 @@ final class CostGrammar {
         permanents(g);
         cards(g);
         counters(g);
+    }
+
+    /** mana that depends on how many there are of something */
+    static String[] countedMana(final String name) {
+        return new String[]{
+            "<" + name + ":GenericMana> " + TargetGrammar.FOR_EACH,
+            "<" + name + ":XMana> " + TargetGrammar.WHERE_X,
+        };
     }
 
     private static void cost(final Grammar g, final MagicCostEvent event, final String... alternatives) {

@@ -393,6 +393,18 @@ public class MagicManaCost implements MagicCopyable {
         return create("{"+amount+"}");
     }
 
+    /** Throws an exception if {@link #times} cannot be used, which is only for {X} or some generic mana. */
+    public void checkCountable() {
+        if (!costText.matches("\\{(X|\\d+)\\}")) {
+            throw new RuntimeException("cannot count \"" + costText + "\"");
+        }
+    }
+
+    /** {X} if X is the number, or this generic mana that number of times. */
+    public MagicManaCost times(final int number) {
+        return create(hasX() ? number : number * getConvertedCost());
+    }
+
     public MagicManaCost reduce(final MagicCostManaType type, final int amt) {
         return increase(type, -amt);
     }
