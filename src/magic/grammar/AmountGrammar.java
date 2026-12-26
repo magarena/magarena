@@ -52,11 +52,10 @@ final class AmountGrammar {
             "creature blocking it",
             "<BarePermanent> defending player controls",
             "<ListOfCores> you control",
-            "card named <Name> in <CardZone>",
             "<Card> in <CardZone>",
             "<SpellType> and <SpellType> card in <CardZone>"
         );
-        g.rule("CardZone", "your hand", "your graveyard", "all graveyards", "your opponents' graveyards");
+        g.rule("CardZone", "your hand", "<Graveyards>");
     }
 
     private static void amounts(final Grammar g) {
@@ -81,9 +80,7 @@ final class AmountGrammar {
             "other <SomeOfGroup> on the battlefield",
             "<GroupNouns> defending player controls",
             "<GroupNouns> <GroupQualifier> defending player controls",
-            "<Cards> in <CardZone>",
-            "<SpellType> and <SpellType> cards in <CardZone>",
-            "<Cards> named <Name> in <CardZone>"
+            "<Cards> in <CardZone>"
         );
     }
 }

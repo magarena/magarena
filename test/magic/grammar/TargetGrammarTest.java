@@ -45,11 +45,16 @@ public class TargetGrammarTest {
     private static final Pattern ANYTHING = Pattern.compile("((all|each|an?|the) )?(cards?|permanents?)( (from|in) .*)?", Pattern.CASE_INSENSITIVE);
 
     private static Set<String> descriptions;
+    // "bolas" and "octopus" are not the plural of anything, but are changed as if they were, unlike words with "_"
+    private static List<String> changedSubTypes;
 
     @BeforeClass
     public static void loadDescriptions() {
         descriptions = GrammarTesting.loadDescriptions();
         assertTrue("found only " + descriptions.size() + " descriptions", descriptions.size() > 1000);
+        changedSubTypes = AbilityGrammar.getGrammar().getTerminal("<SubType>").getSamples().stream()
+            .filter(type -> type.contains("_") || !MagicTargetFilterFactory.toSingular(type).equals(type))
+            .collect(Collectors.toList());
     }
 
     @Test
@@ -148,6 +153,42 @@ public class TargetGrammarTest {
         assertEquals(0, several.parse("creature with flying").size());
     }
 
+    /** Every sentence has the same descriptions of cards, and each of them has a filter. */
+    @Test
+    public void cardIsDescribedTheSameEverywhere() {
+        for (final String card : Arrays.asList(
+            "creature card", "artifact or creature card", "nonbasic land card", "legendary creature card with flying",
+            "creature card with converted mana cost 3 or less", "instant or sorcery card", "nonland, noncreature card", "card named Kookus"
+        )) {
+            assertNotNull(card, TargetBuilder.buildOrThrow(card + " from your graveyard"));
+            for (final String text : Arrays.asList(
+                "{T}: Return target " + card + " from your graveyard to your hand.",
+                "{T}: Search your library for a " + card + ", reveal it, put it into your hand, then shuffle your library.",
+                "Discard a " + card + ": Draw a card.",
+                "Exile a " + card + " from your graveyard: Draw a card.",
+                "SN gets +1/+1 as long as there is a " + card + " in your graveyard.",
+                "SN gets +1/+1 for each " + card + " in your graveyard."
+            )) {
+                assertEquals(text, 1, AbilityGrammar.parse(text).size());
+                GrammarTesting.viaGrammar(text);
+            }
+        }
+    }
+
+    /** Whatever the other sentences accept as cards must be known here. */
+    @Test
+    public void describedCardHasFilter() {
+        final Random random = new Random(4);
+        final Set<String> unknown = new TreeSet<>();
+        for (int i = 0; i < 8000; i++) {
+            final String text = AbilityGrammar.getGrammar().generate(i % 2 == 0 ? "Card" : "Cards", random) + " from your graveyard";
+            if (!hasChangedSubType(text) && buildOrNull(() -> TargetBuilder.buildOrThrow(text)) == null) {
+                unknown.add(text);
+            }
+        }
+        assertNone("unknown", new ArrayList<>(unknown));
+    }
+
     /** Whatever the other sentences accept as permanents must be known here. */
     @Test
     public void describedPermanentHasFilter() {
@@ -155,16 +196,12 @@ public class TargetGrammarTest {
         final Random random = new Random(3);
         final Set<String> unknown = new TreeSet<>();
         final EarleyParser group = new EarleyParser(grammar, "SomeOfGroup");
-        // "bolas" and "octopus" are not the plural of anything, but are changed as if they were, unlike words with "_"
-        final List<String> changed = grammar.getTerminal("<SubType>").getSamples().stream()
-            .filter(type -> type.contains("_") || !MagicTargetFilterFactory.toSingular(type).equals(type))
-            .collect(Collectors.toList());
         int compared = 0;
         for (final String rule : Arrays.asList("Permanent", "Permanents", "SomeOfGroup", "EachOfGroup", "Targeted")) {
             for (int i = 0; i < 4000; i++) {
                 final String text = grammar.generate(rule, random);
                 // the last one is only for an effect that is replaced by one for each player
-                if (changed.stream().anyMatch(type -> (" " + text + " ").matches(".* (non-)?" + type + "s?[ ,].*")) || text.contains("that player controls")) {
+                if (hasChangedSubType(text) || text.contains("that player controls")) {
                     continue;
                 }
                 // for three or more kinds there are only filters if each is a single word
@@ -179,6 +216,10 @@ public class TargetGrammarTest {
         }
         assertTrue("compared only " + compared, compared > 10000);
         assertNone("unknown", new ArrayList<>(unknown));
+    }
+
+    private static boolean hasChangedSubType(final String text) {
+        return changedSubTypes.stream().anyMatch(type -> (" " + text + " ").matches(".* (non-)?" + type + "s?[ ,].*"));
     }
 
     /** Text that no card uses yet must not get another meaning than it has with the regex. */

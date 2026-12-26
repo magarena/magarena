@@ -124,11 +124,6 @@ public final class ConditionGrammar {
     }
 
     private static void cards(final Grammar g) {
-        g.rule("CardAdjective", "<Color>", "<NonColor>", "<SubType>", "<PermanentType>", "<NonPermanentType>", "<SpellType>", "<Quality>");
-        g.rule("CardAdjectives", "<CardAdjective>", "<CardAdjectives> <CardAdjective>");
-        g.rule("Card", "card", "<CardAdjectives> card");
-        g.rule("Cards", "cards", "<CardAdjectives> cards", "<SpellType> and/or <SpellType> cards");
-
         condition(g, ConditionBuilder.Kind.GraveyardAtLeast,
             "there are <amount:Amount> or more <wordrun:Cards> in your graveyard",
             "you have <amount:Amount> or more <wordrun:Cards> in your graveyard",

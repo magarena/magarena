@@ -538,40 +538,16 @@ final class EffectGrammar {
     }
 
     private static void describedCards(final Grammar g) {
-        g.rule("CardWord", "<CardAdjective>", "<NonSubType>", "permanent", "basic", "nonlegendary");
-        g.rule("CardWords", "<CardWord>", "<CardWords> <CardWord>");
-        CommonRules.list(g, "ListOfWords", "CardWords", "or");
-        g.rule("OneOfWords",
-            "<CardWords>",
-            "<CardWords> or <CardWords>",
-            "<ListOfWords>",
-            "<NonPermanentType> , <NonPermanentType>"
-        );
-        g.rule("DescribedCard", "card", "card <CardQualifier>", "<OneOfWords> card", "<OneOfWords> card <CardQualifier>");
-        g.rule("DescribedCards",
-            "cards", "cards <CardQualifier>",
-            "<CardWords> cards", "<CardWords> cards <CardQualifier>", "<CardWords> and <CardWords> cards"
-        );
-        g.rule("CardQualifier",
-            "with converted mana cost <Number>",
-            "with converted mana cost <Number> <Bound>",
-            "with power <Number> <Bound>",
-            "with <Keyword>",
-            "with <OneOfKeywords>",
-            "with a basic land type",
-            "named <Name>"
-        );
-
         g.labelled("GraveyardCards", EffectBuilder.Target.CHOICE, "<CardInGraveyard>");
-        g.labelled("GraveyardCards", EffectBuilder.Target.CHOICE, "<An> <DescribedCard> from your graveyard");
+        g.labelled("GraveyardCards", EffectBuilder.Target.CHOICE, "<An> <Card> from your graveyard");
         g.labelled("GraveyardCards", EffectBuilder.Target.GROUP, "<CardsInGraveyards>");
         g.labelled("ExiledCards", EffectBuilder.Target.CHOICE, "<CardInGraveyard>");
-        g.labelled("ExiledCards", EffectBuilder.Target.CHOICE, "<An> <DescribedCard> from your hand");
+        g.labelled("ExiledCards", EffectBuilder.Target.CHOICE, "<An> <Card> from your hand");
         g.labelled("ExiledCards", EffectBuilder.Target.GROUP, "<CardsInGraveyards>");
-        g.rule("CardInGraveyard", "target <DescribedCard> from <AGraveyard>", "another target <DescribedCard> from <AGraveyard>");
-        g.rule("CardsInGraveyards", "all <DescribedCards> from <Graveyards>");
-        g.rule("AGraveyard", "your graveyard", "a graveyard", "an opponent's graveyard", "that player's graveyard");
-        g.rule("Graveyards", "your graveyard", "all graveyards", "your opponents' graveyards");
+        for (final String graveyard : new String[]{"<AGraveyard>", "that player's graveyard"}) {
+            g.rule("CardInGraveyard", "target <Card> from " + graveyard, "another target <Card> from " + graveyard);
+        }
+        g.rule("CardsInGraveyards", "all <Cards> from <Graveyards>");
     }
 
     private static void graveyardAndHand(final Grammar g) {
@@ -584,7 +560,7 @@ final class EffectGrammar {
         ontoBattlefield(g, MagicRuleEventAction.Reanimate, "return <cards:GraveyardCards> to the battlefield");
 
         ontoBattlefield(g, MagicRuleEventAction.FromHandToBattlefield, "put <card:CardFromHand> onto the battlefield");
-        g.rule("CardFromHand", "<An> <DescribedCard> from your hand");
+        g.rule("CardFromHand", "<An> <Card> from your hand");
         ontoBattlefield(g, MagicRuleEventAction.Reanimate2, "put <cards:GraveyardCards> onto the battlefield under your control");
 
         g.rule("ReturnedStatus", "<TokenStatus>", "flipped");
@@ -610,9 +586,9 @@ final class EffectGrammar {
         effect(g, MagicRuleEventAction.ReclaimCards, "put <cards:GraveyardCards> on top of <OneOwners> library");
         effect(g, MagicRuleEventAction.TuckCards, "put <cards:GraveyardCards> on the bottom of <OneOwners> library");
         g.rule("OneOwners", "your", "its owner's");
-        effect(g, MagicRuleEventAction.RecoverRandomCards, "return <amount:An> <wordrun:DescribedCard> at random from your graveyard to your hand");
+        effect(g, MagicRuleEventAction.RecoverRandomCards, "return <amount:An> <wordrun:Card> at random from your graveyard to your hand");
         effect(g, MagicRuleEventAction.RecoverRandomCards,
-            "return <amount:Amount> <wordrun:DescribedCards> at random from your graveyard to your hand"
+            "return <amount:Amount> <wordrun:Cards> at random from your graveyard to your hand"
         );
         effect(g, MagicRuleEventAction.ExilePlayerGraveyard, "exile all cards from <players:OnePlayers> graveyard");
 
@@ -644,7 +620,7 @@ final class EffectGrammar {
         g.rule("LibraryOwners", "your", "his or her");
 
         final String reveal = "reveal the top <amount:AmountOrX> cards of your library . "
-            + "put all <wordrun:DescribedCards> revealed this way into your hand and the rest ";
+            + "put all <wordrun:Cards> revealed this way into your hand and the rest ";
         effect(g, MagicRuleEventAction.RevealToHand, reveal + "<graveyard:IntoGraveyard>");
         effect(g, MagicRuleEventAction.RevealToHand, reveal + "<bottom:OnBottom>");
         g.rule("IntoGraveyard", "into your graveyard");
@@ -652,7 +628,7 @@ final class EffectGrammar {
         for (final String then : new String[]{"", "then "}) {
             effect(g, MagicRuleEventAction.TutorTopReveal,
                 "look at the top <amount:AmountOrX> cards of your library . "
-                    + "you may reveal <An> <wordrun:DescribedCard> from among them and put it into your hand . "
+                    + "you may reveal <An> <wordrun:Card> from among them and put it into your hand . "
                     + then + "put the rest <OnBottom>"
             );
         }
@@ -665,7 +641,7 @@ final class EffectGrammar {
         effect(g, MagicRuleEventAction.TutorTopGraveyard, look + "them into your hand and the <Others> <IntoGraveyard>");
         g.terminal("Others", CommonRules.words("other", "rest"));
         effect(g, MagicRuleEventAction.RevealToHand2,
-            "reveal the top <amount:AmountOrX> cards of your library . you may put <An> <wordrun:DescribedCard> from among them into your hand . put the rest into your graveyard"
+            "reveal the top <amount:AmountOrX> cards of your library . you may put <An> <wordrun:Card> from among them into your hand . put the rest into your graveyard"
         );
 
         effect(g, MagicRuleEventAction.PseudoScry,
@@ -682,7 +658,7 @@ final class EffectGrammar {
     }
 
     private static void search(final Grammar g) {
-        g.rule("SearchedCard", "<An> <DescribedCard>", "<An> <DescribedCard> or <An> <DescribedCard>");
+        g.rule("SearchedCard", "<An> <OneOfCards>");
         g.rule("ItOrThatCard", "it", "that card");
         g.rule("ThemOrThoseCards", "them", "those cards");
         g.rule("RevealThem", "reveal them", "reveal those cards");
@@ -728,7 +704,7 @@ final class EffectGrammar {
                 g.labelled(name, MagicRuleEventAction.SearchLibraryToBattlefield, search + put + shuffle);
                 g.labelled(name, MagicRuleEventAction.SearchLibraryToBattlefield, search + put + " <mods:TokenStatus>" + shuffle);
             }
-            final String several = "search your library for up to <amount:AmountOrX> <card:DescribedCards> ";
+            final String several = "search your library for up to <amount:AmountOrX> <card:Cards> ";
             for (final String and : new String[]{", ", ", and "}) {
                 g.labelled(name, MagicRuleEventAction.SearchMultiLibraryToHand,
                     several + ", <RevealThem> " + and + "put them into your hand" + shuffle
@@ -761,7 +737,7 @@ final class EffectGrammar {
             "activated or triggered ability you don't control",
             "spell , activated ability , or triggered ability"
         );
-        g.rule("DescribedSpell", "spell", "<OneOfWords> spell");
+        g.rule("DescribedSpell", "<SpellCore>");
         g.rule("CounteredQualifier",
             "you don't control",
             "with converted mana cost <Number>",

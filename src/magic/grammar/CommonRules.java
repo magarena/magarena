@@ -7,7 +7,7 @@ import java.util.List;
 import magic.model.MagicColor;
 import magic.model.MagicSubType;
 
-/** Words and descriptions of permanents that are used by more than one kind of sentence. */
+/** Words and descriptions of permanents and cards that are used by more than one kind of sentence. */
 final class CommonRules {
 
     private CommonRules() {}
@@ -15,6 +15,7 @@ final class CommonRules {
     static void addTo(final Grammar g) {
         vocabulary(g);
         permanents(g);
+        cards(g);
     }
 
     static Terminal words(final String... words) {
@@ -182,6 +183,50 @@ final class CommonRules {
         g.labelled(qualifier, Quality.COUNTERS, "with <An> <counter:CounterType> counter on it");
         g.labelled(qualifier, Quality.COUNTERS, "with <amount:Amount> or more <counter:CounterType> counters on it");
         g.labelled(qualifier, Quality.NAMED, "named <name:Name>");
+    }
+
+    private static void cards(final Grammar g) {
+        // what can be said about a spell as well
+        g.rule("SpellAdjectives", "<is:SpellAdjective>", "<others:SpellAdjectives> <is:SpellAdjective>");
+        g.rule("SpellAdjective", "<is:SpellQuality>");
+        g.labelled("SpellAdjective", Quality.EITHER, "<is:SpellQuality> or <or:SpellQuality>");
+        list(g, "SpellAdjective", "SpellQuality", "or");
+        g.rule("SpellQuality",
+            "<is:Color>", "<is:NonColor>", "<is:SubType>", "<is:NonSubType>",
+            "<is:PermanentType>", "<is:NonPermanentType>", "<is:SpellType>", "<is:Quality>", "historic"
+        );
+        g.terminal("CardStatus", words("basic", "nonbasic", "nonlegendary", "nonsnow"));
+        g.terminal("PermanentWord", words("permanent"));
+
+        describedCards(g, "");
+        describedCards(g, "s");
+        for (final String and : new String[]{"and", "and/or"}) {
+            g.labelled("AdjectiveOfCards", Quality.EITHER, "<is:SpellQuality> " + and + " <or:SpellQuality>");
+        }
+        g.labelled("QualifierOfCard", Quality.MANA_COST, "with converted mana cost <number:Number>");
+        g.labelled("QualifierOfCard", Quality.MANA_COST, "with converted mana cost <number:Number> <bound:Bound>");
+        g.labelled("QualifierOfCard", Quality.POWER, "with power <number:Number> <bound:Bound>");
+        g.labelled("QualifierOfCard", Quality.WITH, "with <keyword:Keyword>");
+        g.rule("QualifierOfCard", "with <is:OneOfKeywords>");
+        g.labelled("HasKeyword", Quality.WITH, "<keyword:Keyword>");
+        list(g, "OneOfKeywords", "HasKeyword", "or");
+        g.labelled("QualifierOfCard", Quality.SCAVENGE, "with scavenge");
+        g.labelled("QualifierOfCard", Quality.BASIC_LAND_TYPE, "with a basic land type");
+        g.labelled("QualifierOfCard", Quality.NAMED, "named <name:Name>");
+
+        g.rule("AGraveyard", "your graveyard", "a graveyard", "an opponent's graveyard");
+        g.rule("Graveyards", "your graveyard", "all graveyards", "your opponents' graveyards");
+    }
+
+    /** Adds the rules for one card, or for several: "Card" is any of them, and "CertainCard" is one with some quality. */
+    private static void describedCards(final Grammar g, final String s) {
+        final String head = "<head:CardWord" + s + ">";
+        final String adjectives = "<adjectives:AdjectivesOfCard" + s + "> ";
+        g.terminal("CardWord" + s, words("card" + s));
+        g.rule("Card" + s, head, "<is:CertainCard" + s + ">");
+        g.rule("CertainCard" + s, adjectives + head, head + " <has:QualifierOfCard>", adjectives + head + " <has:QualifierOfCard>");
+        g.rule("AdjectivesOfCard" + s, "<is:AdjectiveOfCard" + s + ">", "<others:AdjectivesOfCard" + s + "> <is:AdjectiveOfCard" + s + ">");
+        g.rule("AdjectiveOfCard" + s, "<is:SpellAdjective>", "<is:CardStatus>", "<is:PermanentWord>", "<is:NonAdjective> , <and:NonAdjective>");
     }
 
     /** Adds the nouns with or without a qualifier. */

@@ -100,25 +100,8 @@ final class DescriptionGrammar {
     }
 
     private static void cards(final Grammar g) {
-        g.rule("OneOfCards", "<is:CardWithQualifier>");
-        g.labelled("OneOfCards", Quality.EITHER, "<is:CardWithQualifier> or <An> <or:CardWithQualifier>");
-        g.rule("CardWithQualifier", "<is:CardCore>", "<is:CardCore> <has:QualifierOfCard>");
-        g.rule("CardCore", "<head:CardHead>", "<adjectives:AdjectivesOfCard> <head:CardHead>");
-        g.rule("CardHead", "card", "<is:PermanentWord> card");
-        g.terminal("PermanentWord", CommonRules.words("permanent"));
-        g.rule("AdjectivesOfCard", "<is:AdjectiveOfCard>", "<others:AdjectivesOfCard> <is:AdjectiveOfCard>");
-        g.rule("AdjectiveOfCard", "<is:SpellAdjective>", "<is:CardStatus>", "<is:NonAdjective> , <and:NonAdjective>");
-        g.terminal("CardStatus", CommonRules.words("basic", "nonbasic", "nonlegendary", "nonsnow"));
-        g.labelled("QualifierOfCard", Quality.MANA_COST, "with converted mana cost <number:Number>");
-        g.labelled("QualifierOfCard", Quality.MANA_COST, "with converted mana cost <number:Number> <bound:Bound>");
-        g.labelled("QualifierOfCard", Quality.POWER, "with power <number:Number> <bound:Bound>");
-        g.labelled("QualifierOfCard", Quality.WITH, "with <keyword:Keyword>");
-        g.rule("QualifierOfCard", "with <is:OneOfKeywords>");
-        g.labelled("HasKeyword", Quality.WITH, "<keyword:Keyword>");
-        CommonRules.list(g, "OneOfKeywords", "HasKeyword", "or");
-        g.labelled("QualifierOfCard", Quality.SCAVENGE, "with scavenge");
-        g.labelled("QualifierOfCard", Quality.BASIC_LAND_TYPE, "with a basic land type");
-        g.labelled("QualifierOfCard", Quality.NAMED, "named <name:Name>");
+        g.rule("OneOfCards", "<is:Card>");
+        g.labelled("OneOfCards", Quality.EITHER, "<is:Card> or <An> <or:Card>");
         g.labelled("Location", TargetBuilder.Location.YourGraveyard, "from your graveyard");
         g.labelled("Location", TargetBuilder.Location.OpponentsGraveyard, "from an opponent's graveyard");
         g.labelled("Location", TargetBuilder.Location.OpponentsGraveyard, "in an opponent's graveyard");

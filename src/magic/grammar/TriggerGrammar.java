@@ -57,14 +57,6 @@ final class TriggerGrammar {
         g.rule("Spell", "<SpellCore>", "<SpellCore> <SpellQualifier>");
         g.rule("SpellCore", "<head:SpellWord>", "<adjectives:SpellAdjectives> <head:SpellWord>");
         g.terminal("SpellWord", CommonRules.words("spell"));
-        g.rule("SpellAdjectives", "<is:SpellAdjective>", "<others:SpellAdjectives> <is:SpellAdjective>");
-        g.rule("SpellAdjective", "<is:SpellQuality>");
-        g.labelled("SpellAdjective", Quality.EITHER, "<is:SpellQuality> or <or:SpellQuality>");
-        CommonRules.list(g, "SpellAdjective", "SpellQuality", "or");
-        g.rule("SpellQuality",
-            "<is:Color>", "<is:NonColor>", "<is:SubType>", "<is:NonSubType>",
-            "<is:PermanentType>", "<is:NonPermanentType>", "<is:SpellType>", "<is:Quality>", "historic"
-        );
         g.labelled("SpellQualifier", Quality.MANA_COST, "with converted mana cost <number:Number> <bound:Bound>");
         g.labelled("SpellQualifier", Quality.WITH, "with <keyword:Keyword>");
         g.labelled("SpellQualifier", Quality.YOUR_TURN, "during your turn");

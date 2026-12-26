@@ -65,7 +65,7 @@ final class StaticGrammar {
         g.labelled("SpellsWithCost", StaticBuilder.Caster.You, "<wordrun:Spells> you cast");
         g.labelled("SpellsWithCost", StaticBuilder.Caster.Anyone, "<wordrun:Spells>");
         g.rule("Spells",
-            "spells", "<CardAdjectives> spells", "<SubType> and <SubType> spells", "<SpellType> and <SpellType> spells"
+            "spells", "<SpellAdjectives> spells", "<SubType> and <SubType> spells", "<SpellType> and <SpellType> spells"
         );
 
         g.labelled("Clause", StaticBuilder.Clause.HasAlternativeCost, "you may <costs:OneOrTwoCosts> rather than pay sn's mana cost");

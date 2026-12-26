@@ -85,9 +85,7 @@ final class CostGrammar {
         cost(g, MagicCostEvent.DiscardCardsRandom, "discard <amount:An> card at random", "discard <amount:Amount> cards at random");
         // any card at all is not a choice between cards with some quality
         cost(g, MagicCostEvent.DiscardChosen, "discard <any:ChosenCard>");
-        g.rule("ChosenCard",
-            "<An> <CardAdjectives> card", "<An> <Color> or <Color> card", "<An> <SpellType> or <SpellType> card", "<An> card named <Name>"
-        );
+        g.rule("ChosenCard", "<An> <CertainCard>");
 
         cost(g, MagicCostEvent.ExileCardSelf, "exile sn from your graveyard");
         cost(g, MagicCostEvent.ExileTopNCardsLibrary,
@@ -99,8 +97,8 @@ final class CostGrammar {
             "exile <amount:Amount> <any:CardsFrom>",
             "exile <amount:Amount> other <any:CardsFrom>"
         );
-        g.rule("From", "from your graveyard", "from a graveyard", "from your hand");
-        g.rule("CardFrom", "<Card> <From>", "<SpellType> or <SpellType> card <From>");
+        g.rule("From", "from <AGraveyard>", "from your hand");
+        g.rule("CardFrom", "<Card> <From>");
         g.rule("CardsFrom", "<Cards> <From>");
         cost(g, MagicCostEvent.MillSelf,
             "put the top card of your library into your graveyard",
