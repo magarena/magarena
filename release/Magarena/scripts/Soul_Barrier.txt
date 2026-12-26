@@ -4,6 +4,6 @@ value=4.102
 rarity=C
 type=Enchantment
 cost={2}{U}
+ability=Whenever an opponent casts a creature spell, SN deals 2 damage to that player unless he or she pays {2}.
 timing=enchantment
 oracle=Whenever an opponent casts a creature spell, Soul Barrier deals 2 damage to that player unless he or she pays {2}.
-requires_groovy_code

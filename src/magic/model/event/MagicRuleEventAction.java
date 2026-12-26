@@ -169,6 +169,9 @@ public enum MagicRuleEventAction {
             return mayPay(getCost(matcher), cost, "? If you don't, " + getEffect(matcher), choice);
         }
     },
+    UnlessTheyPay(
+        ARG.WORDRUN + " unless (?<payer>rn|rn's controller|he or she) pays " + ARG.MANACOST + "\\.?"
+    ),
     MayPayEffect(
         "you may " + ARG.MAY_COST + "\\. if you do, " + ARG.EFFECT
     ) {
@@ -3606,6 +3609,18 @@ public enum MagicRuleEventAction {
             matcher.replaceAll("target player") :
             matcher.replaceAll("target permanent");
         return rider.replaceAll("^(and|then|Then|If you do,) ", "");
+    }
+
+    /** What happens if {@link #UnlessTheyPay} is not paid is an effect of its own. */
+    public static MagicSourceEvent unlessTheyPay(final RuleMatch matcher, final MagicSourceEvent penalty) {
+        if (penalty.getChoice().isValid()) {
+            throw new RuntimeException("penalty effect should not have choice: \"" + matcher.group() + "\"");
+        }
+        return new MagicUnlessPaidEvent(
+            penalty,
+            MagicManaCost.create(ARG.manacost(matcher)),
+            matcher.group("payer").equals("he or she") && ARG.wordrun(matcher).toLowerCase(Locale.ENGLISH).startsWith("each opponent ")
+        );
     }
 
     /** Asks for a cost, which is paid on resolution. How much mana it is does not change after asking. */

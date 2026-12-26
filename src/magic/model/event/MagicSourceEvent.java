@@ -58,6 +58,14 @@ public class MagicSourceEvent implements MagicCopyable, MagicEventFactory {
         return ifCond.accept(ev);
     }
 
+    MagicParsedEffect getParsed() {
+        return parsed;
+    }
+
+    String getText() {
+        return text;
+    }
+
     public MagicRuleEventAction getRule() {
         return parsed.rule;
     }

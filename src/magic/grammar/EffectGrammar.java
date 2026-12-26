@@ -32,6 +32,14 @@ final class EffectGrammar {
         // sentences of their own, which refer to the first one in a way that is not rules text
         g.terminal("Riders", Terminal.tailBefore(ActivatedGrammar.RESTRICTED, s -> true, "draw a card.", "then you gain 1 life."));
         g.rule("UnendedEffect", "<action:Effect>");
+        g.rule("Penalty", "<effect:UnendedEffect>");
+        g.labelled("Penalty", MagicRuleEventAction.OptionalEffect, "you may <effect:UnendedEffect>");
+        g.rule("Payer", "rn", "rn's controller", "he or she");
+        // another player is asked, so not together with a condition, a rider or as a mode
+        for (final String end : new String[]{"", " ."}) {
+            g.labelled("UnlessPaid", MagicRuleEventAction.UnlessTheyPay, "<wordrun:Penalty> unless <payer:Payer> pays <manacost:Mana>" + end);
+        }
+        g.rule(START, "<main:UnlessPaid>");
         g.rule("EndedSteps", "<action:EffectInSteps>", "<action:EffectInSteps> .");
         g.rule("EndedCost", "<cost:Cost>", "<cost:Cost> .");
         sentence(g, "");

@@ -7,6 +7,6 @@ type=Legendary,Creature
 subtype=Ogre,Warrior
 cost={3}{R}{R}
 pt=5/4
+ability=Whenever a creature attacks you or a planeswalker you control, create a 3/3 red Ogre creature token unless that creature's controller pays {3}.
 timing=main
-requires_groovy_code
 oracle=Whenever a creature an opponent controls attacks, if you're the defending player, create a 3/3 red Ogre creature token unless that creature's controller pays {3}.

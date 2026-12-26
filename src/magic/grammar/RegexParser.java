@@ -102,6 +102,13 @@ final class RegexParser implements RulesParser {
         final MagicRuleEventAction costRuleAction = MagicRuleEventAction.match(ruleWithoutIf);
         final RuleMatch costMatcher = costRuleAction.matched(ruleWithoutIf);
 
+        if (costRuleAction == MagicRuleEventAction.UnlessTheyPay) {
+            if (ifMatched || part.length > 1) {
+                throw new RuntimeException("unsupported effect \"" + text + "\"");
+            }
+            return MagicRuleEventAction.unlessTheyPay(costMatcher, buildEffect(ARG.wordrun(costMatcher)));
+        }
+
         // handle actual effect
         final String innerEffect = costRuleAction.getEffect(costMatcher);
         final String ruleWithoutMay = innerEffect.isEmpty() ? ruleWithoutIf : innerEffect;

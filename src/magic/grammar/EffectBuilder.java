@@ -106,6 +106,21 @@ final class EffectBuilder {
             ConditionBuilder.buildOrThrow(sentence.child("condition"));
 
         final ParseTree main = sentence.child("main");
+        if (main.getLabel() == MagicRuleEventAction.UnlessTheyPay) {
+            final ParseTree penalty = main.child("wordrun");
+            return MagicRuleEventAction.unlessTheyPay(
+                main, build(penalty, MagicCondition.NONE, new String[]{penalty.getText()}, Collections.emptyList())
+            );
+        }
+        return build(main, condition, parts, riders);
+    }
+
+    private static MagicSourceEvent build(
+        final ParseTree main,
+        final MagicCondition condition,
+        final String[] parts,
+        final List<MagicSourceEvent> riders
+    ) {
         final ParseTree inner = inner(main);
         final MagicRuleEventAction action = (MagicRuleEventAction)inner.child("action").getLabel();
         final Arguments arguments = arguments(inner.getText(), inner.child("action"));

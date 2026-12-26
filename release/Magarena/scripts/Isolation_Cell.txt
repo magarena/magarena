@@ -4,6 +4,6 @@ value=3.062
 rarity=U
 type=Artifact
 cost={4}
+ability=Whenever an opponent casts a creature spell, that player loses 2 life unless he or she pays {2}.
 timing=artifact
-requires_groovy_code
 oracle=Whenever an opponent casts a creature spell, that player loses 2 life unless he or she pays {2}.

@@ -6,6 +6,6 @@ type=Creature
 subtype=Human,Rebel
 cost={2}{W}
 pt=2/2
+ability=Whenever SN deals combat damage to a creature, you gain 2 life unless that creature's controller pays {2}.
 timing=main
-requires_groovy_code
 oracle=Whenever Soul Charmer deals combat damage to a creature, you gain 2 life unless that creature's controller pays {2}.

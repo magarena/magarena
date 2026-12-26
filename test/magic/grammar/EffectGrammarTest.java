@@ -41,6 +41,7 @@ public class EffectGrammarTest {
         final Set<MagicRuleEventAction> missing = EnumSet.allOf(MagicRuleEventAction.class);
         missing.removeAll(actions());
         missing.removeAll(labels("<WholeEffect>"));
+        missing.removeAll(labels("<UnlessPaid>"));
         assertEquals(EnumSet.noneOf(MagicRuleEventAction.class), missing);
     }
 
@@ -88,6 +89,7 @@ public class EffectGrammarTest {
         // a generated token is hardly ever one that the game has
         missing.remove(MagicRuleEventAction.CreateTokens);
         final Set<MagicRuleEventAction> wrappers = labels("<WholeEffect>");
+        wrappers.addAll(labels("<UnlessPaid>"));
         int compared = 0;
         final Grammar grammar = AbilityGrammar.getGrammar();
         final List<String> generated = new ArrayList<>();

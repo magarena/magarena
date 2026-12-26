@@ -73,7 +73,7 @@ public class WholeCardTest {
         }
         assertNone("different", different);
         assertTrue("only " + cards + " cards", cards > 13000);
-        assertTrue("only " + groovyCards + " cards with Groovy code", groovyCards > 2000);
+        assertTrue("only " + groovyCards + " cards with Groovy code", groovyCards > 1500);
     }
 
     /** No ability may go back to the regex unnoticed. */
