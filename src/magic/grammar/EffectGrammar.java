@@ -39,6 +39,7 @@ final class EffectGrammar {
         life(g);
         drawAndDiscard(g);
         sacrifice(g);
+        newKinds(g);
         tokens(g);
         otherActions(g);
 
@@ -223,6 +224,30 @@ final class EffectGrammar {
         effect(g, MagicRuleEventAction.SacrificeEndCombat, "its controller sacrifices <permanents:AffectedPermanents> at end of combat");
     }
 
+    /** What a token is, or a permanent becomes, starts with any of these. */
+    private static final String[] LOOKS = {"", "<legendary:Legendary> ", "<pt:BasePT> ", "<legendary:Legendary> <pt:BasePT> "};
+
+    /** The kind of permanent that a token is, or that another one becomes, for one ("NewKind") or several ("NewKinds"). */
+    private static void newKinds(final Grammar g) {
+        g.rule("Legendary", "legendary");
+        g.terminal("BasePT", Terminal.token(Terminal.matching("[0-9]+/[0-9]+"), "1/1", "2/2", "0/1", "5/5"));
+        g.rule("NewColors", "colorless", "<Color>", "<Color> and <Color>", "<ListOfColors>");
+        CommonRules.list(g, "ListOfColors", "Color", "and");
+        g.rule("NewSubTypes", "<SubType>", "<NewSubTypes> <SubType>");
+        for (final String s : new String[]{"", "s"}) {
+            for (final String type : new String[]{
+                "creature", "artifact", "enchantment", "artifact creature", "enchantment creature", "enchantment artifact creature"
+            }) {
+                g.rule("NewType" + s, type + s);
+            }
+            g.rule("TypedKind" + s, "<NewType" + s + ">", "<NewSubTypes> <NewType" + s + ">");
+            g.rule("ColoredKind" + s, "<NewColors> <TypedKind" + s + ">");
+            g.rule("NewKind" + s, "<TypedKind" + s + ">", "<ColoredKind" + s + ">");
+        }
+        // only for something that already has a type
+        g.rule("NewKind", "<NewSubTypes>", "<NewColors> <NewSubTypes>");
+    }
+
     private static void tokens(final Grammar g) {
         forPlayers(g, MagicRuleEventAction.CreateTokens, "create", "creates", "<what:CreatedTokens>");
         for (final String tokens : new String[]{"<amount:An> <name:NewToken>", "<amount:AmountOrX> <name:NewTokens>"}) {
@@ -246,17 +271,16 @@ final class EffectGrammar {
         g.rule("TheTokens", "it", "them", "that token", "those tokens");
 
         // the whole description is the name of the card script of the token
-        g.rule("NewToken", "<TokenLook> token", "<TokenLook> token <TokenDetails>");
-        g.rule("NewTokens", "<TokenLook> tokens", "<TokenLook> tokens <TokenDetails>");
-        g.rule("TokenLook", "<TokenBody>", "legendary <TokenBody>");
-        g.rule("TokenBody", "<TokenKind>", "<BasePT> <TokenKind>");
-        g.terminal("BasePT", Terminal.token(Terminal.matching("[0-9]+/[0-9]+"), "1/1", "2/2", "0/1", "5/5"));
-        g.rule("TokenKind", "<TokenColors> <TokenTypes>", "<TokenColors> <TokenSubTypes> <TokenTypes>");
-        g.rule("TokenColors", "colorless", "<Color>", "<Color> and <Color>", "<ListOfColors>");
-        CommonRules.list(g, "ListOfColors", "Color", "and");
-        g.rule("TokenSubTypes", "<SubType>", "<TokenSubTypes> <SubType>");
-        g.rule("TokenTypes", "creature", "artifact", "artifact creature", "enchantment creature", "enchantment artifact creature");
-        g.rule("TokenDetails", "with <TokenAbilities>", "named <Name>", "with <TokenAbilities> named <Name>");
+        for (final String look : LOOKS) {
+            for (final String details : new String[]{
+                "", " with <TokenAbilities>", " named <Name>", " with <TokenAbilities> named <Name>"
+            }) {
+                g.rule("NewToken", look + "<all:ColoredKind> token" + details);
+                g.rule("NewTokens", look + "<all:ColoredKind> tokens" + details);
+            }
+        }
+
+        // only keywords, as in "with can't be blocked by creatures named ..." the name could be that of either
         g.rule("TokenAbilities", "<Listed>", "<TokenAbilities> <Separator> <Listed>");
 
         for (final String create : new String[]{"create", "you create"}) {
@@ -471,23 +495,16 @@ final class EffectGrammar {
         g.terminal("Become", CommonRules.words("become", "becomes"));
         for (final String abilities : new String[]{"", " with <ability:GainedAbilities>", " and gains <ability:GainedAbilities>"}) {
             g.rule("NewForm",
-                "<all:TokenColors>" + abilities,
-                "<An> <all:NewKind>" + abilities,
-                "<An> <pt:BasePT> <all:NewKind>" + abilities,
-                "<An> <legendary:Legendary> <pt:BasePT> <all:NewKind>" + abilities,
+                "<all:NewColors>" + abilities,
                 "<An> <all:NewKind> with base power and toughness <pt2:BasePT>" + abilities,
                 "<all:NewKinds>" + abilities,
                 "<pt:BasePT> <all:NewKinds>" + abilities
             );
+            for (final String look : LOOKS) {
+                g.rule("NewForm", "<An> " + look + "<all:NewKind>" + abilities);
+            }
             g.rule("BasePowerAndToughness", "base power and toughness <pt2:BasePT>" + abilities);
         }
-        g.rule("Legendary", "legendary");
-        g.rule("NewKind", "<UncoloredKind>", "<NewColors> <UncoloredKind>");
-        g.rule("NewKinds", "<PluralKind>", "<NewColors> <PluralKind>");
-        g.rule("NewColors", "<Color>", "<Color> and <Color>");
-        g.rule("UncoloredKind", "<NewTypes>", "<TokenSubTypes>", "<TokenSubTypes> <NewTypes>");
-        g.rule("NewTypes", "<TokenTypes>", "enchantment");
-        g.rule("PluralKind", "creatures", "artifact creatures");
 
         for (final String become : new String[]{
             "<permanents:AffectedPermanents> <Become> <into:NewForm>",

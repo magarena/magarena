@@ -15,6 +15,8 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
+import java.util.TreeSet;
 
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -178,6 +180,42 @@ public class EffectGrammarTest {
         }
         assertNone("different", different);
         assertTrue("compared only " + compared, compared > 1500);
+    }
+
+    /** Whatever a token can be, a permanent can become. */
+    @Test
+    public void everyTokenCanBeBecome() {
+        final List<String> different = new ArrayList<>();
+        final Set<String> looks = GrammarTesting.loadTokens().stream()
+            // the game cannot give changeling to a permanent
+            .filter(name -> !name.matches(".* with (Creatures you control .*|changeling)"))
+            .map(name -> name.replaceFirst(" named .*", "").replaceFirst(" token\\b", ""))
+            .collect(Collectors.toCollection(TreeSet::new));
+        looks.addAll(Arrays.asList(
+            "legendary Angel creature", "3/3 colorless Golem artifact creature", "white, blue, and black Zombie enchantment"
+        ));
+        for (final String look : looks) {
+            final String effect = "SN becomes " + (look.matches("(?i)([aeiou]|8|11/|18/).*") ? "an " : "a ") + look + " until end of turn.";
+            final String diff = ObjectGraph.diff(RulesText.REGEX.effect(effect), EffectBuilder.build(effect));
+            if (diff != null) {
+                different.add(effect + "\n    " + diff);
+            }
+        }
+        for (final String effect : Arrays.asList(
+            "SN becomes colorless until end of turn.", "Target creature becomes white, blue, and black until end of turn.",
+            "Lands you control become 2/2 green Elemental creatures until end of turn. They're still lands."
+        )) {
+            final String diff = ObjectGraph.diff(RulesText.REGEX.effect(effect), EffectBuilder.build(effect));
+            if (diff != null) {
+                different.add(effect + "\n    " + diff);
+            }
+        }
+        assertNone("different", different);
+        assertTrue("only " + looks.size(), looks.size() > 200);
+        // colorless is a change, unlike no color at all
+        assertNotNull(ObjectGraph.diff(
+            EffectBuilder.build("SN becomes a 3/3 colorless Golem creature."), EffectBuilder.build("SN becomes a 3/3 Golem creature.")
+        ));
     }
 
     /** The other tests mean nothing if the comparison cannot tell effects apart. */

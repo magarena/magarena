@@ -17,6 +17,7 @@ public class BecomesAction extends MagicAction {
 
     private final MagicPermanent permanent;
     private final int[] pt;
+    // null if there is no change, empty for colorless
     private final Set<MagicColor> color;
     private final Set<MagicSubType> subType;
     private final Set<MagicType> type;
@@ -49,15 +50,15 @@ public class BecomesAction extends MagicAction {
     }
 
     public BecomesAction(final MagicPermanent aPermanent, final Set<MagicType> aType, final boolean aDuration) {
-        this(aPermanent, null, Collections.<MagicColor>emptySet(), Collections.<MagicSubType>emptySet(), aType, null, aDuration, false);
+        this(aPermanent, null, null, Collections.<MagicSubType>emptySet(), aType, null, aDuration, false);
     }
 
     public BecomesAction(final MagicPermanent aPermanent, final int[] aPt, final Set<MagicSubType> aSubType, final Set<MagicType> aType) {
-        this(aPermanent, aPt, Collections.<MagicColor>emptySet() , aSubType, aType, null, MagicStatic.UntilEOT, false);
+        this(aPermanent, aPt, null, aSubType, aType, null, MagicStatic.UntilEOT, false);
     }
 
     public BecomesAction(final MagicPermanent aPermanent, final int[] aPt, final Set<MagicSubType> aSubType, final Set<MagicType> aType, final boolean aDuration) {
-        this(aPermanent, aPt, Collections.<MagicColor>emptySet(), aSubType, aType, null, aDuration, false);
+        this(aPermanent, aPt, null, aSubType, aType, null, aDuration, false);
     }
 
     @Override
@@ -71,7 +72,7 @@ public class BecomesAction extends MagicAction {
             };
             game.doAction(new AddStaticAction(permanent, PT));
         }
-        if (!color.isEmpty()) {
+        if (color != null) {
             int _mask = 0;
             for (final MagicColor element : color) {
                 _mask |= element.getMask();

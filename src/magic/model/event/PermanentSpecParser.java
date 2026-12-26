@@ -13,6 +13,7 @@ import magic.model.RuleMatch;
 
 public class PermanentSpecParser {
     public final int[] pt;
+    /** null if there is no change, empty for colorless */
     public final Set<MagicColor> colors;
     public final Set<MagicSubType > subTypes;
     public final Set<MagicType> types;
@@ -37,8 +38,13 @@ public class PermanentSpecParser {
 
         final List<String> tokens = matcher.group("all") == null ?
             new LinkedList<>() :
-            new LinkedList<>(Arrays.asList(matcher.group("all").split(", | and | ")));
-        colors = MagicColor.prefixColors(tokens);
+            new LinkedList<>(Arrays.asList(matcher.group("all").split(", and |, | and | ")));
+        final boolean isColorless = !tokens.isEmpty() && tokens.get(0).equalsIgnoreCase("colorless");
+        if (isColorless) {
+            tokens.remove(0);
+        }
+        final Set<MagicColor> named = MagicColor.prefixColors(tokens);
+        colors = named.isEmpty() && !isColorless ? null : named;
         subTypes = MagicSubType.prefixSubTypes(tokens);
         types = MagicType.prefixTypes(tokens);
         if (matcher.group("legendary") != null) {
