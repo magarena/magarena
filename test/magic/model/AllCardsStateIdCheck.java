@@ -42,8 +42,11 @@ import magic.data.GeneralConfig;
 import magic.model.action.AttachAction;
 import magic.model.action.ChangeCountersAction;
 import magic.model.action.ChangeLifeAction;
+import magic.model.action.ChangePlayerStateAction;
 import magic.model.action.ChangeStateAction;
+import magic.model.action.ExileLinkAction;
 import magic.model.action.LoseGameAction;
+import magic.model.action.MagicAction;
 import magic.model.action.MoveCardAction;
 import magic.model.action.PlayCardFromStackAction;
 import magic.model.action.RemoveFromPlayAction;
@@ -69,6 +72,7 @@ import magic.model.target.MagicTarget;
 import magic.model.target.MagicTargetFilter;
 import magic.model.trigger.MagicCounterChangeTriggerData;
 import magic.model.trigger.MagicLifeChangeTriggerData;
+import magic.model.trigger.AtUpkeepTrigger;
 import magic.model.trigger.MagicTrigger;
 import magic.model.trigger.MagicTriggerType;
 import magic.test.TestGameBuilder;
@@ -100,12 +104,13 @@ public class AllCardsStateIdCheck {
 
     private static final String PROBLEM = "PROBLEM ";
     private static final String MADE = "MADE ";
+    private static final String STUBBED = "STUBBED ";
     private static final String DIRECT = "DIRECT ";
     private static final String COST_OF = "cost of ";
     private static final String STOPPED = "STOPPED ";
     private static final String NOT_MADE = "NOT MADE ";
     /** From what is known the least about to the most. */
-    private static final List<String> OUTCOMES = Arrays.asList(NOT_MADE, STOPPED, DIRECT, MADE);
+    private static final List<String> OUTCOMES = Arrays.asList(NOT_MADE, STOPPED, STUBBED, DIRECT, MADE);
     private static final String SEPARATOR = "|";
     private static final String DONE = "DONE ";
 
@@ -122,6 +127,8 @@ public class AllCardsStateIdCheck {
     private final Set<String> problems = new TreeSet<>();
     private final Map<String, String> keptById = new HashMap<>();
     private final Map<String, String> outcomes = new TreeMap<>();
+    /** Conditions of the trigger that is checked are true. */
+    private boolean isStubbed;
     private final Set<Long> ran = new HashSet<>();
     private final int[] counts = new int[3];
 
@@ -188,7 +195,7 @@ public class AllCardsStateIdCheck {
         System.out.println(sum[CARDS] + " cards, " + sum[EFFECTS] + " effects");
         System.out.println(
             tried.get(MADE) + " abilities, costs and spells have an effect that was run, " + tried.get(DIRECT) +
-            " change something directly. Not checked are " + tried.getOrDefault(NOT_MADE, 0) + " of which no effect was made and " +
+            " change something directly. Conditions of " + tried.getOrDefault(STUBBED, 0) + " were made true to run it. Not checked are " + tried.getOrDefault(NOT_MADE, 0) + " of which no effect was made and " +
             tried.getOrDefault(STOPPED, 0) + " of which it was only made or stopped as it was run:"
         );
         gaps.forEach((kind, names) -> System.out.println(kind + " (" + names.size() + "): " + String.join("; ", names)));
@@ -232,6 +239,25 @@ public class AllCardsStateIdCheck {
         assertTrue(problems.iterator().next().startsWith(" stops: stops with java.lang.IllegalStateException: planted at "));
         assertEquals(STOPPED, outcomes.get("stops" + SEPARATOR));
         problems.clear();
+
+        // a condition that is never true hides a fault, unless it is stubbed
+        final AtUpkeepTrigger hiding = (AtUpkeepTrigger)((List<?>)StubbedConditions.getShell().evaluate(
+            "[new AtUpkeepTrigger() {\n" +
+            "    @Override\n" +
+            "    public MagicEvent executeTrigger(final MagicGame game, final MagicPermanent permanent, final MagicPlayer upkeepPlayer) {\n" +
+            "        return upkeepPlayer.getLibrary().size() >= 200 ? new MagicEvent(permanent, this, \"PN wins.\") : MagicEvent.NONE;\n" +
+            "    }\n" +
+            "    @Override\n" +
+            "    public void executeEvent(final MagicGame game, final MagicEvent event) {\n" +
+            "        if (event.getPlayer().getLibrary().size() >= 200) {\n" +
+            "            event.getPlayer().setLife(System.identityHashCode(game));\n" +
+            "        }\n" +
+            "    }\n" +
+            "}]"
+        )).get(0);
+        checkTriggers("condition", Collections.singletonList(hiding), giant, () -> player);
+        assertProblems("condition 0 AtUpkeep: has another id in a copy of the game after the same steps");
+        assertEquals(MagicEvent.NONE, hiding.executeTrigger(game, giant, player));
 
         // it is not a problem if it can not happen in a game, but it is still not checked
         check("impossible", "", () -> made(MagicChoice.NONE, stops), Collections.emptyList(), false);
@@ -277,6 +303,7 @@ public class AllCardsStateIdCheck {
     private static void load() {
         System.setProperty("magarena.dir", "release");
         GeneralConfig.getInstance().load();
+        StubbedConditions.addToScripts();
         MagicSystem.loadPlayable.run();
     }
 
@@ -439,7 +466,12 @@ public class AllCardsStateIdCheck {
             if (board == 1) {
                 final MagicPermanent attacker = permanent.isCreature() ? permanent : giant;
                 attacker.setState(MagicPermanentState.Attacking);
-                game.doAction(new SetBlockerAction(attacker, opponentsGiant));
+                for (final MagicPermanent blocker : new ArrayList<>(opponent.getPermanents())) {
+                    if (blocker.getName().equals(opponentsGiant.getName())) {
+                        game.doAction(new SetBlockerAction(attacker, blocker));
+                    }
+                }
+                game.doAction(new ChangePlayerStateAction(opponent, MagicPlayerState.WasDealtDamage));
                 for (final MagicCounterType type : new MagicCounterType[] {
                     MagicCounterType.PlusOne, MagicCounterType.Age, MagicCounterType.Charge, MagicCounterType.Time
                 }) {
@@ -452,10 +484,20 @@ public class AllCardsStateIdCheck {
             return;
         }
 
-        permanent.clearState(MagicPermanentState.Tapped);
+        if (board == 2) {
+            permanent.setState(MagicPermanentState.Tapped);
+            game.doAction(new ExileLinkAction(permanent, new MagicCard(CardDefinitions.getCard("Hill Giant"), player, nextId++), MagicLocationType.OwnersHand));
+        } else {
+            permanent.clearState(MagicPermanentState.Tapped);
+        }
+        // is chosen again as it enters
+        final MagicPlayer chosen = permanent.getChosenPlayer();
+        permanent.setChosenPlayer(MagicPlayer.NONE);
         checkTriggers(name, definition.getETBTriggers(), permanent, () -> payedCost);
+        permanent.setChosenPlayer(chosen);
         checkTriggers(name, permanent.getTriggers(), permanent, getData(permanent));
 
+        permanent.clearState(MagicPermanentState.Tapped);
         checkAbilities("ability", name, permanent.getActivations(), permanent);
         int index = 0;
         for (final MagicManaActivation activation : new ArrayList<>(permanent.getManaActivations())) {
@@ -559,15 +601,28 @@ public class AllCardsStateIdCheck {
             final Class<?> type = getDataType(trigger);
             final String id = name + " " + index++;
             isTried(trigger.getType().name(), id);
-            for (final Supplier<Object> each : data) {
-                if (type.isInstance(each.get())) {
-                    check(
-                        trigger.getType().name(), id, () -> trigger.executeTrigger(game, permanent, each.get()),
-                        Collections.emptyList(), isAccepted(trigger, permanent, each.get())
-                    );
-                    final Object given = each.get();
-                    checkDirect(trigger.getType().name(), id, () -> trigger.executeTrigger(game, permanent, given), given);
-                }
+            checkTrigger(trigger, id, type, permanent, data);
+            if (outcomes.get(trigger.getType().name() + SEPARATOR + id).equals(NOT_MADE)) {
+                isStubbed = true;
+                StubbedConditions.during(trigger, () -> checkTrigger(trigger, id, type, permanent, data));
+                isStubbed = false;
+            }
+        }
+    }
+
+    @SafeVarargs
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private final void checkTrigger(
+        final MagicTrigger trigger, final String id, final Class<?> type, final MagicPermanent permanent, final Supplier<Object>... data
+    ) {
+        for (final Supplier<Object> each : data) {
+            if (type.isInstance(each.get())) {
+                check(
+                    trigger.getType().name(), id, () -> trigger.executeTrigger(game, permanent, each.get()),
+                    Collections.emptyList(), !isStubbed && isAccepted(trigger, permanent, each.get())
+                );
+                final Object given = each.get();
+                checkDirect(trigger.getType().name(), id, () -> trigger.executeTrigger(game, permanent, given), given);
             }
         }
     }
@@ -658,16 +713,22 @@ public class AllCardsStateIdCheck {
     private void checkDirect(final String kind, final String card, final Runnable execute, final Object given) {
         if (outcomes.get(kind + SEPARATOR + card).equals(NOT_MADE)) {
             final long before = getUpdatedId(game);
-            final String valuesBefore = new Kept(given).values.toString();
+            final String valuesBefore = getGivenValues(given);
             try {
                 execute.run();
             } catch (final RuntimeException ex) {
                 return;
             }
-            if (before != getUpdatedId(game) || !valuesBefore.equals(new Kept(given).values.toString())) {
+            if (before != getUpdatedId(game) || !valuesBefore.equals(getGivenValues(given))) {
                 setOutcome(kind, card, DIRECT);
             }
         }
+    }
+
+    private static String getGivenValues(final Object given) {
+        // also changes who or what it is about, such as another target of damage
+        final int objects = given instanceof MagicDamage || given instanceof MagicAction ? ValueHash.of(given) : 0;
+        return new Kept(given).values.toString() + objects;
     }
 
     private void isTried(final String kind, final String card) {
@@ -675,7 +736,8 @@ public class AllCardsStateIdCheck {
     }
 
     /** Keeps the best one, as it is enough if one way to do it is checked. */
-    private void setOutcome(final String kind, final String card, final String outcome) {
+    private void setOutcome(final String kind, final String card, final String found) {
+        final String outcome = isStubbed && (found == DIRECT || found == MADE) ? STUBBED : found;
         outcomes.merge(kind + SEPARATOR + card, outcome, (a, b) -> OUTCOMES.indexOf(a) > OUTCOMES.indexOf(b) ? a : b);
     }
 
@@ -738,7 +800,10 @@ public class AllCardsStateIdCheck {
                 setOutcome(kind, card, MADE);
             }
         } catch (final StackOverflowError ex) {
-            problems.add(name + ": has something that has itself, so its id can not be made");
+            // a trigger that always happens can be its own cause
+            if (!isStubbed) {
+                problems.add(name + ": has something that has itself, so its id can not be made");
+            }
         } catch (final RuntimeException ex) {
             if (isPossible) {
                 problems.add(name + ": stops with " + getCause(ex));
