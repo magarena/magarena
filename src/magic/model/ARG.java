@@ -7,6 +7,7 @@ import java.util.regex.Matcher;
 
 import magic.data.EnglishToInt;
 import magic.data.RomanToInt;
+import magic.model.action.MagicPermanentAction;
 import magic.model.action.MagicPlayMod;
 import magic.model.event.MagicEvent;
 import magic.model.stack.MagicItemOnStack;
@@ -199,7 +200,7 @@ public class ARG {
     }
 
     public static final String MODS = "(\\.|,)?( )?(?<mods>.+?)??";
-    public static List<MagicPlayMod> mods(final RuleMatch m) {
+    public static List<MagicPermanentAction> mods(final RuleMatch m) {
         return MagicPlayMod.build(m.group("mods"));
     }
 

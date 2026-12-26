@@ -522,7 +522,10 @@ final class EffectGrammar {
         g.rule("ThatIsStill", "that's still <An> <PermanentType>", "that are still <PermanentTypes>");
         g.rule("ItIsStill", "it's still <An> <PermanentType>");
         g.rule("TheyAreStill", "they're still <PermanentTypes>");
-        g.rule("InAddition", "in addition to its other types", "in addition to its other colors", "in addition to its other creature types");
+        g.rule("InAddition",
+            "in addition to its other types", "in addition to its other colors", "in addition to its other creature types",
+            "in addition to its other colors and types"
+        );
 
         effect(g, MagicRuleEventAction.Transform, "transform <permanents:AffectedPermanents>");
 
@@ -589,16 +592,17 @@ final class EffectGrammar {
             "that token gains haste",
             "that token has haste",
             "at the beginning of your next end step , exile it",
-            "it is black and is a nightmare in addition to its other creature types",
             "it gains haste until end of turn",
             "that creature gains haste until end of turn",
             "that <SubType> gains haste until end of turn",
             "return it to your hand at the beginning of the next end step",
-            "it is a black zombie in addition to its other colors and types",
-            "that creature is a black zombie in addition to its other colors and types",
+            "<ItIs> <An> <NewKind> <InAddition>",
+            "<ItIs> <NewColors> and is <An> <NewKind> <InAddition>",
             "if it would leave the battlefield , exile it instead of putting it anywhere else",
             "if that creature would leave the battlefield , exile it instead of putting it anywhere else"
         );
+
+        g.rule("ItIs", "it is", "it's", "that <PermanentType> is", "that permanent is", "that token is");
 
         effect(g, MagicRuleEventAction.ReclaimCards, "put <cards:GraveyardCards> on top of <OneOwners> library");
         effect(g, MagicRuleEventAction.TuckCards, "put <cards:GraveyardCards> on the bottom of <OneOwners> library");

@@ -38,7 +38,6 @@ import magic.model.action.AddTriggerAction;
 import magic.model.action.AddTurnTriggerAction;
 import magic.model.action.AttachAction;
 import magic.model.action.BecomeMonarchAction;
-import magic.model.action.BecomesAction;
 import magic.model.action.CastCardAction;
 import magic.model.action.ChangeCardDestinationAction;
 import magic.model.action.ChangeCountersAction;
@@ -62,6 +61,7 @@ import magic.model.action.GainControlAction;
 import magic.model.action.GoadAction;
 import magic.model.action.LoseAbilityAction;
 import magic.model.action.LoseGameAction;
+import magic.model.action.MagicPermanentAction;
 import magic.model.action.MagicPlayMod;
 import magic.model.action.ManifestAction;
 import magic.model.action.MillLibraryAction;
@@ -503,7 +503,7 @@ public enum MagicRuleEventAction {
     ) {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
-            final List<MagicPlayMod> mods = ARG.mods(matcher);
+            final List<MagicPermanentAction> mods = ARG.mods(matcher);
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
@@ -1610,7 +1610,7 @@ public enum MagicRuleEventAction {
     ) {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
-            final List<MagicPlayMod> mods = ARG.mods(matcher);
+            final List<MagicPermanentAction> mods = ARG.mods(matcher);
             return (game, event) -> game.doAction(new ReanimateAction(
                 event.getSourceCard(),
                 event.getPlayer(),
@@ -1921,7 +1921,7 @@ public enum MagicRuleEventAction {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetChoice choice = new MagicTargetChoice(getHint(matcher), matcher.group("card") + " from your library", matcher::targets);
-            final List<MagicPlayMod> mods = ARG.mods(matcher);
+            final List<MagicPermanentAction> mods = ARG.mods(matcher);
             return (game, event) -> game.addEvent(new MagicSearchOntoBattlefieldEvent(
                 event,
                 choice,
@@ -1948,7 +1948,7 @@ public enum MagicRuleEventAction {
         public MagicEventAction getAction(final RuleMatch matcher) {
             final int amount = ARG.amount(matcher);
             final MagicTargetFilter<MagicCard> filter = matcher.cards(matcher.group("card") + " from your library");
-            final List<MagicPlayMod> mods = ARG.mods(matcher);
+            final List<MagicPermanentAction> mods = ARG.mods(matcher);
             return (game, event) -> game.addEvent(new MagicSearchOntoBattlefieldEvent(
                 event,
                 new MagicFromCardFilterChoice(
@@ -1969,7 +1969,7 @@ public enum MagicRuleEventAction {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetChoice choice = new MagicTargetChoice(getHint(matcher), matcher.group("card"), matcher::targets);
-            final List<MagicPlayMod> mods = ARG.mods(matcher);
+            final List<MagicPermanentAction> mods = ARG.mods(matcher);
             return (game, event) -> game.addEvent(new MagicPutOntoBattlefieldEvent(
                 event,
                 choice,
@@ -1986,7 +1986,7 @@ public enum MagicRuleEventAction {
     ) {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
-            final List<MagicPlayMod> mods = ARG.mods(matcher);
+            final List<MagicPermanentAction> mods = ARG.mods(matcher);
             final MagicTargetFilter<MagicCard> filter = ARG.cardsParse(matcher);
             return (game, event) -> {
                 for (final MagicCard it : ARG.cards(event, matcher, filter)) {
@@ -2147,7 +2147,7 @@ public enum MagicRuleEventAction {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
-            final List<MagicPlayMod> mods = ARG.mods(matcher);
+            final List<MagicPermanentAction> mods = ARG.mods(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
                     game.doAction(new PlayTokenAction(
@@ -2170,7 +2170,7 @@ public enum MagicRuleEventAction {
             final MagicAmount eachCount = ARG.each(matcher);
             final String tokenName = matcher.group("name").replace("tokens", "token");
             final MagicCardDefinition tokenDef = CardDefinitions.getToken(tokenName);
-            final List<MagicPlayMod> mods = ARG.mods(matcher);
+            final List<MagicPermanentAction> mods = ARG.mods(matcher);
             final MagicTargetFilter<MagicPlayer> filter = ARG.playersParse(matcher);
             return (game, event) -> {
                 final int total = MagicAmount.countEachProduct(tokenCount, eachCount, event);
@@ -2790,16 +2790,7 @@ public enum MagicRuleEventAction {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
-                    game.doAction(new BecomesAction(
-                        it,
-                        spec.pt,
-                        spec.colors,
-                        spec.subTypes,
-                        spec.types,
-                        spec.abilities,
-                        spec.duration,
-                        spec.additionTo
-                    ));
+                    game.doAction(spec.getAction(it));
                     game.doAction(new AddStaticAction(it, MagicStatic.LoseAbilities));
                 }
             };
@@ -2846,16 +2837,7 @@ public enum MagicRuleEventAction {
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 for (final MagicPermanent it : ARG.permanents(event, matcher, filter)) {
-                    game.doAction(new BecomesAction(
-                        it,
-                        spec.pt,
-                        spec.colors,
-                        spec.subTypes,
-                        spec.types,
-                        spec.abilities,
-                        spec.duration,
-                        spec.additionTo
-                    ));
+                    game.doAction(spec.getAction(it));
                 }
             };
         }

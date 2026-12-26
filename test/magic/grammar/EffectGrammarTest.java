@@ -212,6 +212,23 @@ public class EffectGrammarTest {
         }
         assertNone("different", different);
         assertTrue("only " + looks.size(), looks.size() > 200);
+        // the same for something that is put onto the battlefield
+        for (final String is : Arrays.asList(
+            "That creature is a black Zombie in addition to its other colors and types.",
+            "It is black and is a Nightmare in addition to its other creature types.",
+            "That creature is a Nightmare in addition to its other types.",
+            "It's an artifact in addition to its other types. It gains haste.",
+            "It is white, blue, and black and is a Spirit Warrior enchantment in addition to its other types."
+        )) {
+            final String effect = "Return target creature card from your graveyard to the battlefield. " + is;
+            final MagicSourceEvent viaGrammar = EffectBuilder.build(effect);
+            final String diff = ObjectGraph.diff(RulesText.REGEX.effect(effect), viaGrammar);
+            if (diff != null) {
+                different.add(effect + "\n    " + diff);
+            }
+            assertNotNull(effect, ObjectGraph.diff(viaGrammar, EffectBuilder.build(effect.replaceFirst("Zombie|Nightmare|artifact|Spirit", "land"))));
+        }
+        assertNone("different", different);
         // colorless is a change, unlike no color at all
         assertNotNull(ObjectGraph.diff(
             EffectBuilder.build("SN becomes a 3/3 colorless Golem creature."), EffectBuilder.build("SN becomes a 3/3 Golem creature.")

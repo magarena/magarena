@@ -2,6 +2,7 @@ package magic.model.action;
 
 import java.util.LinkedList;
 import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import magic.model.ARG;
@@ -14,6 +15,7 @@ import magic.model.MagicPermanentState;
 import magic.model.MagicPlayer;
 import magic.model.condition.MagicConditionFactory;
 import magic.model.event.MagicMorphActivation;
+import magic.model.event.PermanentSpecParser;
 import magic.model.mstatic.MagicStatic;
 import magic.model.trigger.AtEndOfCombatTrigger;
 import magic.model.trigger.AtEndOfTurnTrigger;
@@ -158,18 +160,11 @@ public enum MagicPlayMod implements MagicPermanentAction {
             game.doAction(new AddStaticAction(perm, MagicStatic.Spirit));
         }
     },
-    BLACK_ZOMBIE("(it|that creature) is a black Zombie in addition to its other colors and types") {
+    BLACK_ZOMBIE() {
         @Override
         protected void doAction(final MagicGame game, final MagicPermanent perm) {
             game.doAction(new AddStaticAction(perm, MagicStatic.AddBlack));
             game.doAction(new AddStaticAction(perm, MagicStatic.Zombie));
-        }
-    },
-    BLACK_NIGHTMARE("It is black and is a Nightmare in addition to its other creature types") {
-        @Override
-        protected void doAction(final MagicGame game, final MagicPermanent perm) {
-            game.doAction(new AddStaticAction(perm, MagicStatic.IsBlack));
-            game.doAction(new AddStaticAction(perm, MagicStatic.Nightmare));
         }
     },
     BESTOWED() {
@@ -241,11 +236,29 @@ public enum MagicPlayMod implements MagicPermanentAction {
         throw new RuntimeException("unknown play mod \"" + name + "\"");
     }
 
-    public static List<MagicPlayMod> build(final String text) {
+    /** such as "That creature is a black Zombie in addition to its other colors and types", a color before "and is" replaces the others */
+    private static final Pattern IS_ALSO = Pattern.compile(
+        "(it's|(it|that [a-z]+) is) ((?<colors>[^.]+) and is )?an? (?<kind>[^.]+)" + PermanentSpecParser.ADDITIONTO, Pattern.CASE_INSENSITIVE
+    );
+
+    private static MagicPermanentAction becomes(final String kind, final boolean isAddition) {
+        final PermanentSpecParser spec = new PermanentSpecParser(kind, isAddition);
+        return perm -> perm.getGame().doAction(spec.getAction(perm));
+    }
+
+    public static List<MagicPermanentAction> build(final String text) {
         final String[] tokens = text != null ? text.split("\\. ") : new String[0];
-        final List<MagicPlayMod> mods = new LinkedList<>();
+        final List<MagicPermanentAction> mods = new LinkedList<>();
         for (final String name : tokens) {
-            mods.add(MagicPlayMod.getPlayMod(name));
+            final Matcher isAlso = IS_ALSO.matcher(name);
+            if (isAlso.matches()) {
+                if (isAlso.group("colors") != null) {
+                    mods.add(becomes(isAlso.group("colors"), false));
+                }
+                mods.add(becomes(isAlso.group("kind"), true));
+            } else {
+                mods.add(MagicPlayMod.getPlayMod(name));
+            }
         }
         return mods;
     }
