@@ -63,6 +63,8 @@ public abstract class MagicObjectImpl implements MagicObject {
             return ((MagicPlayer)obj).getId();
         } else if (obj instanceof MagicObject) {
             return ((MagicObject)obj).getStateId();
+        } else if (obj instanceof MagicPayedCost) {
+            return ((MagicPayedCost)obj).getStateId();
         } else if (obj instanceof MagicMappable) {
             return ((MagicMappable)obj).getId();
         } else {

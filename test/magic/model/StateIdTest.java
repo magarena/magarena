@@ -20,6 +20,7 @@ import magic.model.action.PlayCardFromStackAction;
 import magic.model.event.PermanentSpecParser;
 import magic.model.mstatic.MagicStatic;
 import magic.model.stack.MagicCardOnStack;
+import magic.model.target.MagicTarget;
 import magic.test.TestGameBuilder;
 
 /** The AI finds states it has seen before by their id, so equal states need equal ids and others do not. */
@@ -116,6 +117,31 @@ public class StateIdTest {
                 check(pt[0] + "/" + pt[1] + " " + duration, perm -> perm.getGame().doAction(new BecomesAction(
                     perm, pt, EnumSet.of(MagicSubType.Zombie), EnumSet.of(MagicType.Creature), duration
                 )), ids);
+            }
+        }
+    }
+
+    private long idOnStack(final int kicker, final MagicTarget target) {
+        final MagicPayedCost cost = new MagicPayedCost();
+        cost.setKicker(kicker);
+        cost.set(target);
+        final MagicPlayer player = game.getPlayer(0);
+        final MagicCard card = new MagicCard(CardDefinitions.getCard("Lightning Bolt"), player, 2000);
+        game.getStack().push(new MagicCardOnStack(card, player, cost));
+        final MagicGame copy = new MagicGame(game, player);
+        game.getStack().pop();
+        return copy.getStateId();
+    }
+
+    @Test
+    public void spellWithPayedCost() {
+        final Set<Long> ids = new HashSet<>();
+        for (final int kicker : new int[]{0, 1, 2}) {
+            for (final MagicTarget target : new MagicTarget[]{permanent, game.getPlayer(0), game.getPlayer(1)}) {
+                final long id = idOnStack(kicker, target);
+                final String text = "kicker " + kicker + " target " + target;
+                assertEquals(text, id, idOnStack(kicker, target));
+                assertTrue(text + " has the id of another cost", ids.add(id));
             }
         }
     }
