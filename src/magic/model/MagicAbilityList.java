@@ -73,13 +73,8 @@ public class MagicAbilityList implements MagicAbilityStore {
     }
 
     /** The same for lists with the same abilities. */
-    public long getStateId() {
-        return MurmurHash3.hash(new long[] {
-            abilities.hashCode(),
-            triggers.hashCode(),
-            statics.hashCode(),
-            permActivations.hashCode(),
-            manaActivations.hashCode(),
-        });
+    @Override
+    public int hashCode() {
+        return ValueHash.of(this, abilities, triggers, statics, permActivations, manaActivations);
     }
 }

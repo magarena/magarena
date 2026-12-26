@@ -6,8 +6,7 @@ import magic.model.MagicCardDefinition;
 import magic.model.MagicChangeCardDefinition;
 import magic.model.MagicGame;
 import magic.model.MagicPermanent;
-import magic.model.MurmurHash3;
-import magic.model.ScriptState;
+import magic.model.ValueHash;
 import magic.model.event.MagicEvent;
 import magic.model.event.MagicEventAction;
 
@@ -56,25 +55,12 @@ public abstract class MagicTrigger<T> implements MagicEventAction,MagicChangeCar
         return true;
     }
 
-    /**
-     * For hashCode of a trigger that is made during the game, so that it is the same each time, as the AI looks up
-     * states by an id that has the hash codes of triggers and of the actions of events.
-     *
-     * @param captured everything that the trigger depends on, or different states have the same id
-     */
-    protected final int stateHash(final long... captured) {
-        return Long.hashCode(MurmurHash3.hash(new long[] {
-            getClass().hashCode(),
-            MurmurHash3.hash(captured),
-        }));
-    }
-
-    /** Is made from what it keeps for a trigger of a card script, one in Java that is made during the game has its own. */
+    /** Is of the values that it keeps, for one in Java that is made during the game this is done by hand, see ValueHash. */
     @Override
     public int hashCode() {
         if (this instanceof GroovyObject) {
             if (scriptHash == 0) {
-                scriptHash = stateHash(ScriptState.getId((GroovyObject)this));
+                scriptHash = ValueHash.ofScript((GroovyObject)this);
             }
             return scriptHash;
         }

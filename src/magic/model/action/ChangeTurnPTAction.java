@@ -3,6 +3,7 @@ package magic.model.action;
 import magic.model.MagicGame;
 import magic.model.MagicPermanent;
 import magic.model.MagicPowerToughness;
+import magic.model.ValueHash;
 import magic.model.mstatic.MagicLayer;
 import magic.model.mstatic.MagicStatic;
 
@@ -22,8 +23,8 @@ public class ChangeTurnPTAction extends MagicAction {
     private static MagicStatic addPT(final int power, final int toughness) {
         return new MagicStatic(MagicLayer.ModPT, MagicStatic.UntilEOT) {
             @Override
-            public long getStateId() {
-                return stateId(power, toughness);
+            public int hashCode() {
+                return ValueHash.of(this, isUntilEOT(), power, toughness);
             }
             @Override
             public void modPowerToughness(final MagicPermanent source, final MagicPermanent permanent, final MagicPowerToughness pt) {

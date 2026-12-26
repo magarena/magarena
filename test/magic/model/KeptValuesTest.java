@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -19,15 +20,20 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 import magic.data.GeneralConfig;
+import magic.model.condition.MagicCondition;
+import magic.model.event.MagicEventAction;
 import magic.model.event.MagicTapManaActivation;
 import magic.model.mstatic.MagicStatic;
+import magic.model.target.MagicCardFilterImpl;
+import magic.model.target.MagicStackFilterImpl;
 import magic.model.target.MagicTargetFilter;
 import magic.model.target.MagicTargetFilterFactory;
+import magic.model.target.MagicTargetPicker;
 import magic.model.trigger.MagicTrigger;
 
 /**
- * The triggers and statics in Java that are made during the game have their own state id. It has to be of all that they
- * keep, or different states have the same id. For those of card scripts see ScriptState.
+ * What is made in Java during the game and never changes has its own hash code, see ValueHash. It has to be of all that is
+ * kept, or different states have the same id. For triggers and statics of card scripts this is done by ValueHash.
  */
 public class KeptValuesTest {
 
@@ -52,7 +58,7 @@ public class KeptValuesTest {
             for (final Path file : files.filter(path -> path.toString().endsWith(".class")).collect(Collectors.toList())) {
                 final String name = root.relativize(file).toString().replaceAll("[/\\\\]", ".").replaceAll("\\.class$", "");
                 final Class<?> type = Class.forName(name, false, MagicStatic.class.getClassLoader());
-                if (!Modifier.isAbstract(type.getModifiers()) && getIdMethod(type) != null) {
+                if (!Modifier.isAbstract(type.getModifiers()) && hasOwnHash(type)) {
                     classes.add(type);
                 }
             }
@@ -60,17 +66,19 @@ public class KeptValuesTest {
         return classes;
     }
 
-    private static Method getIdMethod(final Class<?> type) {
-        final String name =
-            MagicStatic.class.isAssignableFrom(type) ? "getStateId" :
-            MagicTrigger.class.isAssignableFrom(type) ? "hashCode" : "";
-        for (final Method method : type.getDeclaredMethods()) {
-            if (method.getName().equals(name) && method.getParameterTypes().length == 0) {
-                method.setAccessible(true);
-                return method;
-            }
-        }
-        return null;
+    private static final List<Class<?>> UNCHANGING = Arrays.asList(
+        MagicTrigger.class,
+        MagicStatic.class,
+        MagicTargetFilter.class,
+        MagicTargetPicker.class,
+        MagicEventAction.class,
+        MagicCondition.class,
+        MagicAbilityList.class
+    );
+
+    private static boolean hasOwnHash(final Class<?> type) {
+        return UNCHANGING.stream().anyMatch(cls -> cls.isAssignableFrom(type)) &&
+            Arrays.stream(type.getDeclaredMethods()).anyMatch(method -> method.getName().equals("hashCode"));
     }
 
     /** Without the constructor, as only what is kept matters. */
@@ -97,6 +105,14 @@ public class KeptValuesTest {
                 list.add(MagicTapManaActivation.White);
             }
             return list;
+        } else if (type == MagicCardFilterImpl.class) {
+            return MagicTargetFilterFactory.cardName(isOther ? "b" : "a");
+        } else if (type == MagicStackFilterImpl.class) {
+            return isOther ? MagicTargetFilterFactory.NONCREATURE_SPELL : MagicTargetFilterFactory.SPELL;
+        } else if (type == MagicEventAction.class) {
+            return isOther ? (MagicEventAction)(game, event) -> {} : MagicEventAction.NONE;
+        } else if (type == List.class) {
+            return isOther ? Collections.singletonList(MagicAbility.Flying) : Collections.emptyList();
         } else if (type.isInterface()) {
             return Collections.singleton(isOther ? MagicSubType.Elf : MagicSubType.Goblin);
         } else if (type.isEnum()) {
@@ -127,9 +143,9 @@ public class KeptValuesTest {
     }
 
     @Test
-    public void idHasAllThatIsKept() throws Exception {
+    public void hashHasAllThatIsKept() throws Exception {
         final List<Class<?>> classes = getClasses();
-        assertTrue("found " + classes.size(), classes.size() > 30);
+        assertTrue("found " + classes.size(), classes.size() > 50);
         final List<String> missing = new ArrayList<>();
         for (final Class<?> type : classes) {
             final Object object = create(type);
@@ -141,13 +157,17 @@ public class KeptValuesTest {
                     kept.add(field);
                 }
             }
-            final Method getId = getIdMethod(type);
-            final Object id = getId.invoke(object);
-            assertEquals(type.getName(), id, getId.invoke(object));
+            if (object instanceof MagicStatic) {
+                final Field duration = MagicStatic.class.getDeclaredField("isUntilEOT");
+                duration.setAccessible(true);
+                kept.add(duration);
+            }
+            final int hash = object.hashCode();
+            assertEquals(type.getName(), hash, object.hashCode());
             for (final Field field : kept) {
                 final Object value = field.get(object);
                 field.set(object, getValue(field.getType(), true));
-                if (id.equals(getId.invoke(object))) {
+                if (hash == object.hashCode()) {
                     missing.add(type.getName() + " " + field.getName());
                 }
                 field.set(object, value);

@@ -4,7 +4,7 @@ import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
 import magic.model.MagicType;
-import magic.model.MurmurHash3;
+import magic.model.ValueHash;
 
 public class MagicLegendaryCopiesFilter extends MagicPermanentFilterImpl {
 
@@ -24,6 +24,6 @@ public class MagicLegendaryCopiesFilter extends MagicPermanentFilterImpl {
     // the same each time, as it is made during the game and is part of the state id of a choice
     @Override
     public int hashCode() {
-        return Long.hashCode(MurmurHash3.hash(new long[] {getClass().hashCode(), name.hashCode()}));
+        return ValueHash.of(this, name);
     }
 }

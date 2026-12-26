@@ -21,8 +21,7 @@ import magic.model.MagicPlayerState;
 import magic.model.MagicPowerToughness;
 import magic.model.MagicSubType;
 import magic.model.MagicType;
-import magic.model.MurmurHash3;
-import magic.model.ScriptState;
+import magic.model.ValueHash;
 import magic.model.action.ChangePlayerStateAction;
 import magic.model.action.PutStateTriggerOnStackAction;
 import magic.model.action.RemoveStaticAction;
@@ -46,7 +45,7 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
 
     private final boolean isUntilEOT;
 
-    private long scriptStateId;
+    private int scriptHash;
 
     protected MagicStatic(final MagicLayer aLayer, final MagicTargetFilter<MagicPermanent> aFilter, final boolean aIsUntilEOT) {
         filter = aFilter;
@@ -84,29 +83,16 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         return isUntilEOT;
     }
 
-    /** Is made from what it keeps for a static of a card script, one in Java that is made during the game has its own. */
-    public long getStateId() {
+    /** Is of the values that it keeps, for one in Java that is made during the game this is done by hand, see ValueHash. */
+    @Override
+    public int hashCode() {
         if (this instanceof GroovyObject) {
-            if (scriptStateId == 0) {
-                scriptStateId = stateId(ScriptState.getId((GroovyObject)this));
+            if (scriptHash == 0) {
+                scriptHash = ValueHash.ofScript((GroovyObject)this);
             }
-            return scriptStateId;
+            return scriptHash;
         }
-        return hashCode();
-    }
-
-    /**
-     * For getStateId of a static that is made during the game, so that it is the same each time, as the AI looks up
-     * states by id.
-     *
-     * @param captured everything that the static depends on, or different states have the same id
-     */
-    protected final long stateId(final long... captured) {
-        return MurmurHash3.hash(new long[] {
-            getClass().hashCode(),
-            isUntilEOT ? -1L : 1L,
-            MurmurHash3.hash(captured),
-        });
+        return super.hashCode();
     }
 
     public boolean accept(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {
@@ -198,8 +184,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
     public static MagicStatic genPTSetStatic(final MagicTargetFilter<MagicPermanent> affected, final int givenPower, final int givenToughness) {
         return new MagicStatic(MagicLayer.SetPT, affected) {
             @Override
-            public long getStateId() {
-                return stateId(affected.hashCode(), givenPower, givenToughness);
+            public int hashCode() {
+                return ValueHash.of(this, isUntilEOT(), affected, givenPower, givenToughness);
             }
             @Override
             public void modPowerToughness(final MagicPermanent source, final MagicPermanent permanent, final MagicPowerToughness pt) {
@@ -359,8 +345,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
     ) {
         return new MagicStatic(MagicLayer.Type, affected, duration) {
             @Override
-            public long getStateId() {
-                return stateId(affected.hashCode(), basicLandTypes.hashCode(), isOnlyLand ? 1 : 0);
+            public int hashCode() {
+                return ValueHash.of(this, isUntilEOT(), affected, basicLandTypes, isOnlyLand);
             }
             @Override
             public boolean losesAbilities() {
@@ -397,8 +383,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
     public static MagicStatic SetPT(final int power, final int toughness, final boolean duration) {
         return new MagicStatic(MagicLayer.SetPT, duration) {
             @Override
-            public long getStateId() {
-                return stateId(power, toughness);
+            public int hashCode() {
+                return ValueHash.of(this, isUntilEOT(), power, toughness);
             }
             @Override
             public void modPowerToughness(final MagicPermanent source, final MagicPermanent permanent, final MagicPowerToughness pt) {
@@ -410,8 +396,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
     public static MagicStatic SetToughness(final int toughness, final boolean duration) {
         return new MagicStatic(MagicLayer.SetPT, duration) {
             @Override
-            public long getStateId() {
-                return stateId(toughness);
+            public int hashCode() {
+                return ValueHash.of(this, isUntilEOT(), toughness);
             }
             @Override
             public void modPowerToughness(final MagicPermanent source, final MagicPermanent permanent, final MagicPowerToughness pt) {
@@ -424,8 +410,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
     public static MagicStatic AdditionalLands(final int playerIndex, final int amount) {
         return new MagicStatic(MagicLayer.Game, UntilEOT) {
             @Override
-            public long getStateId() {
-                return stateId(playerIndex, amount);
+            public int hashCode() {
+                return ValueHash.of(this, isUntilEOT(), playerIndex, amount);
             }
             @Override
             public void modGame(final MagicPermanent source, final MagicGame game) {
@@ -443,8 +429,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
     public static MagicStatic BecomesColor(final MagicColor color, final boolean duration) {
         return new MagicStatic(MagicLayer.Color, duration) {
             @Override
-            public long getStateId() {
-                return stateId(color.getMask());
+            public int hashCode() {
+                return ValueHash.of(this, isUntilEOT(), color);
             }
             @Override
             public int getColorFlags(final MagicPermanent permanent,final int flags) {
@@ -469,8 +455,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         final long targetId = target.getId();
         return new MagicStatic(MagicLayer.Control,filter) {
             @Override
-            public long getStateId() {
-                return stateId(targetId);
+            public int hashCode() {
+                return ValueHash.of(this, isUntilEOT(), targetId);
             }
             @Override
             public MagicPlayer getController(final MagicPermanent source, final MagicPermanent permanent, final MagicPlayer player) {
@@ -485,8 +471,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         final int yourIndex = you.getIndex();
         return new MagicStatic(MagicLayer.Control,filter) {
             @Override
-            public long getStateId() {
-                return stateId(yourIndex, targetId);
+            public int hashCode() {
+                return ValueHash.of(this, isUntilEOT(), yourIndex, targetId);
             }
             @Override
             public MagicPlayer getController(final MagicPermanent source, final MagicPermanent permanent, final MagicPlayer player) {
@@ -511,8 +497,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         final int yourIndex = you.getIndex();
         return new MagicStatic(MagicLayer.Control,filter) {
             @Override
-            public long getStateId() {
-                return stateId(yourIndex, targetId);
+            public int hashCode() {
+                return ValueHash.of(this, isUntilEOT(), yourIndex, targetId);
             }
             @Override
             public MagicPlayer getController(final MagicPermanent source, final MagicPermanent permanent, final MagicPlayer player) {
@@ -536,8 +522,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         final long targetId = target.getId();
         return new MagicStatic(MagicLayer.Control,filter) {
             @Override
-            public long getStateId() {
-                return stateId(targetId);
+            public int hashCode() {
+                return ValueHash.of(this, isUntilEOT(), targetId);
             }
             @Override
             public MagicPlayer getController(final MagicPermanent source, final MagicPermanent permanent, final MagicPlayer player) {
@@ -636,8 +622,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         final long id = chosen.getId();
         return new MagicStatic(MagicLayer.ModPT) {
             @Override
-            public long getStateId() {
-                return stateId(id, P, T, cond.hashCode());
+            public int hashCode() {
+                return ValueHash.of(this, isUntilEOT(), id, P, T, cond);
             }
             @Override
             public boolean accept(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {
@@ -664,8 +650,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         final long id = chosen.getId();
         return new MagicStatic(MagicLayer.Ability) {
             @Override
-            public long getStateId() {
-                return stateId(id, ability.ordinal(), cond.hashCode());
+            public int hashCode() {
+                return ValueHash.of(this, isUntilEOT(), id, ability, cond);
             }
             @Override
             public boolean accept(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {

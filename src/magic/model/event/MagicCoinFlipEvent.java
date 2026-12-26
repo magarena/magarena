@@ -3,7 +3,7 @@ package magic.model.event;
 import magic.model.MagicCopyable;
 import magic.model.MagicGame;
 import magic.model.MagicPlayer;
-import magic.model.MurmurHash3;
+import magic.model.ValueHash;
 import magic.model.choice.MagicCoinFlipChoice;
 
 public class MagicCoinFlipEvent extends MagicEvent {
@@ -39,7 +39,7 @@ public class MagicCoinFlipEvent extends MagicEvent {
             // the same each time, as it is made during the game and is part of the state id of the event
             @Override
             public int hashCode() {
-                return Long.hashCode(MurmurHash3.hash(new long[] {getClass().hashCode(), winAction.hashCode(), loseAction.hashCode()}));
+                return ValueHash.of(this, winAction, loseAction);
             }
             @Override
             public void executeEvent(final MagicGame game, final MagicEvent event) {

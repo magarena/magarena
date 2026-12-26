@@ -3,6 +3,7 @@ package magic.model.action;
 import magic.model.MagicGame;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
+import magic.model.ValueHash;
 import magic.model.mstatic.MagicLayer;
 import magic.model.mstatic.MagicStatic;
 
@@ -26,8 +27,8 @@ public class GainControlAction extends MagicAction {
     private static MagicStatic controlledBy(final int playerIndex, final boolean duration) {
         return new MagicStatic(MagicLayer.Control, duration) {
             @Override
-            public long getStateId() {
-                return stateId(playerIndex);
+            public int hashCode() {
+                return ValueHash.of(this, isUntilEOT(), playerIndex);
             }
             @Override
             public MagicPlayer getController(final MagicPermanent source, final MagicPermanent permanent, final MagicPlayer controller) {

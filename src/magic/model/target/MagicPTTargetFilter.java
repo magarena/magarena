@@ -3,7 +3,7 @@ package magic.model.target;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
-import magic.model.MurmurHash3;
+import magic.model.ValueHash;
 
 public class MagicPTTargetFilter extends MagicPermanentFilterImpl {
 
@@ -47,13 +47,6 @@ public class MagicPTTargetFilter extends MagicPermanentFilterImpl {
     // the same each time, as it is made during the game and is part of the state id of a choice
     @Override
     public int hashCode() {
-        return Long.hashCode(MurmurHash3.hash(new long[] {
-            getClass().hashCode(),
-            targetFilter.hashCode(),
-            pOp.hashCode(),
-            power,
-            tOp.hashCode(),
-            toughness,
-        }));
+        return ValueHash.of(this, targetFilter, pOp, power, tOp, toughness);
     }
 }

@@ -49,7 +49,7 @@ import magic.model.trigger.MagicTrigger;
  * Checks the triggers and statics that a card script makes during the game, when the script is compiled.
  *
  * They are shared by all copies of the game that the AI makes, and are part of the state id. So they can only keep
- * plain values, as an object is of one copy of the game. These are in their id, see ScriptState, which can not see what
+ * plain values, as an object is of one copy of the game. These are in their id, see ValueHash, which can not see what
  * is given to the constructor. What is made at the top of the script is made once, when the card is loaded, and can be
  * used freely.
  *
@@ -252,11 +252,10 @@ class ScriptStateCheck extends CompilationCustomizer {
 
         private void check(final ConstructorCallExpression call, final ClassNode type) {
             final String kind = type.getSuperClass().getNameWithoutPackage();
-            for (final String idMethod : new String[]{"getStateId", "hashCode"}) {
-                if (type.getDeclaredMethod(idMethod, Parameter.EMPTY_ARRAY) != null) {
-                    error(call, kind + " has its own " + idMethod + "(), which is made from what it keeps.");
-                }
+            if (type.getDeclaredMethod("hashCode", Parameter.EMPTY_ARRAY) != null) {
+                error(call, kind + " has its own hashCode(), which is made from what it keeps.");
             }
+
             // has the arguments of the constructor and, added by the compiler, the variables that are captured
             final Set<String> captured = new HashSet<>();
             for (final Expression argument : ((TupleExpression)call.getArguments()).getExpressions()) {

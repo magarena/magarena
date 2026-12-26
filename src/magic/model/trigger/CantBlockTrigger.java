@@ -3,6 +3,7 @@ package magic.model.trigger;
 import magic.exception.GameException;
 import magic.model.MagicGame;
 import magic.model.MagicPermanent;
+import magic.model.ValueHash;
 import magic.model.event.MagicEvent;
 import magic.model.target.MagicTargetFilter;
 
@@ -35,7 +36,7 @@ public abstract class CantBlockTrigger extends MagicTrigger<MagicPermanent> {
         return new CantBlockTrigger() {
             @Override
             public int hashCode() {
-                return stateHash(id);
+                return ValueHash.of(this, id);
             }
             @Override
             public boolean accept(final MagicPermanent permanent, final MagicPermanent other) {

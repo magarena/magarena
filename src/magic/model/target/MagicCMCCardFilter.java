@@ -3,7 +3,7 @@ package magic.model.target;
 import magic.model.MagicCard;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
-import magic.model.MurmurHash3;
+import magic.model.ValueHash;
 
 public class MagicCMCCardFilter extends MagicCardFilterImpl {
 
@@ -31,6 +31,6 @@ public class MagicCMCCardFilter extends MagicCardFilterImpl {
     // the same each time, as it can be made during the game and is part of state ids
     @Override
     public int hashCode() {
-        return Long.hashCode(MurmurHash3.hash(new long[] {getClass().hashCode(), targetFilter.hashCode(), operator.hashCode(), cmc}));
+        return ValueHash.of(this, targetFilter, operator, cmc);
     }
 }

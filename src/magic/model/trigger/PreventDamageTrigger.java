@@ -4,6 +4,7 @@ import magic.model.MagicDamage;
 import magic.model.MagicGame;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
+import magic.model.ValueHash;
 import magic.model.action.PreventDamageAction;
 import magic.model.event.MagicEvent;
 import magic.model.target.MagicTarget;
@@ -116,7 +117,7 @@ public abstract class PreventDamageTrigger extends IfDamageWouldBeDealtTrigger {
         return new PreventDamageTrigger() {
             @Override
             public int hashCode() {
-                return stateHash(playerId);
+                return ValueHash.of(this, playerId);
             }
             @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicDamage damage) {
@@ -134,7 +135,7 @@ public abstract class PreventDamageTrigger extends IfDamageWouldBeDealtTrigger {
         return new PreventDamageTrigger() {
             @Override
             public int hashCode() {
-                return stateHash(playerId);
+                return ValueHash.of(this, playerId);
             }
             @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicDamage damage) {
@@ -153,7 +154,7 @@ public abstract class PreventDamageTrigger extends IfDamageWouldBeDealtTrigger {
         return new PreventDamageTrigger() {
             @Override
             public int hashCode() {
-                return stateHash(playerId);
+                return ValueHash.of(this, playerId);
             }
             @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicDamage damage) {
@@ -172,7 +173,7 @@ public abstract class PreventDamageTrigger extends IfDamageWouldBeDealtTrigger {
         return new PreventDamageTrigger() {
             @Override
             public int hashCode() {
-                return stateHash(playerId);
+                return ValueHash.of(this, playerId);
             }
             @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicDamage damage) {
@@ -191,7 +192,7 @@ public abstract class PreventDamageTrigger extends IfDamageWouldBeDealtTrigger {
         return new PreventDamageTrigger() {
             @Override
             public int hashCode() {
-                return stateHash(filter.hashCode());
+                return ValueHash.of(this, filter);
             }
             @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicDamage damage) {
@@ -214,7 +215,7 @@ public abstract class PreventDamageTrigger extends IfDamageWouldBeDealtTrigger {
         return new PreventDamageTrigger() {
             @Override
             public int hashCode() {
-                return stateHash(filter.hashCode());
+                return ValueHash.of(this, filter);
             }
             @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicDamage damage) {
@@ -239,7 +240,7 @@ public abstract class PreventDamageTrigger extends IfDamageWouldBeDealtTrigger {
         return new PreventDamageTrigger() {
             @Override
             public int hashCode() {
-                return stateHash(filter.hashCode());
+                return ValueHash.of(this, filter);
             }
             @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicDamage damage) {
@@ -264,7 +265,7 @@ public abstract class PreventDamageTrigger extends IfDamageWouldBeDealtTrigger {
         return new PreventDamageTrigger() {
             @Override
             public int hashCode() {
-                return stateHash(filter.hashCode());
+                return ValueHash.of(this, filter);
             }
             @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicDamage damage) {
@@ -283,7 +284,7 @@ public abstract class PreventDamageTrigger extends IfDamageWouldBeDealtTrigger {
         return new PreventDamageTrigger() {
             @Override
             public int hashCode() {
-                return stateHash(filter.hashCode());
+                return ValueHash.of(this, filter);
             }
             @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicDamage damage) {

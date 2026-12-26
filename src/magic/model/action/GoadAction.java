@@ -6,6 +6,7 @@ import magic.model.MagicAbility;
 import magic.model.MagicGame;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
+import magic.model.ValueHash;
 import magic.model.event.MagicEvent;
 import magic.model.mstatic.MagicLayer;
 import magic.model.mstatic.MagicStatic;
@@ -27,7 +28,7 @@ public class GoadAction extends MagicAction {
         return new AtUpkeepTrigger() {
             @Override
             public int hashCode() {
-                return stateHash(playerId);
+                return ValueHash.of(this, playerId);
             }
             @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicPlayer upkeepPlayer) {

@@ -5,6 +5,7 @@ import magic.model.MagicGame;
 import magic.model.MagicLocationType;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
+import magic.model.ValueHash;
 import magic.model.action.CastCardAction;
 import magic.model.action.RemoveTriggerAction;
 import magic.model.choice.MagicMayChoice;
@@ -22,7 +23,7 @@ public class ReboundTrigger extends AtUpkeepTrigger {
 
     @Override
     public int hashCode() {
-        return stateHash(cardId, ownerId);
+        return ValueHash.of(this, cardId, ownerId);
     }
 
     @Override

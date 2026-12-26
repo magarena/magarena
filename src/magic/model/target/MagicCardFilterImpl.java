@@ -12,7 +12,7 @@ import magic.model.MagicPlayer;
 import magic.model.MagicSource;
 import magic.model.MagicSubType;
 import magic.model.MagicType;
-import magic.model.MurmurHash3;
+import magic.model.ValueHash;
 import magic.model.event.MagicEvent;
 
 public abstract class MagicCardFilterImpl implements MagicTargetFilter<MagicCard> {
@@ -223,7 +223,7 @@ public abstract class MagicCardFilterImpl implements MagicTargetFilter<MagicCard
         return new MagicCardFilterImpl() {
             @Override
             public int hashCode() {
-                return Long.hashCode(MurmurHash3.hash(new long[] {getClass().hashCode(), curr.hashCode(), location.hashCode()}));
+                return ValueHash.of(this, curr, location);
             }
             @Override
             public boolean accept(final MagicSource source,final MagicPlayer player,final MagicCard target) {

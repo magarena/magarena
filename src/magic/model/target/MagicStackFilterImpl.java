@@ -6,7 +6,7 @@ import java.util.List;
 import magic.model.MagicGame;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
-import magic.model.MurmurHash3;
+import magic.model.ValueHash;
 import magic.model.event.MagicEvent;
 import magic.model.stack.MagicItemOnStack;
 
@@ -83,7 +83,7 @@ public abstract class MagicStackFilterImpl implements MagicTargetFilter<MagicIte
             // the same each time, as it can be made during the game and is part of the state id of a choice
             @Override
             public int hashCode() {
-                return Long.hashCode(MurmurHash3.hash(new long[] {getClass().hashCode(), curr.hashCode(), cmc}));
+                return ValueHash.of(this, curr, cmc);
             }
             @Override
             public boolean accept(final MagicSource source, final MagicPlayer player, final MagicItemOnStack item) {

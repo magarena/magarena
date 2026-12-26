@@ -4,6 +4,7 @@ import magic.model.MagicCard;
 import magic.model.MagicGame;
 import magic.model.MagicLocationType;
 import magic.model.MagicPermanent;
+import magic.model.ValueHash;
 import magic.model.action.ShiftCardAction;
 import magic.model.choice.MagicMayChoice;
 import magic.model.choice.MagicTargetChoice;
@@ -65,6 +66,6 @@ public class SoulshiftTrigger extends ThisDiesTrigger {
     // the same each time, as it can be made during the game and is part of state ids
     @Override
     public int hashCode() {
-        return stateHash(cmc);
+        return ValueHash.of(this, cmc);
     }
 }

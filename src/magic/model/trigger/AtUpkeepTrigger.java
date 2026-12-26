@@ -9,6 +9,7 @@ import magic.model.MagicLocationType;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
+import magic.model.ValueHash;
 import magic.model.action.CastCardAction;
 import magic.model.action.ChangeCountersAction;
 import magic.model.action.DrawAction;
@@ -58,7 +59,7 @@ public abstract class AtUpkeepTrigger extends MagicTrigger<MagicPlayer> {
         return new AtUpkeepTrigger() {
             @Override
             public int hashCode() {
-                return stateHash(cardDef.hashCode(), playerIndex);
+                return ValueHash.of(this, cardDef, playerIndex);
             }
             @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicPlayer upkeepPlayer) {

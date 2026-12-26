@@ -5,6 +5,7 @@ import magic.model.MagicCard;
 import magic.model.MagicGame;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
+import magic.model.ValueHash;
 import magic.model.action.PlayTokensAction;
 import magic.model.event.MagicEvent;
 import magic.model.event.MagicHauntEvent;
@@ -35,7 +36,7 @@ public abstract class ThisDiesTrigger extends OtherDiesTrigger {
         return new ThisDiesTrigger() {
             @Override
             public int hashCode() {
-                return stateHash(cardId, ownerIndex, sourceEvent.hashCode());
+                return ValueHash.of(this, cardId, ownerIndex, sourceEvent);
             }
             @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent source, final MagicPermanent died) {

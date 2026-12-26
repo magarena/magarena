@@ -34,6 +34,7 @@ import magic.model.MagicPlayerState;
 import magic.model.MagicSource;
 import magic.model.MagicType;
 import magic.model.RuleMatch;
+import magic.model.ValueHash;
 import magic.model.action.AddStaticAction;
 import magic.model.action.AddTriggerAction;
 import magic.model.action.AddTurnTriggerAction;
@@ -2255,8 +2256,8 @@ public enum MagicRuleEventAction {
                     final long playerId = it.getId();
                     game.doAction(new AddStaticAction(new MagicStatic(MagicLayer.Player, MagicStatic.UntilEOT) {
                         @Override
-                        public long getStateId() {
-                            return stateId(playerId);
+                        public int hashCode() {
+                            return ValueHash.of(this, isUntilEOT(), playerId);
                         }
                         @Override
                         public void modPlayer(final MagicPermanent source, final MagicPlayer player) {
@@ -3007,8 +3008,8 @@ public enum MagicRuleEventAction {
                 final CantBlockTrigger trigger = CantBlockTrigger.create(event.getPermanent().getId());
                 game.doAction(new AddStaticAction(new MagicStatic(MagicLayer.Game, MagicStatic.UntilEOT) {
                     @Override
-                    public long getStateId() {
-                        return stateId(pIdx, filter.hashCode(), trigger.hashCode());
+                    public int hashCode() {
+                        return ValueHash.of(this, isUntilEOT(), pIdx, filter, trigger);
                     }
                     @Override
                     public void modGame(final MagicPermanent source, final MagicGame game) {
@@ -3037,8 +3038,8 @@ public enum MagicRuleEventAction {
                     final int pIdx = event.getPlayer().getIndex();
                     game.doAction(new AddStaticAction(new MagicStatic(MagicLayer.Game, MagicStatic.UntilEOT) {
                         @Override
-                        public long getStateId() {
-                            return stateId(pIdx, filter.hashCode(), abilityList.getStateId());
+                        public int hashCode() {
+                            return ValueHash.of(this, isUntilEOT(), pIdx, filter, abilityList);
                         }
                         @Override
                         public void modGame(final MagicPermanent source, final MagicGame game) {

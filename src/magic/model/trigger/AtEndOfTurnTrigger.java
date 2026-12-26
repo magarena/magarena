@@ -5,6 +5,7 @@ import magic.model.MagicGame;
 import magic.model.MagicLocationType;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
+import magic.model.ValueHash;
 import magic.model.action.DestroyAction;
 import magic.model.action.DrawAction;
 import magic.model.action.RemoveFromPlayAction;
@@ -96,7 +97,7 @@ public abstract class AtEndOfTurnTrigger extends MagicTrigger<MagicPlayer> {
         return new AtEndOfTurnTrigger() {
             @Override
             public int hashCode() {
-                return stateHash(yourId);
+                return ValueHash.of(this, yourId);
             }
             @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicPlayer eotPlayer) {
