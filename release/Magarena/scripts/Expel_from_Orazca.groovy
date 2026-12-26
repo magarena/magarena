@@ -8,6 +8,22 @@ def action = {
     game.doAction(new RemoveFromPlayAction(event.getRefPermanent(), toLocation));
 }
 
+// after ascend, which may give the city's blessing
+def returnPermanent = {
+    final MagicGame game, final MagicEvent event ->
+    if (event.getPlayer().hasState(MagicPlayerState.CitysBlessing)) {
+        game.addEvent(new MagicEvent(
+            event.getSource(),
+            new MagicMayChoice("Put that permanent on top of its owner's library instead?"),
+            event.getRefPermanent(),
+            action,
+            "PN may\$ put RN on top of its owner's library instead."
+        ));
+    } else {
+        action(game, event);
+    }
+}
+
 [
     new MagicSpellCardEvent() {
         @Override
@@ -23,23 +39,12 @@ def action = {
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             event.processTargetPermanent(game, {
                 game.addEvent(ascend.getEvent(event));
-                if (event.getPlayer().hasState(MagicPlayerState.CitysBlessing)) {
-                    game.addEvent(new MagicEvent(
-                        event.getSource(),
-                        new MagicMayChoice("Put that permanent on top of its owner's library instead?"),
-                        it,
-                        action,
-                        "If PN has the city's blessing, " +
-                        "PN may\$ put that permanent on top of its owner's library instead."
-                    ));
-                } else {
-                    game.addEvent(new MagicEvent(
-                        event.getSource(),
-                        it,
-                        action,
-                        ""
-                    ));
-                }
+                game.addEvent(new MagicEvent(
+                    event.getSource(),
+                    it,
+                    returnPermanent,
+                    ""
+                ));
             });
         }
     }

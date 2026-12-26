@@ -1,8 +1,11 @@
+def cost = {
+    final MagicSource source, final MagicPlayer player ->
+    return new MagicPayLifeEvent(source, player, 7);
+}
+
 def action = {
     final MagicGame game, final MagicEvent event ->
-    if (event.isYes()) {
-        game.addEvent(new MagicPayLifeEvent(event.getSource(), event.getPlayer(), 7));
-    } else {
+    if (!event.payCost(game)) {
         game.addEvent(new MagicDiscardHandEvent(event.getSource(), event.getPlayer()));
     }
 }
@@ -24,7 +27,7 @@ def action = {
                 game.addEvent(new MagicEvent(
                     event.getSource(),
                     it,
-                    new MagicMayChoice("Pay 7 life?"),
+                    new MagicMayChoice("Pay 7 life?", cost, MagicChoice.NONE),
                     action,
                     "may\$ pay 7 life. if PN doesn't, PN discards his or her hand"
                 ));

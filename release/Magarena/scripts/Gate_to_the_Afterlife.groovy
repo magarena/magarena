@@ -28,7 +28,7 @@ def filter = new MagicCardFilterImpl() {
     new OtherDiesTrigger() {
         @Override
         public boolean accept(final MagicPermanent permanent, final MagicPermanent died) {
-            return permanent.isFriend(died) && died.isNonToken();
+            return permanent.isFriend(died) && died.isNonToken() && died.isCreature();
         }
         @Override
         public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent, final MagicPermanent died) {

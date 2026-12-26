@@ -1,7 +1,11 @@
+def cost = {
+    final MagicSource source, final MagicPlayer player ->
+    return new MagicPayLifeEvent(source, player, 3);
+}
+
 def action = {
     final MagicGame game, final MagicEvent event ->
-    if (event.isYes()) {
-        game.addEvent(new MagicPayLifeEvent(event.getSource(), event.getPlayer(), 3));
+    if (event.payCost(game)) {
         game.doAction(new ShiftCardAction(event.getRefCard(), MagicLocationType.OwnersLibrary, MagicLocationType.Exile));
     } else {
         game.doAction(new ShiftCardAction(event.getRefCard(), MagicLocationType.OwnersLibrary, MagicLocationType.OwnersHand));
@@ -26,7 +30,7 @@ def action = {
                 game.addEvent(new MagicEvent(
                     event.getSource(),
                     event.getPlayer().getOpponent(),
-                    new MagicMayChoice("Pay 3 life?"),
+                    new MagicMayChoice("Pay 3 life?", cost, MagicChoice.NONE),
                     it,
                     action,
                     "Put RN into ${event.getPlayer()}'s hand unless PN pays 3 life\$."

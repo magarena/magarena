@@ -6,12 +6,8 @@ import magic.model.MagicGame;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
 import magic.model.action.ChangeCountersAction;
-import magic.model.condition.MagicCondition;
-import magic.model.condition.MagicConditionFactory;
 
 public class MagicPayEnergyEvent extends MagicEvent {
-
-    private final MagicCondition cond;
 
     private static final MagicEventAction EVENT_ACTION = (final MagicGame game, final MagicEvent event) ->
         game.doAction(new ChangeCountersAction(event.getPlayer(), event.getPlayer(), MagicCounterType.Energy, -event.getRefInt()));
@@ -28,7 +24,6 @@ public class MagicPayEnergyEvent extends MagicEvent {
             EVENT_ACTION,
             "Pay " + repeat("{E}", amount) + "."
         );
-        cond = MagicConditionFactory.YouEnergyAtLeast(amount);
     }
 
     private static final String repeat(final String s, final int n) {
@@ -37,7 +32,7 @@ public class MagicPayEnergyEvent extends MagicEvent {
 
     @Override
     public boolean isSatisfied() {
-        return cond.accept(getSource()) && super.isSatisfied();
+        return getPlayer().getEnergy() >= getRefInt() && super.isSatisfied();
     }
 
     @Override

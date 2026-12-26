@@ -5,12 +5,8 @@ import magic.model.MagicGame;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
 import magic.model.action.ChangeLifeAction;
-import magic.model.condition.MagicCondition;
-import magic.model.condition.MagicConditionFactory;
 
 public class MagicPayLifeEvent extends MagicEvent {
-
-    private final MagicCondition cond;
 
     private static final MagicEventAction EVENT_ACTION = (final MagicGame game, final MagicEvent event) ->
         game.doAction(new ChangeLifeAction(event.getPlayer(), -event.getRefInt()));
@@ -27,12 +23,11 @@ public class MagicPayLifeEvent extends MagicEvent {
             EVENT_ACTION,
             "Pay RN life."
         );
-        cond = MagicConditionFactory.YouLifeAtLeast(amount);
     }
 
     @Override
     public boolean isSatisfied() {
-        return cond.accept(getSource()) && super.isSatisfied();
+        return getPlayer().getLife() >= getRefInt() && super.isSatisfied();
     }
 
     @Override

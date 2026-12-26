@@ -9,10 +9,14 @@ def NEG_TARGET_RED_CREATURE_OR_RED_PLANESWALKER = new MagicTargetChoice(
     "target red creature or red planeswalker"
 );
 
+def cost = {
+    final MagicSource source, final MagicPlayer player ->
+    return new MagicDiscardChosenEvent(source, player, A_CARD_FROM_HAND);
+}
+
 def action = {
     final MagicGame game, final MagicEvent event ->
-    if (event.isYes()) {
-        game.addEvent(new MagicDiscardChosenEvent(event.getSource(), A_CARD_FROM_HAND));
+    if (event.payCost(game)) {
         game.addEvent(new MagicDrawEvent(event.getSource(), event.getPlayer(), 1));
     }
 }
@@ -35,7 +39,7 @@ def action = {
                 if (it.hasType(MagicType.Planeswalker) && it.hasSubType(MagicSubType.Chandra)) {
                     game.addEvent(new MagicEvent(
                         event.getSource(),
-                        new MagicMayChoice("Discard a card?"),
+                        new MagicMayChoice("Discard a card?", cost, MagicChoice.NONE),
                         action,
                         "PN may\$ discard a card."
                     ));

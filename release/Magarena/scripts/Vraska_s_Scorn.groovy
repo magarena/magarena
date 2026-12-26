@@ -38,7 +38,7 @@ def searchAction = {
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             event.processTargetPlayer(game, {
-                game.doAction(new ChangeLifeAction(it, 4));
+                game.doAction(new ChangeLifeAction(it, -4));
                 game.addEvent(new MagicEvent(
                     event.getSource(),
                     new MagicMayChoice("Search your library?"),

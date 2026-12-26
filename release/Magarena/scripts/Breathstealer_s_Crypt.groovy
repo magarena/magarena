@@ -1,11 +1,13 @@
+def cost = {
+    final MagicSource source, final MagicPlayer player ->
+    return new MagicPayLifeEvent(source, player, 3);
+}
+
 def action = {
     final MagicGame game, final MagicEvent event ->
         final MagicCard card = event.getRefCard();
         final MagicPlayer player = card.getOwner();
-        final MagicEvent costEvent = new MagicPayLifeEvent(event.getSource(), player, 3);
-        if (event.isYes() && costEvent.isSatisfied()) {
-            game.addEvent(costEvent);
-        } else if (card.isInHand()) {
+        if (!event.payCost(game) && card.isInHand()) {
             game.logAppendMessage(player, player.getName() + " discards " + card.getName());
             game.doAction(new DiscardCardAction(player, card));
         }
@@ -32,7 +34,7 @@ def action = {
                 game.addEvent(new MagicEvent(
                     event.getSource(),
                     card.getController(),
-                    new MagicMayChoice(),
+                    new MagicMayChoice("Pay 3 life?", cost, MagicChoice.NONE),
                     card,
                     action,
                     "PN may pay 3 life.\$ If not, discard " + card

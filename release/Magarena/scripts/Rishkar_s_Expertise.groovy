@@ -20,7 +20,7 @@ def action = {
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
 
-            final int amount = event.getPlayer().getPermanents().max({ it.getPower() }).getPower();
+            final int amount = event.getPlayer().getPermanents().findAll({ it.isCreature() }).collect({ it.getPower() }).max() ?: 0;
             game.doAction(new DrawAction(event.getPlayer(), amount));
 
             game.addEvent(new MagicEvent(
