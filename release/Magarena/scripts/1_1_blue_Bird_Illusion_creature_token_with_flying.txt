@@ -1,0 +1,10 @@
+name=1/1 blue Bird Illusion creature token with flying
+token=Bird Illusion
+image=https://cards.scryfall.io/border_crop/front/0/3/03c3dc23-d6f2-4209-82e1-a0b936c94231.jpg?1783934064
+value=2
+type=Creature
+subtype=Bird,Illusion
+color=u
+pt=1/1
+ability=Flying
+oracle=Flying

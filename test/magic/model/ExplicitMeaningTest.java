@@ -20,6 +20,7 @@ import magic.model.action.RemoveFromPlayAction;
 import magic.model.event.MagicEvent;
 import magic.model.stack.MagicCardOnStack;
 import magic.model.trigger.MagicTrigger;
+import magic.model.trigger.MagicTriggerType;
 import magic.model.trigger.OtherEntersBattlefieldTrigger;
 import magic.test.TestGameBuilder;
 
@@ -203,6 +204,78 @@ public class ExplicitMeaningTest {
         }
         // an emblem can have it
         assertLoaded("Creature", "Elf", "{T}: You get an emblem with \"Creatures you control get +1/+1.\"");
+    }
+
+    @Test
+    public void refusesItIfEventIsAboutSomethingElse() {
+        final String self = "is read as SN";
+        assertRefused("Creature", "Dwarf", "Whenever a land with a mine counter on it becomes tapped, destroy it.", self);
+        assertRefused("Enchantment", "Aura", "When enchanted creature is turned face up, destroy it. It can't be regenerated.", self);
+        assertRefused("Creature", "Vampire", "Whenever you cast a Vampire creature spell, it gains bloodthirst 3.", self);
+        assertRefused("Enchantment", "", "Whenever a creature enters the battlefield under your control, " +
+            "that creature deals damage equal to its power to target creature or player.", self);
+
+        assertLoaded("Creature", "Dwarf", "Whenever a land with a mine counter on it becomes tapped, destroy that land.");
+        assertLoaded("Enchantment", "Aura", "When enchanted creature is turned face up, destroy that creature. It can't be regenerated.");
+        assertLoaded("Creature", "Elf", "When SN becomes blocked, it gets +1/+1 until end of turn.");
+        assertLoaded("Creature", "Elf", "At the beginning of your upkeep, sacrifice it.");
+    }
+
+    @Test
+    public void refusesReferenceThatTriggerDoesNotKnow() {
+        assertRefused("Creature", "Horror", "When SN leaves the battlefield, that player gains 3 life.", "RN has to be a player");
+        assertRefused("Enchantment", "", "Whenever you cast a noncreature spell, counter that spell.", "RN has to be a spell");
+        assertRefused("Creature", "Elf", "Whenever an opponent casts a spell, destroy that creature.", "RN has to be a permanent");
+
+        assertLoaded("Creature", "Elf", "Whenever an opponent casts a spell, that player loses 1 life.");
+        assertLoaded("Creature", "Elf", "Whenever another creature dies, that creature's controller loses 1 life.");
+        assertLoaded("Creature", "Elf", "Whenever SN deals combat damage to a player, that player discards a card.");
+        assertLoaded("Creature", "Elf", "Whenever SN deals combat damage to a creature, destroy that creature.");
+    }
+
+    @Test
+    public void refusesXThatTriggerDoesNotKnow() {
+        final String unknown = "X is not known";
+        assertRefused("Creature", "Insect", "When SN is turned face up, all creatures get -X/-X until end of turn.", unknown);
+        assertRefused("Creature", "Goblin", "When SN is turned face up, create X 1/1 red Goblin creature tokens.", unknown);
+        assertRefused("Creature", "Human", "Whenever you cast a spell that targets SN, you may pay {X}. If you do, put X +1/+1 counters on SN.", unknown);
+        assertRefused("Creature", "Devil", "When SN enters the battlefield, you may pay {X}. If you do, " +
+            "target creature gets +X/+0 until end of turn.", "not as this payment");
+
+        assertLoaded("Creature", "Elf", "When SN enters the battlefield, draw X cards.");
+        assertLoaded("Creature", "Elf", "Whenever SN attacks, you gain X life, where X is the number of creatures you control.");
+    }
+
+    @Test
+    public void refusesCountersOfCardInGivenAbility() {
+        assertRefused("Enchantment", "Aura", "Enchanted creature has \"{T}: This creature deals X damage to target creature, " +
+            "where X is the number of arrow counters on SN.\"", "counters on SN");
+        assertLoaded("Enchantment", "Aura", "Enchanted creature has \"Whenever this creature is dealt damage, put a +1/+1 counter on SN.\"");
+    }
+
+    /** These were read as the card itself. */
+    @Test
+    public void actsOnWhatCausedTrigger() {
+        final MagicPermanent blocker = put("Hill Giant", 1);
+        attach("Dwindle", blocker);
+        final MagicPermanent dwindle = game.getPlayer(0).getPermanents().first();
+        event(dwindle, MagicTriggerType.WhenBlocks, blocker).executeEvent(game, MagicEvent.NO_CHOICE_RESULTS);
+        assertFalse(game.getPlayer(1).controlsPermanent(blocker));
+
+        final MagicPermanent electropotence = put("Electropotence");
+        final MagicPermanent giant = put("Hill Giant");
+        final MagicEvent damage = event(electropotence, MagicTriggerType.WhenOtherComesIntoPlay, giant);
+        assertEquals(3, MagicAmountFactory.RN_Power.getAmount(damage));
+    }
+
+    @SuppressWarnings("unchecked")
+    private MagicEvent event(final MagicPermanent permanent, final MagicTriggerType type, final MagicPermanent cause) {
+        for (final MagicTrigger<?> trigger : permanent.getTriggers()) {
+            if (trigger.getType() == type) {
+                return ((MagicTrigger<MagicPermanent>)trigger).executeTrigger(game, permanent, cause);
+            }
+        }
+        throw new AssertionError("no trigger");
     }
 
     private static MagicCardDefinition card(final String type, final String subType) {

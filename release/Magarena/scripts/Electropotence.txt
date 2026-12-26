@@ -4,6 +4,6 @@ value=3.200
 rarity=R
 type=Enchantment
 cost={2}{R}
-ability=Whenever a creature enters the battlefield under your control, you may pay {2}{R}. If you do, that creature deals damage equal to its power to target creature or player.
+ability=Whenever a creature enters the battlefield under your control, you may pay {2}{R}. If you do, that creature deals damage equal to that creature's power to target creature or player.
 timing=enchantment
 oracle=Whenever a creature enters the battlefield under your control, you may pay {2}{R}. If you do, that creature deals damage equal to its power to target creature or player.

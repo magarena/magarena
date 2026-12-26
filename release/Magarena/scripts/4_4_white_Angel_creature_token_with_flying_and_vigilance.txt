@@ -1,0 +1,10 @@
+name=4/4 white Angel creature token with flying and vigilance
+token=Angel
+image=https://cards.scryfall.io/border_crop/front/d/c/dc31e017-81e6-43bf-bf8e-ea0faca5d9b7.jpg?1783934473
+value=4
+type=Creature
+subtype=Angel
+color=w
+pt=4/4
+ability=Flying, vigilance
+oracle=Flying, vigilance

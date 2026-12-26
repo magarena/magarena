@@ -1,0 +1,10 @@
+name=1/1 white Soldier creature token with lifelink
+token=Soldier
+image=https://cards.scryfall.io/border_crop/front/4/5/45907b16-af17-4237-ab38-9d7537fd30e8.jpg?1783934064
+value=2
+type=Creature
+subtype=Soldier
+color=w
+pt=1/1
+ability=Lifelink
+oracle=Lifelink

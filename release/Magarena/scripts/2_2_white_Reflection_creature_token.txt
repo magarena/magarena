@@ -1,0 +1,7 @@
+name=2/2 white Reflection creature token
+token=Reflection
+value=2
+type=Creature
+subtype=Reflection
+color=w
+pt=2/2

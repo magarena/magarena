@@ -6,8 +6,7 @@ type=Enchantment
 subtype=Aura
 cost={B}
 ability=Enchant creature;\
-        When enchanted creature is turned face up, destroy it. It can't be regenerated.
+        When enchanted creature is turned face up, destroy that creature. It can't be regenerated.
 timing=aura
 enchant=default,creature
 oracle=Enchant creature\nWhen enchanted creature is turned face up, destroy it. It can't be regenerated.
-status=needs groovy

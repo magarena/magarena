@@ -9,4 +9,3 @@ pt=4/3
 ability={B}: Target green creature blocking SN gets -1/-1 until end of turn.
 timing=main
 oracle={B}: Target green creature blocking Barbed-Back Wurm gets -1/-1 until end of turn.
-status=needs groovy

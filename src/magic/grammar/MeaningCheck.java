@@ -17,6 +17,7 @@ import magic.model.target.DetectedPrefixes;
  * <li>"other creatures" are those other than SN. If SN is not a creature then it has to be about something else, such as
  * the target or the enchanted creature.</li>
  * <li>"When SN dies, exile SN" does nothing, as SN is not on the battlefield anymore. It has to be "exile SN from the graveyard".</li>
+ * <li>"it", "that player" and X are those that the trigger knows, see {@link ReferenceCheck}.</li>
  * </ul>
  * Quoted abilities are not checked, as SN is then whatever has the ability.
  */
@@ -36,6 +37,7 @@ final class MeaningCheck {
     static void check(final ParseTree text, final MagicCardDefinition card) {
         // tests also have cards without types
         if (!card.getCardType().isEmpty()) {
+            ReferenceCheck.check(text);
             new MeaningCheck(card).check(text, false);
         }
     }

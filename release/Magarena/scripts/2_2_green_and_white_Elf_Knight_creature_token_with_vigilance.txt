@@ -1,0 +1,10 @@
+name=2/2 green and white Elf Knight creature token with vigilance
+token=Elf Knight
+image=https://cards.scryfall.io/border_crop/front/7/4/74506297-41ad-40e5-bb05-175650ff4907.jpg?1783934061
+value=3
+type=Creature
+subtype=Elf,Knight
+color=gw
+pt=2/2
+ability=Vigilance
+oracle=Vigilance

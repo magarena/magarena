@@ -1,0 +1,8 @@
+name=4/4 colorless Construct artifact creature token
+token=Construct
+image=https://cards.scryfall.io/border_crop/front/7/f/7fee6034-f0bb-49b9-ad75-67d3d6be1159.jpg?1783934350
+value=4
+type=Artifact,Creature
+subtype=Construct
+color=
+pt=4/4
