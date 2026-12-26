@@ -1,3 +1,19 @@
+def choice = new MagicFromCardFilterChoice(
+    new MagicCardFilterImpl() {
+        @Override
+        public boolean accept(final MagicSource source,final MagicPlayer player,final MagicCard target) {
+            return target.getName().equalsIgnoreCase("Huatli, Dinosaur Knight");
+        }
+        @Override
+        public boolean acceptType(final MagicTargetType targetType) {
+            return targetType == MagicTargetType.Library || targetType == MagicTargetType.Graveyard;
+        }
+    },
+    1,
+    false,
+    "a card named Huatli, Dinosaur Knight from your library and/or graveyard"
+);
+
 [
     new EntersBattlefieldTrigger() {
         @Override
@@ -15,21 +31,7 @@
             if (event.isYes()) {
                 game.addEvent(new MagicSearchToLocationEvent(
                     event,
-                    new MagicFromCardFilterChoice(
-                        new MagicCardFilterImpl() {
-                            @Override
-                            public boolean accept(final MagicSource source,final MagicPlayer player,final MagicCard target) {
-                                return target.getName().equalsIgnoreCase("Huatli, Dinosaur Knight");
-                            }
-                            @Override
-                            public boolean acceptType(final MagicTargetType targetType) {
-                                return targetType == MagicTargetType.Library || targetType == MagicTargetType.Graveyard;
-                            }
-                        },
-                        1,
-                        false,
-                        "a card named Huatli, Dinosaur Knight from your library and/or graveyard"
-                    ),
+                    choice,
                     MagicLocationType.OwnersHand
                 ));
             }

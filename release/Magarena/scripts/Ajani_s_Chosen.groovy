@@ -1,3 +1,13 @@
+def attach = {
+    final MagicGame game, final MagicEvent event ->
+    if (event.isYes()) {
+        game.doAction(new AttachAction(
+            event.getPermanent(),
+            event.getRefPermanent()
+        ));
+    }
+}
+
 [
     new OtherEntersBattlefieldTrigger() {
         @Override
@@ -26,15 +36,7 @@
                             enchantment,
                             new MagicMayChoice("Attach ${enchantment} to ${token}?"),
                             token,
-                            {
-                                final MagicGame G2, final MagicEvent E ->
-                                if (E.isYes()) {
-                                    G2.doAction(new AttachAction(
-                                        E.getPermanent(),
-                                        E.getRefPermanent()
-                                    ));
-                                }
-                            },
+                            attach,
                             "PN may\$ attach SN to RN."
                         ));
                     }

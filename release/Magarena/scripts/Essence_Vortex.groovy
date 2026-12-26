@@ -24,14 +24,10 @@ def action = {
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             event.processTargetPermanent(game, {
                 final int toughness = it.getToughness();
-                final def cost = {
-                    final MagicSource source, final MagicPlayer player ->
-                    return new MagicPayLifeEvent(source, player, toughness);
-                };
                 game.addEvent(new MagicEvent(
                     event.getSource(),
                     it.getController(),
-                    new MagicMayChoice("Pay ${toughness} life?", cost, MagicChoice.NONE),
+                    MagicMayChoice.PayLife(toughness),
                     it,
                     action,
                     "PN may\$ pay life equal to ("+it.toString()+")'s toughness."

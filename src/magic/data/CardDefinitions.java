@@ -73,7 +73,7 @@ public class CardDefinitions {
     }
 
     // groovy shell for evaluating groovy card scripts with automatic imports
-    private static final GroovyShell shell = new GroovyShell(
+    static final GroovyShell shell = new GroovyShell(
         new CompilerConfiguration().addCompilationCustomizers(
             new ImportCustomizer()
             .addStarImports(
@@ -94,7 +94,8 @@ public class CardDefinitions {
                 "magic.model.target.MagicTargetFilterFactory",
                 "magic.model.choice.MagicTargetChoice"
             ),
-            new ASTTransformationCustomizer(CompileStatic.class)
+            new ASTTransformationCustomizer(CompileStatic.class),
+            new ScriptStateCheck()
         )
     );
 

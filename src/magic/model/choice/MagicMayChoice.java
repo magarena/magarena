@@ -19,6 +19,7 @@ import magic.model.MagicSource;
 import magic.model.MurmurHash3;
 import magic.model.event.MagicEvent;
 import magic.model.event.MagicMatchedCostEvent;
+import magic.model.event.MagicPayLifeEvent;
 import magic.model.event.MagicPayManaCostEvent;
 
 public class MagicMayChoice extends MagicChoice {
@@ -61,6 +62,15 @@ public class MagicMayChoice extends MagicChoice {
 
     public static MagicMayChoice Pay(final MagicManaCost cost) {
         return Pay(cost, MagicChoice.NONE);
+    }
+
+    /** Asks to pay life, see {@link MagicEvent#payCost}. */
+    public static MagicMayChoice PayLife(final int amount) {
+        return new MagicMayChoice(
+            "Pay " + amount + " life?",
+            (source, player) -> new MagicPayLifeEvent(source, player, amount),
+            MagicChoice.NONE
+        );
     }
 
     public static MagicMayChoice Pay(final String cost, final MagicChoice choice) {
