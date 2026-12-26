@@ -1,11 +1,13 @@
 package magic.model;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
 import java.lang.management.ManagementFactory;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Proxy;
@@ -22,6 +24,7 @@ import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -54,6 +57,7 @@ import magic.model.action.SacrificeAction;
 import magic.model.action.SetBlockerAction;
 import magic.model.action.StackResolveAction;
 import magic.model.choice.MagicChoice;
+import magic.model.choice.MagicMayChoice;
 import magic.model.choice.MagicFromCardListChoice;
 import magic.model.event.MagicActivation;
 import magic.model.event.MagicCardAbilityActivation;
@@ -73,6 +77,7 @@ import magic.model.target.MagicTargetFilter;
 import magic.model.trigger.MagicCounterChangeTriggerData;
 import magic.model.trigger.MagicLifeChangeTriggerData;
 import magic.model.trigger.AtUpkeepTrigger;
+import magic.model.trigger.CantBlockTrigger;
 import magic.model.trigger.MagicTrigger;
 import magic.model.trigger.MagicTriggerType;
 import magic.test.TestGameBuilder;
@@ -86,6 +91,9 @@ import magic.utility.MagicSystem;
  * <li>Effects of a card with the same id keep the same values, as otherwise the AI takes one for the other.</li>
  * <li>An effect does not keep an object of the game, as it is then not the one in the copy that the AI plays.</li>
  * <li>An effect does not throw an exception if it can happen in a game.</li>
+ * <li>A game is as it was before if an effect is undone, as the minimax AI does.</li>
+ * <li>Two copies of a game have the same options in the same order, as the AI remembers an option by its position.</li>
+ * <li>Asking a trigger if it accepts something does not change the game, and has the same answer in a copy of it.</li>
  * </ul>
  * Triggers are also given what they do not accept, so that more of them make an effect. An exception is then not a problem.
  * What has no effect, or only one that never ran to its end, is listed as not checked.
@@ -104,13 +112,14 @@ public class AllCardsStateIdCheck {
 
     private static final String PROBLEM = "PROBLEM ";
     private static final String MADE = "MADE ";
+    private static final String ASKED = "ASKED ";
     private static final String STUBBED = "STUBBED ";
     private static final String DIRECT = "DIRECT ";
     private static final String COST_OF = "cost of ";
     private static final String STOPPED = "STOPPED ";
     private static final String NOT_MADE = "NOT MADE ";
     /** From what is known the least about to the most. */
-    private static final List<String> OUTCOMES = Arrays.asList(NOT_MADE, STOPPED, STUBBED, DIRECT, MADE);
+    private static final List<String> OUTCOMES = Arrays.asList(NOT_MADE, STOPPED, STUBBED, DIRECT, MADE, ASKED);
     private static final String SEPARATOR = "|";
     private static final String DONE = "DONE ";
 
@@ -118,6 +127,13 @@ public class AllCardsStateIdCheck {
     private static final int CARDS = 0;
     private static final int TOTAL = 1;
     private static final int EFFECTS = 2;
+
+    /** Of these it is not of interest that they differ, or it is seen in what they are made of. */
+    private static final Set<String> NOT_COMPARED = new HashSet<>(Arrays.asList(
+        "keys", "stateId", "time", "actions", "delayedActions", "undoPoints", "logBook", "logMessageBuilder", "startTimeMilli",
+        "duel", "gameplay", "players", "scorePlayer", "currGame", "permanents", "score", "fastMana", "artificial", "builderCost",
+        "activationPriority", "cachedController", "firstController", "blockedName", "appliedStatics", "turnPlayer", "losingPlayer"
+    ));
 
     /** These only answer yes or no and do not have an effect. */
     private static final Set<MagicTriggerType> ONLY_ACCEPT = EnumSet.of(
@@ -195,7 +211,8 @@ public class AllCardsStateIdCheck {
         System.out.println(sum[CARDS] + " cards, " + sum[EFFECTS] + " effects");
         System.out.println(
             tried.get(MADE) + " abilities, costs and spells have an effect that was run, " + tried.get(DIRECT) +
-            " change something directly. Conditions of " + tried.getOrDefault(STUBBED, 0) + " were made true to run it. Not checked are " + tried.getOrDefault(NOT_MADE, 0) + " of which no effect was made and " +
+            " change something directly. Conditions of " + tried.getOrDefault(STUBBED, 0) + " were made true to run it. " +
+            tried.getOrDefault(ASKED, 0) + " only answer yes or no. Not checked are " + tried.getOrDefault(NOT_MADE, 0) + " of which no effect was made and " +
             tried.getOrDefault(STOPPED, 0) + " of which it was only made or stopped as it was run:"
         );
         gaps.forEach((kind, names) -> System.out.println(kind + " (" + names.size() + "): " + String.join("; ", names)));
@@ -225,11 +242,25 @@ public class AllCardsStateIdCheck {
 
         // a function is only made again if it captures something
         final int amount = player.getLife() / 2;
-        check("function", "", () -> made(MagicChoice.NONE, (aGame, event) -> event.getPlayer().setLife(amount)));
+        check("function", "", () -> made(MagicChoice.NONE, (aGame, event) -> aGame.doAction(new ChangeLifeAction(event.getPlayer(), amount))));
         assertProblems(" function: has another id if made again, by its action");
 
-        check("copy", "", () -> made(MagicChoice.NONE, (aGame, event) -> event.getPlayer().setLife(System.identityHashCode(aGame))));
-        assertProblems(" copy: has another id in a copy of the game after the same steps");
+        check("copy", "", () -> made(MagicChoice.NONE, (aGame, event) -> aGame.doAction(new ChangeLifeAction(event.getPlayer(), System.identityHashCode(aGame)))));
+        assertProblems(" copy: has another id in a copy of the game after the same steps, by player.life, player.lifeGainThisTurn");
+
+        check("undo", "", () -> made(MagicChoice.NONE, new SetLife(5)));
+        assertProblems(" undo: is not undone, by player.life");
+
+        check("options", "", () -> made(new ChangingChoice(), nothing));
+        assertFalse(problems.isEmpty());
+        problems.forEach(it -> assertTrue(it, it.startsWith(" options: has other options in a copy of the game, ")));
+        problems.clear();
+
+        checkTriggers("asked", Collections.singletonList(new ChangingTrigger()), giant, () -> giant);
+        assertProblems(
+            "asked 0 CantBlock: changes the game as it is asked\n" +
+            "asked 0 CantBlock: does not accept the same in a copy of the game"
+        );
 
         final MagicEventAction stops = (aGame, event) -> {
             throw new IllegalStateException("planted");
@@ -250,19 +281,48 @@ public class AllCardsStateIdCheck {
             "    @Override\n" +
             "    public void executeEvent(final MagicGame game, final MagicEvent event) {\n" +
             "        if (event.getPlayer().getLibrary().size() >= 200) {\n" +
-            "            event.getPlayer().setLife(System.identityHashCode(game));\n" +
+            "            game.doAction(new ChangeLifeAction(event.getPlayer(), System.identityHashCode(game)));\n" +
             "        }\n" +
             "    }\n" +
             "}]"
         )).get(0);
         checkTriggers("condition", Collections.singletonList(hiding), giant, () -> player);
-        assertProblems("condition 0 AtUpkeep: has another id in a copy of the game after the same steps");
+        assertProblems("condition 0 AtUpkeep: has another id in a copy of the game after the same steps, by player.life, player.lifeGainThisTurn");
         assertEquals(MagicEvent.NONE, hiding.executeTrigger(game, giant, player));
 
         // it is not a problem if it can not happen in a game, but it is still not checked
         check("impossible", "", () -> made(MagicChoice.NONE, stops), Collections.emptyList(), false);
         assertProblems("");
         assertEquals(STOPPED, outcomes.get("impossible" + SEPARATOR));
+    }
+
+    /** Gains life each time it is asked, which also changes its answer. */
+    private static final class ChangingTrigger extends CantBlockTrigger {
+        @Override
+        public boolean accept(final MagicPermanent source, final MagicPermanent other) {
+            source.getController().setLife(source.getController().getLife() + 1);
+            return source.getController().getLife() % 2 == 0;
+        }
+
+        @Override
+        public MagicEvent executeTrigger(final MagicGame aGame, final MagicPermanent source, final MagicPermanent other) {
+            return MagicEvent.NONE;
+        }
+    }
+
+    /** Has other options each time. */
+    private static final class ChangingChoice extends MagicMayChoice {
+        private static int made;
+
+        ChangingChoice() {
+            super("choose");
+        }
+
+        @Override
+        public List<Object[]> getArtificialChoiceResults(final MagicGame aGame, final MagicEvent event) {
+            made++;
+            return Collections.singletonList(new Object[] {made});
+        }
     }
 
     /** Its hash code does not have the value that it keeps. */
@@ -595,11 +655,13 @@ public class AllCardsStateIdCheck {
     ) {
         int index = 0;
         for (final MagicTrigger trigger : new ArrayList<MagicTrigger>(triggers)) {
-            if (ONLY_ACCEPT.contains(trigger.getType())) {
-                continue;
-            }
             final Class<?> type = getDataType(trigger);
             final String id = name + " " + index++;
+            checkAccept(trigger, id, type, permanent, data);
+            if (ONLY_ACCEPT.contains(trigger.getType())) {
+                setOutcome(trigger.getType().name(), id, ASKED);
+                continue;
+            }
             isTried(trigger.getType().name(), id);
             checkTrigger(trigger, id, type, permanent, data);
             if (outcomes.get(trigger.getType().name() + SEPARATOR + id).equals(NOT_MADE)) {
@@ -607,6 +669,40 @@ public class AllCardsStateIdCheck {
                 StubbedConditions.during(trigger, () -> checkTrigger(trigger, id, type, permanent, data));
                 isStubbed = false;
             }
+        }
+    }
+
+    /** Each trigger is asked if it accepts something, which must not change anything and has the same answer in a copy. */
+    @SafeVarargs
+    @SuppressWarnings("rawtypes")
+    private final void checkAccept(
+        final MagicTrigger trigger, final String id, final Class<?> type, final MagicPermanent permanent, final Supplier<Object>... data
+    ) {
+        final String name = id + " " + trigger.getType().name();
+        final long before = getUpdatedId(game);
+        MagicGame copy = null;
+        for (final Supplier<Object> each : data) {
+            final Object given = each.get();
+            if (!type.isInstance(given)) {
+                continue;
+            }
+            try {
+                final boolean isAccepted = isAccepted(trigger, permanent, given);
+                if (permanent.isValid() && (given instanceof MagicPermanent || given instanceof MagicPlayer)) {
+                    copy = copy == null ? new MagicGame(game, player) : copy;
+                    if (isAccepted != isAccepted(trigger, permanent.map(copy), ((MagicMappable<?>)given).map(copy))) {
+                        problems.add(name + ": does not accept the same in a copy of the game");
+                    }
+                }
+            } catch (final RuntimeException ex) {
+                problems.add(name + ": can not be asked if it accepts " + type.getSimpleName() + ", " + getCause(ex));
+            }
+        }
+        if (before != getUpdatedId(game)) {
+            problems.add(name + ": changes the game as it is asked");
+        }
+        for (final String kept : new Kept(trigger).objects) {
+            problems.add(name + ": the trigger keeps a " + kept + " of the game");
         }
     }
 
@@ -779,21 +875,11 @@ public class AllCardsStateIdCheck {
                 return;
             }
             boolean isRun = false;
+            // as in simulations of the AI, mana does not have to be there and there is one way to pay
+            final boolean isFastMana = !kind.startsWith(COST_OF) || !event.isSatisfied();
+            final Supplier<MagicGame> copies = () -> getCopy(costs, event, isFastMana);
             for (final boolean isFirstOption : new boolean[] {true, false}) {
-                final List<MagicEvent> queued = new ArrayList<>(game.getEvents());
-                game.getEvents().clear();
-                game.resetPayedCost();
-                costs.forEach(game.getEvents()::add);
-                game.getEvents().add(event);
-                final MagicGame one = new MagicGame(game, player);
-                final MagicGame other = new MagicGame(game, player);
-                // as in simulations of the AI, mana does not have to be there and there is one way to pay
-                final boolean isFastMana = !kind.startsWith(COST_OF) || !event.isSatisfied();
-                one.setFastMana(isFastMana);
-                other.setFastMana(isFastMana);
-                game.getEvents().clear();
-                game.getEvents().addAll(queued);
-                isRun |= run(name, one, other, isFirstOption);
+                isRun |= run(name, copies, isFirstOption);
             }
             if (isRun) {
                 ran.add(event.getStateId());
@@ -834,24 +920,94 @@ public class AllCardsStateIdCheck {
         return maker.get();
     }
 
+    /** A copy of the game in which the costs and then the event are next. */
+    private MagicGame getCopy(final List<MagicEvent> costs, final MagicEvent event, final boolean isFastMana) {
+        final List<MagicEvent> queued = new ArrayList<>(game.getEvents());
+        game.getEvents().clear();
+        game.resetPayedCost();
+        costs.forEach(game.getEvents()::add);
+        game.getEvents().add(event);
+        final MagicGame copy = new MagicGame(game, player);
+        copy.setFastMana(isFastMana);
+        game.getEvents().clear();
+        game.getEvents().addAll(queued);
+        return copy;
+    }
+
     /** @return is at the end, not stopped by a choice without options or by too many steps */
-    private boolean run(final String name, final MagicGame one, final MagicGame other, final boolean isFirstOption) {
+    private boolean run(final String name, final Supplier<MagicGame> copies, final boolean isFirstOption) {
+        final MagicGame one = copies.get();
+        final MagicGame other = copies.get();
+        final long before = getUpdatedId(one);
+        // as updating can use up ids for new permanents
+        other.update();
+        one.snapshot();
+        final boolean isAtEnd = runBoth(name, one, other, isFirstOption);
+        one.restore();
+        if (before != getUpdatedId(one)) {
+            final MagicGame unchanged = copies.get();
+            unchanged.update();
+            problems.add(name + ": is not undone, by " + getDifference(unchanged, one));
+        }
+        return isAtEnd;
+    }
+
+    private boolean runBoth(final String name, final MagicGame one, final MagicGame other, final boolean isFirstOption) {
         for (int i = 0; i < MAX_STEPS; i++) {
             next(one);
             next(other);
             if (one.getStateId() != other.getStateId()) {
-                problems.add(name + ": has another id in a copy of the game after the same steps");
+                problems.add(name + ": has another id in a copy of the game after the same steps, by " + getDifference(one, other));
                 return false;
             }
             if (!one.hasNextEvent()) {
                 return true;
             }
             inspect(name, one.getNextEvent());
-            if (!execute(one, isFirstOption) || !execute(other, isFirstOption)) {
+            final List<Object[]> options = getOptions(one);
+            final List<Object[]> otherOptions = getOptions(other);
+            final String asText = getText(options);
+            if (!asText.equals(getText(otherOptions))) {
+                problems.add(name + ": has other options in a copy of the game, " + asText + " and " + getText(otherOptions));
                 return false;
             }
+            if (options.isEmpty()) {
+                return false;
+            }
+            final int index = isFirstOption ? 0 : options.size() - 1;
+            execute(one, options.get(index));
+            execute(other, otherOptions.get(index));
         }
         return false;
+    }
+
+    private static List<Object[]> getOptions(final MagicGame aGame) {
+        final MagicEvent event = aGame.getNextEvent();
+        return event.hasChoice() ?
+            event.getArtificialChoiceResults(aGame) :
+            Collections.singletonList(MagicEvent.NO_CHOICE_RESULTS);
+    }
+
+    /** Has the id of each, as the AI remembers an option by its position. */
+    private static String getText(final List<Object[]> options) {
+        final StringBuilder text = new StringBuilder();
+        for (final Object[] option : options) {
+            text.append('[');
+            for (final Object part : option) {
+                if (part instanceof MagicPermanent) {
+                    text.append(((MagicPermanent)part).getId());
+                } else if (part instanceof MagicCard) {
+                    text.append(((MagicCard)part).getId());
+                } else {
+                    final long id = MagicObjectImpl.getStateId(part);
+                    // the text of what has no id of its own
+                    text.append(id == System.identityHashCode(part) ? part.getClass().getSimpleName() + part : Long.toString(id));
+                }
+                text.append(',');
+            }
+            text.append(']');
+        }
+        return text.toString();
     }
 
     private static void next(final MagicGame aGame) {
@@ -865,21 +1021,11 @@ public class AllCardsStateIdCheck {
     }
 
     /** False if there is nothing that can be chosen. */
-    private static boolean execute(final MagicGame aGame, final boolean isFirstOption) {
-        final MagicEvent event = aGame.getNextEvent();
-        if (!event.hasChoice()) {
-            MagicRandom.setRNGState(SEED);
-            aGame.executeNextEvent();
-            return true;
-        }
-        final List<Object[]> options = event.getArtificialChoiceResults(aGame);
-        if (options.isEmpty()) {
-            return false;
-        }
+    private static void execute(final MagicGame aGame, final Object[] option) {
         MagicRandom.setRNGState(SEED);
-        aGame.executeNextEvent(options.get(isFirstOption ? 0 : options.size() - 1));
-        return true;
+        aGame.executeNextEvent(option);
     }
+
 
     /** Looks for what an effect keeps but is not in its id, and for objects of the game. */
     private void inspect(final String name, final MagicEvent event) {
@@ -928,6 +1074,67 @@ public class AllCardsStateIdCheck {
         final boolean isMapped = ref == null || ref instanceof MagicCopyable || ref instanceof MagicMappable || ref instanceof Collection;
         return isMapped ? Collections.emptyList() : Collections.singletonList(ref);
     }
+
+    /** The fields of the game, its players and permanents that have another value. */
+    private static String getDifference(final MagicGame one, final MagicGame other) {
+        final Map<String, String> values = getValues(one);
+        final Map<String, String> otherValues = getValues(other);
+        final Set<String> names = new TreeSet<>(values.keySet());
+        names.addAll(otherValues.keySet());
+        return names.stream()
+            .filter(it -> !Objects.equals(values.get(it), otherValues.get(it)))
+            .map(it -> it.replaceAll("#.*?[.]", "."))
+            .distinct()
+            .collect(Collectors.joining(", "));
+    }
+
+    private static Map<String, String> getValues(final MagicGame aGame) {
+        final Map<String, String> values = new TreeMap<>();
+        addValues(values, "game", aGame);
+        for (final MagicPlayer each : aGame.getPlayers()) {
+            addValues(values, "player#" + each.getIndex(), each);
+            for (final MagicPermanent permanent : each.getPermanents()) {
+                addValues(values, "permanent#" + permanent.getId(), permanent);
+            }
+        }
+        return values;
+    }
+
+    private static void addValues(final Map<String, String> values, final String name, final Object object) {
+        for (final Field field : Kept.FIELDS.get(object.getClass())) {
+            if (NOT_COMPARED.contains(field.getName())) {
+                continue;
+            }
+            try {
+                final Object value = field.get(object);
+                values.put(name + "." + field.getName(), String.valueOf(getStateIdOr(value)));
+            } catch (final ReflectiveOperationException ex) {
+                throw new AssertionError(ex);
+            }
+        }
+    }
+
+    private static Object getStateIdOr(final Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof MagicPowerToughness) {
+            return value.toString();
+        }
+        for (Class<?> type = value.getClass(); type != null; type = type.getSuperclass()) {
+            try {
+                final Method method = type.getDeclaredMethod("getStateId");
+                method.setAccessible(true);
+                return method.invoke(value);
+            } catch (final NoSuchMethodException ex) {
+                continue;
+            } catch (final ReflectiveOperationException | RuntimeException ex) {
+                break;
+            }
+        }
+        return value.hashCode();
+    }
+
 
     private static String getDifference(final MagicEvent event, final MagicEvent other) {
         final List<String> parts = new ArrayList<>();
