@@ -352,6 +352,8 @@ public class AllCardsStateIdCheck {
         game.doAction(new AttachAction(put(owner, CardDefinitions.getCard("Bonesplitter")), creature));
         if (board != 2) {
             TestGameBuilder.addToHand(owner, "Hill Giant");
+            // is Arcane
+            TestGameBuilder.addToHand(owner, "Lava Spike");
             TestGameBuilder.addToHand(owner, "Lightning Bolt");
         }
         TestGameBuilder.addToGraveyard(owner, "Hill Giant");
@@ -683,6 +685,7 @@ public class AllCardsStateIdCheck {
     ) {
         isTried(kind, card);
         final String name = card + " " + kind;
+        game.snapshot();
         try {
             final long before = getUpdatedId(game);
             final MagicEvent event = make(maker);
@@ -708,12 +711,15 @@ public class AllCardsStateIdCheck {
             }
             boolean isRun = false;
             for (final boolean isFirstOption : new boolean[] {true, false}) {
+                final List<MagicEvent> queued = new ArrayList<>(game.getEvents());
                 game.getEvents().clear();
                 game.resetPayedCost();
-                costs.forEach(game::addEvent);
-                game.addEvent(event);
+                costs.forEach(game.getEvents()::add);
+                game.getEvents().add(event);
                 final MagicGame one = new MagicGame(game, player);
                 final MagicGame other = new MagicGame(game, player);
+                game.getEvents().clear();
+                game.getEvents().addAll(queued);
                 isRun |= run(name, one, other, isFirstOption);
             }
             if (isRun) {
@@ -727,7 +733,8 @@ public class AllCardsStateIdCheck {
                 problems.add(name + ": stops with " + getCause(ex));
             }
         } finally {
-            game.getEvents().clear();
+            // some change the game as they are made, which must not add up
+            game.restore();
         }
     }
 
