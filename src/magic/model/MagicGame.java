@@ -603,10 +603,14 @@ public class MagicGame {
     public MagicManaCost modCost(final MagicCard card, final MagicManaCost cost) {
         MagicManaCost currCost = cost;
         for (final MagicPermanentStatic mps : getStatics(MagicLayer.CostIncrease)) {
-            currCost = mps.getStatic().increaseCost(mps.getPermanent(), card, currCost);
+            if (!mps.getPermanent().hasLost(mps.getStatic())) {
+                currCost = mps.getStatic().increaseCost(mps.getPermanent(), card, currCost);
+            }
         }
         for (final MagicPermanentStatic mps : getStatics(MagicLayer.CostReduction)) {
-            currCost = mps.getStatic().reduceCost(mps.getPermanent(), card, currCost);
+            if (!mps.getPermanent().hasLost(mps.getStatic())) {
+                currCost = mps.getStatic().reduceCost(mps.getPermanent(), card, currCost);
+            }
         }
         return currCost;
     }
@@ -637,7 +641,7 @@ public class MagicGame {
         for (final MagicPermanentStatic mpstatic : game.getStatics(MagicLayer.Game)) {
             final MagicStatic mstatic = mpstatic.getStatic();
             final MagicPermanent source = mpstatic.getPermanent();
-            if (mstatic.accept(game, source, source)) {
+            if (!source.hasLost(mstatic) && mstatic.accept(game, source, source)) {
                 game.apply(source, mstatic);
             }
         }

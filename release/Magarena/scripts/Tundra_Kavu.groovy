@@ -1,34 +1,6 @@
-def ST1 = new MagicStatic(MagicLayer.Ability, MagicStatic.UntilEOT) {
-    @Override
-    public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
-        permanent.loseAllAbilities();
-        permanent.addAbility(MagicTapManaActivation.White);
-    }
-};
+def Plains = MagicStatic.BecomesBasicLand(MagicSubType.Plains, MagicStatic.UntilEOT);
 
-def ST2 = new MagicStatic(MagicLayer.Type, MagicStatic.UntilEOT) {
-    @Override
-    public void modSubTypeFlags(final MagicPermanent permanent,final Set<MagicSubType> flags) {
-        flags.clear();
-        flags.add(MagicSubType.Plains);
-    }
-}
-
-def ST3 = new MagicStatic(MagicLayer.Ability, MagicStatic.UntilEOT) {
-    @Override
-    public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
-        permanent.loseAllAbilities();
-        permanent.addAbility(MagicTapManaActivation.Blue);
-    }
-};
-
-def ST4 = new MagicStatic(MagicLayer.Type, MagicStatic.UntilEOT) {
-    @Override
-    public void modSubTypeFlags(final MagicPermanent permanent,final Set<MagicSubType> flags) {
-        flags.clear();
-        flags.add(MagicSubType.Island);
-    }
-}
+def Island = MagicStatic.BecomesBasicLand(MagicSubType.Island, MagicStatic.UntilEOT);
 
 [
     new MagicPermanentActivation(
@@ -51,8 +23,7 @@ def ST4 = new MagicStatic(MagicLayer.Type, MagicStatic.UntilEOT) {
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             event.processTargetPermanent(game, {
-                game.doAction(new AddStaticAction(it, ST1));
-                game.doAction(new AddStaticAction(it, ST2));
+                game.doAction(new AddStaticAction(it, Plains));
             });
         }
     },
@@ -76,8 +47,7 @@ def ST4 = new MagicStatic(MagicLayer.Type, MagicStatic.UntilEOT) {
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             event.processTargetPermanent(game, {
-                game.doAction(new AddStaticAction(it, ST3));
-                game.doAction(new AddStaticAction(it, ST4));
+                game.doAction(new AddStaticAction(it, Island));
             });
         }
     }

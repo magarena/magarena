@@ -150,9 +150,7 @@ public class PermanentSpecParser {
             card.add(MagicStatic.genColorStatic(affected, flags, additionTo));
         }
         if (isBasicLand) {
-            for (final MagicStatic mstatic : MagicStatic.genBasicLandStatics(affected, subTypes, isOnlyLand())) {
-                card.add(mstatic);
-            }
+            card.add(MagicStatic.genBasicLandStatic(affected, subTypes, isOnlyLand(), MagicStatic.Forever));
             return;
         }
         if (!types.isEmpty()) {

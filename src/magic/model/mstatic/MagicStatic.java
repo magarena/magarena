@@ -1,9 +1,6 @@
 package magic.model.mstatic;
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
-import java.util.List;
 import java.util.Set;
 
 import magic.model.MagicAbility;
@@ -27,9 +24,7 @@ import magic.model.action.PutStateTriggerOnStackAction;
 import magic.model.action.RemoveStaticAction;
 import magic.model.condition.MagicCondition;
 import magic.model.event.MagicEvent;
-import magic.model.event.MagicManaActivation;
 import magic.model.event.MagicSourceEvent;
-import magic.model.event.MagicTapManaActivation;
 import magic.model.target.MagicPermanentTargetFilter;
 import magic.model.target.MagicTargetFilter;
 import magic.model.target.MagicTargetFilterFactory;
@@ -72,6 +67,11 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
 
     public final MagicLayer getLayer() {
         return layer;
+    }
+
+    /** Whether the affected permanents lose all abilities, before the other changes of this static. */
+    public boolean losesAbilities() {
+        return false;
     }
 
     public final boolean isUntilEOT() {
@@ -268,20 +268,26 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
     }
 
     /**
-     * Lands become other basic lands: they lose their land types and abilities, and have the mana abilities of the new types.
+     * Lands become other basic lands: they lose their land types and abilities. The mana abilities are from
+     * the new types, see {@link MagicPermanentStatic#BasicLandEffect}.
      * If isOnlyLand they also lose their other card types, but not supertypes such as legendary.
      */
-    public static List<MagicStatic> genBasicLandStatics(
+    public static MagicStatic genBasicLandStatic(
         final MagicTargetFilter<MagicPermanent> affected,
         final Set<MagicSubType> basicLandTypes,
-        final boolean isOnlyLand
+        final boolean isOnlyLand,
+        final boolean duration
     ) {
         int mask = 0;
         for (final MagicType supertype : MagicType.SUPERTYPES) {
             mask |= supertype.getMask();
         }
         final int supertypes = mask;
-        final MagicStatic type = new MagicStatic(MagicLayer.Type, affected) {
+        return new MagicStatic(MagicLayer.Type, affected, duration) {
+            @Override
+            public boolean losesAbilities() {
+                return true;
+            }
             @Override
             public int getTypeFlags(final MagicPermanent permanent, final int flags) {
                 return isOnlyLand ? flags & supertypes | MagicType.Land.getMask() : flags;
@@ -295,27 +301,10 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
                 flags.addAll(basicLandTypes);
             }
         };
-        final List<MagicManaActivation> mana = new ArrayList<>();
-        for (final MagicColor color : MagicColor.values()) {
-            if (basicLandTypes.contains(color.getLandSubType())) {
-                mana.add(new MagicTapManaActivation(Collections.singletonList(color.getManaType())));
-            }
-        }
-        final MagicStatic ability = new MagicStatic(MagicLayer.Ability) {
-            @Override
-            public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
-                permanent.loseAllAbilities();
-                for (final MagicManaActivation act : mana) {
-                    permanent.addAbility(act);
-                }
-            }
-            @Override
-            public boolean accept(final MagicGame game, final MagicPermanent source, final MagicPermanent target) {
-                // after "All Mountains are Plains" there are no Mountains left
-                return target.applied(source, type);
-            }
-        };
-        return Arrays.asList(type, ability);
+    }
+
+    public static MagicStatic BecomesBasicLand(final MagicSubType basicLandType, final boolean duration) {
+        return genBasicLandStatic(MagicTargetFilterFactory.NONE, Collections.singleton(basicLandType), false, duration);
     }
 
     public static MagicStatic genColorStatic(final MagicTargetFilter<MagicPermanent> affected, final int givenColorFlags, final boolean isAddition) {
@@ -488,8 +477,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
 
     public static MagicStatic LoseAbilities = new MagicStatic(MagicLayer.Ability, MagicStatic.UntilEOT) {
         @Override
-        public void modAbilityFlags(final MagicPermanent source,final MagicPermanent permanent,final Set<MagicAbility> flags) {
-            permanent.loseAllAbilities();
+        public boolean losesAbilities() {
+            return true;
         }
     };
 

@@ -5,21 +5,7 @@ def Color = new MagicStatic(MagicLayer.Color, MagicStatic.UntilEOT) {
     }
 };
 
-def AB = new MagicStatic(MagicLayer.Ability, MagicStatic.UntilEOT) {
-    @Override
-    public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
-        permanent.loseAllAbilities();
-        permanent.addAbility(MagicTapManaActivation.Black);
-    }
-};
-
-def ST = new MagicStatic(MagicLayer.Type, MagicStatic.UntilEOT) {
-    @Override
-    public void modSubTypeFlags(final MagicPermanent permanent,final Set<MagicSubType> flags) {
-        flags.clear();
-        flags.add(MagicSubType.Swamp);
-    }
-};
+def Swamp = MagicStatic.BecomesBasicLand(MagicSubType.Swamp, MagicStatic.UntilEOT);
 
 [
     new MagicSpellCardEvent() {
@@ -37,8 +23,7 @@ def ST = new MagicStatic(MagicLayer.Type, MagicStatic.UntilEOT) {
                 game.doAction(new AddStaticAction(it, Color));
             }
             LAND.filter(event) each {
-                game.doAction(new AddStaticAction(it, AB));
-                game.doAction(new AddStaticAction(it, ST));
+                game.doAction(new AddStaticAction(it, Swamp));
             }
         }
     }

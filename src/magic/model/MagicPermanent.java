@@ -78,6 +78,8 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
     private List<MagicTrigger<?>> cachedTriggers;
     private List<EntersBattlefieldTrigger> etbTriggers;
     private Set<Map.Entry<MagicPermanent, MagicStatic>> appliedStatics;
+    // statics of the card do not apply from this layer on, null if it has its abilities
+    private MagicLayer abilitiesLostFrom;
 
     // remember order among blockers (blockedName + id + block order)
     private String blockedName;
@@ -147,6 +149,7 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
         cachedManaActivations = new LinkedList<>(sourcePermanent.cachedManaActivations);
         cachedTriggers = new LinkedList<>(sourcePermanent.cachedTriggers);
         etbTriggers = new LinkedList<>(sourcePermanent.etbTriggers);
+        abilitiesLostFrom = sourcePermanent.abilitiesLostFrom;
     }
 
     @Override
@@ -302,7 +305,43 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
         return sourceActs;
     }
 
-    public void loseAllAbilities() {
+    /**
+     * Marks the permanents that lose their abilities in this layer before anything is applied, as what
+     * their abilities do depends on it, no matter which came first.
+     */
+    private static void markLostAbilities(final MagicGame game, final MagicLayer layer) {
+        for (final MagicPermanentStatic mpstatic : game.getStatics(layer)) {
+            final MagicStatic mstatic = mpstatic.getStatic();
+            final MagicPermanent source = mpstatic.getPermanent();
+            if (!mstatic.losesAbilities() || source.hasLost(mstatic)) {
+                continue;
+            }
+            for (final MagicPlayer player : game.getPlayers()) {
+                for (final MagicPermanent perm : player.getPermanents()) {
+                    if (mstatic.accept(game, source, perm)) {
+                        perm.markLostAbilities(source, mstatic);
+                    }
+                }
+            }
+        }
+    }
+
+    private void markLostAbilities(final MagicPermanent source, final MagicStatic mstatic) {
+        // an effect that has started to apply continues in later layers, even if it removes the ability it comes from
+        final boolean isOwn = source == this && getStatics().contains(mstatic);
+        if (abilitiesLostFrom == null && !isOwn) {
+            abilitiesLostFrom = mstatic.getLayer();
+        }
+    }
+
+    /** Whether this static is from an ability of the card that is lost in its layer or an earlier one. */
+    public boolean hasLost(final MagicStatic mstatic) {
+        return abilitiesLostFrom != null &&
+            mstatic.getLayer().compareTo(abilitiesLostFrom) >= 0 &&
+            getStatics().contains(mstatic);
+    }
+
+    private void loseAllAbilities() {
         cachedActivations.clear();
         cachedManaActivations.clear();
         cachedTriggers.clear();
@@ -458,9 +497,13 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
                     perm.apply(layer);
                 }
             }
+            markLostAbilities(game, layer);
             for (final MagicPermanentStatic mpstatic : game.getStatics(layer)) {
                 final MagicStatic mstatic = mpstatic.getStatic();
                 final MagicPermanent source = mpstatic.getPermanent();
+                if (source.hasLost(mstatic)) {
+                    continue;
+                }
                 for (final MagicPlayer player : game.getPlayers()) {
                     for (final MagicPermanent perm : player.getPermanents()) {
                         if (mstatic.accept(game, source, perm)) {
@@ -488,6 +531,7 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
                 cachedTriggers = new LinkedList<>(getCardDefinition().getTriggers());
                 etbTriggers = new LinkedList<>(getCardDefinition().getETBTriggers());
                 appliedStatics = new HashSet<>();
+                abilitiesLostFrom = null;
                 break;
             case CDASubtype:
                 getCardDefinition().applyCDASubType(getGame(), getController(), cachedSubTypeFlags);
@@ -504,6 +548,10 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
     }
 
     private void apply(final MagicPermanent source, final MagicStatic mstatic) {
+        if (mstatic.losesAbilities()) {
+            markLostAbilities(source, mstatic);
+            loseAllAbilities();
+        }
         final MagicLayer layer = mstatic.getLayer();
         switch (layer) {
             case Control:

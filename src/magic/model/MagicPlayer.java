@@ -913,7 +913,7 @@ public class MagicPlayer extends MagicObjectImpl implements MagicSource, MagicTa
             final MagicStatic mstatic = mpstatic.getStatic();
             final MagicPermanent source = mpstatic.getPermanent();
             for (final MagicPlayer player : game.getPlayers()) {
-                if (mstatic.accept(game, source, source)) {
+                if (!source.hasLost(mstatic) && mstatic.accept(game, source, source)) {
                     player.apply(source, mstatic);
                 }
             }
