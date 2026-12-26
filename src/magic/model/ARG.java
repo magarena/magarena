@@ -3,6 +3,7 @@ package magic.model;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 
 import magic.data.EnglishToInt;
@@ -216,18 +217,18 @@ public class ARG {
     }
 
     public static final String IT = "((?<rn>rn)|(?<sn>sn))";
-    public static MagicPermanent itPermanent(final MagicEvent event, final RuleMatch m) {
+    public static Function<MagicEvent, MagicPermanent> itPermanent(final RuleMatch m) {
         if (m.group("rn") != null) {
-            return event.getRefPermanent();
+            return MagicEvent::getRefPermanent;
         } else {
-            return event.getPermanent();
+            return MagicEvent::getPermanent;
         }
     }
-    public static MagicSource itSource(final MagicEvent event, final RuleMatch m) {
+    public static Function<MagicEvent, MagicSource> itSource(final RuleMatch m) {
         if (m.group("rn") != null) {
-            return event.getRefSource();
+            return MagicEvent::getRefSource;
         } else {
-            return event.getSource();
+            return MagicEvent::getSource;
         }
     }
 
@@ -249,19 +250,20 @@ public class ARG {
 
     private static final String TNC = "(that [^ ]+'s|its) controller( or that player)?";
     public static final String PLAYERS = "((?<rnc>rn's controller)|(?<tnc>" + TNC + ")|(?<rn>rn)|(?<pn>(pn||you))|" + CHOICE + "|(?<group>[^\\.]+?))";
-    public static List<MagicPlayer> players(final MagicEvent event, final RuleMatch m, final MagicTargetFilter<MagicPlayer> filter) {
+    public static Function<MagicEvent, List<MagicPlayer>> players(final RuleMatch m) {
         if (m.group("rnc") != null) {
-            return Collections.singletonList(event.getRefObject().getController());
+            return event -> Collections.singletonList(event.getRefObject().getController());
         } else if (m.group("tnc") != null) {
-            return event.listTargetController();
+            return event -> event.listTargetController();
         } else if (m.group("rn") != null) {
-            return Collections.singletonList(event.getRefPlayer());
+            return event -> Collections.singletonList(event.getRefPlayer());
         } else if (m.group("pn") != null) {
-            return Collections.singletonList(event.getPlayer());
+            return event -> Collections.singletonList(event.getPlayer());
         } else if (m.group("choice") != null) {
-            return event.listTargetPlayer();
+            return event -> event.listTargetPlayer();
         } else {
-            return filter.filter(event);
+            final MagicTargetFilter<MagicPlayer> filter = playersParse(m);
+            return filter::filter;
         }
     }
 
@@ -274,17 +276,19 @@ public class ARG {
     }
 
     public static final String PERMANENTS = "((?<rn>rn)|(?<sn>sn)|" + CHOICE + "|" + TARGET_CONTROLS + "|(?<group>[^\\.]+?))";
-    public static List<MagicPermanent> permanents(final MagicEvent event, final RuleMatch m, final MagicTargetFilter<MagicPermanent> filter) {
+    public static Function<MagicEvent, List<MagicPermanent>> permanents(final RuleMatch m) {
         if (m.group("rn") != null) {
-            return Collections.singletonList(event.getRefPermanent());
+            return event -> Collections.singletonList(event.getRefPermanent());
         } else if (m.group("sn") != null) {
-            return Collections.singletonList(event.getPermanent());
+            return event -> Collections.singletonList(event.getPermanent());
         } else if (m.group("choice") != null) {
-            return event.listTargetPermanent();
+            return event -> event.listTargetPermanent();
         } else if (m.group("tpchoice") != null) {
-            return filter.filter(event.getSource(), event.listTargetPlayer().get(0), MagicTargetHint.None);
+            final MagicTargetFilter<MagicPermanent> filter = permanentsParse(m);
+            return event -> filter.filter(event.getSource(), event.listTargetPlayer().get(0), MagicTargetHint.None);
         } else {
-            return filter.filter(event);
+            final MagicTargetFilter<MagicPermanent> filter = permanentsParse(m);
+            return filter::filter;
         }
     }
 
@@ -299,21 +303,22 @@ public class ARG {
     }
 
     public static final String TARGETS = "((?<rnc1>rn's controller)|(?<tnc1>" + TNC + ")|(?<rn1>rn)|(?<sn1>sn)|(?<pn1>(pn||you))|" + CHOICE + "|(?<group1>[^\\.]+?))";
-    public static List<? extends MagicTarget> targets(final MagicEvent event, final RuleMatch m, final MagicTargetFilter<MagicTarget> filter) {
+    public static Function<MagicEvent, List<? extends MagicTarget>> targets(final RuleMatch m) {
         if (m.group("rnc1") != null) {
-            return Collections.singletonList(event.getRefObject().getController());
+            return event -> Collections.singletonList(event.getRefObject().getController());
         } else if (m.group("tnc1") != null) {
-            return event.listTargetController();
+            return event -> event.listTargetController();
         } else if (m.group("rn1") != null) {
-            return Collections.singletonList(event.getRefTarget());
+            return event -> Collections.singletonList(event.getRefTarget());
         } else if (m.group("pn1") != null) {
-            return Collections.singletonList(event.getPlayer());
+            return event -> Collections.singletonList(event.getPlayer());
         } else if (m.group("sn1") != null) {
-            return Collections.singletonList(event.getPermanent());
+            return event -> Collections.singletonList(event.getPermanent());
         } else if (m.group("choice") != null) {
-            return event.listTarget();
+            return event -> event.listTarget();
         } else {
-            return filter.filter(event);
+            final MagicTargetFilter<MagicTarget> filter = targetsParse(m);
+            return filter::filter;
         }
     }
 
@@ -326,17 +331,18 @@ public class ARG {
     }
 
     public static final String TARGETS2 = "((?<tnc2>" + TNC + ")|(?<rn2>rn)|(?<sn2>sn)|(?<pn2>(pn||you))|(?<group2>[^\\.]+?))";
-    public static List<? extends MagicTarget> targets2(final MagicEvent event, final RuleMatch m, final MagicTargetFilter<MagicTarget> filter) {
+    public static Function<MagicEvent, List<? extends MagicTarget>> targets2(final RuleMatch m) {
         if (m.group("tnc2") != null) {
-            return event.listTargetController();
+            return event -> event.listTargetController();
         } else if (m.group("rn2") != null) {
-            return Collections.singletonList(event.getRefTarget());
+            return event -> Collections.singletonList(event.getRefTarget());
         } else if (m.group("pn2") != null) {
-            return Collections.singletonList(event.getPlayer());
+            return event -> Collections.singletonList(event.getPlayer());
         } else if (m.group("sn2") != null) {
-            return Collections.singletonList(event.getPermanent());
+            return event -> Collections.singletonList(event.getPermanent());
         } else {
-            return filter.filter(event);
+            final MagicTargetFilter<MagicTarget> filter = targets2Parse(m);
+            return filter::filter;
         }
     }
 
@@ -350,7 +356,7 @@ public class ARG {
 
     public static final String GRAVEYARD_CARDS = "((?<choice>[^\\.]* card [^\\.]+? graveyard)|(?<group>[^\\.]* cards [^\\.]+? graveyard))";
     public static final String CARDS = "((?<choice>[^\\.]* card [^\\.]+?)|(?<group>[^\\.]* cards [^\\.]+?))";
-    public static String cards(final RuleMatch m) {
+    public static String cardsText(final RuleMatch m) {
         if (m.group("choice") != null) {
             return m.group("choice");
         } else {
@@ -358,11 +364,12 @@ public class ARG {
         }
     }
 
-    public static List<MagicCard> cards(final MagicEvent event, final RuleMatch m, final MagicTargetFilter<MagicCard> filter) {
+    public static Function<MagicEvent, List<MagicCard>> cards(final RuleMatch m) {
         if (m.group("choice") != null) {
-            return event.listTargetCard();
+            return event -> event.listTargetCard();
         } else {
-            return filter.filter(event);
+            final MagicTargetFilter<MagicCard> filter = cardsParse(m);
+            return filter::filter;
         }
     }
 
@@ -375,15 +382,16 @@ public class ARG {
     }
 
     public static final String ITEMS = "((?<rn>rn)|(?<sn>sn)|" + CHOICE + "|(?<group>[^\\.]+?))";
-    public static List<MagicItemOnStack> items(final MagicEvent event, final RuleMatch m, final MagicTargetFilter<MagicItemOnStack> filter) {
+    public static Function<MagicEvent, List<MagicItemOnStack>> items(final RuleMatch m) {
         if (m.group("rn") != null) {
-            return Collections.singletonList(event.getRefItemOnStack());
+            return event -> Collections.singletonList(event.getRefItemOnStack());
         } else if (m.group("sn") != null) {
-            return Collections.singletonList(event.getItemOnStack());
+            return event -> Collections.singletonList(event.getItemOnStack());
         } else if (m.group("choice") != null) {
-            return event.listTargetItem();
+            return event -> event.listTargetItem();
         } else {
-            return filter.filter(event);
+            final MagicTargetFilter<MagicItemOnStack> filter = itemsParse(m);
+            return filter::filter;
         }
     }
 

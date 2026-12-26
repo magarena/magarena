@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Random;
 import java.util.function.Supplier;
+import java.util.regex.Matcher;
 import java.util.stream.Collectors;
 
 import org.junit.BeforeClass;
@@ -32,6 +33,7 @@ import magic.model.MagicCardDefinition;
 import magic.model.MagicChangeCardDefinition;
 import magic.model.MagicPayedCost;
 import magic.model.MagicPermanent;
+import magic.model.RuleMatch;
 import magic.model.event.MagicPermanentActivation;
 import magic.model.event.MagicRegularCostEvent;
 import magic.model.event.MagicSourceEvent;
@@ -127,12 +129,16 @@ public class WholeCardTest {
     @Test
     public void loadedCardDoesNotReadText() throws Exception {
         final Map<String, Supplier<Object>> uses = new LinkedHashMap<>();
+        final List<String> keeps = new ArrayList<>();
         for (final File script : GrammarTesting.SCRIPTS.listFiles((dir, name) -> name.endsWith(".txt"))) {
             final Properties properties = FileIO.toProp(script);
             final MagicCardDefinition card = loadWithRegex(
                 script, properties.getProperty("ability"), properties.getProperty("effect"), compileGroovy(script)
             );
             final String name = script.getName() + " ";
+            if (!ObjectGraph.find(card, RuleMatch.class).isEmpty() || !ObjectGraph.find(card, Matcher.class).isEmpty()) {
+                keeps.add(name);
+            }
             for (final MagicRegularCostEvent cost : ObjectGraph.find(card, MagicRegularCostEvent.class)) {
                 uses.put(name + "cost of permanent " + uses.size(), () -> cost.getEvent(MagicPermanent.NONE));
                 uses.put(name + "cost of card " + uses.size(), () -> cost.getEvent(MagicCard.NONE));
@@ -147,6 +153,7 @@ public class WholeCardTest {
                 uses.put(name + "activation " + uses.size(), () -> activation.getPermanentEvent(MagicPermanent.NONE, MagicPayedCost.NO_COST));
             }
         }
+        assertNone("could read rules text again", keeps);
         // some need a permanent, a card or a game
         uses.values().removeIf(use -> !works(use));
         assertTrue("only " + uses.size(), uses.size() > 60000);
