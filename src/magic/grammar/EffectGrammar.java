@@ -230,7 +230,6 @@ final class EffectGrammar {
     /** The kind of permanent that a token is, or that another one becomes, for one ("NewKind") or several ("NewKinds"). */
     private static void newKinds(final Grammar g) {
         g.rule("Legendary", "legendary");
-        g.terminal("BasePT", Terminal.token(Terminal.matching("[0-9]+/[0-9]+"), "1/1", "2/2", "0/1", "5/5"));
         g.rule("NewColors", "colorless", "<Color>", "<Color> and <Color>", "<ListOfColors>");
         CommonRules.list(g, "ListOfColors", "Color", "and");
         g.rule("NewSubTypes", "<SubType>", "<NewSubTypes> <SubType>");
@@ -407,10 +406,6 @@ final class EffectGrammar {
     }
 
     private static void pump(final Grammar g) {
-        // either increases, decreases, or some of both
-        g.terminal("Increase", Terminal.token(Terminal.matching("\\+[0-9x]+/\\+[0-9x]+"), "+1/+1", "+3/+0", "+x/+x", "+x/+0"));
-        g.terminal("Decrease", Terminal.token(Terminal.matching("-[0-9x]+/-[0-9x]+"), "-1/-1", "-2/-0", "-x/-x"));
-        g.terminal("Mixed", Terminal.token(Terminal.matching("\\+[0-9x]+/-[0-9x]+|-[0-9x]+/\\+[0-9x]+"), "+2/-2", "-1/+1", "+x/-x"));
         pump(g, MagicRuleEventAction.Pump, "<pt:Increase>");
         pump(g, MagicRuleEventAction.Weaken, "<pt:Decrease>");
         pump(g, MagicRuleEventAction.ModPT, "<pt:Mixed>");
@@ -497,14 +492,14 @@ final class EffectGrammar {
             g.rule("NewForm",
                 "<all:NewColors>" + abilities,
                 "<all:BasicLands>" + abilities,
-                "<An> <all:NewKind> with base power and toughness <pt2:BasePT>" + abilities,
+                "<An> <all:NewKind> with " + CommonRules.BASE_PT + abilities,
                 "<all:NewKinds>" + abilities,
                 "<pt:BasePT> <all:NewKinds>" + abilities
             );
             for (final String look : LOOKS) {
                 g.rule("NewForm", "<An> " + look + "<all:NewKind>" + abilities);
             }
-            g.rule("BasePowerAndToughness", "base power and toughness <pt2:BasePT>" + abilities);
+            g.rule("BasePowerAndToughness", CommonRules.BASE_PT + abilities);
         }
 
         for (final String become : new String[]{

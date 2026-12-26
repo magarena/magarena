@@ -14,8 +14,14 @@ final class CommonRules {
 
     private CommonRules() {}
 
+    /** follows "has" or "with" */
+    static final String BASE_PT = "base power and toughness <pt2:BasePT>";
+
+    private static final String NUMBER = "[0-9]+";
+
     static void addTo(final Grammar g) {
         vocabulary(g);
+        powerAndToughness(g);
         keywords(g);
         permanents(g);
         cards(g);
@@ -65,6 +71,25 @@ final class CommonRules {
         return names;
     }
 
+    /** What power and toughness are ("BasePT"), and how they change. */
+    private static void powerAndToughness(final Grammar g) {
+        g.terminal("BasePT", Terminal.token(Terminal.matching(NUMBER + "/" + NUMBER), "1/1", "2/2", "0/1", "5/5"));
+        // for static abilities, which treat numbers and X differently
+        g.terminal("PT", Terminal.token(Terminal.matching(change("[+-]", "[+-]", NUMBER)), "+1/+1", "-2/-0", "+0/+3"));
+        g.terminal("XPT", Terminal.token(Terminal.matching(change("[+-]", "[+-]", "[x0]")), "+x/+x", "-x/-0"));
+        // for effects, which treat increases, decreases, and one of each differently
+        final String either = "[0-9x]+";
+        g.terminal("Increase", Terminal.token(Terminal.matching(change("\\+", "\\+", either)), "+1/+1", "+3/+0", "+x/+x", "+x/+0"));
+        g.terminal("Decrease", Terminal.token(Terminal.matching(change("-", "-", either)), "-1/-1", "-2/-0", "-x/-x"));
+        g.terminal("Mixed", Terminal.token(
+            Terminal.matching(change("\\+", "-", either) + "|" + change("-", "\\+", either)), "+2/-2", "-1/+1", "+x/-x"
+        ));
+    }
+
+    private static String change(final String powerSign, final String toughnessSign, final String amount) {
+        return powerSign + amount + "/" + toughnessSign + amount;
+    }
+
     private static void vocabulary(final Grammar g) {
         final List<String> types = Arrays.asList("artifact", "creature", "enchantment", "land", "planeswalker");
         g.terminal("An", words("a", "an"));
@@ -89,11 +114,11 @@ final class CommonRules {
         g.terminal("Quality", words("legendary", "snow", "multicolored", "colorless"));
         g.terminal("Status", words("nontoken", "face-down", "face-up", "equipped", "enchanted", "tapped", "untapped", "attacking", "nonattacking",
             "blocking", "blocked", "unblocked", "basic", "nonbasic", "nonlegendary", "nonsnow", "monocolored", "historic"));
-        g.terminal("Number", Terminal.token(Terminal.matching("[0-9]+"), "0", "3", "20"));
+        g.terminal("Number", Terminal.token(Terminal.matching(NUMBER), "0", "3", "20"));
         g.terminal("Count", words("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
             "eleven", "twelve", "thirteen", "fourteen", "fifteen", "twenty"));
         g.terminal("CounterType", Terminal.token(
-            Terminal.matching("[+-][0-9]+/[+-][0-9]+|[a-z]+"), "+1/+1", "-1/-1", "ice", "loyalty"
+            Terminal.matching(change("[+-]", "[+-]", NUMBER) + "|[a-z]+"), "+1/+1", "-1/-1", "ice", "loyalty"
         ));
         g.terminal("Pronoun", words("it", "him", "her"));
         // proper names keep their capitals, which tells them apart from the rest of the sentence

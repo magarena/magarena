@@ -83,8 +83,7 @@ final class TargetGrammar {
         g.terminal("Tapped", CommonRules.words("tapped"));
         g.terminal("NonAttacking", CommonRules.words("nonattacking"));
         g.terminal("NonBlocking", CommonRules.words("nonblocking"));
-        g.labelled("SizeWord", Quality.SIZE, "<size:Size>");
-        g.terminal("Size", Terminal.token(Terminal.matching("[0-9]+/[0-9]+"), "1/1", "2/3"));
+        g.labelled("SizeWord", Quality.SIZE, "<size:BasePT>");
         g.labelled("DefendingControl", Quality.DEFENDING_PLAYER_CONTROLS, "defending player controls");
         g.labelled("TargetQualifier", Quality.BLOCKING_SOURCE, "blocking sn");
         g.labelled("TargetQualifier", Quality.BLOCKING_SOURCE, "blocking it");

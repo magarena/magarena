@@ -134,8 +134,6 @@ final class StaticGrammar {
 
     private static void changes(final Grammar g) {
         g.labelled("Clause", StaticBuilder.Clause.Changes, "<affected:Affected> <effect:Change>");
-        g.terminal("PT", Terminal.token(Terminal.matching("[+-][0-9]+/[+-][0-9]+"), "+1/+1", "-2/-0", "+0/+3"));
-        g.terminal("XPT", Terminal.token(Terminal.matching("[+-][x0]/[+-][x0]"), "+x/+x", "-x/-0"));
         g.terminal("Get", CommonRules.words("get", "gets"));
         g.terminal("Have", CommonRules.words("have", "has"));
         g.terminal("Quoted", Terminal.quoted("\"When SN dies, draw a card.\"", "\"{T}: Draw a card.\""));
@@ -205,7 +203,7 @@ final class StaticGrammar {
         // any is an ability by itself
         for (final String start : new String[]{affected + " ", affected + " <any:Change> <Separator> ", affected + " <any:" + color + "> <Separator> "}) {
             g.rule("Is", start + be + " <all:NewColors>");
-            for (final String is : new String[]{kind, kind + " with base power and toughness <pt2:BasePT>", "<all:EveryBasicLand>"}) {
+            for (final String is : new String[]{kind, kind + " with " + CommonRules.BASE_PT, "<all:EveryBasicLand>"}) {
                 g.rule("Is", start + be + " " + is + " <additionTo:InAddition>");
                 g.rule("Is", start + be + " " + is + " <additionTo:InAddition>" + having);
             }
@@ -216,7 +214,7 @@ final class StaticGrammar {
             }
         }
         for (final String abilities : new String[]{"", " and " + have + " <ability:GainedAbilities>"}) {
-            g.rule("Is", affected + " " + have + " base power and toughness <pt2:BasePT>" + abilities);
+            g.rule("Is", affected + " " + have + " " + CommonRules.BASE_PT + abilities);
         }
     }
 
@@ -227,16 +225,16 @@ final class StaticGrammar {
         g.rule("OnlyArtifactCreature", "<OnlyCreatureTypes> artifact creature");
         g.rule("LosesAbilities", "and loses all abilities");
         g.rule("LosesTypes", ", card types , and creature types");
-        final String withPT = " with base power and toughness <pt2:BasePT> ";
+        final String withPT = " with " + CommonRules.BASE_PT + " ";
         for (final String one : new String[]{"<wordrun:Attached>", "<wordrun:EachInGroup>"}) {
             g.rule("Is",
                 one + " is <An> <all:NewCreatureTypes>" + withPT + "<lose2:LosesAbilities>",
                 one + " is <An> <all:OnlyArtifactCreature>" + withPT +
                     "and has <ability:GainedAbilities> , and it loses all other abilities <loseTypes:LosesTypes>",
-                one + " <lose:LoseAll> and has base power and toughness <pt2:BasePT>"
+                one + " <lose:LoseAll> and has " + CommonRules.BASE_PT
             );
         }
-        g.rule("Is", "<wordrun:SeveralInGroup> <lose:LoseAll> and have base power and toughness <pt2:BasePT>");
+        g.rule("Is", "<wordrun:SeveralInGroup> <lose:LoseAll> and have " + CommonRules.BASE_PT);
         g.rule("LoseAll", "lose all abilities", "loses all abilities");
     }
 
