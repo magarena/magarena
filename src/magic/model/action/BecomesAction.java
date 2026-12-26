@@ -77,89 +77,89 @@ public class BecomesAction extends MagicAction {
         this(aPermanent, aPt, null, aSubType, aType, null, aDuration, false);
     }
 
+    // The statics are made in static methods to keep only what they depend on, which is what their ids are made of.
+
+    private static MagicStatic setPT(final int power, final int toughness, final boolean duration) {
+        return new MagicStatic(MagicLayer.SetPT, duration) {
+            @Override
+            public long getStateId() {
+                return stateId(power, toughness);
+            }
+            @Override
+            public void modPowerToughness(final MagicPermanent source, final MagicPermanent permanent, final MagicPowerToughness pt) {
+                pt.set(power, toughness);
+            }
+        };
+    }
+
+    private static MagicStatic setColors(final int mask, final boolean isAddition, final boolean duration) {
+        return new MagicStatic(MagicLayer.Color, duration) {
+            @Override
+            public long getStateId() {
+                return stateId(mask, isAddition ? 1 : 0);
+            }
+            @Override
+            public int getColorFlags(final MagicPermanent permanent, final int flags) {
+                return isAddition ? flags | mask : mask;
+            }
+        };
+    }
+
+    private static MagicStatic setTypes(final int mask, final boolean isAddition, final boolean duration) {
+        return new MagicStatic(MagicLayer.Type, duration) {
+            @Override
+            public long getStateId() {
+                return stateId(mask, isAddition ? 1 : 0);
+            }
+            @Override
+            public int getTypeFlags(final MagicPermanent permanent, final int flags) {
+                return isAddition ? flags | mask : mask;
+            }
+        };
+    }
+
+    private static MagicStatic setSubTypes(final Set<MagicSubType> subTypes, final boolean isAddition, final boolean duration) {
+        return new MagicStatic(MagicLayer.Type, duration) {
+            @Override
+            public long getStateId() {
+                return stateId(subTypes.hashCode(), isAddition ? 1 : 0);
+            }
+            @Override
+            public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
+                if (!isAddition) {
+                    flags.clear();
+                }
+                flags.addAll(subTypes);
+            }
+        };
+    }
+
     @Override
     public void doAction(final MagicGame game) {
+        // turning into an artifact creature retains previous types and subtypes
+        final boolean keepsTypes = additionTo || (type.contains(MagicType.Creature) && type.contains(MagicType.Artifact));
         if (pt != null) {
-            final MagicStatic PT = new MagicStatic(MagicLayer.SetPT, duration) {
-                @Override
-                public long getStateId() {
-                    return stateId(pt[0], pt[1]);
-                }
-                @Override
-                public void modPowerToughness(final MagicPermanent source, final MagicPermanent permanent, final MagicPowerToughness bPt) {
-                    bPt.set(pt[0], pt[1]);
-                }
-            };
-            game.doAction(new AddStaticAction(permanent, PT));
+            game.doAction(new AddStaticAction(permanent, setPT(pt[0], pt[1], duration)));
         }
         if (color != null) {
-            int _mask = 0;
+            int mask = 0;
             for (final MagicColor element : color) {
-                _mask |= element.getMask();
+                mask |= element.getMask();
             }
-            final int mask = _mask;
-            final MagicStatic C = new MagicStatic(MagicLayer.Color, duration) {
-                @Override
-                public long getStateId() {
-                    return stateId(mask, additionTo ? 1 : 0);
-                }
-                @Override
-                public int getColorFlags(final MagicPermanent permanent,final int flags) {
-                    // if color change is in addition to original colors, return all
-                    if (additionTo) {
-                        return flags | mask;
-                    // if color change replaces original color, return changes
-                    } else {
-                        return mask;
-                    }
-                }
-            };
-            game.doAction(new AddStaticAction(permanent, C));
+            game.doAction(new AddStaticAction(permanent, setColors(mask, additionTo, duration)));
         }
         if (basicLand != null) {
             game.doAction(new AddStaticAction(permanent, basicLand));
         }
         if (!type.isEmpty()) {
-            int _mask = 0;
+            int mask = 0;
             for (final MagicType element : type) {
-                _mask |= element.getMask();
+                mask |= element.getMask();
             }
-            final int mask = _mask;
-            final MagicStatic T = new MagicStatic(MagicLayer.Type, duration) {
-                @Override
-                public long getStateId() {
-                    return stateId(mask, type.hashCode(), additionTo ? 1 : 0);
-                }
-                @Override
-                public int getTypeFlags(final MagicPermanent permanent,final int flags) {
-                    // turning into an artifact creature retains previous types
-                    if (additionTo || (type.contains(MagicType.Creature) && type.contains(MagicType.Artifact))) {
-                        return flags | mask;
-                    } else {
-                        return mask;
-                    }
-                }
-            };
-            game.doAction(new AddStaticAction(permanent, T));
+            game.doAction(new AddStaticAction(permanent, setTypes(mask, keepsTypes, duration)));
         }
         if (!subType.isEmpty()) {
-            final MagicStatic ST = new MagicStatic(MagicLayer.Type, duration) {
-                @Override
-                public long getStateId() {
-                    return stateId(subType.hashCode(), type.hashCode(), additionTo ? 1 : 0);
-                }
-                @Override
-                public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
-                    // turning into an artifact creature retains previous subtypes
-                    if (additionTo || (type.contains(MagicType.Creature) && type.contains(MagicType.Artifact))) {
-                        flags.addAll(subType);
-                    } else {
-                        flags.clear();
-                        flags.addAll(subType);
-                    }
-                }
-            };
-            game.doAction(new AddStaticAction(permanent, ST));
+            game.doAction(new AddStaticAction(permanent, setSubTypes(subType, keepsTypes, duration)));
         }
         if (ability != null) {
             game.doAction(new GainAbilityAction(permanent, ability, duration));

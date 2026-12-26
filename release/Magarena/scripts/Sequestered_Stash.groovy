@@ -1,3 +1,8 @@
+def cardChoice = new MagicTargetChoice(
+    card(MagicType.Artifact).from(MagicTargetType.Graveyard),
+    "an artifact card from your graveyard"
+);
+
 def action = {
     final MagicGame game, final MagicEvent event ->
     if (event.isYes()) {
@@ -33,10 +38,7 @@ def action = {
             game.doAction(new MillLibraryAction(event.getPlayer(), 5));
             game.addEvent(new MagicEvent(
                 event.getSource(),
-                new MagicMayChoice(new MagicTargetChoice(
-                    card(MagicType.Artifact).from(MagicTargetType.Graveyard),
-                    "an artifact card from your graveyard"
-                )),
+                new MagicMayChoice(cardChoice),
                 action,
                 "PN may\$ put an artifact card from PN's graveyard\$ on top of PN's library."
             ));

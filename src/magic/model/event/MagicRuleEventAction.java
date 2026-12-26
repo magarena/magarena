@@ -2252,14 +2252,15 @@ public enum MagicRuleEventAction {
             final Function<MagicEvent, List<MagicPlayer>> players = ARG.players(matcher);
             return (game, event) -> {
                 for (final MagicPlayer it : players.apply(event)) {
+                    final long playerId = it.getId();
                     game.doAction(new AddStaticAction(new MagicStatic(MagicLayer.Player, MagicStatic.UntilEOT) {
                         @Override
                         public long getStateId() {
-                            return stateId(it.getId());
+                            return stateId(playerId);
                         }
                         @Override
                         public void modPlayer(final MagicPermanent source, final MagicPlayer player) {
-                            if (player.getId() == it.getId()) {
+                            if (player.getId() == playerId) {
                                 player.setState(MagicPlayerState.CantCastSpells);
                             }
                         }

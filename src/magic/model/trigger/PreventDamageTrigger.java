@@ -112,14 +112,15 @@ public abstract class PreventDamageTrigger extends IfDamageWouldBeDealtTrigger {
 
     // prevent all damage that would be dealt to you or creatures you control this turn
     public static final PreventDamageTrigger PreventDamageDealtToYouOrCreaturesYouControl(final MagicPlayer player) {
+        final long playerId = player.getId();
         return new PreventDamageTrigger() {
             @Override
             public int hashCode() {
-                return stateHash(player.getId());
+                return stateHash(playerId);
             }
             @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicDamage damage) {
-                if (damage.getTarget().getController().getId() == player.getId()) {
+                if (damage.getTarget().getController().getId() == playerId) {
                     damage.prevent();
                 }
                 return MagicEvent.NONE;
@@ -129,15 +130,16 @@ public abstract class PreventDamageTrigger extends IfDamageWouldBeDealtTrigger {
 
     // prevent all combat damage that would be dealt to you or creatures you control this turn
     public static final PreventDamageTrigger PreventCombatDamageDealtToYouOrCreaturesYouControl(final MagicPlayer player) {
+        final long playerId = player.getId();
         return new PreventDamageTrigger() {
             @Override
             public int hashCode() {
-                return stateHash(player.getId());
+                return stateHash(playerId);
             }
             @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicDamage damage) {
                 if (damage.isCombat() &&
-                    damage.getTarget().getController().getId() == player.getId()) {
+                    damage.getTarget().getController().getId() == playerId) {
                     damage.prevent();
                 }
                 return MagicEvent.NONE;
@@ -147,15 +149,16 @@ public abstract class PreventDamageTrigger extends IfDamageWouldBeDealtTrigger {
 
     // prevent all damage that would be dealt to you
     public static final PreventDamageTrigger PreventDamageDealtToYou(final MagicPlayer player) {
+        final long playerId = player.getId();
         return new PreventDamageTrigger() {
             @Override
             public int hashCode() {
-                return stateHash(player.getId());
+                return stateHash(playerId);
             }
             @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicDamage damage) {
                 if (damage.getTarget().isPlayer() &&
-                    damage.getTarget().getController().getId() == player.getId()) {
+                    damage.getTarget().getController().getId() == playerId) {
                     damage.prevent();
                 }
                 return MagicEvent.NONE;
@@ -165,16 +168,17 @@ public abstract class PreventDamageTrigger extends IfDamageWouldBeDealtTrigger {
 
     // prevent all combat damage that would be dealt to you
     public static final PreventDamageTrigger PreventCombatDamageDealtToYou(final MagicPlayer player) {
+        final long playerId = player.getId();
         return new PreventDamageTrigger() {
             @Override
             public int hashCode() {
-                return stateHash(player.getId());
+                return stateHash(playerId);
             }
             @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicDamage damage) {
                 if (damage.isCombat() &&
                     damage.getTarget().isPlayer() &&
-                    damage.getTarget().getController().getId() == player.getId()) {
+                    damage.getTarget().getController().getId() == playerId) {
                     damage.prevent();
                 }
                 return MagicEvent.NONE;

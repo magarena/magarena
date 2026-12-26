@@ -12,26 +12,28 @@ import magic.model.event.MagicEvent;
 
 public class ReboundTrigger extends AtUpkeepTrigger {
 
-    private final MagicCard staleCard;
+    private final long cardId;
+    private final long ownerId;
 
     public ReboundTrigger(final MagicCard card) {
-        staleCard = card;
+        cardId = card.getId();
+        ownerId = card.getOwner().getId();
     }
 
     @Override
     public int hashCode() {
-        return stateHash(staleCard.getId(), staleCard.getOwner().getId());
+        return stateHash(cardId, ownerId);
     }
 
     @Override
     public boolean accept(final MagicPermanent permanent, final MagicPlayer upkeepPlayer) {
-        return staleCard.getOwner().getId() == upkeepPlayer.getId();
+        return ownerId == upkeepPlayer.getId();
     }
 
     @Override
     public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent none,final MagicPlayer upkeepPlayer) {
         game.addDelayedAction(new RemoveTriggerAction(this));
-        final MagicCard mappedCard = upkeepPlayer.getExile().getCard(staleCard.getId());
+        final MagicCard mappedCard = upkeepPlayer.getExile().getCard(cardId);
         return mappedCard.isInExile() ?
             new MagicEvent(
                 mappedCard,

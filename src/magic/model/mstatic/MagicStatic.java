@@ -409,10 +409,11 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
 
     public static MagicStatic ControlAsLongAsSourceIsOnBattlefield(final MagicPlayer you, final MagicPermanent target) {
         final MagicTargetFilter<MagicPermanent> filter = new MagicPermanentTargetFilter(target);
+        final long targetId = target.getId();
         return new MagicStatic(MagicLayer.Control,filter) {
             @Override
             public long getStateId() {
-                return stateId(target.getId());
+                return stateId(targetId);
             }
             @Override
             public MagicPlayer getController(final MagicPermanent source, final MagicPermanent permanent, final MagicPlayer player) {
@@ -423,10 +424,12 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
 
     public static MagicStatic ControlAsLongAsYouControlSource(final MagicPlayer you, final MagicPermanent target) {
         final MagicTargetFilter<MagicPermanent> filter = new MagicPermanentTargetFilter(target);
+        final long targetId = target.getId();
+        final int yourIndex = you.getIndex();
         return new MagicStatic(MagicLayer.Control,filter) {
             @Override
             public long getStateId() {
-                return stateId(you.getIndex(), target.getId());
+                return stateId(yourIndex, targetId);
             }
             @Override
             public MagicPlayer getController(final MagicPermanent source, final MagicPermanent permanent, final MagicPlayer player) {
@@ -434,7 +437,7 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
             }
             @Override
             public boolean condition(final MagicGame game, final MagicPermanent source, final MagicPermanent target) {
-                if (you.getIndex() != source.getController().getIndex()) {
+                if (yourIndex != source.getController().getIndex()) {
                     //remove this static after the update
                     game.addDelayedAction(new RemoveStaticAction(source, this));
                     return false;
@@ -447,10 +450,12 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
 
     public static MagicStatic ControlAsLongAsYouControlSourceAndSourceIsTapped(final MagicPlayer you, final MagicPermanent target) {
         final MagicTargetFilter<MagicPermanent> filter = new MagicPermanentTargetFilter(target);
+        final long targetId = target.getId();
+        final int yourIndex = you.getIndex();
         return new MagicStatic(MagicLayer.Control,filter) {
             @Override
             public long getStateId() {
-                return stateId(you.getIndex(), target.getId());
+                return stateId(yourIndex, targetId);
             }
             @Override
             public MagicPlayer getController(final MagicPermanent source, final MagicPermanent permanent, final MagicPlayer player) {
@@ -458,7 +463,7 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
             }
             @Override
             public boolean condition(final MagicGame game, final MagicPermanent source, final MagicPermanent target) {
-                if (you.getIndex() != source.getController().getIndex() || source.isUntapped()) {
+                if (yourIndex != source.getController().getIndex() || source.isUntapped()) {
                     //remove this static after the update
                     game.addDelayedAction(new RemoveStaticAction(source, this));
                     return false;
@@ -471,10 +476,11 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
 
     public static MagicStatic ControlAsLongAsSourceIsTapped(final MagicPlayer you, final MagicPermanent target) {
         final MagicTargetFilter<MagicPermanent> filter = new MagicPermanentTargetFilter(target);
+        final long targetId = target.getId();
         return new MagicStatic(MagicLayer.Control,filter) {
             @Override
             public long getStateId() {
-                return stateId(target.getId());
+                return stateId(targetId);
             }
             @Override
             public MagicPlayer getController(final MagicPermanent source, final MagicPermanent permanent, final MagicPlayer player) {

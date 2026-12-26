@@ -18,25 +18,26 @@ import magic.model.target.Operator;
 public class SoulshiftTrigger extends ThisDiesTrigger {
 
     private final int cmc;
+    private final MagicTargetChoice targetChoice;
 
     public SoulshiftTrigger(final int cmc) {
         this.cmc = cmc;
-    }
-
-    @Override
-    public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicPermanent died) {
         final MagicTargetFilter<MagicCard> targetFilter =
             new MagicCMCCardFilter(
                 MagicTargetFilterFactory.SPIRIT_CARD_FROM_GRAVEYARD,
                 Operator.LESS_THAN_OR_EQUAL,
                 cmc
             );
-        final MagicTargetChoice targetChoice =
+        targetChoice =
             new MagicTargetChoice(
                 targetFilter,
                 MagicTargetHint.None,
                 "target Spirit card from your graveyard"
             );
+    }
+
+    @Override
+    public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicPermanent died) {
         return new MagicEvent(
             permanent,
             new MagicMayChoice(targetChoice),

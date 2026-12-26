@@ -22,23 +22,23 @@ public class GainControlAction extends MagicAction {
         this.duration = duration;
     }
 
+    /** Keeps only what it depends on, which is what the id is made of. */
+    private static MagicStatic controlledBy(final int playerIndex, final boolean duration) {
+        return new MagicStatic(MagicLayer.Control, duration) {
+            @Override
+            public long getStateId() {
+                return stateId(playerIndex);
+            }
+            @Override
+            public MagicPlayer getController(final MagicPermanent source, final MagicPermanent permanent, final MagicPlayer controller) {
+                return controller.getGame().getPlayer(playerIndex);
+            }
+        };
+    }
+
     @Override
     public void doAction(final MagicGame game) {
-        //insert continuous effect
-        game.doAction(new AddStaticAction(
-            permanent,
-            new MagicStatic(MagicLayer.Control, duration) {
-                @Override
-                public long getStateId() {
-                    return stateId(player.getIndex());
-                }
-                @Override
-                public MagicPlayer getController(final MagicPermanent source, final MagicPermanent permanent, final MagicPlayer controller) {
-                    final MagicGame game = controller.getGame();
-                    return game.getPlayer(player.getIndex());
-                }
-            }
-        ));
+        game.doAction(new AddStaticAction(permanent, controlledBy(player.getIndex(), duration)));
     }
 
     @Override

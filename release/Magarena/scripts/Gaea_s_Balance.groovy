@@ -18,7 +18,7 @@
                         card(basic).from(MagicTargetType.Library),
                         1,
                         true,
-                        "to put onto the battlefield"
+                        "with type ${basic} to put onto the battlefield"
                     )
                 ));
             }

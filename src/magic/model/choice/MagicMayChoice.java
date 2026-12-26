@@ -16,6 +16,7 @@ import magic.model.MagicGame;
 import magic.model.MagicManaCost;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
+import magic.model.MurmurHash3;
 import magic.model.event.MagicEvent;
 import magic.model.event.MagicMatchedCostEvent;
 import magic.model.event.MagicPayManaCostEvent;
@@ -128,6 +129,16 @@ public class MagicMayChoice extends MagicChoice {
     /** Pays the cost that the player was asked for, MagicEvent.NONE if there is none. */
     public MagicEvent getCostEvent(final MagicSource source, final MagicPlayer player) {
         return cost != null ? cost.apply(source, player) : MagicEvent.NONE;
+    }
+
+    @Override
+    public long getStateId() {
+        final long[] keys = new long[choices.length + 1];
+        keys[0] = super.getStateId();
+        for (int i = 0; i < choices.length; i++) {
+            keys[i + 1] = choices[i].getStateId();
+        }
+        return MurmurHash3.hash(keys);
     }
 
     @Override

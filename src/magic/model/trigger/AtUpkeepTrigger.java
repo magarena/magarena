@@ -2,6 +2,7 @@ package magic.model.trigger;
 
 import magic.model.MagicAbility;
 import magic.model.MagicCard;
+import magic.model.MagicCardDefinition;
 import magic.model.MagicCounterType;
 import magic.model.MagicGame;
 import magic.model.MagicLocationType;
@@ -52,16 +53,18 @@ public abstract class AtUpkeepTrigger extends MagicTrigger<MagicPlayer> {
     }
 
     public static final AtUpkeepTrigger YouDraw(final MagicSource staleSource, final MagicPlayer stalePlayer) {
+        final MagicCardDefinition cardDef = staleSource.getCardDefinition();
+        final int playerIndex = stalePlayer.getIndex();
         return new AtUpkeepTrigger() {
             @Override
             public int hashCode() {
-                return stateHash(staleSource.getCardDefinition().hashCode(), stalePlayer.getId());
+                return stateHash(cardDef.hashCode(), playerIndex);
             }
             @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicPlayer upkeepPlayer) {
                 game.addDelayedAction(new RemoveTriggerAction(this));
                 return new MagicEvent(
-                    game.createDelayedSource(staleSource, stalePlayer),
+                    game.createDelayedSource(cardDef, game.getPlayer(playerIndex)),
                     this,
                     "PN draws a card."
                 );

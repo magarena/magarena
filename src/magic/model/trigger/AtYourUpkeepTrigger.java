@@ -1,6 +1,7 @@
 package magic.model.trigger;
 
 import magic.model.MagicCard;
+import magic.model.MagicCardDefinition;
 import magic.model.MagicGame;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
@@ -77,20 +78,22 @@ public abstract class AtYourUpkeepTrigger extends AtUpkeepTrigger {
     }
 
     public static final AtYourUpkeepTrigger PayOrLose(final MagicSource staleSource, final MagicPlayer stalePlayer, final String manaCost) {
+        final MagicCardDefinition cardDef = staleSource.getCardDefinition();
+        final int playerIndex = stalePlayer.getIndex();
         return new AtYourUpkeepTrigger() {
             @Override
             public int hashCode() {
-                return stateHash(staleSource.getCardDefinition().hashCode(), stalePlayer.getId(), manaCost.hashCode());
+                return stateHash(cardDef.hashCode(), playerIndex, manaCost.hashCode());
             }
             @Override
             public boolean accept(final MagicPermanent permanent, final MagicPlayer upkeepPlayer) {
-                return upkeepPlayer.getId() == stalePlayer.getId();
+                return upkeepPlayer.getIndex() == playerIndex;
             }
             @Override
             public MagicEvent executeTrigger(final MagicGame game, final MagicPermanent permanent, final MagicPlayer upkeepPlayer) {
                 game.addDelayedAction(new RemoveTriggerAction(this));
                 return new MagicEvent(
-                    game.createDelayedSource(staleSource, stalePlayer),
+                    game.createDelayedSource(cardDef, game.getPlayer(playerIndex)),
                     new MagicMayChoice("Pay " + manaCost + "?"),
                     this,
                     "PN pays " + manaCost + ". If PN doesn't he or she loses the game."

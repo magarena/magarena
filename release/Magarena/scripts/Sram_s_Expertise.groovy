@@ -1,3 +1,8 @@
+def cardChoice = new MagicTargetChoice(
+    card().cmcLEQ(3).from(MagicTargetType.Hand),
+    "a card with converted mana cost 3 or less from your hand"
+);
+
 def action = {
     final MagicGame game, final MagicEvent event ->
     if (event.isYes()) {
@@ -29,10 +34,7 @@ def action = {
 
             game.addEvent(new MagicEvent(
                 event.getSource(),
-                new MagicMayChoice(new MagicTargetChoice(
-                    card().cmcLEQ(3).from(MagicTargetType.Hand),
-                    "a card with converted mana cost 3 or less from your hand"
-                )),
+                new MagicMayChoice(cardChoice),
                 action,
                 "PN may\$ cast a card with converted mana cost 3 or less from PN's hand\$ without paying its mana cost."
             ));

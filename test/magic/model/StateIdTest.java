@@ -1,8 +1,12 @@
 package magic.model;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -25,17 +29,23 @@ import magic.model.action.GainAbilityAction;
 import magic.model.action.GainControlAction;
 import magic.model.action.GoadAction;
 import magic.model.action.LoseAbilityAction;
+import magic.model.action.MagicAction;
 import magic.model.action.MagicPermanentAction;
 import magic.model.action.MagicPlayMod;
 import magic.model.action.PlayCardFromStackAction;
 import magic.model.event.PermanentSpecParser;
+import magic.model.mstatic.MagicLayer;
+import magic.model.mstatic.MagicPermanentStatic;
 import magic.model.mstatic.MagicStatic;
 import magic.model.stack.MagicCardOnStack;
 import magic.model.target.MagicTarget;
 import magic.model.trigger.AtEndOfTurnTrigger;
 import magic.model.trigger.AtUpkeepTrigger;
 import magic.model.trigger.AtYourUpkeepTrigger;
+import magic.model.trigger.MagicPermanentTrigger;
+import magic.model.trigger.MagicPermanentTriggerMap;
 import magic.model.trigger.MagicTrigger;
+import magic.model.trigger.MagicTriggerType;
 import magic.model.trigger.PreventDamageTrigger;
 import magic.test.TestGameBuilder;
 
@@ -90,7 +100,47 @@ public class StateIdTest {
         final MagicGame copy = new MagicGame(game, game.getPlayer(0));
         action.doAction(permanent.map(copy));
         copy.update();
+        checkOnlyValues(copy);
         return copy.getStateId();
+    }
+
+    private static MagicPermanentTriggerMap triggers(final MagicGame copy) {
+        try {
+            final Field field = MagicGame.class.getDeclaredField("triggers");
+            field.setAccessible(true);
+            return (MagicPermanentTriggerMap)field.get(copy);
+        } catch (final ReflectiveOperationException ex) {
+            throw new RuntimeException(ex);
+        }
+    }
+
+    /** Something of a game that is kept would not be in the id, and could be out of date as the game is copied. */
+    private static void checkOnlyValues(final MagicGame copy) {
+        final List<Object> made = new ArrayList<>();
+        for (final MagicLayer layer : MagicLayer.values()) {
+            for (final MagicPermanentStatic mpstatic : copy.getStatics(layer)) {
+                made.add(mpstatic.getStatic());
+            }
+        }
+        for (final MagicTriggerType type : MagicTriggerType.values()) {
+            for (final MagicPermanentTrigger mptrigger : triggers(copy).get(type)) {
+                made.add(mptrigger.getTrigger());
+            }
+        }
+        for (final Object obj : made) {
+            for (Class<?> cls = obj.getClass(); cls != Object.class; cls = cls.getSuperclass()) {
+                for (final Field field : cls.getDeclaredFields()) {
+                    if (!Modifier.isStatic(field.getModifiers())) {
+                        final Class<?> type = field.getType();
+                        assertFalse(obj.getClass() + " keeps " + field,
+                            MagicObject.class.isAssignableFrom(type) ||
+                            MagicAction.class.isAssignableFrom(type) ||
+                            type == MagicGame.class
+                        );
+                    }
+                }
+            }
+        }
     }
 
     private static MagicPermanentAction become(final String kind, final boolean isAddition) {

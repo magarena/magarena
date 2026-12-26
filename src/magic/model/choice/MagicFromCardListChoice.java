@@ -13,6 +13,7 @@ import magic.model.MagicCard;
 import magic.model.MagicCardList;
 import magic.model.MagicGame;
 import magic.model.MagicSource;
+import magic.model.MurmurHash3;
 import magic.model.event.MagicEvent;
 import magic.translate.MText;
 
@@ -67,6 +68,15 @@ public class MagicFromCardListChoice extends MagicChoice {
         showList = new MagicCardList(aShowList);
         amount = aAmount;
         upTo = aUpTo;
+    }
+
+    @Override
+    public long getStateId() {
+        return MurmurHash3.hash(new long[] {
+            super.getStateId(),
+            new MagicCardList(choiceList).getStateId(),
+            showList.getStateId(),
+        });
     }
 
     private static String genDescription(final int amount, final String description, final boolean aUpTo) {

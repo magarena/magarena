@@ -48,9 +48,9 @@ public class LoseAbilityAction extends MagicAction {
         this(permanent,MagicAbility.of(ability),MagicStatic.UntilEOT);
     }
 
-    @Override
-    public void doAction(final MagicGame game) {
-        game.doAction(new AddStaticAction(permanent, new MagicStatic(MagicLayer.Ability, duration) {
+    /** Keeps only what it depends on, which is what the id is made of. */
+    private static MagicStatic lose(final MagicAbilityList abilityList, final boolean duration) {
+        return new MagicStatic(MagicLayer.Ability, duration) {
             @Override
             public long getStateId() {
                 return stateId(abilityList.getStateId());
@@ -59,7 +59,12 @@ public class LoseAbilityAction extends MagicAction {
             public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
                 abilityList.loseAbility(permanent, flags);
             }
-        }));
+        };
+    }
+
+    @Override
+    public void doAction(final MagicGame game) {
+        game.doAction(new AddStaticAction(permanent, lose(abilityList, duration)));
     }
 
     @Override

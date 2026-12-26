@@ -18,21 +18,23 @@ public class ChangeTurnPTAction extends MagicAction {
         this.toughness=toughness;
     }
 
+    /** Keeps only what it depends on, which is what the id is made of. */
+    private static MagicStatic addPT(final int power, final int toughness) {
+        return new MagicStatic(MagicLayer.ModPT, MagicStatic.UntilEOT) {
+            @Override
+            public long getStateId() {
+                return stateId(power, toughness);
+            }
+            @Override
+            public void modPowerToughness(final MagicPermanent source, final MagicPermanent permanent, final MagicPowerToughness pt) {
+                pt.add(power, toughness);
+            }
+        };
+    }
+
     @Override
     public void doAction(final MagicGame game) {
-        game.doAction(new AddStaticAction(
-            permanent,
-            new MagicStatic(MagicLayer.ModPT, MagicStatic.UntilEOT) {
-                @Override
-                public void modPowerToughness(final MagicPermanent source, final MagicPermanent permanent, final MagicPowerToughness pt) {
-                    pt.add(power, toughness);
-                }
-                @Override
-                public long getStateId() {
-                    return stateId(power, toughness);
-                }
-            }
-        ));
+        game.doAction(new AddStaticAction(permanent, addPT(power, toughness)));
     }
 
     @Override

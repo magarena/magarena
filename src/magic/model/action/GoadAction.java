@@ -23,20 +23,22 @@ public class GoadAction extends MagicAction {
         }
     };
 
-    private final AtUpkeepTrigger Cleanup = new AtUpkeepTrigger() {
-        @Override
-        public int hashCode() {
-            return stateHash(sourceController.getId());
-        }
-        @Override
-        public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicPlayer upkeepPlayer) {
-            if (upkeepPlayer.getId() == sourceController.getId()) {
-                game.addDelayedAction(new RemoveStaticAction(permanent, Goad));
-                game.addDelayedAction(new RemoveTriggerAction(permanent, this));
+    private static AtUpkeepTrigger cleanup(final long playerId) {
+        return new AtUpkeepTrigger() {
+            @Override
+            public int hashCode() {
+                return stateHash(playerId);
             }
-            return MagicEvent.NONE;
-        }
-    };
+            @Override
+            public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicPlayer upkeepPlayer) {
+                if (upkeepPlayer.getId() == playerId) {
+                    game.addDelayedAction(new RemoveStaticAction(permanent, Goad));
+                    game.addDelayedAction(new RemoveTriggerAction(permanent, this));
+                }
+                return MagicEvent.NONE;
+            }
+        };
+    }
 
     public GoadAction(final MagicPlayer aSourceController, final MagicPermanent aTargetPermanent) {
         sourceController = aSourceController;
@@ -46,7 +48,7 @@ public class GoadAction extends MagicAction {
     @Override
     public void doAction(final MagicGame game) {
         game.doAction(new AddStaticAction(targetPermanent, Goad));
-        game.doAction(new AddTriggerAction(targetPermanent, Cleanup));
+        game.doAction(new AddTriggerAction(targetPermanent, cleanup(sourceController.getId())));
     }
 
     @Override
