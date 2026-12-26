@@ -101,6 +101,7 @@ public class AllCardsStateIdCheck {
     private static final String PROBLEM = "PROBLEM ";
     private static final String MADE = "MADE ";
     private static final String DIRECT = "DIRECT ";
+    private static final String COST_OF = "cost of ";
     private static final String STOPPED = "STOPPED ";
     private static final String NOT_MADE = "NOT MADE ";
     /** From what is known the least about to the most. */
@@ -323,8 +324,10 @@ public class AllCardsStateIdCheck {
         if (board == 1) {
             payedCost.setKicker(1);
             // with X
+            game.setFastMana(true);
             final List<Object[]> payments = new MagicPayManaCostEvent(giant, player, "{X}").getArtificialChoiceResults(game);
             payedCost.set(payments.get(payments.size() - 1)[0]);
+            game.setFastMana(false);
         } else if (board == 2) {
             game.setCreatureDiedThisTurn(true);
         }
@@ -624,19 +627,23 @@ public class AllCardsStateIdCheck {
         final String kind, final String name, final Supplier<MagicEvent> use, final Supplier<Iterable<? extends MagicEvent>> costs
     ) {
         final List<MagicEvent> payable = getAll(costs).stream()
-            .filter(MagicEvent::isSatisfied)
+            .filter(AllCardsStateIdCheck::isPayable)
             .sorted(Comparator.comparing(MagicEvent::hasChoice))
             .collect(Collectors.toList());
         payable.forEach(MagicEvent::setCost);
         check(kind, name, use, payable, payable.size() == getAll(costs).size());
     }
 
+    private static boolean isPayable(final MagicEvent cost) {
+        return cost.getManaChoiceResultIndex() >= 0 || cost.isSatisfied();
+    }
+
     private void checkCosts(final String kind, final String name, final Supplier<Iterable<? extends MagicEvent>> costs) {
         for (int i = 0; i < getAll(costs).size(); i++) {
             final int index = i;
             check(
-                "cost of " + kind, name + " cost " + i, () -> getAll(costs).get(index),
-                Collections.emptyList(), getAll(costs).get(index).isSatisfied()
+                COST_OF + kind, name + " cost " + i, () -> getAll(costs).get(index),
+                Collections.emptyList(), isPayable(getAll(costs).get(index))
             );
         }
     }
@@ -718,6 +725,10 @@ public class AllCardsStateIdCheck {
                 game.getEvents().add(event);
                 final MagicGame one = new MagicGame(game, player);
                 final MagicGame other = new MagicGame(game, player);
+                // as in simulations of the AI, mana does not have to be there and there is one way to pay
+                final boolean isFastMana = !kind.startsWith(COST_OF) || !event.isSatisfied();
+                one.setFastMana(isFastMana);
+                other.setFastMana(isFastMana);
                 game.getEvents().clear();
                 game.getEvents().addAll(queued);
                 isRun |= run(name, one, other, isFirstOption);
