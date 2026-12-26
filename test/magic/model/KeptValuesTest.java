@@ -3,9 +3,11 @@ package magic.model;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import java.lang.reflect.Array;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -13,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -21,7 +24,9 @@ import org.junit.Test;
 
 import magic.data.GeneralConfig;
 import magic.model.condition.MagicCondition;
+import magic.model.event.MagicEquipActivation;
 import magic.model.event.MagicEventAction;
+import magic.model.event.MagicPermanentActivation;
 import magic.model.event.MagicTapManaActivation;
 import magic.model.mstatic.MagicStatic;
 import magic.model.target.MagicCardFilterImpl;
@@ -30,11 +35,12 @@ import magic.model.target.MagicStackFilterImpl;
 import magic.model.target.MagicTargetFilter;
 import magic.model.target.MagicTargetFilterFactory;
 import magic.model.target.MagicTargetPicker;
+import magic.model.trigger.CantBlockTrigger;
 import magic.model.trigger.MagicTrigger;
 
 /**
- * What is made in Java during the game and never changes has its own hash code, see ValueHash. It has to be of all that is
- * kept, or different states have the same id. For filters and what card scripts make this is done by ValueHash.
+ * What never changes once it is made has a hash code of all that it keeps, see ValueHash. If something is left out then
+ * different states have the same id.
  */
 public class KeptValuesTest {
 
@@ -79,7 +85,7 @@ public class KeptValuesTest {
 
     private static boolean hasOwnHash(final Class<?> type) {
         return UNCHANGING.stream().anyMatch(cls -> cls.isAssignableFrom(type)) &&
-            (MagicTargetFilter.class.isAssignableFrom(type) ||
+            (!MagicEventAction.class.isAssignableFrom(type) || MagicTrigger.class.isAssignableFrom(type) ||
             Arrays.stream(type.getDeclaredMethods()).anyMatch(method -> method.getName().equals("hashCode")));
     }
 
@@ -115,43 +121,44 @@ public class KeptValuesTest {
             return MagicTargetFilterFactory.cardName(isOther ? "b" : "a");
         } else if (type == MagicStackFilterImpl.class) {
             return isOther ? MagicTargetFilterFactory.NONCREATURE_SPELL : MagicTargetFilterFactory.SPELL;
-        } else if (type == MagicEventAction.class) {
-            return isOther ? (MagicEventAction)(game, event) -> {} : MagicEventAction.NONE;
         } else if (type == List.class) {
             return isOther ? Collections.singletonList(MagicAbility.Flying) : Collections.emptyList();
-        } else if (type.isInterface()) {
+        } else if (type.isArray()) {
+            return Array.newInstance(type.getComponentType(), isOther ? 1 : 0);
+        } else if (type == Set.class) {
             return Collections.singleton(isOther ? MagicSubType.Elf : MagicSubType.Goblin);
+        } else if (type.isInterface()) {
+            // only asked for its hash code
+            return Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (proxy, method, args) -> isOther ? 2 : 1);
         } else if (type.isEnum()) {
             return type.getEnumConstants()[isOther ? 1 : 0];
-        } else if (Modifier.isAbstract(type.getModifiers())) {
-            for (final Class<?> nested : getClassesOf(type)) {
-                return create(nested);
-            }
-            throw new RuntimeException("no value for " + type);
+        } else if (type == MagicCondition.class) {
+            return isOther ? MagicCondition.HAND_CONDITION : MagicCondition.CARD_CONDITION;
+        } else if (type == CantBlockTrigger.class) {
+            return CantBlockTrigger.create(isOther ? 2L : 1L);
+        } else if (type == MagicPermanentActivation.class) {
+            return create(MagicEquipActivation.class);
         } else {
             return create(type);
         }
     }
 
-    private static List<Class<?>> getClassesOf(final Class<?> type) throws Exception {
-        final List<Class<?>> found = new ArrayList<>();
-        for (int i = 1; i < 5; i++) {
-            try {
-                final Class<?> nested = Class.forName(type.getName() + "$" + i, false, type.getClassLoader());
-                if (type.isAssignableFrom(nested)) {
-                    found.add(nested);
-                }
-            } catch (final ClassNotFoundException ex) {
-                break;
+    /** Triggers and statics make it once. */
+    private static int getHash(final Object object) throws Exception {
+        for (final Class<?> type : new Class<?>[]{MagicTrigger.class, MagicStatic.class}) {
+            if (type.isInstance(object)) {
+                final Field hash = type.getDeclaredField("hash");
+                hash.setAccessible(true);
+                hash.set(object, 0);
             }
         }
-        return found;
+        return object.hashCode();
     }
 
     @Test
     public void hashHasAllThatIsKept() throws Exception {
         final List<Class<?>> classes = getClasses();
-        assertTrue("found " + classes.size(), classes.size() > 200);
+        assertTrue("found " + classes.size(), classes.size() > 400);
         final List<String> missing = new ArrayList<>();
         for (final Class<?> type : classes) {
             final Object object = create(type);
@@ -168,12 +175,12 @@ public class KeptValuesTest {
                 duration.setAccessible(true);
                 kept.add(duration);
             }
-            final int hash = object.hashCode();
-            assertEquals(type.getName(), hash, object.hashCode());
+            final int hash = getHash(object);
+            assertEquals(type.getName(), hash, getHash(object));
             for (final Field field : kept) {
                 final Object value = field.get(object);
                 field.set(object, getValue(field.getType(), true));
-                if (hash == object.hashCode()) {
+                if (hash == getHash(object)) {
                     missing.add(type.getName() + " " + field.getName());
                 }
                 field.set(object, value);

@@ -7,7 +7,6 @@ import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
 import magic.model.MagicSubType;
-import magic.model.ValueHash;
 import magic.model.action.LookAction;
 import magic.model.action.LoseGameAction;
 import magic.model.action.RemoveTriggerAction;
@@ -82,10 +81,6 @@ public abstract class AtYourUpkeepTrigger extends AtUpkeepTrigger {
         final MagicCardDefinition cardDef = staleSource.getCardDefinition();
         final int playerIndex = stalePlayer.getIndex();
         return new AtYourUpkeepTrigger() {
-            @Override
-            public int hashCode() {
-                return ValueHash.of(this, cardDef, playerIndex, manaCost);
-            }
             @Override
             public boolean accept(final MagicPermanent permanent, final MagicPlayer upkeepPlayer) {
                 return upkeepPlayer.getIndex() == playerIndex;

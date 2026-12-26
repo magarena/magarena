@@ -10,7 +10,6 @@ import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
 import magic.model.MagicSubType;
-import magic.model.ValueHash;
 import magic.model.event.MagicEvent;
 import magic.model.event.MagicPermanentActivation;
 import magic.model.target.MagicOtherCardTargetFilter;
@@ -316,11 +315,6 @@ public class MagicConditionFactory {
     public static MagicCondition PlayerControlsSource(final MagicPlayer player) {
         final long id = player.getId();
         return new MagicCondition() {
-            // the same each time, as it is made during the game and is part of the state id of a static
-            @Override
-            public int hashCode() {
-                return ValueHash.of(this, id);
-            }
             @Override
             public boolean accept(final MagicSource source) {
                 return source.getController().getId() == id;

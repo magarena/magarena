@@ -8,9 +8,16 @@ import java.util.Map;
 import magic.model.MagicGame;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
+import magic.model.ValueHash;
 import magic.model.event.MagicEvent;
 
 public abstract class MagicTargetPicker<T> {
+
+    /** Is of all that it keeps, as it can be made during the game and is part of the state id of an event. */
+    @Override
+    public int hashCode() {
+        return ValueHash.of(this);
+    }
 
     /** The picker for an event, another one if it depends on the event, as this one is shared by all copies of the game. */
     protected MagicTargetPicker<T> forEvent(final MagicEvent event) {

@@ -34,7 +34,6 @@ import magic.model.MagicPlayerState;
 import magic.model.MagicSource;
 import magic.model.MagicType;
 import magic.model.RuleMatch;
-import magic.model.ValueHash;
 import magic.model.action.AddStaticAction;
 import magic.model.action.AddTriggerAction;
 import magic.model.action.AddTurnTriggerAction;
@@ -2256,10 +2255,6 @@ public enum MagicRuleEventAction {
                     final long playerId = it.getId();
                     game.doAction(new AddStaticAction(new MagicStatic(MagicLayer.Player, MagicStatic.UntilEOT) {
                         @Override
-                        public int hashCode() {
-                            return ValueHash.of(this, isUntilEOT(), playerId);
-                        }
-                        @Override
                         public void modPlayer(final MagicPermanent source, final MagicPlayer player) {
                             if (player.getId() == playerId) {
                                 player.setState(MagicPlayerState.CantCastSpells);
@@ -3008,10 +3003,6 @@ public enum MagicRuleEventAction {
                 final CantBlockTrigger trigger = CantBlockTrigger.create(event.getPermanent().getId());
                 game.doAction(new AddStaticAction(new MagicStatic(MagicLayer.Game, MagicStatic.UntilEOT) {
                     @Override
-                    public int hashCode() {
-                        return ValueHash.of(this, isUntilEOT(), pIdx, filter, trigger);
-                    }
-                    @Override
                     public void modGame(final MagicPermanent source, final MagicGame game) {
                         for (final MagicPermanent it : filter.filter(game.getPlayer(pIdx))) {
                             it.addAbility(trigger);
@@ -3037,10 +3028,6 @@ public enum MagicRuleEventAction {
                 } else {
                     final int pIdx = event.getPlayer().getIndex();
                     game.doAction(new AddStaticAction(new MagicStatic(MagicLayer.Game, MagicStatic.UntilEOT) {
-                        @Override
-                        public int hashCode() {
-                            return ValueHash.of(this, isUntilEOT(), pIdx, filter, abilityList);
-                        }
                         @Override
                         public void modGame(final MagicPermanent source, final MagicGame game) {
                             for (final MagicPermanent it : filter.filter(game.getPlayer(pIdx))) {

@@ -8,7 +8,6 @@ import magic.model.MagicAbility;
 import magic.model.MagicAbilityList;
 import magic.model.MagicGame;
 import magic.model.MagicPermanent;
-import magic.model.ValueHash;
 import magic.model.mstatic.MagicLayer;
 import magic.model.mstatic.MagicStatic;
 
@@ -52,10 +51,6 @@ public class GainAbilityAction extends MagicAction {
     /** Keeps only what it depends on, which is what the id is made of. */
     private static MagicStatic give(final MagicAbilityList abilityList, final boolean duration) {
         return new MagicStatic(MagicLayer.Ability, duration) {
-            @Override
-            public int hashCode() {
-                return ValueHash.of(this, isUntilEOT(), abilityList);
-            }
             @Override
             public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
                 abilityList.giveAbility(permanent, flags);

@@ -19,16 +19,13 @@ import groovy.lang.Reference;
  */
 public final class ValueHash {
 
-    // for a class of a card script the values that are used from the code around it, which Groovy stores in references,
-    // for one in Java also what it is made in, as a filter made from another one uses that
     private static final ClassValue<Field[]> KEPT = new ClassValue<Field[]>() {
         @Override
         protected Field[] computeValue(final Class<?> type) {
-            final boolean isScript = GroovyObject.class.isAssignableFrom(type);
             final List<Field> fields = new ArrayList<>();
             for (Class<?> cls = type; cls != Object.class; cls = cls.getSuperclass()) {
                 for (final Field field : cls.getDeclaredFields()) {
-                    if (isScript ? field.getType() == Reference.class : !Modifier.isStatic(field.getModifiers())) {
+                    if (isKept(cls, field)) {
                         field.setAccessible(true);
                         fields.add(field);
                     }
@@ -40,27 +37,29 @@ public final class ValueHash {
 
     private ValueHash() {}
 
-    public static int of(final Object object, final Object... values) {
-        final long[] keys = new long[values.length + 1];
-        keys[0] = object.getClass().hashCode();
-        for (int i = 0; i < values.length; i++) {
-            keys[i + 1] = Objects.hashCode(values[i]);
-        }
-        return Long.hashCode(MurmurHash3.hash(keys));
+    /**
+     * For a class of a card script these are the values that are used from the code around it, which Groovy stores in
+     * references, see ScriptStateCheck. For one in Java also what it is made in, as a filter made from another one uses
+     * that, but not what is transient, as this is worked out from the rest.
+     */
+    private static boolean isKept(final Class<?> cls, final Field field) {
+        return GroovyObject.class.isAssignableFrom(cls) ?
+            field.getType() == Reference.class :
+            !Modifier.isStatic(field.getModifiers()) && !Modifier.isTransient(field.getModifiers());
     }
 
-    /** Finds the values, for filters and for what card scripts make, see ScriptStateCheck. */
-    public static int ofKept(final Object object) {
+    public static int of(final Object object) {
         final Field[] kept = KEPT.get(object.getClass());
-        final Object[] values = new Object[kept.length];
+        final long[] keys = new long[kept.length + 1];
+        keys[0] = object.getClass().hashCode();
         try {
             for (int i = 0; i < kept.length; i++) {
                 final Object value = kept[i].get(object);
-                values[i] = value instanceof Reference ? ((Reference<?>)value).get() : value;
+                keys[i + 1] = Objects.hashCode(value instanceof Reference ? ((Reference<?>)value).get() : value);
             }
         } catch (final IllegalAccessException ex) {
             throw new RuntimeException(ex);
         }
-        return of(object, values);
+        return Long.hashCode(MurmurHash3.hash(keys));
     }
 }

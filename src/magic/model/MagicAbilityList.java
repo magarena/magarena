@@ -75,6 +75,6 @@ public class MagicAbilityList implements MagicAbilityStore {
     /** The same for lists with the same abilities. */
     @Override
     public int hashCode() {
-        return ValueHash.of(this, abilities, triggers, statics, permActivations, manaActivations);
+        return ValueHash.of(this);
     }
 }

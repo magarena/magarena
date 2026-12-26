@@ -4,19 +4,12 @@ import magic.model.MagicAbility;
 import magic.model.MagicGame;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
-import magic.model.ValueHash;
 
 public class MagicLoseAbilityTargetPicker extends MagicTargetPicker<MagicPermanent> {
     private final MagicAbility ability;
 
     public MagicLoseAbilityTargetPicker(final MagicAbility aAbility) {
         ability = aAbility;
-    }
-
-    // the same each time, as it can be made during the game and is part of the state id of an event
-    @Override
-    public int hashCode() {
-        return ValueHash.of(this, ability);
     }
 
     @Override

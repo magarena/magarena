@@ -15,6 +15,7 @@ import magic.model.MagicPlayerState;
 import magic.model.MagicSource;
 import magic.model.MagicSubType;
 import magic.model.MagicType;
+import magic.model.ValueHash;
 import magic.model.action.PlayAbilityAction;
 import magic.model.event.MagicConditionEvent;
 import magic.model.event.MagicEvent;
@@ -26,6 +27,12 @@ import magic.model.target.MagicOtherPermanentTargetFilter;
 import magic.model.target.MagicTargetFilterFactory;
 
 public abstract class MagicCondition implements MagicMatchedCostEvent {
+
+    /** Is of all that it keeps, as it can be made during the game and is part of the hash code of a static. */
+    @Override
+    public int hashCode() {
+        return ValueHash.of(this);
+    }
 
     private static final MagicEventAction PLAY_ABILITY_ACTION = (final MagicGame game, final MagicEvent event) ->
         game.doAction(new PlayAbilityAction(event.getPermanent()));

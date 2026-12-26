@@ -1,6 +1,5 @@
 package magic.model.trigger;
 
-import groovy.lang.GroovyObject;
 import magic.exception.GameException;
 import magic.model.MagicCardDefinition;
 import magic.model.MagicChangeCardDefinition;
@@ -24,7 +23,8 @@ public abstract class MagicTrigger<T> implements MagicEventAction,MagicChangeCar
 
     private final int priority;
 
-    private int scriptHash;
+    // made once, as each permanent asks for those of its triggers
+    private transient int hash;
 
     protected MagicTrigger(final int aPriority) {
         priority = aPriority;
@@ -55,16 +55,13 @@ public abstract class MagicTrigger<T> implements MagicEventAction,MagicChangeCar
         return true;
     }
 
-    /** Is of the values that it keeps, for one in Java that is made during the game this is done by hand, see ValueHash. */
+    /** Is of all that it keeps, as it can be made during the game and is part of state ids. */
     @Override
     public int hashCode() {
-        if (this instanceof GroovyObject) {
-            if (scriptHash == 0) {
-                scriptHash = ValueHash.ofKept(this);
-            }
-            return scriptHash;
+        if (hash == 0) {
+            hash = ValueHash.of(this);
         }
-        return super.hashCode();
+        return hash;
     }
 
     @Override

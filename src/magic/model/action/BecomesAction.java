@@ -10,7 +10,6 @@ import magic.model.MagicPermanent;
 import magic.model.MagicPowerToughness;
 import magic.model.MagicSubType;
 import magic.model.MagicType;
-import magic.model.ValueHash;
 import magic.model.mstatic.MagicLayer;
 import magic.model.mstatic.MagicStatic;
 
@@ -83,10 +82,6 @@ public class BecomesAction extends MagicAction {
     private static MagicStatic setColors(final int mask, final boolean isAddition, final boolean duration) {
         return new MagicStatic(MagicLayer.Color, duration) {
             @Override
-            public int hashCode() {
-                return ValueHash.of(this, isUntilEOT(), mask, isAddition);
-            }
-            @Override
             public int getColorFlags(final MagicPermanent permanent, final int flags) {
                 return isAddition ? flags | mask : mask;
             }
@@ -96,10 +91,6 @@ public class BecomesAction extends MagicAction {
     private static MagicStatic setTypes(final int mask, final boolean isAddition, final boolean duration) {
         return new MagicStatic(MagicLayer.Type, duration) {
             @Override
-            public int hashCode() {
-                return ValueHash.of(this, isUntilEOT(), mask, isAddition);
-            }
-            @Override
             public int getTypeFlags(final MagicPermanent permanent, final int flags) {
                 return isAddition ? flags | mask : mask;
             }
@@ -108,10 +99,6 @@ public class BecomesAction extends MagicAction {
 
     private static MagicStatic setSubTypes(final Set<MagicSubType> subTypes, final boolean isAddition, final boolean duration) {
         return new MagicStatic(MagicLayer.Type, duration) {
-            @Override
-            public int hashCode() {
-                return ValueHash.of(this, isUntilEOT(), subTypes, isAddition);
-            }
             @Override
             public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
                 if (!isAddition) {

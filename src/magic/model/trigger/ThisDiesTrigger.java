@@ -5,7 +5,6 @@ import magic.model.MagicCard;
 import magic.model.MagicGame;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
-import magic.model.ValueHash;
 import magic.model.action.PlayTokensAction;
 import magic.model.event.MagicEvent;
 import magic.model.event.MagicHauntEvent;
@@ -34,10 +33,6 @@ public abstract class ThisDiesTrigger extends OtherDiesTrigger {
         final long cardId = staleCard.getId();
         final int ownerIndex = staleCard.getOwner().getIndex();
         return new ThisDiesTrigger() {
-            @Override
-            public int hashCode() {
-                return ValueHash.of(this, cardId, ownerIndex, sourceEvent);
-            }
             @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent source, final MagicPermanent died) {
                 final MagicCard mappedCard = game.getPlayer(ownerIndex).getExile().getCard(cardId);

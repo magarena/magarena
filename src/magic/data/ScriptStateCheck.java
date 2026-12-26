@@ -49,9 +49,9 @@ import magic.model.trigger.MagicTrigger;
  * Checks the triggers and statics that a card script makes during the game, when the script is compiled.
  *
  * They are shared by all copies of the game that the AI makes, and are part of the state id. So they can only keep
- * plain values, as an object is of one copy of the game. These are in their id, see ValueHash, which can not see what
- * is given to the constructor. What is made at the top of the script is made once, when the card is loaded, and can be
- * used freely.
+ * plain values, as an object is of one copy of the game. These are in their id, see ValueHash, but what is given to the
+ * constructor is only in it if the constructor stores it. What is made at the top of the script is made once, when the
+ * card is loaded, and can be used freely.
  *
  * The actions, choices and filters of an event that is made during the game are also part of the state id. An event has
  * its values in the open, in its ref, so what it is given can always be made once.
@@ -281,7 +281,7 @@ class ScriptStateCheck extends CompilationCustomizer {
                         final String name = variable.getName();
                         final ClassNode variableType = variable.getOriginType();
                         if (!isCaptured) {
-                            error(call, kind + " is given \"" + name + "\" as it is made, which is then not in its state id. " +
+                            error(call, kind + " is given \"" + name + "\" as it is made, which may then not be in its state id. " +
                                 "Use the value inside its methods.");
                         } else if (!isPlainValue(variableType)) {
                             error(call, kind + " keeps the " + variableType.getNameWithoutPackage() + " \"" + name +

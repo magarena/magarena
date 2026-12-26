@@ -14,7 +14,7 @@ public abstract class MagicPlayerFilterImpl implements MagicTargetFilter<MagicPl
     /** Is of all that it keeps, as it can be made during the game and is part of the state id of a choice. */
     @Override
     public int hashCode() {
-        return ValueHash.ofKept(this);
+        return ValueHash.of(this);
     }
 
     @Override

@@ -4,7 +4,6 @@ import magic.model.MagicDamage;
 import magic.model.MagicGame;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
-import magic.model.ValueHash;
 import magic.model.action.PreventDamageAction;
 import magic.model.event.MagicEvent;
 import magic.model.target.MagicTarget;
@@ -116,10 +115,6 @@ public abstract class PreventDamageTrigger extends IfDamageWouldBeDealtTrigger {
         final long playerId = player.getId();
         return new PreventDamageTrigger() {
             @Override
-            public int hashCode() {
-                return ValueHash.of(this, playerId);
-            }
-            @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicDamage damage) {
                 if (damage.getTarget().getController().getId() == playerId) {
                     damage.prevent();
@@ -133,10 +128,6 @@ public abstract class PreventDamageTrigger extends IfDamageWouldBeDealtTrigger {
     public static final PreventDamageTrigger PreventCombatDamageDealtToYouOrCreaturesYouControl(final MagicPlayer player) {
         final long playerId = player.getId();
         return new PreventDamageTrigger() {
-            @Override
-            public int hashCode() {
-                return ValueHash.of(this, playerId);
-            }
             @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicDamage damage) {
                 if (damage.isCombat() &&
@@ -153,10 +144,6 @@ public abstract class PreventDamageTrigger extends IfDamageWouldBeDealtTrigger {
         final long playerId = player.getId();
         return new PreventDamageTrigger() {
             @Override
-            public int hashCode() {
-                return ValueHash.of(this, playerId);
-            }
-            @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicDamage damage) {
                 if (damage.getTarget().isPlayer() &&
                     damage.getTarget().getController().getId() == playerId) {
@@ -172,10 +159,6 @@ public abstract class PreventDamageTrigger extends IfDamageWouldBeDealtTrigger {
         final long playerId = player.getId();
         return new PreventDamageTrigger() {
             @Override
-            public int hashCode() {
-                return ValueHash.of(this, playerId);
-            }
-            @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicDamage damage) {
                 if (damage.isCombat() &&
                     damage.getTarget().isPlayer() &&
@@ -190,10 +173,6 @@ public abstract class PreventDamageTrigger extends IfDamageWouldBeDealtTrigger {
     // prevent all damage that would be dealt to [permanent]
     public static final PreventDamageTrigger PreventDamageDealtTo(final MagicTargetFilter<MagicTarget> filter) {
         return new PreventDamageTrigger() {
-            @Override
-            public int hashCode() {
-                return ValueHash.of(this, filter);
-            }
             @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicDamage damage) {
                 if ((damage.isTargetCreature() &&
@@ -213,10 +192,6 @@ public abstract class PreventDamageTrigger extends IfDamageWouldBeDealtTrigger {
     // prevent all combat damage that would be dealt to [permanent]
     public static final PreventDamageTrigger PreventCombatDamageDealtTo(final MagicTargetFilter<MagicTarget> filter) {
         return new PreventDamageTrigger() {
-            @Override
-            public int hashCode() {
-                return ValueHash.of(this, filter);
-            }
             @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicDamage damage) {
                 if ((damage.isTargetCreature() &&
@@ -239,10 +214,6 @@ public abstract class PreventDamageTrigger extends IfDamageWouldBeDealtTrigger {
     public static final PreventDamageTrigger PreventNonCombatDamageDealtTo(final MagicTargetFilter<MagicTarget> filter) {
         return new PreventDamageTrigger() {
             @Override
-            public int hashCode() {
-                return ValueHash.of(this, filter);
-            }
-            @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicDamage damage) {
                 if ((damage.isTargetCreature() &&
                      filter.acceptType(MagicTargetType.Permanent) &&
@@ -264,10 +235,6 @@ public abstract class PreventDamageTrigger extends IfDamageWouldBeDealtTrigger {
     public static final PreventDamageTrigger PreventCombatDamageDealtBy(final MagicTargetFilter<MagicPermanent> filter) {
         return new PreventDamageTrigger() {
             @Override
-            public int hashCode() {
-                return ValueHash.of(this, filter);
-            }
-            @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicDamage damage) {
                 if (damage.isCombat() &&
                     damage.isSourcePermanent() &&
@@ -282,10 +249,6 @@ public abstract class PreventDamageTrigger extends IfDamageWouldBeDealtTrigger {
     // prevent all damage dealt by
     public static final PreventDamageTrigger PreventDamageDealtBy(final MagicTargetFilter<MagicPermanent> filter) {
         return new PreventDamageTrigger() {
-            @Override
-            public int hashCode() {
-                return ValueHash.of(this, filter);
-            }
             @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicDamage damage) {
                 if (damage.isSourcePermanent() &&

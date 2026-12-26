@@ -6,7 +6,6 @@ import magic.model.MagicGame;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
 import magic.model.MagicPowerToughness;
-import magic.model.ValueHash;
 import magic.model.event.MagicEvent;
 
 public class MagicWeakenTargetPicker extends MagicTargetPicker<MagicPermanent> {
@@ -45,12 +44,6 @@ public class MagicWeakenTargetPicker extends MagicTargetPicker<MagicPermanent> {
         return amountToughness < 0 || !count.isConstant() ?
             new MagicWeakenTargetPicker(amountPower, -count.getAmount(event)) :
             this;
-    }
-
-    // the same each time, as it can be made during the game and is part of the state id of an event
-    @Override
-    public int hashCode() {
-        return ValueHash.of(this, amountPower, amountToughness, count);
     }
 
     @Override

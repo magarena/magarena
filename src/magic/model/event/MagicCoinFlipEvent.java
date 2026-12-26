@@ -39,7 +39,7 @@ public class MagicCoinFlipEvent extends MagicEvent {
             // the same each time, as it is made during the game and is part of the state id of the event
             @Override
             public int hashCode() {
-                return ValueHash.of(this, winAction, loseAction);
+                return ValueHash.of(this);
             }
             @Override
             public void executeEvent(final MagicGame game, final MagicEvent event) {
