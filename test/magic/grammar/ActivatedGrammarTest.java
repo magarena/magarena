@@ -134,6 +134,22 @@ public class ActivatedGrammarTest {
         }
     }
 
+    /** Also for abilities that are used from the hand or graveyard, which few of the generated ones are. */
+    @Test
+    public void everyRestrictionIsKept() {
+        for (final String ability : Arrays.asList(
+            "{2}: Draw a card.",
+            "{2}, Discard SN: Draw a card.",
+            "{2}, Exile SN from your graveyard: Draw a card.",
+            "{2}: Return SN from your graveyard to your hand."
+        )) {
+            final String one = ability + " Activate this ability only during your turn.";
+            final String two = one + " Activate this ability only once each turn.";
+            assertNull(two, ObjectGraph.diffCard(viaRegex(two), viaGrammar(two)));
+            assertNotNull(two, ObjectGraph.diffCard(viaRegex(one), viaRegex(two)));
+        }
+    }
+
     /** Only a restriction of the ability itself ends the effect. */
     @Test
     public void restrictionInQuotesIsPartOfEffect() {
@@ -145,7 +161,7 @@ public class ActivatedGrammarTest {
 
     /**
      * The regex only sees that an ability is used from the hand or graveyard if the cost that says so
-     * is the last one, and then it ignores all but the first restriction. No card has such text.
+     * is the last one. No card has such text.
      */
     private static boolean isMisreadByRegex(final ParseTree ability) {
         final Set<MagicCostEvent> fromElsewhere = EnumSet.of(MagicCostEvent.DiscardSelf, MagicCostEvent.ExileCardSelf);
@@ -158,8 +174,7 @@ public class ActivatedGrammarTest {
                 return true;
             }
         }
-        final ParseTree limits = ability.child("limits");
-        return fromElsewhere.contains(costs.child("last").getLabel()) && limits != null && limits.child("limits") != null;
+        return false;
     }
 
     private static void addCosts(final ParseTree ability, final Set<MagicCostEvent> costs) {

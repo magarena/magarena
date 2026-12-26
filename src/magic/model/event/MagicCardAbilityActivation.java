@@ -74,8 +74,8 @@ public abstract class MagicCardAbilityActivation extends MagicHandCastActivation
 
         // add restriction as a MagicMatchedCostEvent
         final String[] part = token[1].split(ActivationRestriction);
-        if (part.length > 1) {
-            matchedCostEvents.addAll(parser.restrictions(part[1]));
+        for (int i = 1; i < part.length; i++) {
+            matchedCostEvents.addAll(parser.restrictions(part[i]));
         }
 
         // parse the effect
