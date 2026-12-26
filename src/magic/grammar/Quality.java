@@ -1,11 +1,8 @@
 package magic.grammar;
 
-import java.util.Arrays;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeMap;
-import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
 
@@ -81,9 +78,8 @@ enum Quality {
     MANA_COST(tree -> compared(tree, Quality::manaCost)),
     COLORED(Description.of(target -> MagicColor.numColors(sourceOf(target)) > 0)),
 
-    WITH(Quality::withKeywords),
-    WITHOUT(tree -> withKeywords(tree).not()),
-    LEVEL_UP(with(MagicAbility.LevelUp)),
+    WITH(tree -> with(getKeyword(tree.capture("keyword")))),
+    WITHOUT(tree -> TargetBuilder.describe(tree.child("not")).not()),
     MORPH(with(MagicAbility.Morph).or(with(MagicAbility.Megamorph))),
     /** cards that can be used from the graveyard only if the cost of it can be paid */
     SCAVENGE((source, player, target) ->
@@ -187,17 +183,12 @@ enum Quality {
         return Description.of(target -> target.hasAbility(ability));
     }
 
-    /** at least one of the captured keywords */
-    private static Description withKeywords(final ParseTree tree) {
-        final Set<String> keywords = new TreeSet<>(tree.captures().values());
-        return keywords.stream().map(keyword -> with(getKeyword(keyword))).reduce(Description::or).get();
-    }
-
     static MagicAbility getKeyword(final String keyword) {
-        return Arrays.stream(MagicAbility.values())
-            .filter(ability -> ability.name().equalsIgnoreCase(keyword))
-            .findFirst()
-            .orElseThrow(() -> new ScriptParseException("unknown keyword \"" + keyword + "\""));
+        final MagicAbility ability = KeywordGrammar.byName().get(keyword.toLowerCase(Locale.ENGLISH));
+        if (ability == null) {
+            throw new ScriptParseException("unknown keyword \"" + keyword + "\"");
+        }
+        return ability;
     }
 
     private static int power(final Object object) {

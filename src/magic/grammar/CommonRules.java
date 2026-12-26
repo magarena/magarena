@@ -3,6 +3,8 @@ package magic.grammar;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import magic.model.MagicColor;
 import magic.model.MagicSubType;
@@ -14,6 +16,7 @@ final class CommonRules {
 
     static void addTo(final Grammar g) {
         vocabulary(g);
+        keywords(g);
         permanents(g);
         cards(g);
     }
@@ -81,12 +84,6 @@ final class CommonRules {
         g.terminal("Quality", words("legendary", "snow", "multicolored", "colorless"));
         g.terminal("Status", words("nontoken", "face-down", "face-up", "equipped", "enchanted", "tapped", "untapped", "attacking", "nonattacking",
             "blocking", "blocked", "unblocked", "basic", "nonbasic", "nonlegendary", "nonsnow", "monocolored", "historic"));
-        g.terminal("Keyword", words(
-            "flying", "trample", "infect", "shadow", "defender", "haste", "vigilance", "reach",
-            "deathtouch", "lifelink", "hexproof", "indestructible", "horsemanship", "fear",
-            "shroud", "intimidate", "wither", "skulk", "flanking", "flash", "undying", "persist", "exalted", "extort",
-            "melee", "myriad", "dethrone", "modular", "fading", "plainswalk", "islandwalk", "swampwalk", "mountainwalk", "forestwalk"
-        ));
         g.terminal("Number", Terminal.token(Terminal.matching("[0-9]+"), "0", "3", "20"));
         g.terminal("Count", words("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
             "eleven", "twelve", "thirteen", "fourteen", "fifteen", "twenty"));
@@ -109,6 +106,23 @@ final class CommonRules {
         g.labelled(rest, Quality.EITHER, is + ", " + last);
         g.labelled(rest, Quality.EITHER, is + last);
         g.labelled(rest, Quality.EITHER, is + ", <or:" + rest + ">");
+    }
+
+    private static void keywords(final Grammar g) {
+        final Map<Boolean, List<String>> names = KeywordGrammar.byName().keySet().stream()
+            // the first has a rule of its own, as it must be payable, and the other is changed by toSingular
+            .filter(name -> !name.matches("scavenge|protection from colored spells"))
+            .collect(Collectors.partitioningBy(name -> name.contains(" ")));
+        g.terminal("KeywordWord", Terminal.words(names.get(false)));
+        g.rule("Keyword", "<KeywordWord>");
+        g.rule("Keyword", names.get(true).toArray(new String[0]));
+
+        g.labelled("HasKeyword", Quality.WITH, "<keyword:Keyword>");
+        g.rule("HasKeywords", "<is:HasKeyword>");
+        g.labelled("HasKeywords", Quality.EITHER, "<is:HasKeyword> or <or:HasKeyword>");
+        list(g, "HasKeywords", "HasKeyword", "or");
+        g.rule("KeywordQualifier", "with <is:HasKeywords>");
+        g.labelled("KeywordQualifier", Quality.WITHOUT, "without <not:HasKeywords>");
     }
 
     private static void permanents(final Grammar g) {
@@ -175,11 +189,7 @@ final class CommonRules {
         g.labelled(qualifier, Quality.POWER, "with power <number:Number> <bound:Bound>");
         g.labelled(qualifier, Quality.TOUGHNESS, "with toughness <number:Number> <bound:Bound>");
         g.labelled(qualifier, Quality.MANA_COST, "with converted mana cost <number:Number> <bound:Bound>");
-        g.labelled(qualifier, Quality.WITH, "with <keyword:Keyword>");
-        g.labelled(qualifier, Quality.LEVEL_UP, "with level up");
-        g.labelled(qualifier, Quality.WITHOUT, "without <keyword:Keyword>");
-        g.labelled(qualifier, Quality.WITH, "with <keyword:Keyword> or <keyword2:Keyword>");
-        g.labelled(qualifier, Quality.WITHOUT, "without <keyword:Keyword> or <keyword2:Keyword>");
+        g.rule(qualifier, "<is:KeywordQualifier>");
         g.labelled(qualifier, Quality.COUNTERS, "with <An> <counter:CounterType> counter on it");
         g.labelled(qualifier, Quality.COUNTERS, "with <amount:Amount> or more <counter:CounterType> counters on it");
         g.labelled(qualifier, Quality.NAMED, "named <name:Name>");
@@ -206,10 +216,7 @@ final class CommonRules {
         }
         g.labelled("CardOrSpellQualifier", Quality.MANA_COST, "with converted mana cost <number:Number>");
         g.labelled("CardOrSpellQualifier", Quality.MANA_COST, "with converted mana cost <number:Number> <bound:Bound>");
-        g.labelled("CardOrSpellQualifier", Quality.WITH, "with <keyword:Keyword>");
-        g.rule("CardOrSpellQualifier", "with <is:OneOfKeywords>");
-        g.labelled("HasKeyword", Quality.WITH, "<keyword:Keyword>");
-        list(g, "OneOfKeywords", "HasKeyword", "or");
+        g.rule("CardOrSpellQualifier", "<is:KeywordQualifier>");
         g.rule("QualifierOfCard", "<is:CardOrSpellQualifier>");
         g.labelled("QualifierOfCard", Quality.POWER, "with power <number:Number> <bound:Bound>");
         g.labelled("QualifierOfCard", Quality.SCAVENGE, "with scavenge");

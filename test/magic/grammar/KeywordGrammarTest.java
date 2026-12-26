@@ -14,6 +14,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
@@ -57,6 +58,22 @@ public class KeywordGrammarTest {
             }
         }
         assertNone("not unique", failures);
+    }
+
+    /** A keyword is only added to MagicAbility, unless it has unusual arguments. */
+    @Test
+    public void everyKeywordOfAbilityIsKnown() {
+        final Set<MagicAbility> known = GrammarTesting.labels(AbilityGrammar.getGrammar(), "Keywords");
+        final Set<MagicAbility> missing = EnumSet.noneOf(MagicAbility.class);
+        for (final MagicAbility ability : MagicAbility.values()) {
+            final String firstWords = ability.getName().replaceAll("[ -]", "").toLowerCase(Locale.ENGLISH);
+            if (firstWords.startsWith(ability.name().toLowerCase(Locale.ENGLISH)) && !known.contains(ability)) {
+                missing.add(ability);
+            }
+        }
+        // the only one that is a sentence
+        assertEquals(EnumSet.of(MagicAbility.WheneverYouCycleOrDiscard), missing);
+        assertTrue(known.containsAll(EnumSet.of(MagicAbility.Riot, MagicAbility.Afterlife, MagicAbility.Spectacle)));
     }
 
     @Test

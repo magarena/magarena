@@ -1,5 +1,9 @@
 package magic.model;
 
+import static magic.model.MagicKeyword.Argument.*;
+import static magic.model.MagicKeyword.keyword;
+import static magic.model.MagicKeyword.protectionFrom;
+
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -149,57 +153,57 @@ public enum MagicAbility {
     CannotBeTheTargetOfBlackOrRedOpponentSpell("(SN )?can't be the target of black or red spells your opponents control\\.",10),
     CanBlockShadow("(SN )?can block creatures with shadow as though (they didn't have shadow|SN had shadow)",10),
     CanAttackWithDefender("can attack (this turn )?as though (it|they) didn't have defender", 10),
-    Hexproof("hexproof",80),
-    Deathtouch("deathtouch",60),
-    Defender("defender",-100),
+    Hexproof(keyword("hexproof"),80),
+    Deathtouch(keyword("deathtouch"),60),
+    Defender(keyword("defender"),-100),
     DoesNotUntap("(SN )?(doesn't|don't) untap during (your|its controller's|their controllers') untap step(s)?",-30),
-    DoubleStrike("double strike",100),
-    Fear("fear",50),
+    DoubleStrike(keyword("double strike"),100),
+    Fear(keyword("fear"),50),
     WhiteFear("(SN )?can't be blocked except by artifact creatures and/or white creatures",50),
     RedFear("(SN )?can't be blocked except by artifact creatures and/or red creatures",50),
-    Flash("flash",0),
-    Flying("flying",50),
-    FirstStrike("first strike",50),
+    Flash(keyword("flash"),0),
+    Flying(keyword("flying"),50),
+    FirstStrike(keyword("first strike"),50),
 
-    Plainswalk("plainswalk",10),
-    Islandwalk("islandwalk",10),
-    Swampwalk("swampwalk",10),
-    Mountainwalk("mountainwalk",10),
-    Forestwalk("forestwalk",10),
-    Snowlandwalk("snow landwalk",10),
-    Snowswampwalk("snow swampwalk",10),
-    Snowforestwalk("snow forestwalk",10),
-    LegendaryLandwalk("legendary landwalk",10),
-    NonbasicLandwalk("nonbasic landwalk",10),
+    Plainswalk(keyword("plainswalk"),10),
+    Islandwalk(keyword("islandwalk"),10),
+    Swampwalk(keyword("swampwalk"),10),
+    Mountainwalk(keyword("mountainwalk"),10),
+    Forestwalk(keyword("forestwalk"),10),
+    Snowlandwalk(keyword("snow landwalk"),10),
+    Snowswampwalk(keyword("snow swampwalk"),10),
+    Snowforestwalk(keyword("snow forestwalk"),10),
+    LegendaryLandwalk(keyword("legendary landwalk"),10),
+    NonbasicLandwalk(keyword("nonbasic landwalk"),10),
 
-    Indestructible("indestructible",150),
-    Haste("haste",0),
-    Lifelink("lifelink",40),
-    Reach("reach",20),
-    Shadow("shadow",30),
-    Shroud("shroud",60),
-    Trample("trample",30),
+    Indestructible(keyword("indestructible"),150),
+    Haste(keyword("haste"),0),
+    Lifelink(keyword("lifelink"),40),
+    Reach(keyword("reach"),20),
+    Shadow(keyword("shadow"),30),
+    Shroud(keyword("shroud"),60),
+    Trample(keyword("trample"),30),
     Unblockable("(SN )?can't be blocked",100),
-    Vigilance("vigilance",20),
-    Wither("wither",30),
-    TotemArmor("totem armor",0),
-    Intimidate("intimidate",45),
-    Infect("infect",35),
-    Horsemanship("horsemanship",60),
-    Soulbond("soulbond",30),
-    SplitSecond("split second",10),
+    Vigilance(keyword("vigilance"),20),
+    Wither(keyword("wither"),30),
+    TotemArmor(keyword("totem armor"),0),
+    Intimidate(keyword("intimidate"),45),
+    Infect(keyword("infect"),35),
+    Horsemanship(keyword("horsemanship"),60),
+    Soulbond(keyword("soulbond"),30),
+    SplitSecond(keyword("split second"),10),
     CantActivateAbilities("(can't activate abilities|its activated abilities can't be activated)",-20),
 
-    ProtectionFromBlack("(protection )?from black",20),
-    ProtectionFromBlue("(protection )?from blue",20),
-    ProtectionFromGreen("(protection )?from green",20),
-    ProtectionFromRed("(protection )?from red",20),
-    ProtectionFromWhite("(protection )?from white",20),
-    ProtectionFromMonoColored("protection from monocolored",50),
-    ProtectionFromMultiColored("protection from multicolored",50),
-    ProtectionFromAllColors("protection from all colors",150),
-    ProtectionFromColoredSpells("protection from colored spells",100),
-    ProtectionFromEverything("protection from everything",200),
+    ProtectionFromBlack(protectionFrom("black"),20),
+    ProtectionFromBlue(protectionFrom("blue"),20),
+    ProtectionFromGreen(protectionFrom("green"),20),
+    ProtectionFromRed(protectionFrom("red"),20),
+    ProtectionFromWhite(protectionFrom("white"),20),
+    ProtectionFromMonoColored(keyword("protection from monocolored"),50),
+    ProtectionFromMultiColored(keyword("protection from multicolored"),50),
+    ProtectionFromAllColors(keyword("protection from all colors"),150),
+    ProtectionFromColoredSpells(keyword("protection from colored spells"),100),
+    ProtectionFromEverything(keyword("protection from everything"),200),
 
     // generalize intrinsic abilities (store a filter inside a trigger)
     ProtectionFromPermanent("protection from " + ARG.WORDRUN, 10) {
@@ -234,7 +238,7 @@ public enum MagicAbility {
             ));
         }
     },
-    Skulk("skulk", 10) {
+    Skulk(keyword("skulk"), 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(CantBeBlockedTrigger.Skulk);
@@ -242,19 +246,20 @@ public enum MagicAbility {
     },
 
     // keyword abilities
-    Undying("undying",60) {
+    // One with keyword(...) is known to both the regex and the grammar. Any other needs a rule in KeywordGrammar as well.
+    Undying(keyword("undying"),60) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(UndyingTrigger.create());
         }
     },
-    Persist("persist",60) {
+    Persist(keyword("persist"),60) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(PersistTrigger.create());
         }
     },
-    Modular("modular " + ARG.NUMBER, 10) {
+    Modular(keyword("modular", NUMBER), 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int n = ARG.number(arg);
@@ -262,49 +267,49 @@ public enum MagicAbility {
             card.add(ModularTrigger.create());
         }
     },
-    Flanking("flanking",10) {
+    Flanking(keyword("flanking"),10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(FlankingTrigger.create());
         }
     },
-    Changeling("changeling",10) {
+    Changeling(keyword("changeling"),10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(MagicCDA.Changeling);
         }
     },
-    Devoid("devoid",10) {
+    Devoid(keyword("devoid"),10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(MagicCDA.Devoid);
         }
     },
-    Ingest("ingest",10) {
+    Ingest(keyword("ingest"),10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(ThisCombatDamagePlayerTrigger.Ingest);
         }
     },
-    Exalted("exalted",10) {
+    Exalted(keyword("exalted"),10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(ExaltedTrigger.create());
         }
     },
-    BattleCry("battle cry",10) {
+    BattleCry(keyword("battle cry"),10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(BattleCryTrigger.create());
         }
     },
-    LivingWeapon("living weapon", 10) {
+    LivingWeapon(keyword("living weapon"), 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(LivingWeaponTrigger.create());
         }
     },
-    Bushido("bushido " + ARG.NUMBER,20) {
+    Bushido(keyword("bushido", NUMBER),20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int n = ARG.number(arg);
@@ -312,14 +317,14 @@ public enum MagicAbility {
             card.add(new BlocksPumpTrigger(n,n));
         }
     },
-    Soulshift("soulshift " + ARG.NUMBER,20) {
+    Soulshift(keyword("soulshift", NUMBER),20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int n = ARG.number(arg);
             card.add(new SoulshiftTrigger(n));
         }
     },
-    Fading("fading " + ARG.NUMBER,-20) {
+    Fading(keyword("fading", NUMBER),-20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int n = ARG.number(arg);
@@ -327,7 +332,7 @@ public enum MagicAbility {
             card.add(FadeVanishCounterTrigger.Fade);
         }
     },
-    Vanishing("vanishing " + ARG.NUMBER,-20) {
+    Vanishing(keyword("vanishing", NUMBER),-20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int n = ARG.number(arg);
@@ -337,14 +342,14 @@ public enum MagicAbility {
             card.add(FadeVanishCounterTrigger.Time);
         }
     },
-    CumulativeUpkeep("cumulative upkeep " + ARG.MANACOST,-30) {
+    CumulativeUpkeep(keyword("cumulative upkeep", MANA),-30) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicManaCost manaCost = MagicManaCost.create(ARG.manacost(arg));
             card.add(new CumulativeUpkeepTrigger(manaCost));
         }
     },
-    LevelUp("level up " + ARG.MANACOST + " " + ARG.NUMBER, 10) {
+    LevelUp(keyword("level up", MANA, NUMBER), 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicManaCost cost = MagicManaCost.create(ARG.manacost(arg));
@@ -352,14 +357,14 @@ public enum MagicAbility {
             card.add(new MagicLevelUpActivation(cost, maxLevel));
         }
     },
-    Devour("devour " + ARG.NUMBER,10) {
+    Devour(keyword("devour", NUMBER),10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int n = ARG.number(arg);
             card.add(new DevourTrigger(n));
         }
     },
-    Rampage("rampage " + ARG.NUMBER,20) {
+    Rampage(keyword("rampage", NUMBER),20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int n = ARG.number(arg);
@@ -373,65 +378,65 @@ public enum MagicAbility {
             card.add(LeavesReturnExiledTrigger.create());
         }
     },
-    Echo("echo( |—)" + ARG.COST,-20) {
+    Echo(keyword("echo", COST),-20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(new EchoTrigger(arg.cost(ARG.cost(arg))));
         }
     },
-    Bloodthirst("bloodthirst " + ARG.NUMBER,10) {
+    Bloodthirst(keyword("bloodthirst", NUMBER),10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int n = ARG.number(arg);
             card.add(new BloodthirstTrigger(n));
         }
     },
-    Storm("storm", 20) {
+    Storm(keyword("storm"), 20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(StormTrigger.create());
         }
     },
-    Annihilator("annihilator " + ARG.NUMBER, 80) {
+    Annihilator(keyword("annihilator", NUMBER), 80) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int n = ARG.number(arg);
             card.add(new AnnihilatorTrigger(n));
         }
     },
-    Miracle("miracle " + ARG.MANACOST, 0) {
+    Miracle(keyword("miracle", MANA), 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicManaCost manaCost = MagicManaCost.create(ARG.manacost(arg));
             card.add(new MiracleTrigger(manaCost));
         }
     },
-    Kicker("kicker( |—)" + ARG.COST, 0) {
+    Kicker(keyword("kicker", COST), 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(new MagicKickerCost(arg.cost(ARG.cost(arg))));
         }
     },
-    Buyback("buyback( |—)" + ARG.COST, 0) {
+    Buyback(keyword("buyback", COST), 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(MagicKickerCost.Buyback(arg.cost(ARG.cost(arg))));
         }
     },
-    Entwine("entwine( |—)" + ARG.COST, 0) {
+    Entwine(keyword("entwine", COST), 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(MagicKickerCost.Entwine(arg.cost(ARG.cost(arg))));
         }
     },
-    Multikicker("multikicker " + ARG.MANACOST, 0) {
+    Multikicker(keyword("multikicker", MANA), 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicManaCost cost = MagicManaCost.create(ARG.manacost(arg));
             card.add(new MagicMultikickerCost(cost));
         }
     },
-    Replicate("replicate " + ARG.MANACOST, 20) {
+    Replicate(keyword("replicate", MANA), 20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicManaCost cost = MagicManaCost.create(ARG.manacost(arg));
@@ -439,7 +444,7 @@ public enum MagicAbility {
             card.add(ThisSpellIsCastTrigger.Replicate);
         }
     },
-    Conspire("conspire", 20) {
+    Conspire(keyword("conspire"), 20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(MagicKickerCost.Conspire(arg.cost(
@@ -448,7 +453,7 @@ public enum MagicAbility {
             card.add(ThisSpellIsCastTrigger.Conspire);
         }
     },
-    Evoke("evoke " + ARG.MANACOST, 20) {
+    Evoke(keyword("evoke", MANA), 20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicManaCost manaCost = MagicManaCost.create(ARG.manacost(arg));
@@ -456,26 +461,26 @@ public enum MagicAbility {
             card.add(EntersBattlefieldTrigger.Evoke);
         }
     },
-    Transmute("transmute " + ARG.MANACOST, 20) {
+    Transmute(keyword("transmute", MANA), 20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicManaCost manaCost = MagicManaCost.create(ARG.manacost(arg));
             card.add(new MagicTransmuteActivation(manaCost));
         }
     },
-    Evolve("evolve", 20) {
+    Evolve(keyword("evolve"), 20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(OtherEntersBattlefieldTrigger.Evolve);
         }
     },
-    Extort("extort", 20) {
+    Extort(keyword("extort"), 20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(ExtortTrigger.create());
         }
     },
-    Cycling("cycling( |—)" + ARG.COST, 20) {
+    Cycling(keyword("cycling", COST), 20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(new MagicCyclingActivation(arg.cost(ARG.cost(arg))));
@@ -489,7 +494,7 @@ public enum MagicAbility {
             card.add(new MagicTypeCyclingActivation(matchedCost,type));
         }
     },
-    Reinforce("reinforce " + ARG.NUMBER + "—" + ARG.MANACOST, 20) {
+    Reinforce(keyword("reinforce", NUMBER, DASH_MANA), 20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int n = ARG.number(arg);
@@ -497,28 +502,28 @@ public enum MagicAbility {
             card.add(new MagicReinforceActivation(n, manaCost));
         }
     },
-    Unleash("unleash", 20) {
+    Unleash(keyword("unleash"), 20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(UnleashTrigger.create());
             card.add(MagicStatic.Unleash);
         }
     },
-    Ninjutsu("ninjutsu " + ARG.MANACOST, 20) {
+    Ninjutsu(keyword("ninjutsu", MANA), 20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicManaCost manaCost = MagicManaCost.create(ARG.manacost(arg));
             card.add(new MagicNinjutsuActivation(manaCost));
         }
     },
-    Dash("dash " + ARG.MANACOST, 20) {
+    Dash(keyword("dash", MANA), 20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicManaCost manaCost = MagicManaCost.create(ARG.manacost(arg));
             card.add(new MagicDashActivation(manaCost));
         }
     },
-    Surge("surge " + ARG.MANACOST, 20) {
+    Surge(keyword("surge", MANA), 20) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicCardDefinition cardDef = (MagicCardDefinition)card;
@@ -526,13 +531,13 @@ public enum MagicAbility {
             card.add(new MagicSurgeActivation(cardDef, manaCost));
         }
     },
-    Cascade("cascade", 50) {
+    Cascade(keyword("cascade"), 50) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(CascadeTrigger.create());
         }
     },
-    Graft("graft " + ARG.NUMBER,10) {
+    Graft(keyword("graft", NUMBER),10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int n = ARG.number(arg);
@@ -540,14 +545,14 @@ public enum MagicAbility {
             card.add(OtherEntersBattlefieldTrigger.Graft);
         }
     },
-    Retrace("retrace",10) {
+    Retrace(keyword("retrace"),10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicCardDefinition cardDef = (MagicCardDefinition)card;
             card.add(new MagicRetraceActivation(cardDef));
         }
     },
-    Flashback("flashback( |—)" + ARG.COST,10) {
+    Flashback(keyword("flashback", COST),10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicCardDefinition cardDef = (MagicCardDefinition)card;
@@ -555,21 +560,21 @@ public enum MagicAbility {
             card.add(new MagicFlashbackActivation(cardDef, matchedCostEvents));
         }
     },
-    Embalm("embalm " + ARG.MANACOST, 10) {
+    Embalm(keyword("embalm", MANA), 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicManaCost manaCost = MagicManaCost.create(ARG.manacost(arg));
             card.add(new MagicEmbalmActivation(manaCost));
         }
     },
-    Eternalize("eternalize( |—)" + ARG.COST, 10) {
+    Eternalize(keyword("eternalize", COST), 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final List<MagicMatchedCostEvent> matchedCostEvents = arg.costs(ARG.cost(arg) + ", Exile SN from your graveyard");
             card.add(new MagicEternalizeActivation(matchedCostEvents));
         }
     },
-    Scavenge("scavenge " + ARG.MANACOST,10) {
+    Scavenge(keyword("scavenge", MANA),10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicManaCost manaCost = MagicManaCost.create(ARG.manacost(arg));
@@ -577,7 +582,7 @@ public enum MagicAbility {
             card.add(new MagicScavengeActivation(cardDef, manaCost));
         }
     },
-    Unearth("unearth " + ARG.MANACOST,10) {
+    Unearth(keyword("unearth", MANA),10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicManaCost manaCost = MagicManaCost.create(ARG.manacost(arg));
@@ -591,14 +596,14 @@ public enum MagicAbility {
             card.add(new MagicEquipActivation(matchedCostEvents, arg.permanents(ARG.wordrun(arg) + " you control")));
         }
     },
-    Equip("Equip( |—)" + ARG.COST, 0) {
+    Equip(keyword("equip", COST), 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final List<MagicMatchedCostEvent> matchedCostEvents = arg.costs(ARG.cost(arg));
             card.add(new MagicEquipActivation(matchedCostEvents));
         }
     },
-    Megamorph("megamorph " + ARG.COST, 10) {
+    Megamorph(keyword("megamorph", SPACE_COST), 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final List<MagicMatchedCostEvent> matchedCostEvents = arg.costs(ARG.cost(arg));
@@ -649,7 +654,7 @@ public enum MagicAbility {
             card.add(MagicStatic.CostIncrease(arg.cards(cards), MagicManaCost.create(ARG.manacost(arg))));
         }
     },
-    Emerge("emerge " + ARG.MANACOST, 10) {
+    Emerge(keyword("emerge", MANA), 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicCardDefinition cardDef = (MagicCardDefinition)card;
@@ -657,26 +662,26 @@ public enum MagicAbility {
             card.add(MagicHandCastActivation.emerge(cardDef, manaCost));
         }
     },
-    Outlast("outlast "+ARG.COST,10) {
+    Outlast(keyword("outlast", SPACE_COST),10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final List<MagicMatchedCostEvent> matchedCostEvents = arg.costs(ARG.cost(arg) + ", {T}");
             card.add(new MagicOutlastActivation(matchedCostEvents));
         }
     },
-    Prowess("prowess",10) {
+    Prowess(keyword("prowess"),10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(ProwessTrigger.create());
         }
     },
-    Exploit("exploit", 10) {
+    Exploit(keyword("exploit"), 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(EntersBattlefieldTrigger.Exploit);
         }
     },
-    Poisonous("poisonous " + ARG.NUMBER, 10) {
+    Poisonous(keyword("poisonous", NUMBER), 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int n = ARG.number(arg);
@@ -690,26 +695,26 @@ public enum MagicAbility {
             card.add(TributeTrigger.create(n, arg.createEffect(ARG.effect(arg))));
         }
     },
-    Bestow("bestow " + ARG.MANACOST, 10) {
+    Bestow(keyword("bestow", MANA), 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicManaCost manaCost = MagicManaCost.create(ARG.manacost(arg));
             card.add(new MagicBestowActivation(manaCost));
         }
     },
-    Dethrone("dethrone",10) {
+    Dethrone(keyword("dethrone"),10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(DethroneTrigger.create());
         }
     },
-    Madness("madness " + ARG.MANACOST,0) {
+    Madness(keyword("madness", MANA),0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(new MadnessTrigger(MagicManaCost.create(ARG.manacost(arg))));
         }
     },
-    Morph("morph( |—)" + ARG.COST, 10) {
+    Morph(keyword("morph", COST), 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final List<MagicMatchedCostEvent> matchedCostEvents = arg.costs(ARG.cost(arg));
@@ -717,13 +722,13 @@ public enum MagicAbility {
             card.add(MagicMorphCastActivation.Morph);
         }
     },
-    Myriad("myriad", 0) {
+    Myriad(keyword("myriad"), 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             //do nothing there is only one opponent
         }
     },
-    Melee("melee", 10) {
+    Melee(keyword("melee"), 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(
@@ -734,13 +739,13 @@ public enum MagicAbility {
             );
         }
     },
-    Crew("crew " + ARG.NUMBER, 0) {
+    Crew(keyword("crew", NUMBER), 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(new MagicCrewActivation(ARG.number(arg)));
         }
     },
-    Afflict("afflict " + ARG.NUMBER, 0) {
+    Afflict(keyword("afflict", NUMBER), 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(BecomesBlockedTrigger.create(
@@ -749,7 +754,7 @@ public enum MagicAbility {
             ));
         }
     },
-    Ascend("ascend",0) {
+    Ascend(keyword("ascend"),0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(MagicStatic.Ascend);
@@ -765,33 +770,33 @@ public enum MagicAbility {
             }
         }
     },
-    Mentor("mentor", 0) {
+    Mentor(keyword("mentor"), 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(ThisAttacksTrigger.Mentor);
         }
     },
-    JumpStart("jump-start", 0) {
+    JumpStart(keyword("jump-start"), 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicCardDefinition cardDef = (MagicCardDefinition)card;
             card.add(new MagicJumpStartActivation(cardDef));
         }
     },
-    Riot("riot", 10) {
+    Riot(keyword("riot"), 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             card.add(EntersBattlefieldTrigger.Riot);
         }
     },
-    Afterlife("afterlife " + ARG.NUMBER, 0) {
+    Afterlife(keyword("afterlife", NUMBER), 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int n = ARG.number(arg);
             card.add(ThisDiesTrigger.Afterlife(n));
         }
     },
-    Spectacle("spectacle( |—)" + ARG.MANACOST, 10) {
+    Spectacle(keyword("spectacle", SPACE_OR_DASH_MANA), 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicCardDefinition cardDef = (MagicCardDefinition)card;
@@ -1040,7 +1045,7 @@ public enum MagicAbility {
             ));
         }
     },
-    Awaken("awaken " + ARG.NUMBER + "—" + ARG.COST, 10) {
+    Awaken(keyword("awaken", NUMBER, DASH_COST), 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicCardDefinition cardDef = (MagicCardDefinition)card;
@@ -1282,7 +1287,7 @@ public enum MagicAbility {
             ));
         }
     },
-    Haunt("haunt", 10) {
+    Haunt(keyword("haunt"), 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             //Does nothing but allows text to be part of ability property
@@ -1970,34 +1975,34 @@ public enum MagicAbility {
             card.add(MagicStatic.genABGameStatic(filter, abList));
         }
     },
-    Renown("renown " + ARG.NUMBER,10) {
+    Renown(keyword("renown", NUMBER),10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int n = ARG.number(arg);
             card.add(DamageIsDealtTrigger.Renown(n));
         }
     },
-    Fabricate("fabricate " + ARG.NUMBER,10) {
+    Fabricate(keyword("fabricate", NUMBER),10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int n = ARG.number(arg);
             card.add(EntersBattlefieldTrigger.Fabricate(n));
         }
     },
-    Partner("Partner", 0) {
+    Partner(keyword("partner"), 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             //Does nothing as commander rules are not implemented
         }
     },
-    Undaunted("Undaunted", 10) {
+    Undaunted(keyword("undaunted"), 10) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final MagicCardDefinition cardDef = (MagicCardDefinition)card;
             card.add(MagicHandCastActivation.reduction(cardDef, MagicAmountFactory.One));
         }
     },
-    Suspend("suspend " + ARG.NUMBER + "( |—)" + ARG.MANACOST, 0) {
+    Suspend(keyword("suspend", NUMBER, SPACE_OR_DASH_MANA), 0) {
         @Override
         protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {
             final int n = ARG.number(arg);
@@ -2012,11 +2017,21 @@ public enum MagicAbility {
     public static final Set<MagicAbility> LANDWALK_FLAGS = EnumSet.range(Plainswalk, NonbasicLandwalk);
 
 
+    private final MagicKeyword keyword;
     private final Pattern pattern;
     private final String name;
     private final int score;
 
-    private MagicAbility(final String regex,final int aScore) {
+    private MagicAbility(final MagicKeyword aKeyword, final int aScore) {
+        this(aKeyword.toRegex(), aKeyword, aScore);
+    }
+
+    private MagicAbility(final String regex, final int aScore) {
+        this(regex, null, aScore);
+    }
+
+    private MagicAbility(final String regex, final MagicKeyword aKeyword, final int aScore) {
+        keyword = aKeyword;
         pattern = Pattern.compile(regex + "(\\.)?", Pattern.CASE_INSENSITIVE);
         name  = regex.replace("\\", "");
         score = aScore;
@@ -2024,6 +2039,11 @@ public enum MagicAbility {
 
     public String getName() {
         return name;
+    }
+
+    /** null if it is not a keyword, or one with arguments of its own */
+    public MagicKeyword getKeyword() {
+        return keyword;
     }
 
     protected void addAbilityImpl(final MagicAbilityStore card, final RuleMatch arg) {

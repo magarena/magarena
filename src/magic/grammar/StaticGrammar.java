@@ -1,5 +1,6 @@
 package magic.grammar;
 
+import java.util.EnumSet;
 import java.util.Locale;
 
 import magic.model.MagicAbility;
@@ -167,7 +168,7 @@ final class StaticGrammar {
             // these are two abilities
             "<keyword:ProtectionFromColor> and <keyword2:FromColor>"
         );
-        for (final MagicAbility ability : KeywordGrammar.PROTECTION_FROM_COLOR) {
+        for (final MagicAbility ability : EnumSet.range(MagicAbility.ProtectionFromBlack, MagicAbility.ProtectionFromWhite)) {
             final String color = ability.name().replace("ProtectionFrom", "");
             g.labelled("ProtectionFromColor", ability, "protection from " + color.toLowerCase(Locale.ENGLISH));
             g.labelled("FromColor", ability, "from " + color.toLowerCase(Locale.ENGLISH));

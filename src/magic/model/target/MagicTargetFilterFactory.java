@@ -2716,15 +2716,12 @@ public class MagicTargetFilterFactory {
 
     private static final String[] ENDING_WITH_S = new String[]{
         "controls",
-        "less",
         "plains",
         "opponents",
         "graveyards",
-        "colorless",
         "aurochs",
         "pegasus",
         "this",
-        "toughness",
         "fungus",
         "homunculus",
         "is",
@@ -2737,7 +2734,8 @@ public class MagicTargetFilterFactory {
         "counters",
     };
 
-    private static final String PLURAL = "\\b(?!(" + String.join("|", ENDING_WITH_S) + ")\\b)([a-z]+)s\\b";
+    // words that end like "madness" or "poisonous" are not plurals
+    private static final String PLURAL = "\\b(?!(" + String.join("|", ENDING_WITH_S) + ")\\b)([a-z]+)(?<!s|ou)s\\b";
 
     /** Also changes everything to lower case, except for a name. */
     public static String toSingular(final String arg) {
@@ -2748,6 +2746,7 @@ public class MagicTargetFilterFactory {
             .replaceAll("\\belves\\b", "elf")
             .replaceAll("\\ballies\\b", "ally")
             .replaceAll("\\bmercenaries\\b", "mercenary")
+            .replaceAll("\\bcaribous\\b", "caribou")
             .replaceAll(PLURAL, "$2")
             .replaceAll("\\band/or\\b", "or")
             .replaceAll("\\band(?! control)\\b", "or");

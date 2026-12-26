@@ -39,7 +39,7 @@ public class TargetGrammarTest {
     private static final List<String> CREATURES_ONLY_IN_REGEX = Arrays.asList("caribou token");
 
     private static final List<String> REPLACEABLE = Arrays.asList(
-        "Color", "NonColor", "PermanentType", "PermanentTypes", "NonPermanentType", "SubType", "SubTypes", "Number", "Keyword"
+        "Color", "NonColor", "PermanentType", "PermanentTypes", "NonPermanentType", "SubType", "SubTypes", "Number", "KeywordWord"
     );
 
     private static final Pattern ANYTHING = Pattern.compile("((all|each|an?|the) )?(cards?|permanents?)( (from|in) .*)?", Pattern.CASE_INSENSITIVE);
@@ -202,6 +202,32 @@ public class TargetGrammarTest {
         )) {
             assertEquals(text, 1, AbilityGrammar.parse(text).size());
             GrammarTesting.viaGrammar(text);
+        }
+    }
+
+    /** Permanents, cards and spells can be described with every keyword. */
+    @Test
+    public void everyKeywordIsKnownInDescriptions() {
+        for (final String keyword : KeywordGrammar.byName().keySet()) {
+            if (keyword.equals("protection from colored spells")) {
+                continue;
+            }
+            for (final String target : Arrays.asList("creature with %s", "creatures with %s", "card with %s from your graveyard", "spell with %s")) {
+                final String text = String.format(target, keyword);
+                if (!keyword.equals("scavenge") || text.startsWith("card")) {
+                    assertNotNull(text, TargetBuilder.buildOrThrow(text));
+                }
+            }
+        }
+        for (final String text : Arrays.asList(
+            "Destroy target creature with first strike.", "Destroy target creature without first strike or double strike.",
+            "Destroy target creature with flying, reach, or level up.", "Creatures with first strike get +1/+1.",
+            "Whenever you cast a spell with split second, draw a card.", "Discard a card with cycling: Draw a card.",
+            "SN gets +1/+1 as long as it has first strike."
+        )) {
+            final String ability = text.startsWith("Destroy") ? "{T}: " + text : text;
+            assertEquals(ability, 1, AbilityGrammar.parse(ability).size());
+            GrammarTesting.viaGrammar(ability);
         }
     }
 
