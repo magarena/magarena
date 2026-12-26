@@ -9,7 +9,7 @@ def action = {
         final MagicPlayer player = card.getOwner();
         if (!event.payCost(game) && card.isInHand()) {
             game.logAppendMessage(player, player.getName() + " discards " + card.getName());
-            game.doAction(new DiscardCardAction(player, card));
+            game.doAction(new DiscardCardAction(card, event.getSource()));
         }
 }
 [

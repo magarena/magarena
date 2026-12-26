@@ -14,7 +14,7 @@
             for (final MagicPlayer player : game.getAPNAP()) {
                 final MagicCardList hand = new MagicCardList(player.getHand());
                 for (final MagicCard card : hand) {
-                    game.doAction(new DiscardCardAction(player,card));
+                    game.doAction(new DiscardCardAction(card, event.getSource()));
                 }
                 game.doAction(new DrawAction(player, hand.size() - 1));
             }

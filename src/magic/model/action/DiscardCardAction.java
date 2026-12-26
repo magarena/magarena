@@ -3,26 +3,28 @@ package magic.model.action;
 import magic.model.MagicCard;
 import magic.model.MagicGame;
 import magic.model.MagicLocationType;
-import magic.model.MagicPlayer;
+import magic.model.MagicSource;
 
 public class DiscardCardAction extends MagicAction {
 
     private final MagicCard card;
+    private final MagicSource cause;
     private final MagicLocationType toLocation;
 
-    public DiscardCardAction(final MagicPlayer aPlayer,final MagicCard aCard) {
-        this(aPlayer, aCard, MagicLocationType.Graveyard);
+    public DiscardCardAction(final MagicCard aCard, final MagicSource aCause) {
+        this(aCard, aCause, MagicLocationType.Graveyard);
     }
 
-    public DiscardCardAction(final MagicPlayer aPlayer,final MagicCard aCard, final MagicLocationType aToLocation) {
+    public DiscardCardAction(final MagicCard aCard, final MagicSource aCause, final MagicLocationType aToLocation) {
         card = aCard;
+        cause = aCause;
         toLocation = aToLocation;
     }
 
     @Override
     public void doAction(final MagicGame game) {
         game.doAction(new RemoveCardAction(card,MagicLocationType.OwnersHand));
-        game.doAction(new MoveCardAction(card,MagicLocationType.OwnersHand,toLocation));
+        game.doAction(MoveCardAction.Discard(card, toLocation, cause));
     }
 
     @Override

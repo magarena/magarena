@@ -16,7 +16,7 @@
             final MagicCardList toDiscard = hand.getRandomCards(2);
 
             toDiscard.each {
-                game.doAction(new DiscardCardAction(event.getPlayer(), it));
+                game.doAction(new DiscardCardAction(it, event.getSource()));
             }
 
             if (MagicType.ALL_CARD_TYPES.any({

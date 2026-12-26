@@ -23,8 +23,8 @@ public class MagicTuckCardEvent extends MagicEvent {
     private static final MagicEventAction EVENT_ACTION = (final MagicGame game, final MagicEvent event) ->
         event.processTargetCard(game, (final MagicCard card) ->
             game.doAction(new DiscardCardAction(
-                event.getPlayer(),
                 card,
+                event.getSource(),
                 MagicLocationType.BottomOfOwnersLibrary
             ))
         );

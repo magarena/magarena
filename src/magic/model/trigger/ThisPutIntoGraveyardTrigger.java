@@ -48,7 +48,7 @@ public abstract class ThisPutIntoGraveyardTrigger extends MagicTrigger<MoveCardA
         @Override
         public MagicEvent executeTrigger(final MagicGame game, final MagicPermanent permanent, final MoveCardAction act) {
             final MagicCard card = act.card;
-            if (card.isEnemy(game.getActiveSource()) &&
+            if (card.isEnemy(act.getCause()) &&
                 act.from(MagicLocationType.OwnersHand) &&
                 act.to(MagicLocationType.Graveyard)) {
                 act.setToLocation(MagicLocationType.Battlefield);

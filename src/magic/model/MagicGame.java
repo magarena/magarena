@@ -100,7 +100,6 @@ public class MagicGame {
     private MagicActionList undoPoints;
     private MagicLogBook logBook;
     private MagicLogMessageBuilder logMessageBuilder;
-    private MagicSource activeSource = MagicSource.NONE;
     private long[] keys;
     private long stateId;
     private long time = 1000000;
@@ -190,7 +189,6 @@ public class MagicGame {
         turnPlayer=copyMap.copy(game.turnPlayer);
         losingPlayer=copyMap.copy(game.losingPlayer);
         payedCost=copyMap.copy(game.payedCost);
-        activeSource=copyMap.copy(game.activeSource);
 
         //construct a new object using copyMap to copy internals
         events=new MagicEventQueue(copyMap, game.events);
@@ -277,7 +275,6 @@ public class MagicGame {
             events.getStateId(),
             players[0].getStateId(),
             players[1].getStateId(),
-            activeSource.getStateId(),
             triggers.getStateId(),
             statics.getStateId(),
             exiledUntilEndOfTurn.getStateId(),
@@ -797,7 +794,6 @@ public class MagicGame {
             payedCost.set(choiceResults[event.getTargetChoiceResultIndex()]);
         }
 
-        activeSource = event.getSource();
         event.executeEvent(this,choiceResults);
         if (hasNextEvent() && getNextEvent().hasChoice()) {
             update();
@@ -937,10 +933,6 @@ public class MagicGame {
 
     public MagicPlayer getWinner() {
         return players[0] == losingPlayer ? players[1] : players[0];
-    }
-
-    public MagicSource getActiveSource() {
-        return activeSource;
     }
 
     public boolean hasTurn(final MagicPlayer player) {

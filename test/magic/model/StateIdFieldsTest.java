@@ -151,7 +151,7 @@ public class StateIdFieldsTest {
             changed = !(Boolean)old;
         } else if (type == MagicPlayer.class) {
             changed = old == game.getPlayer(1) ? game.getPlayer(0) : game.getPlayer(1);
-        } else if (type == MagicPermanent.class || type == MagicSource.class) {
+        } else if (type == MagicPermanent.class) {
             changed = other;
         } else if (type == MagicCard.class) {
             changed = other.getCard();

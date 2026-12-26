@@ -26,7 +26,7 @@ public class MagicDiscardHandEvent extends MagicEvent {
         final MagicPlayer player = event.getPlayer();
         final MagicCardList hand = new MagicCardList(player.getHand());
         for (final MagicCard card : hand) {
-            game.doAction(new DiscardCardAction(player,card));
+            game.doAction(new DiscardCardAction(card, event.getSource()));
         }
     };
 }

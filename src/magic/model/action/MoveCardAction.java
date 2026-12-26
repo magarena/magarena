@@ -16,25 +16,36 @@ public class MoveCardAction extends MagicAction {
     public final MagicCard card;
     public final MagicPermanent permanent;
     public final MagicLocationType fromLocation;
+    private final MagicSource cause;
     private MagicLocationType toLocation;
 
-    private MoveCardAction(final MagicCard card, final MagicPermanent permanent, final MagicLocationType fromLocation, final MagicLocationType toLocation) {
+    private MoveCardAction(final MagicCard card, final MagicPermanent permanent, final MagicLocationType fromLocation, final MagicLocationType toLocation, final MagicSource cause) {
         this.card=card;
         this.permanent=permanent;
         this.fromLocation=fromLocation;
         this.toLocation=toLocation;
+        this.cause=cause;
     }
 
     public MoveCardAction(final MagicCard card,final MagicLocationType fromLocation,final MagicLocationType toLocation) {
-        this(card,MagicPermanent.NONE,fromLocation,toLocation);
+        this(card,MagicPermanent.NONE,fromLocation,toLocation,MagicSource.NONE);
     }
 
     public MoveCardAction(final MagicPermanent permanent,final MagicLocationType toLocation) {
-        this(permanent.getCard(),permanent,MagicLocationType.Battlefield,toLocation);
+        this(permanent.getCard(),permanent,MagicLocationType.Battlefield,toLocation,MagicSource.NONE);
     }
 
     public MoveCardAction(final MagicCardOnStack cardOnStack) {
-        this(cardOnStack.getCard(),MagicPermanent.NONE,MagicLocationType.Stack,cardOnStack.getMoveLocation());
+        this(cardOnStack.getCard(),MagicPermanent.NONE,MagicLocationType.Stack,cardOnStack.getMoveLocation(),MagicSource.NONE);
+    }
+
+    static MoveCardAction Discard(final MagicCard card, final MagicLocationType toLocation, final MagicSource cause) {
+        return new MoveCardAction(card, MagicPermanent.NONE, MagicLocationType.OwnersHand, toLocation, cause);
+    }
+
+    /** Is the source of the effect or cost that discards the card, only known for a discard. */
+    public MagicSource getCause() {
+        return cause;
     }
 
     public boolean from(MagicLocationType loc) {
