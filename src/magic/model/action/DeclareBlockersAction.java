@@ -1,5 +1,8 @@
 package magic.model.action;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import magic.model.MagicGame;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
@@ -22,8 +25,13 @@ public class DeclareBlockersAction extends MagicAction {
         for (final MagicCombatCreature[] creatures : result) {
             if (creatures.length>1) {
                 final MagicPermanent attacker=creatures[0].permanent;
+                final List<MagicPermanent> blockers=new ArrayList<>();
                 for (int index=1;index<creatures.length;index++) {
-                    game.doAction(new DeclareBlockerAction(attacker,creatures[index].permanent));
+                    blockers.add(creatures[index].permanent);
+                }
+                game.doAction(new SetBlockerAction(attacker,blockers));
+                for (final MagicPermanent blocker : blockers) {
+                    game.executeTrigger(MagicTriggerType.WhenBlocks,blocker);
                 }
             }
         }
