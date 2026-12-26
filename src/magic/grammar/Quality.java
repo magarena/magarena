@@ -61,7 +61,7 @@ enum Quality {
     ),
     ANY_COUNTER(Description.ofPermanent(MagicPermanent::hasCounters)),
     COUNTERS(tree -> {
-        final MagicCounterType counter = MagicCounterType.getCounterRaw(tree.capture("counter"));
+        final MagicCounterType counter = CommonRules.counterType(tree);
         final int amount = EnglishToInt.convert(tree.capture("amount"));
         return Description.of(target -> target.getCounters(counter) >= amount);
     }),

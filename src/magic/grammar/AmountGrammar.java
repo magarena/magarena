@@ -33,7 +33,7 @@ final class AmountGrammar {
         g.labelled("Counted", AmountBuilder.Kind.Group, "<group:CountedOne>");
         g.labelled("Counted", MagicAmountFactory.Equipment, "equipment attached to <Self>");
         g.labelled("Counted", MagicAmountFactory.Aura, "aura attached to <Self>");
-        g.labelled("Counted", AmountBuilder.Kind.Counters, "<word1:CounterType> counter on <Self>");
+        g.labelled("Counted", AmountBuilder.Kind.Counters, CommonRules.COUNTER + " on <Self>");
         g.labelled("Counted", MagicAmountFactory.AllCountersOnSource, "counter on it");
         g.labelled("Counted", MagicAmountFactory.ColorsOnPerms, "color among permanents you control");
         g.labelled("Counted", MagicAmountFactory.Domain, "basic land type among lands you control");
@@ -60,7 +60,7 @@ final class AmountGrammar {
 
     private static void amounts(final Grammar g) {
         g.labelled("Amounts", AmountBuilder.Kind.Group, "the number of <group:CountedGroup>");
-        g.labelled("Amounts", AmountBuilder.Kind.Counters, "the number of <word1:CounterType> counters on <Self>");
+        g.labelled("Amounts", AmountBuilder.Kind.Counters, "the number of " + CommonRules.COUNTERS + " on <Self>");
         g.labelled("Amounts", AmountBuilder.Kind.Experience, "the number of experience counters you have");
         g.labelled("Amounts", MagicAmountFactory.Domain, "the number of basic land types among lands you control");
         g.labelled("Amounts", MagicAmountFactory.GreatestPower, "the greatest power among creatures you control");

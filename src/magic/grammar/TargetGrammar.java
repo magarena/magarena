@@ -91,7 +91,7 @@ final class TargetGrammar {
         g.labelled("TargetQualifier", Quality.ATTACKING_OR_BLOCKING, "that's attacking or blocking");
         g.labelled("TargetQualifier", Quality.ATTACHED_TO_CREATURE, "attached to a creature");
         g.labelled("TargetQualifier", Quality.DAMAGED, "that was dealt damage this turn");
-        g.labelled("TargetQualifier", Quality.COUNTERS, "that has <An> <counter:CounterType> counter on it");
+        g.labelled("TargetQualifier", Quality.COUNTERS, "that has <An> " + CommonRules.COUNTER + " on it");
         g.labelled("TargetQualifier", Quality.NOT_ENCHANTED, "that isn't enchanted");
         g.labelled("TargetQualifier", Quality.COLORED, "that's one or more colors");
         g.labelled("TargetQualifier", Quality.ANY_COUNTER, "with a counter on it");

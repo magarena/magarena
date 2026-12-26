@@ -68,8 +68,8 @@ final class TriggerGrammar {
         g.labelled("Event", TriggerBuilder.Player.Any, "a player <action:PlayerDoes>");
         g.labelled("Event", MagicAbility.WhenConditionEffect, "<cond:Condition>");
 
-        g.labelled("Event", MagicAbility.WhenACounterIsPutOnPermanent, "a <word1:CounterType> counter is put on <wordrun:SinglePermanent>");
-        g.labelled("Event", MagicAbility.WhenOneOrMoreCountersArePutOnPermanent, "one or more <word1:CounterType> counters are put on <wordrun:SinglePermanent>");
+        g.labelled("Event", MagicAbility.WhenACounterIsPutOnPermanent, "a " + CommonRules.COUNTER + " is put on <wordrun:SinglePermanent>");
+        g.labelled("Event", MagicAbility.WhenOneOrMoreCountersArePutOnPermanent, "one or more " + CommonRules.COUNTERS + " are put on <wordrun:SinglePermanent>");
         g.labelled("Event", MagicAbility.BattalionEffect, "sn and at least two other creatures attack");
         g.labelled("Event", MagicAbility.WhenTransform, "sn transforms into sn");
         g.labelled("Event", MagicAbility.HauntAbility, "sn enters the battlefield or the creature it haunts dies");
@@ -157,7 +157,7 @@ final class TriggerGrammar {
         action(g, TriggerBuilder.Action.Scries, "scry", "scries", "");
         action(g, TriggerBuilder.Action.Surveils, "surveil", "surveils", "");
         action(g, TriggerBuilder.Action.Exerts, "exert", "exerts", "a creature");
-        action(g, TriggerBuilder.Action.PutsCounters, "put", "puts", "one or more <word1:CounterType> counters on <wordrun:SinglePermanent>");
+        action(g, TriggerBuilder.Action.PutsCounters, "put", "puts", "one or more " + CommonRules.COUNTERS + " on <wordrun:SinglePermanent>");
         action(g, TriggerBuilder.Action.BecomesTarget, "become", "becomes", "the target of <wordrun:Targeting>");
     }
 }

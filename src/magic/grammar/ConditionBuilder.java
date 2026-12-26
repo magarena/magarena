@@ -9,7 +9,6 @@ import magic.data.EnglishToInt;
 import magic.exception.ScriptParseException;
 import magic.model.MagicCard;
 import magic.model.MagicColor;
-import magic.model.MagicCounterType;
 import magic.model.MagicPermanent;
 import magic.model.MagicSubType;
 import magic.model.condition.MagicArtificialCondition;
@@ -68,15 +67,14 @@ final class ConditionBuilder {
             MagicConditionFactory.SelfIs(permanents(t))
         ),
         HasKeyword(t -> MagicConditionFactory.HasAbility(Quality.getKeyword(t.capture("keyword")))),
-        HasCounter(t -> MagicConditionFactory.CounterAtLeast(counter(t), 1)),
-        CountersAtLeast(t -> MagicConditionFactory.CounterAtLeast(counter(t), amount(t))),
-        CountersAtMost(t -> MagicConditionFactory.CounterAtMost(counter(t), amount(t))),
-        CountersEqual(t -> MagicConditionFactory.CounterEqual(counter(t), amount(t))),
-        NoCounters(t -> MagicConditionFactory.CounterEqual(counter(t), 0)),
+        CountersAtLeast(t -> MagicConditionFactory.CounterAtLeast(CommonRules.counterType(t), amount(t))),
+        CountersAtMost(t -> MagicConditionFactory.CounterAtMost(CommonRules.counterType(t), amount(t))),
+        CountersEqual(t -> MagicConditionFactory.CounterEqual(CommonRules.counterType(t), amount(t))),
+        NoCounters(t -> MagicConditionFactory.CounterEqual(CommonRules.counterType(t), 0)),
 
         EquippedIs(t -> MagicConditionFactory.EquippedIs(permanents(t))),
         EnchantedIs(t -> MagicConditionFactory.EnchantedIs(permanents(t))),
-        EnchantedCountersAtLeast(t -> MagicConditionFactory.EnchantedCounterAtLeast(counter(t), amount(t))),
+        EnchantedCountersAtLeast(t -> MagicConditionFactory.EnchantedCounterAtLeast(CommonRules.counterType(t), amount(t))),
         EnchantedPowerAtLeast(t -> MagicConditionFactory.EnchantedPowerAtLeast(amount(t))),
 
         NoneOnBattlefield(t -> MagicConditionFactory.BattlefieldEqual(permanents(t), 0)),
@@ -170,10 +168,6 @@ final class ConditionBuilder {
 
     private static MagicTargetFilter<MagicCard> cardsInGraveyard(final ParseTree tree) {
         return tree.cards(tree.capture("wordrun") + " from your graveyard");
-    }
-
-    private static MagicCounterType counter(final ParseTree tree) {
-        return MagicCounterType.getCounterRaw(tree.capture("word1"));
     }
 
     private static int amount(final ParseTree tree) {

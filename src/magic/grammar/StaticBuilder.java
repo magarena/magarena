@@ -7,7 +7,6 @@ import magic.exception.ScriptParseException;
 import magic.model.MagicAbility;
 import magic.model.MagicAbilityStore;
 import magic.model.MagicCardDefinition;
-import magic.model.MagicCounterType;
 import magic.model.MagicPermanent;
 import magic.model.MagicPowerToughness;
 import magic.model.condition.MagicCondition;
@@ -250,19 +249,19 @@ final class StaticBuilder {
     }
 
     private static void entersWithCounters(final ParseTree sentence, final Modifier modifier, final ParseTree clause, final MagicAbilityStore store) {
-        final String amount = clause.capture("word1");
+        final String amount = clause.capture("amount");
         if (!isSelf(clause)) {
             throw unsupported(sentence);
         } else if (modifier == Modifier.Always || modifier == Modifier.ForEach) {
             MagicAbility.EntersWithCounter.addAbility(store, new Arguments(sentence.getText())
                 .with("word1", amount)
-                .with("word2", clause.capture("word2"))
+                .with("word2", clause.capture("word1"))
                 .with("wordrun", sentence.capture("amount"))
             );
         } else if (modifier == Modifier.If && !amount.equalsIgnoreCase("X")) {
             store.addAbility(MagicAbility.EntersWithCounterCond);
             store.add(new EntersWithCounterTrigger(
-                MagicCounterType.getCounterRaw(clause.capture("word2")), EnglishToInt.convert(amount), condition(sentence)
+                CommonRules.counterType(clause), EnglishToInt.convert(amount), condition(sentence)
             ));
         } else {
             throw unsupported(sentence);

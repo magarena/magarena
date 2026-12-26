@@ -108,15 +108,9 @@ final class CostGrammar {
     }
 
     private static void counters(final Grammar g) {
-        cost(g, MagicCostEvent.RemoveCounterSelf,
-            "remove <amount:An> <word1:CounterType> counter from sn",
-            "remove <amount:Amount> <word1:CounterType> counters from sn"
-        );
-        cost(g, MagicCostEvent.RemoveCounterChosen, "remove a <word1:CounterType> counter from a creature you control");
-        cost(g, MagicCostEvent.AddCounterSelf,
-            "put <amount:An> <word1:CounterType> counter on sn",
-            "put <amount:Amount> <word1:CounterType> counters on sn"
-        );
-        cost(g, MagicCostEvent.AddCounterChosen, "put a <word1:CounterType> counter on a creature you control");
+        cost(g, MagicCostEvent.RemoveCounterSelf, CommonRules.counters("remove", "Amount", CommonRules.COUNTER, "from sn"));
+        cost(g, MagicCostEvent.RemoveCounterChosen, "remove a " + CommonRules.COUNTER + " from a creature you control");
+        cost(g, MagicCostEvent.AddCounterSelf, CommonRules.counters("put", "Amount", CommonRules.COUNTER, "on sn"));
+        cost(g, MagicCostEvent.AddCounterChosen, "put a " + CommonRules.COUNTER + " on a creature you control");
     }
 }

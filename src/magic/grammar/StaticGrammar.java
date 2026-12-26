@@ -47,13 +47,9 @@ final class StaticGrammar {
         g.rule("Itself", "sn");
         for (final String enters : new String[]{"<affected:Itself> enters", "<affected:Group> <Enter>"}) {
             g.labelled("Clause", StaticBuilder.Clause.EntersTapped, enters + " the battlefield tapped");
-            // word1 is how many and word2 is the type of counter
-            g.labelled("Clause", StaticBuilder.Clause.EntersWithCounters,
-                enters + " the battlefield with <word1:An> <word2:CounterType> counter on it"
-            );
-            g.labelled("Clause", StaticBuilder.Clause.EntersWithCounters,
-                enters + " the battlefield with <word1:AmountOrX> <word2:CounterType> counters on it"
-            );
+            for (final String with : CommonRules.counters(enters + " the battlefield with", "AmountOrX", CommonRules.COUNTER, "on it")) {
+                g.labelled("Clause", StaticBuilder.Clause.EntersWithCounters, with);
+            }
         }
         g.rule("AmountOrX", "<Amount>", "x");
     }

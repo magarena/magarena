@@ -114,8 +114,10 @@ final class EffectGrammar {
         );
     }
 
-    private static void effect(final Grammar g, final MagicRuleEventAction action, final String alternative) {
-        g.labelled("Effect", action, alternative);
+    private static void effect(final Grammar g, final MagicRuleEventAction action, final String... alternatives) {
+        for (final String alternative : alternatives) {
+            g.labelled("Effect", action, alternative);
+        }
     }
 
     /** What you do is also written without "you". */
@@ -306,10 +308,9 @@ final class EffectGrammar {
         effect(g, MagicRuleEventAction.Investigate, "investigate");
         effect(g, MagicRuleEventAction.Bolster, "bolster <amount:AmountOrX>");
 
-        effect(g, MagicRuleEventAction.Poison, "<players:AffectedPlayers> <Get> <amount:An> poison counter");
-        effect(g, MagicRuleEventAction.Poison, "<players:AffectedPlayers> <Get> <amount:AmountOrX> poison counters");
-        effect(g, MagicRuleEventAction.Experience, "<players:AffectedPlayers> <Get> <amount:An> experience counter");
-        effect(g, MagicRuleEventAction.Experience, "<players:AffectedPlayers> <Get> <amount:AmountOrX> experience counters");
+        final String theyGet = "<players:AffectedPlayers> <Get>";
+        effect(g, MagicRuleEventAction.Poison, CommonRules.counters(theyGet, "AmountOrX", "poison counter", ""));
+        effect(g, MagicRuleEventAction.Experience, CommonRules.counters(theyGet, "AmountOrX", "experience counter", ""));
         forPlayers(g, MagicRuleEventAction.ExtraTurn, "take", "takes", "<what:ExtraTurns>");
         g.rule("ExtraTurns", "<amount:An> extra turn after this one", "<amount:Amount> extra turns after this one");
         effect(g, MagicRuleEventAction.CantCastSpells, "<players:AffectedPlayers> can't cast spells this turn");
@@ -473,13 +474,12 @@ final class EffectGrammar {
     }
 
     private static void counters(final Grammar g) {
-        effect(g, MagicRuleEventAction.PutCounter, "put <amount:An> <word1:CounterType> counter on <permanents:CounteredPermanents>");
-        effect(g, MagicRuleEventAction.PutCounter, "put <amount:AmountOrX> <word1:CounterType> counters on <permanents:CounteredPermanents>");
-        effect(g, MagicRuleEventAction.RemoveCounter, "remove <amount:An> <word1:CounterType> counter from <permanents:AffectedPermanents>");
-        effect(g, MagicRuleEventAction.RemoveCounter,
-            "remove <amount:AmountOrX> <word1:CounterType> counters from <permanents:AffectedPermanents>"
+        effect(g, MagicRuleEventAction.PutCounter,
+            CommonRules.counters("put", "AmountOrX", CommonRules.COUNTER, "on <permanents:CounteredPermanents>")
         );
-
+        effect(g, MagicRuleEventAction.RemoveCounter,
+            CommonRules.counters("remove", "AmountOrX", CommonRules.COUNTER, "from <permanents:AffectedPermanents>")
+        );
         effect(g, MagicRuleEventAction.RemoveAllCounter, "remove all <word1:CounterType> <Counters> from <permanents:AffectedPermanents>");
         g.terminal("Counters", CommonRules.words("counter", "counters"));
         effect(g, MagicRuleEventAction.CounterFromSelfClockwork, "remove a +1/+1 counter from sn at end of combat");

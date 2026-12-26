@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import magic.model.MagicColor;
+import magic.model.MagicCounterType;
 import magic.model.MagicSubType;
 
 /** Words and descriptions of permanents and cards that are used by more than one kind of sentence. */
@@ -16,6 +17,10 @@ final class CommonRules {
 
     /** follows "has" or "with" */
     static final String BASE_PT = "base power and toughness <pt2:BasePT>";
+
+    /** The type is an argument that {@link #counterType} reads. */
+    static final String COUNTER = "<word1:CounterType> counter";
+    static final String COUNTERS = COUNTER + "s";
 
     private static final String NUMBER = "[0-9]+";
 
@@ -88,6 +93,26 @@ final class CommonRules {
 
     private static String change(final String powerSign, final String toughnessSign, final String amount) {
         return powerSign + amount + "/" + toughnessSign + amount;
+    }
+
+    /** One or several counters: "a +1/+1 counter" or "two +1/+1 counters", where amounts is the rule for how many. */
+    static String[] counters(final String before, final String amounts, final String counter, final String after) {
+        return new String[]{
+            before + " <amount:An> " + counter + " " + after,
+            before + " <amount:" + amounts + "> " + counter + "s " + after
+        };
+    }
+
+    /** At least that many counters: "a +1/+1 counter" or "two or more +1/+1 counters". */
+    static String[] countersAtLeast(final String before, final String after) {
+        return new String[]{
+            before + " <An> " + COUNTER + " " + after,
+            before + " <amount:Amount> or more " + COUNTERS + " " + after
+        };
+    }
+
+    static MagicCounterType counterType(final ParseTree tree) {
+        return MagicCounterType.getCounterRaw(tree.capture("word1"));
     }
 
     private static void vocabulary(final Grammar g) {
@@ -170,8 +195,9 @@ final class CommonRules {
         g.labelled("EitherColor", Quality.EITHER, "<is:Color> and/or <or:Color>");
         // in "Elf or Soldier creatures" only the last word shows that there are several
         g.labelled("EitherPermanents", Quality.EITHER, "<is:SingularSubType> or <or:PermanentCores>");
-        g.labelled("PermanentQualifiers", Quality.COUNTERS, "with <An> <counter:CounterType> counter on them");
-        g.labelled("PermanentQualifiers", Quality.COUNTERS, "with <amount:Amount> or more <counter:CounterType> counters on them");
+        for (final String counters : countersAtLeast("with", "on them")) {
+            g.labelled("PermanentQualifiers", Quality.COUNTERS, counters);
+        }
 
         g.rule("PermanentAdjectives", "<is:PermanentAdjective>", "<others:PermanentAdjectives> <is:PermanentAdjective>");
         g.rule("PermanentAdjective", "<subtype:SubType>", "<is:PermanentType>", "<is:NotNoun>");
@@ -220,8 +246,9 @@ final class CommonRules {
         g.labelled(qualifier, Quality.TOUGHNESS, "with toughness <number:Number> <bound:Bound>");
         g.labelled(qualifier, Quality.MANA_COST, "with converted mana cost <number:Number> <bound:Bound>");
         g.rule(qualifier, "<is:KeywordQualifier>");
-        g.labelled(qualifier, Quality.COUNTERS, "with <An> <counter:CounterType> counter on it");
-        g.labelled(qualifier, Quality.COUNTERS, "with <amount:Amount> or more <counter:CounterType> counters on it");
+        for (final String counters : countersAtLeast("with", "on it")) {
+            g.labelled(qualifier, Quality.COUNTERS, counters);
+        }
         g.labelled(qualifier, Quality.NAMED, "named <name:Name>");
     }
 

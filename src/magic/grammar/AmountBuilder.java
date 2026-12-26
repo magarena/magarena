@@ -17,7 +17,7 @@ final class AmountBuilder {
     enum Kind {
         Number(t -> MagicAmountFactory.Constant(EnglishToInt.convert(t.capture("number")))),
         Group(t -> MagicAmountFactory.FromFilter(t.targets(t.capture("group")))),
-        Counters(t -> MagicAmountFactory.CounterOnSource(MagicCounterType.getCounterRaw(t.capture("word1")))),
+        Counters(t -> MagicAmountFactory.CounterOnSource(CommonRules.counterType(t))),
         Experience(t -> MagicAmountFactory.CountersOnController(MagicCounterType.Experience)),
         Devotion(t -> MagicAmountFactory.Devotion(MagicColor.getColor(t.capture("color")))),
         Players(t -> MagicAmountFactory.Constant(2)),

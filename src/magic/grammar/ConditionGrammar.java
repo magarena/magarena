@@ -176,20 +176,17 @@ public final class ConditionGrammar {
         condition(g, MagicCondition.ADDENDUM, "you cast sn during your main phase");
         condition(g, ConditionBuilder.Kind.HasKeyword, "<Self> has <keyword:Keyword>");
 
-        condition(g, ConditionBuilder.Kind.CountersAtLeast,
-            "<Self> has <amount:Amount> or more <word1:CounterType> counters on <Pronoun>",
-            "there are <amount:Amount> or more <word1:CounterType> counters on sn"
-        );
-        condition(g, ConditionBuilder.Kind.CountersAtMost, "<Self> has <amount:Amount> or fewer <word1:CounterType> counters on <Pronoun>");
-        condition(g, ConditionBuilder.Kind.HasCounter, "<Self> has <An> <word1:CounterType> counter on <Pronoun>");
+        condition(g, ConditionBuilder.Kind.CountersAtLeast, CommonRules.countersAtLeast("<Self> has", "on <Pronoun>"));
+        condition(g, ConditionBuilder.Kind.CountersAtLeast, "there are <amount:Amount> or more " + CommonRules.COUNTERS + " on sn");
+        condition(g, ConditionBuilder.Kind.CountersAtMost, "<Self> has <amount:Amount> or fewer " + CommonRules.COUNTERS + " on <Pronoun>");
         condition(g, ConditionBuilder.Kind.CountersEqual,
-            "there is exactly <amount:Amount> <word1:CounterType> counter on sn",
-            "there are exactly <amount:Amount> <word1:CounterType> counters on sn"
+            "there is exactly <amount:Amount> " + CommonRules.COUNTER + " on sn",
+            "there are exactly <amount:Amount> " + CommonRules.COUNTERS + " on sn"
         );
         condition(g, ConditionBuilder.Kind.NoCounters,
-            "<Self> has no <word1:CounterType> counters on <Pronoun>",
-            "<Self> had no <word1:CounterType> counters on <Pronoun>",
-            "there are no <word1:CounterType> counters on sn"
+            "<Self> has no " + CommonRules.COUNTERS + " on <Pronoun>",
+            "<Self> had no " + CommonRules.COUNTERS + " on <Pronoun>",
+            "there are no " + CommonRules.COUNTERS + " on sn"
         );
     }
 
@@ -208,7 +205,7 @@ public final class ConditionGrammar {
         );
         condition(g, MagicCondition.ENCHANTED_IS_BASIC_MOUNTAIN, "enchanted land is a basic mountain");
         condition(g, ConditionBuilder.Kind.EnchantedCountersAtLeast,
-            "enchanted creature has <amount:Amount> or more <word1:CounterType> counters on it"
+            "enchanted creature has <amount:Amount> or more " + CommonRules.COUNTERS + " on it"
         );
         condition(g, ConditionBuilder.Kind.EnchantedPowerAtLeast, "enchanted creature's power is <amount:Amount> or greater");
     }
