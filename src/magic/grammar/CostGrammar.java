@@ -10,6 +10,9 @@ import magic.model.event.MagicCostEvent;
  */
 final class CostGrammar {
 
+    /** the letters for colored mana */
+    static final String COLORS = "wubrg";
+
     private CostGrammar() {}
 
     /** Adds "Costs", a list with "costs" for all but the "last". Needs {@link CommonRules} and {@link ConditionGrammar#addTo}. */
@@ -18,7 +21,7 @@ final class CostGrammar {
 
         // not {T} and {Q}, which are costs of their own
         g.terminal("Mana", Terminal.token(
-            Terminal.matching("(\\{([0-9]+|[wubrgcxs]|[2wubrg]/[wubrgp])\\})+"), "{0}", "{2}{R}", "{X}", "{G/W}"
+            Terminal.matching("(\\{(" + CommonRules.NUMBER + "|[" + COLORS + "cxs]|[2" + COLORS + "]/[" + COLORS + "p])\\})+"), "{0}", "{2}{R}", "{X}", "{G/W}"
         ));
         g.terminal("Energy", Terminal.token(Terminal.matching("(\\{e\\})+"), "{E}", "{E}{E}{E}"));
         cost(g, MagicCostEvent.PayMana, "<manacost:Mana>", "pay <manacost:Mana>");

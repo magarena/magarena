@@ -25,7 +25,7 @@ final class AmountGrammar {
         g.labelled("PlainAmount", AmountBuilder.Kind.Number, "<number:SignedNumber>");
         g.labelled("PlainAmount", MagicAmountFactory.XCost, "x");
         g.labelled("PlainAmount", MagicAmountFactory.NegXCost, "-x");
-        g.terminal("SignedNumber", Terminal.token(Terminal.matching("[+-]?[0-9]+"), "0", "3", "-2"));
+        g.terminal("SignedNumber", Terminal.token(Terminal.matching("[+-]?" + CommonRules.NUMBER), "0", "3", "-2"));
     }
 
     /** what comes after "for each" */

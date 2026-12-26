@@ -43,7 +43,6 @@ final class StaticGrammar {
     }
 
     private static void entering(final Grammar g) {
-        g.terminal("Enter", CommonRules.words("enter", "enters"));
         g.rule("Itself", "sn");
         for (final String enters : new String[]{"<affected:Itself> enters", "<affected:Group> <Enter>"}) {
             g.labelled("Clause", StaticBuilder.Clause.EntersTapped, enters + " the battlefield tapped");
@@ -130,7 +129,6 @@ final class StaticGrammar {
 
     private static void changes(final Grammar g) {
         g.labelled("Clause", StaticBuilder.Clause.Changes, "<affected:Affected> <effect:Change>");
-        g.terminal("Get", CommonRules.words("get", "gets"));
         g.terminal("Have", CommonRules.words("have", "has"));
         g.terminal("Quoted", Terminal.quoted("\"When SN dies, draw a card.\"", "\"{T}: Draw a card.\""));
 

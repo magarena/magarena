@@ -3,6 +3,7 @@ package magic.grammar;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -22,10 +23,11 @@ final class CommonRules {
     static final String COUNTER = "<word1:CounterType> counter";
     static final String COUNTERS = COUNTER + "s";
 
-    private static final String NUMBER = "[0-9]+";
+    static final String NUMBER = "[0-9]+";
 
     static void addTo(final Grammar g) {
         vocabulary(g);
+        verbs(g);
         powerAndToughness(g);
         keywords(g);
         permanents(g);
@@ -56,6 +58,14 @@ final class CommonRules {
         final List<String> names = new ArrayList<>();
         for (final String word : words) {
             names.add(prefix + word);
+        }
+        return names;
+    }
+
+    private static List<String> suffixed(final List<String> words, final String suffix) {
+        final List<String> names = new ArrayList<>();
+        for (final String word : words) {
+            names.add(word + suffix);
         }
         return names;
     }
@@ -115,6 +125,23 @@ final class CommonRules {
         return MagicCounterType.getCounterRaw(tree.capture("word1"));
     }
 
+    /** Either form of each verb, such as "Draw" for "draw" and "draws". */
+    private static void verbs(final Grammar g) {
+        for (final String verb : new String[]{
+            "become", "create", "deal", "discard", "draw", "enter", "fight", "gain", "get", "lose", "put", "reveal", "sacrifice", "take", "win"
+        }) {
+            g.terminal(verbName(verb), words(verb, verb + "s"));
+        }
+    }
+
+    private static String verbName(final String verb) {
+        return verb.substring(0, 1).toUpperCase(Locale.ENGLISH) + verb.substring(1);
+    }
+
+    static String eitherForm(final String verb) {
+        return "<" + verbName(verb) + ">";
+    }
+
     private static void vocabulary(final Grammar g) {
         final List<String> types = Arrays.asList("artifact", "creature", "enchantment", "land", "planeswalker");
         g.terminal("An", words("a", "an"));
@@ -136,9 +163,16 @@ final class CommonRules {
         g.terminal("PermanentTypes", Terminal.words(plurals(types)));
         g.terminal("NonPermanentType", Terminal.words(prefixed("non", types)));
         g.terminal("SpellType", words("instant", "sorcery"));
+        // what "that creature" and "that creature's" can be about
+        final List<String> things = Arrays.asList("creature", "permanent", "artifact", "land", "enchantment", "spell");
+        g.terminal("Thing", Terminal.words(things));
+        g.terminal("ThingsOwn", Terminal.words(suffixed(things, "'s")));
         g.terminal("Quality", words("legendary", "snow", "multicolored", "colorless"));
-        g.terminal("Status", words("nontoken", "face-down", "face-up", "equipped", "enchanted", "tapped", "untapped", "attacking", "nonattacking",
-            "blocking", "blocked", "unblocked", "basic", "nonbasic", "nonlegendary", "nonsnow", "monocolored", "historic"));
+        final List<String> statuses = new ArrayList<>(Arrays.asList("basic", "nonbasic", "nonlegendary", "nonsnow"));
+        g.terminal("CardStatus", Terminal.words(statuses));
+        statuses.addAll(Arrays.asList("nontoken", "face-down", "face-up", "equipped", "enchanted", "tapped", "untapped", "attacking", "nonattacking",
+            "blocking", "blocked", "unblocked", "monocolored", "historic"));
+        g.terminal("Status", Terminal.words(statuses));
         g.terminal("Number", Terminal.token(Terminal.matching(NUMBER), "0", "3", "20"));
         g.terminal("Count", words("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
             "eleven", "twelve", "thirteen", "fourteen", "fifteen", "twenty"));
@@ -263,7 +297,6 @@ final class CommonRules {
             "<is:Color>", "<is:NonColor>", "<is:SubType>", "<is:NonSubType>",
             "<is:PermanentType>", "<is:NonPermanentType>", "<is:SpellType>", "<is:Quality>", "historic"
         );
-        g.terminal("CardStatus", words("basic", "nonbasic", "nonlegendary", "nonsnow"));
         g.terminal("PermanentWord", words("permanent"));
 
         describedCards(g, "");

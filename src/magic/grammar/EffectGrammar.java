@@ -125,16 +125,15 @@ final class EffectGrammar {
     }
 
     /** What you do is also written without "you". */
-    private static void forPlayers(final Grammar g, final MagicRuleEventAction action, final String you, final String player, final String what) {
-        effect(g, action, you + " " + what);
+    private static void forPlayers(final Grammar g, final MagicRuleEventAction action, final String verb, final String what) {
+        effect(g, action, verb + " " + what);
         // either form of the verb is used after "have", as in "you may have target player lose 1 life"
-        g.rule(action + "Verb", you, player);
-        effect(g, action, "<players:AffectedPlayers> <" + action + "Verb> " + what);
+        effect(g, action, "<players:AffectedPlayers> " + CommonRules.eitherForm(verb) + " " + what);
     }
 
     private static void life(final Grammar g) {
-        forPlayers(g, MagicRuleEventAction.GainLife, "gain", "gains", "<what:Life>");
-        forPlayers(g, MagicRuleEventAction.LoseLife, "lose", "loses", "<what:Life>");
+        forPlayers(g, MagicRuleEventAction.GainLife, "gain", "<what:Life>");
+        forPlayers(g, MagicRuleEventAction.LoseLife, "lose", "<what:Life>");
         g.rule("Life",
             "<amount:AmountOrX> life",
             "<amount:AmountOrX> life " + TargetGrammar.FOR_EACH,
@@ -142,21 +141,21 @@ final class EffectGrammar {
             "life equal to <wordrun:Amounts>"
         );
 
-        effect(g, MagicRuleEventAction.DrainLife, "<players:AffectedPlayers> <LoseLifeVerb> <drained:LostAndGained>");
+        effect(g, MagicRuleEventAction.DrainLife, "<players:AffectedPlayers> <Lose> <drained:LostAndGained>");
         g.rule("LostAndGained",
             "<amount:AmountOrX> life and you gain <amount2:AmountOrX> life",
             "<amount:AmountOrX> life and you gain <amount2:AmountOrX> life <times:Multiplier>"
         );
 
         effect(g, MagicRuleEventAction.DrainLifeAlt,
-            "<players:AffectedPlayers> <LoseLifeVerb> <what:Life> . you gain life equal to the life lost this way"
+            "<players:AffectedPlayers> <Lose> <what:Life> . you gain life equal to the life lost this way"
         );
         effect(g, MagicRuleEventAction.SetLife, "<players:OnePlayers> life total becomes <amount:AmountOrX>");
         effect(g, MagicRuleEventAction.SetLife, "<players:Your> life total becomes <amount:AmountOrX>");
     }
 
     private static void drawAndDiscard(final Grammar g) {
-        forPlayers(g, MagicRuleEventAction.Draw, "draw", "draws", "<what:CardsToDraw>");
+        forPlayers(g, MagicRuleEventAction.Draw, "draw", "<what:CardsToDraw>");
         g.rule("CardsToDraw",
             "<amount:An> card",
             "<amount:An> additional card",
@@ -168,10 +167,10 @@ final class EffectGrammar {
             "cards equal to <wordrun:Amounts>"
         );
 
-        effect(g, MagicRuleEventAction.DrawLosePlayers, "<players:AffectedPlayers> <DrawVerb> <drawn:DrawnAndLost>");
-        forPlayers(g, MagicRuleEventAction.DrawDiscard, "draw", "draws", "<what:DrawnThenDiscarded>");
+        effect(g, MagicRuleEventAction.DrawLosePlayers, "<players:AffectedPlayers> <Draw> <drawn:DrawnAndLost>");
+        forPlayers(g, MagicRuleEventAction.DrawDiscard, "draw", "<what:DrawnThenDiscarded>");
         for (final String drawn : new String[]{"<amount:An> card", "<amount:AmountOrX> cards"}) {
-            for (final String lost : new String[]{" and <LoseLifeVerb> ", " and you lose "}) {
+            for (final String lost : new String[]{" and <Lose> ", " and you lose "}) {
                 g.rule("DrawnAndLost",
                     drawn + lost + "<amount2:AmountOrX> life",
                     drawn + lost + "<amount2:AmountOrX> life <times:Multiplier>"
@@ -179,8 +178,8 @@ final class EffectGrammar {
             }
             for (final String discarded : new String[]{"<amount2:An> card", "<amount2:AmountOrX> cards"}) {
                 g.rule("DrawnThenDiscarded",
-                    drawn + " , then <DiscardVerb> " + discarded,
-                    drawn + " , then <DiscardVerb> " + discarded + " <random:AtRandom>"
+                    drawn + " , then <Discard> " + discarded,
+                    drawn + " , then <Discard> " + discarded + " <random:AtRandom>"
                 );
                 g.rule("DrawnToDiscard", drawn + " . if you do , discard " + discarded);
             }
@@ -189,7 +188,7 @@ final class EffectGrammar {
         effect(g, MagicRuleEventAction.DrawSelfNextUpkeep, "draw a card at the beginning of the next turn's upkeep");
         effect(g, MagicRuleEventAction.DrawSelfNextUpkeep, "you draw a card at the beginning of the next turn's upkeep");
 
-        forPlayers(g, MagicRuleEventAction.Discard, "discard", "discards", "<what:Discarded>");
+        forPlayers(g, MagicRuleEventAction.Discard, "discard", "<what:Discarded>");
         g.rule("Discarded",
             "<amount:An> card",
             "<amount:An> card <random:AtRandom>",
@@ -201,7 +200,7 @@ final class EffectGrammar {
         );
         g.rule("AtRandom", "at random");
 
-        forPlayers(g, MagicRuleEventAction.DiscardHand, "discard", "discards", "<what:WholeHand>");
+        forPlayers(g, MagicRuleEventAction.DiscardHand, "discard", "<what:WholeHand>");
         g.rule("WholeHand", "your hand", "his or her hand", "their hand");
     }
 
@@ -211,7 +210,7 @@ final class EffectGrammar {
         effect(g, MagicRuleEventAction.SacrificeChosen, "sacrifice <what:OnlyIt>");
         g.rule("OnlyIt", "<wordrun:JustIt>");
         g.rule("JustIt", "it");
-        forPlayers(g, MagicRuleEventAction.SacrificeChosen, "sacrifice", "sacrifices", "<what:Sacrificed>");
+        forPlayers(g, MagicRuleEventAction.SacrificeChosen, "sacrifice", "<what:Sacrificed>");
         g.rule("Sacrificed",
             "<amount:An> <wordrun:BarePermanent>",
             "<amount:An> <wordrun:ListOfTypes>",
@@ -254,7 +253,7 @@ final class EffectGrammar {
     }
 
     private static void tokens(final Grammar g) {
-        forPlayers(g, MagicRuleEventAction.CreateTokens, "create", "creates", "<what:CreatedTokens>");
+        forPlayers(g, MagicRuleEventAction.CreateTokens, "create", "<what:CreatedTokens>");
         for (final String tokens : new String[]{"<amount:An> <name:NewToken>", "<amount:AmountOrX> <name:NewTokens>"}) {
             for (final String mods : new String[]{
                 "", " that's <mods:TokenStatus>", " . <mods:TokenEnd>", " , <mods:TokenEnd>", " that's <mods:TokenStatusAndEnd>"
@@ -302,7 +301,7 @@ final class EffectGrammar {
     }
 
     private static void otherActions(final Grammar g) {
-        forPlayers(g, MagicRuleEventAction.Energy, "get", "gets", "<what:EnergyCounters>");
+        forPlayers(g, MagicRuleEventAction.Energy, "get", "<what:EnergyCounters>");
         g.rule("EnergyCounters", "<energy:Energy>", "<energy:Energy> <times:Multiplier>");
         effect(g, MagicRuleEventAction.Emblem, "<players:AffectedPlayers> <Get> an emblem with <any:EmblemAbilities>");
         g.rule("EmblemAbilities", "<Quoted>", "<Quoted> and <Quoted>");
@@ -315,7 +314,7 @@ final class EffectGrammar {
         final String theyGet = "<players:AffectedPlayers> <Get>";
         effect(g, MagicRuleEventAction.Poison, CommonRules.counters(theyGet, "AmountOrX", "poison counter", ""));
         effect(g, MagicRuleEventAction.Experience, CommonRules.counters(theyGet, "AmountOrX", "experience counter", ""));
-        forPlayers(g, MagicRuleEventAction.ExtraTurn, "take", "takes", "<what:ExtraTurns>");
+        forPlayers(g, MagicRuleEventAction.ExtraTurn, "take", "<what:ExtraTurns>");
         g.rule("ExtraTurns", "<amount:An> extra turn after this one", "<amount:Amount> extra turns after this one");
         effect(g, MagicRuleEventAction.CantCastSpells, "<players:AffectedPlayers> can't cast spells this turn");
         effect(g, MagicRuleEventAction.BecomesMonarch, "you become the monarch");
@@ -328,7 +327,6 @@ final class EffectGrammar {
         effect(g, MagicRuleEventAction.Cipher, "cipher");
 
         effect(g, MagicRuleEventAction.WinGame, "<players:AffectedPlayers> <Win> the game");
-        g.terminal("Win", CommonRules.words("win", "wins"));
         effect(g, MagicRuleEventAction.LoseGame, "<players:AffectedPlayers> <Lose> the game");
         effect(g, MagicRuleEventAction.PayLose, "at the beginning of your next upkeep , pay <manacost:Mana> . if you don't , you lose the game");
     }
@@ -342,12 +340,11 @@ final class EffectGrammar {
         effect(g, MagicRuleEventAction.Regenerate, "regenerate <permanents:AffectedPermanents>");
         effect(g, MagicRuleEventAction.TapOrUntapChosen, "tap or untap <choice:TargetPermanent>");
 
-        for (final String it : new String[]{"and it", ". it", ". rn", ". those creatures", ". that <UntappedThing>"}) {
+        for (final String it : new String[]{"and it", ". it", ". rn", ". those creatures", ". that <Thing>"}) {
             effect(g, MagicRuleEventAction.TapParalyze,
                 "tap <permanents:AffectedPermanents> " + it + " <DoesNot> untap during <ControllersNextUntapStep>"
             );
         }
-        g.terminal("UntappedThing", CommonRules.words("creature", "land", "artifact", "permanent"));
         g.terminal("DoesNot", CommonRules.words("doesn't", "don't"));
         g.rule("ControllersNextUntapStep",
             "its controller's next untap step", "their controller's next untap step", "their controllers' next untap steps"
@@ -358,7 +355,7 @@ final class EffectGrammar {
 
         effect(g, MagicRuleEventAction.Paralyze, "<permanents:AffectedPermanents> doesn't untap during its controller's next untap step");
         effect(g, MagicRuleEventAction.Exert, "<permanents:AffectedPermanents> <DoesNot> untap during your next untap step");
-        for (final String it : new String[]{"it", "that <UntappedThing>"}) {
+        for (final String it : new String[]{"it", "that <Thing>"}) {
             effect(g, MagicRuleEventAction.TapRemains,
                 "tap <permanents:AffectedPermanents> . " + it
                     + " doesn't untap during its controller's untap step for as long as sn remains tapped"
@@ -442,7 +439,6 @@ final class EffectGrammar {
     }
 
     private static void abilities(final Grammar g) {
-        g.terminal("Gain", CommonRules.words("gain", "gains"));
         effect(g, MagicRuleEventAction.GainAbility, "<it:AffectedPermanents> <Gain> <ability:GainedAbilities>");
         effect(g, MagicRuleEventAction.GainAbility, "<it:AffectedPermanents> <Gain> <ability:GainedAbilities> <ueot:UntilEndOfTurn>");
         g.rule("UntilEndOfTurn", "until end of turn");
@@ -456,7 +452,6 @@ final class EffectGrammar {
         // when only the abilities are left of an effect, see GrantedBuilder
         g.rule(GRANTED, "<abilities:GainedAbilities>", "<abilities:GainedAbilities> .", "<limitation:LimitationThisTurn>");
 
-        g.terminal("Lose", CommonRules.words("lose", "loses"));
         effect(g, MagicRuleEventAction.LoseAbility, "<it:AffectedPermanents> <Lose> <ability:GainedAbilities>");
         effect(g, MagicRuleEventAction.LoseAbility, "<it:AffectedPermanents> <Lose> <ability:GainedAbilities> <ueot:UntilEndOfTurn>");
         effect(g, MagicRuleEventAction.GainAbilityAlt, "<ueot:UntilEndOfTurn> , <it:AffectedPermanents> <Gain> <ability:GainedAbilities>");
@@ -492,7 +487,6 @@ final class EffectGrammar {
     }
 
     private static void becomes(final Grammar g) {
-        g.terminal("Become", CommonRules.words("become", "becomes"));
         for (final String abilities : new String[]{"", " with <ability:GainedAbilities>", " and gains <ability:GainedAbilities>"}) {
             g.rule("NewForm",
                 "<all:NewColors>" + abilities,
@@ -547,7 +541,6 @@ final class EffectGrammar {
 
     private static void combat(final Grammar g) {
         effect(g, MagicRuleEventAction.Fight, "<it:SelfOrThat> <Fight> <targets:Fought>");
-        g.terminal("Fight", CommonRules.words("fight", "fights"));
         g.labelled("Fought", EffectBuilder.Target.CHOICE, "<TargetPermanent>");
         effect(g, MagicRuleEventAction.RemoveFromCombat, "remove <permanents:AffectedPermanents> from combat");
         effect(g, MagicRuleEventAction.BecomeBlocked, "<permanents:AffectedPermanents> <Become> blocked");
@@ -633,7 +626,7 @@ final class EffectGrammar {
     }
 
     private static void library(final Grammar g) {
-        forPlayers(g, MagicRuleEventAction.Mill, "put", "puts", "<what:Milled>");
+        forPlayers(g, MagicRuleEventAction.Mill, "put", "<what:Milled>");
         g.rule("Milled",
             "the top card of <LibraryOwners> library into <LibraryOwners> graveyard",
             "the top <amount:AmountOrX> cards of <LibraryOwners> library into <LibraryOwners> graveyard"
@@ -669,11 +662,10 @@ final class EffectGrammar {
             "look at the top card of your library . you may put that card on the bottom of your library"
         );
 
-        final String until = "<players:AffectedPlayers> <Reveals> cards from the top of his or her library until he or she reveals ";
+        final String until = "<players:AffectedPlayers> <Reveal> cards from the top of his or her library until he or she reveals ";
         final String thenPut = " , then puts those cards into his or her graveyard";
         effect(g, MagicRuleEventAction.MillUntil, until + "<amount:An> <cardtype:SoughtType> card" + thenPut);
         effect(g, MagicRuleEventAction.MillUntil, until + "<amount:Amount> <cardtype:SoughtType> cards" + thenPut);
-        g.terminal("Reveals", CommonRules.words("reveal", "reveals"));
         g.rule("SoughtType", "<PermanentType>", "<SpellType>");
         effect(g, MagicRuleEventAction.ShuffleYourLibrary, "shuffle your library");
     }
@@ -762,7 +754,6 @@ final class EffectGrammar {
     }
 
     private static void damage(final Grammar g) {
-        g.terminal("Deal", CommonRules.words("deal", "deals"));
         effect(g, MagicRuleEventAction.DamageGroup, "<it:SelfOrThat> <Deal> <amount:AmountOrX> damage to <targets:Damaged>");
 
         final String deals = "<it:SelfOrThat> <Deal> ";

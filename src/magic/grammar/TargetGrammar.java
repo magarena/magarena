@@ -31,9 +31,8 @@ final class TargetGrammar {
         g.labelled("AffectedPlayers", EffectBuilder.Target.CHOICE, "target permanent");
         g.labelled("AffectedPlayers", EffectBuilder.Target.GROUP, "<EachPlayer>");
         g.rule("TargetsController",
-            "its controller", "that <Thing> controller", "its controller or that player", "that <Thing> controller or that player"
+            "its controller", "that <ThingsOwn> controller", "its controller or that player", "that <ThingsOwn> controller or that player"
         );
-        g.terminal("Thing", CommonRules.words("creature's", "permanent's", "artifact's", "land's", "enchantment's", "spell's"));
         g.rule("TargetPlayer", "target player", "target opponent", "target player who lost life this turn");
         g.rule("EachPlayer", "each player", "each opponent", "each other player", "defending player", "your opponents");
 
@@ -58,9 +57,8 @@ final class TargetGrammar {
         g.labelled("ItselfOnly", EffectBuilder.Target.SN, "sn");
         g.labelled("PermanentsOwn", EffectBuilder.Target.RN, "rn's");
         g.labelled("PermanentsOwn", EffectBuilder.Target.SN, "sn's");
-        g.labelled("PermanentsOwn", EffectBuilder.Target.CHOICE, "target <CreatureOrPermanents>");
-        g.labelled("PermanentsOwn", EffectBuilder.Target.GROUP, "each <CreatureOrPermanents>");
-        g.terminal("CreatureOrPermanents", CommonRules.words("creature's", "permanent's"));
+        g.labelled("PermanentsOwn", EffectBuilder.Target.CHOICE, "target <ThingsOwn>");
+        g.labelled("PermanentsOwn", EffectBuilder.Target.GROUP, "each <ThingsOwn>");
         g.rule("TargetWho", "target player", "target opponent");
 
         g.rule("TargetPermanent", "target <Targeted>", "another target <Targeted>");
