@@ -136,8 +136,8 @@ final class StaticGrammar {
 
     private static void changes(final Grammar g) {
         g.labelled("Clause", StaticBuilder.Clause.Changes, "<affected:Affected> <effect:Change>");
-        g.terminal("PT", Terminal.token(s -> s.matches("[+-][0-9]+/[+-][0-9]+"), "+1/+1", "-2/-0", "+0/+3"));
-        g.terminal("XPT", Terminal.token(s -> s.matches("[+-][x0]/[+-][x0]"), "+x/+x", "-x/-0"));
+        g.terminal("PT", Terminal.token(Terminal.matching("[+-][0-9]+/[+-][0-9]+"), "+1/+1", "-2/-0", "+0/+3"));
+        g.terminal("XPT", Terminal.token(Terminal.matching("[+-][x0]/[+-][x0]"), "+x/+x", "-x/-0"));
         g.terminal("Get", CommonRules.words("get", "gets"));
         g.terminal("Have", CommonRules.words("have", "has"));
         g.terminal("Quoted", Terminal.quoted("\"When SN dies, draw a card.\"", "\"{T}: Draw a card.\""));

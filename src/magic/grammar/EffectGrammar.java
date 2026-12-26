@@ -250,7 +250,7 @@ final class EffectGrammar {
         g.rule("NewTokens", "<TokenLook> tokens", "<TokenLook> tokens <TokenDetails>");
         g.rule("TokenLook", "<TokenBody>", "legendary <TokenBody>");
         g.rule("TokenBody", "<TokenKind>", "<BasePT> <TokenKind>");
-        g.terminal("BasePT", Terminal.token(s -> s.matches("[0-9]+/[0-9]+"), "1/1", "2/2", "0/1", "5/5"));
+        g.terminal("BasePT", Terminal.token(Terminal.matching("[0-9]+/[0-9]+"), "1/1", "2/2", "0/1", "5/5"));
         g.rule("TokenKind", "<TokenColors> <TokenTypes>", "<TokenColors> <TokenSubTypes> <TokenTypes>");
         g.rule("TokenColors", "colorless", "<Color>", "<Color> and <Color>", "<ListOfColors>");
         CommonRules.list(g, "ListOfColors", "Color", "and");
@@ -384,9 +384,9 @@ final class EffectGrammar {
 
     private static void pump(final Grammar g) {
         // either increases, decreases, or some of both
-        g.terminal("Increase", Terminal.token(s -> s.matches("\\+[0-9x]+/\\+[0-9x]+"), "+1/+1", "+3/+0", "+x/+x", "+x/+0"));
-        g.terminal("Decrease", Terminal.token(s -> s.matches("-[0-9x]+/-[0-9x]+"), "-1/-1", "-2/-0", "-x/-x"));
-        g.terminal("Mixed", Terminal.token(s -> s.matches("\\+[0-9x]+/-[0-9x]+|-[0-9x]+/\\+[0-9x]+"), "+2/-2", "-1/+1", "+x/-x"));
+        g.terminal("Increase", Terminal.token(Terminal.matching("\\+[0-9x]+/\\+[0-9x]+"), "+1/+1", "+3/+0", "+x/+x", "+x/+0"));
+        g.terminal("Decrease", Terminal.token(Terminal.matching("-[0-9x]+/-[0-9x]+"), "-1/-1", "-2/-0", "-x/-x"));
+        g.terminal("Mixed", Terminal.token(Terminal.matching("\\+[0-9x]+/-[0-9x]+|-[0-9x]+/\\+[0-9x]+"), "+2/-2", "-1/+1", "+x/-x"));
         pump(g, MagicRuleEventAction.Pump, "<pt:Increase>");
         pump(g, MagicRuleEventAction.Weaken, "<pt:Decrease>");
         pump(g, MagicRuleEventAction.ModPT, "<pt:Mixed>");

@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 
 /** A symbol that matches input directly, either one token or all of the remaining text. */
 final class Terminal {
@@ -16,6 +17,7 @@ final class Terminal {
     private final List<String> end;
     private final boolean cased;
     private final List<String> samples;
+    private final boolean vocabulary;
 
     private Terminal(final Predicate<String> aAccepts, final boolean aTail, final boolean aCased, final Collection<String> aSamples) {
         this(aAccepts, aTail, Collections.<String>emptyList(), aCased, aSamples);
@@ -28,11 +30,23 @@ final class Terminal {
         final boolean aCased,
         final Collection<String> aSamples
     ) {
+        this(aAccepts, aTail, aEnd, aCased, aSamples, false);
+    }
+
+    private Terminal(
+        final Predicate<String> aAccepts,
+        final boolean aTail,
+        final List<String> aEnd,
+        final boolean aCased,
+        final Collection<String> aSamples,
+        final boolean aVocabulary
+    ) {
         accepts = aAccepts;
         tail = aTail;
         end = aEnd;
         cased = aCased;
         samples = Arrays.asList(aSamples.toArray(new String[0]));
+        vocabulary = aVocabulary;
     }
 
     /** one token out of a fixed vocabulary, ignoring case */
@@ -41,7 +55,13 @@ final class Terminal {
         for (final String word : words) {
             lower.add(word.toLowerCase(Locale.ENGLISH));
         }
-        return new Terminal(lower::contains, false, false, lower);
+        return new Terminal(lower::contains, false, Collections.<String>emptyList(), false, lower, true);
+    }
+
+    /** accepts text that matches the regex as a whole */
+    static Predicate<String> matching(final String regex) {
+        final Pattern pattern = Pattern.compile(regex);
+        return s -> pattern.matcher(s).matches();
     }
 
     /** one token accepted by a predicate, which is given the token in lower case */
@@ -72,6 +92,11 @@ final class Terminal {
     /** examples of matching text, used to generate sentences */
     List<String> getSamples() {
         return samples;
+    }
+
+    /** true if the samples are all that it matches, each of them a token in lower case */
+    boolean isVocabulary() {
+        return vocabulary;
     }
 
     /** returns the token position after the match, or -1 if there is no match at start */

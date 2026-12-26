@@ -18,9 +18,9 @@ final class CostGrammar {
 
         // not {T} and {Q}, which are costs of their own
         g.terminal("Mana", Terminal.token(
-            s -> s.matches("(\\{([0-9]+|[wubrgcxs]|[2wubrg]/[wubrgp])\\})+"), "{0}", "{2}{R}", "{X}", "{G/W}"
+            Terminal.matching("(\\{([0-9]+|[wubrgcxs]|[2wubrg]/[wubrgp])\\})+"), "{0}", "{2}{R}", "{X}", "{G/W}"
         ));
-        g.terminal("Energy", Terminal.token(s -> s.matches("(\\{e\\})+"), "{E}", "{E}{E}{E}"));
+        g.terminal("Energy", Terminal.token(Terminal.matching("(\\{e\\})+"), "{E}", "{E}{E}{E}"));
         cost(g, MagicCostEvent.PayMana, "<manacost:Mana>", "pay <manacost:Mana>");
         cost(g, MagicCostEvent.PayLife, "pay <number:Number> life");
         cost(g, MagicCostEvent.PayEnergy, "pay <energy:Energy>");

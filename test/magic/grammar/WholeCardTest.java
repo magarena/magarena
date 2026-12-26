@@ -162,7 +162,7 @@ public class WholeCardTest {
     private static MagicCardDefinition loadWithRegex(
         final File script, final String abilities, final String effect, final List<Script> groovy
     ) throws Exception {
-        return load("false", script, abilities, effect, groovy);
+        return load("regex", script, abilities, effect, groovy);
     }
 
     private static MagicCardDefinition loadWithRegex(final File script, final String abilities, final String effect) throws Exception {
@@ -172,7 +172,7 @@ public class WholeCardTest {
     private static MagicCardDefinition loadWithGrammar(
         final File script, final String abilities, final String effect, final List<Script> groovy
     ) throws Exception {
-        return load("true", script, abilities, effect, groovy);
+        return load("earley", script, abilities, effect, groovy);
     }
 
     private static MagicCardDefinition loadWithGrammar(final File script, final String abilities, final String effect) throws Exception {
@@ -183,12 +183,12 @@ public class WholeCardTest {
     private static MagicCardDefinition load(
         final String grammar, final File script, final String abilities, final String effect, final List<Script> groovy
     ) throws Exception {
-        final String before = System.getProperty("grammar", "false");
-        System.setProperty("grammar", grammar);
+        final String before = System.getProperty(RulesText.OPTION, "regex");
+        System.setProperty(RulesText.OPTION, grammar);
         try {
             return load(script, abilities, effect, groovy);
         } finally {
-            System.setProperty("grammar", before);
+            System.setProperty(RulesText.OPTION, before);
         }
     }
 

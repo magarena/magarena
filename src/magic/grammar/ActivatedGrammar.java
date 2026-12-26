@@ -25,7 +25,7 @@ final class ActivatedGrammar {
 
         mana(g);
 
-        g.terminal("Loyalty", Terminal.token(s -> s.matches("[+\u2212]?[0-9]+"), "+1", "0", "\u22123"));
+        g.terminal("Loyalty", Terminal.token(Terminal.matching("[+\u2212]?[0-9]+"), "+1", "0", "\u22123"));
         g.labelled(START, ActivatedBuilder.Kind.Loyalty, "<Loyalty> : <effect:Effects>");
     }
 
@@ -33,7 +33,7 @@ final class ActivatedGrammar {
         g.labelled(START, ActivatedBuilder.Kind.Mana, "<costs:Costs> : add <mana:ManaChoice> .");
         g.labelled(START, ActivatedBuilder.Kind.Mana, "<costs:Costs> : add <mana:ManaChoice> . <limits:Limits>");
         g.labelled(START, ActivatedBuilder.Kind.Mana, "<costs:Costs> : add <mana:ManaChoice> . <also:SideEffect> .");
-        g.terminal("OneMana", Terminal.token(s -> s.matches("\\{[wubrgc]\\}"), "{W}", "{C}"));
+        g.terminal("OneMana", Terminal.token(Terminal.matching("\\{[wubrgc]\\}"), "{W}", "{C}"));
         g.rule("ManaChoice",
             "<OneMana>", "<OneMana> or <OneMana>", "<OneMana> , <OneMana> , or <OneMana>", "one mana of any color"
         );

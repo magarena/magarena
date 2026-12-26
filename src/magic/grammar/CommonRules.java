@@ -86,16 +86,16 @@ final class CommonRules {
             "shroud", "intimidate", "wither", "skulk", "flanking", "flash", "undying", "persist", "exalted", "extort",
             "melee", "myriad", "dethrone", "modular", "fading", "plainswalk", "islandwalk", "swampwalk", "mountainwalk", "forestwalk"
         ));
-        g.terminal("Number", Terminal.token(s -> s.matches("[0-9]+"), "0", "3", "20"));
+        g.terminal("Number", Terminal.token(Terminal.matching("[0-9]+"), "0", "3", "20"));
         g.terminal("Count", words("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
             "eleven", "twelve", "thirteen", "fourteen", "fifteen", "twenty"));
         g.terminal("CounterType", Terminal.token(
-            s -> s.matches("[+-][0-9]+/[+-][0-9]+|[a-z]+"), "+1/+1", "-1/-1", "ice", "loyalty"
+            Terminal.matching("[+-][0-9]+/[+-][0-9]+|[a-z]+"), "+1/+1", "-1/-1", "ice", "loyalty"
         ));
         g.terminal("Pronoun", words("it", "him", "her"));
         // proper names keep their capitals, which tells them apart from the rest of the sentence
         g.terminal("NameWord", Terminal.cased(
-            s -> s.matches("[A-Z].*|of|the"), "Biovisionary", "Eight-and-a-Half-Tails", "Kookus"
+            Terminal.matching("[A-Z].*|of|the"), "Biovisionary", "Eight-and-a-Half-Tails", "Kookus"
         ));
     }
 
