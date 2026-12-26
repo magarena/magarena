@@ -190,6 +190,19 @@ public class ExplicitMeaningTest {
     public void refusesToGiveStaticAbility() {
         assertRefused("Creature", "Sliver", "All Slivers have \"SN gets +1/+1 as long as you control a Swamp.\"", "static ability");
         assertLoaded("Creature", "Sliver", "All Slivers have \"{B}: Regenerate this permanent.\"");
+
+        final String bonus = "\"SN gets +1/+1 as long as you control a Swamp.\"";
+        for (final String effect : new String[]{
+            "target creature gains " + bonus + " until end of turn.",
+            "until end of turn, target creature gains " + bonus,
+            "target creature gets +1/+1 and gains " + bonus + " until end of turn.",
+            "SN becomes a 1/1 Elf creature with " + bonus + " until end of turn."
+        }) {
+            assertRefused("Creature", "Elf", "{T}: " + effect, "static ability");
+            assertLoaded("Creature", "Elf", "{T}: " + effect.replace(bonus, "\"{B}: Regenerate this permanent.\""));
+        }
+        // an emblem can have it
+        assertLoaded("Creature", "Elf", "{T}: You get an emblem with \"Creatures you control get +1/+1.\"");
     }
 
     private static MagicCardDefinition card(final String type, final String subType) {

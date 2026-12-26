@@ -34,7 +34,13 @@ public interface RuleMatch {
 
     /** creates the abilities listed in a part of the matched text, in the same way as the text was matched */
     default MagicAbilityList createAbilities(final String text) {
-        return parser().abilities(text);
+        final MagicAbilityList abilityList = parser().abilities(text);
+        return isEmblem() ? abilityList : abilityList.requireNoStatics(text);
+    }
+
+    /** whether the matched text gives an emblem, not counting one in a quoted ability */
+    default boolean isEmblem() {
+        return group().matches("(?i)[^\"]* an emblem with .*");
     }
 
     /** creates the amount that a part of the matched text stands for, one if it is null or empty */

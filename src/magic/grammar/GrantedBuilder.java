@@ -39,17 +39,11 @@ final class GrantedBuilder {
         return PARSER.parse(text);
     }
 
-    /**
-     * The abilities that permanents have, in the same order as in the text. Throws ScriptParseException for
-     * "SN gets +1/+1", as permanents only use the static abilities of their card, so this would have no effect.
-     */
+    /** The abilities that permanents have, in the same order as in the text. */
     static MagicAbilityList build(final ParseTree abilities) {
         final MagicAbilityList list = new MagicAbilityList();
         addAll(abilities, list);
-        if (list.hasStatics()) {
-            throw new ScriptParseException("permanents can not be given the static ability in \"" + abilities.getText() + "\"");
-        }
-        return list;
+        return list.requireNoStatics(abilities.getText());
     }
 
     private static void addAll(final ParseTree abilities, final MagicAbilityStore store) {

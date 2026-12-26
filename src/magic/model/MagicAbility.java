@@ -2142,7 +2142,7 @@ public enum MagicAbility {
     }
 
     public static MagicAbilityList getAbilityList(final String names) {
-        return RulesText.parser().abilities(names);
+        return RulesText.parser().abilities(names).requireNoStatics(names);
     }
 
     public static Set<MagicAbility> of(final MagicAbility first, MagicAbility... rest) {

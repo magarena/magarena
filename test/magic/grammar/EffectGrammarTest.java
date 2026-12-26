@@ -156,8 +156,8 @@ public class EffectGrammarTest {
     @Test
     public void quotedAbilityIsSameAsRegex() {
         for (final String text : Arrays.asList(
-            "Target creature gains \"Other creatures you control get +1/+1.\" until end of turn.",
-            "Target creature gains \"Creatures you control have flying.\" until end of turn.",
+            "You get an emblem with \"Other creatures you control get +1/+1.\"",
+            "Target creature gains \"Whenever SN attacks, draw a card.\" until end of turn.",
             "Creatures you control gain \"{T}: Draw a card.\" and flying until end of turn.",
             "You get an emblem with \"At the beginning of your upkeep, draw a card.\" and \"Creatures you control have haste.\""
         )) {

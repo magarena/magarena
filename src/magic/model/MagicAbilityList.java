@@ -4,6 +4,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Set;
 
+import magic.exception.ScriptParseException;
 import magic.model.action.AddStaticAction;
 import magic.model.action.AddTriggerAction;
 import magic.model.event.MagicActivation;
@@ -35,9 +36,15 @@ public class MagicAbilityList implements MagicAbilityStore {
         }
     }
 
-    /** these only have an effect if they are given to a player, as an emblem */
-    public boolean hasStatics() {
-        return !statics.isEmpty();
+    /**
+     * To be called for what is given to permanents, returns this list. Throws ScriptParseException for abilities such as
+     * "SN gets +1/+1", as permanents only use the static abilities of their card, so these would have no effect.
+     */
+    public MagicAbilityList requireNoStatics(final String text) {
+        if (!statics.isEmpty()) {
+            throw new ScriptParseException("permanents can not be given the static ability in \"" + text + "\"");
+        }
+        return this;
     }
 
     public MagicAbility getFirst() {
