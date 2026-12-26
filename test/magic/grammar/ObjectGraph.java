@@ -200,7 +200,7 @@ final class ObjectGraph {
         return obj == null ? "null" : obj.getClass().getName();
     }
 
-    private static List<Field> fields(final Class<?> type) {
+    static List<Field> fields(final Class<?> type) {
         return FIELDS.computeIfAbsent(type, k -> {
             final List<Field> fields = new ArrayList<>();
             for (Class<?> c = k; c != null && c != Object.class; c = c.getSuperclass()) {

@@ -66,7 +66,7 @@ public class ScriptTextTest {
     @Test
     public void abilityIsSameAsRegex() {
         assertSame(Kind.Abilities, 5, RulesText.REGEX::abilities, GrantedBuilder::buildOrThrow);
-        assertSame(Kind.Activation, 2, text -> MagicPermanentActivation.create(RulesText.REGEX, text), text -> {
+        assertSame(Kind.Activation, 1, text -> MagicPermanentActivation.create(RulesText.REGEX, text), text -> {
             final MagicCardDefinition card = GrammarTesting.viaGrammar(text);
             return card.getActivations().iterator().next();
         });

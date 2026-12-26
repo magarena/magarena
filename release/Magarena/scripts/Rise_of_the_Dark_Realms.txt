@@ -4,6 +4,6 @@ value=3.625
 rarity=M
 type=Sorcery
 cost={7}{B}{B}
+effect=Put all creature cards from all graveyards onto the battlefield under your control.
 timing=main
-requires_groovy_code
 oracle=Put all creature cards from all graveyards onto the battlefield under your control.

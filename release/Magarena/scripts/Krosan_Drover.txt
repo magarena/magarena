@@ -6,6 +6,6 @@ type=Creature
 subtype=Elf
 cost={3}{G}
 pt=2/2
-requires_groovy_code
+ability=Creature spells you cast with converted mana cost 6 or greater cost {2} less to cast.
 timing=main
 oracle=Creature spells you cast with converted mana cost 6 or greater cost {2} less to cast.

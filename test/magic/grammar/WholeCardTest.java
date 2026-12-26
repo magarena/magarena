@@ -1,6 +1,7 @@
 package magic.grammar;
 
 import static magic.grammar.GrammarTesting.assertNone;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -61,8 +62,8 @@ public class WholeCardTest {
         int cards = 0;
         int groovyCards = 0;
         for (final File script : GrammarTesting.SCRIPTS.listFiles((dir, name) -> name.endsWith(".txt"))) {
-            final String ability = FileIO.toProp(script).getProperty("ability");
-            final String effect = FileIO.toProp(script).getProperty("effect");
+            final String ability = OnlyInGrammar.removeFrom(FileIO.toProp(script).getProperty("ability"));
+            final String effect = OnlyInGrammar.removeFrom(FileIO.toProp(script).getProperty("effect"));
             final List<Script> groovy = compileGroovy(script);
             final String diff = diff(loadWithRegex(script, ability, effect, groovy), loadWithGrammar(script, ability, effect, groovy));
             if (diff != null) {
@@ -87,6 +88,18 @@ public class WholeCardTest {
             }
         }
         assertNone("not unique", failures);
+    }
+
+    /** Such a card is loaded by the game, see everyCardIsBuiltWithoutRegex. */
+    @Test
+    public void onlyListedTextIsNotReadByRegex() {
+        for (final String card : OnlyInGrammar.CARDS) {
+            assertFalse(card + " does not have to be listed", OnlyInGrammar.getTexts(card).isEmpty());
+        }
+        for (final String text : OnlyInGrammar.getTexts()) {
+            final int parses = AbilityGrammar.parse(text).size() + EffectBuilder.parse(text).size();
+            assertTrue(parses + " for " + text, parses == 1);
+        }
     }
 
     @Test
@@ -132,7 +145,9 @@ public class WholeCardTest {
         final List<String> keeps = new ArrayList<>();
         for (final File script : GrammarTesting.SCRIPTS.listFiles((dir, name) -> name.endsWith(".txt"))) {
             final Properties properties = FileIO.toProp(script);
-            final MagicCardDefinition card = loadWithRegex(
+            final boolean isOnlyInGrammar = OnlyInGrammar.CARDS.contains(script.getName().replace(".txt", ""));
+            final MagicCardDefinition card = load(
+                isOnlyInGrammar ? RulesText.GRAMMAR : RulesText.REGEX,
                 script, properties.getProperty("ability"), properties.getProperty("effect"), compileGroovy(script)
             );
             final String name = script.getName() + " ";
@@ -257,6 +272,8 @@ public class WholeCardTest {
         final MagicCardDefinition card = (MagicCardDefinition)toCard.invoke(null, script, false);
         // Groovy code comes before the abilities, as in the game
         card.setRequiresGroovy(null);
+        card.setAbilityProperty(null);
+        card.setEffectProperty(null);
         card.loadAbilities();
         for (final Script code : groovy) {
             for (final Object change : (List<?>)code.run()) {

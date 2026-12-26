@@ -137,7 +137,7 @@ final class GrammarTesting {
         return MagicRuleEventAction.renameThisThat(text).equals(text);
     }
 
-    /** Every distinct ability of a card script. */
+    /** Every distinct ability of a card script, without those that are {@link OnlyInGrammar}. */
     static Set<String> loadAbilities() {
         // effects that create tokens load the script of the token
         System.setProperty("magarena.dir", "release");
@@ -149,6 +149,7 @@ final class GrammarTesting {
                 }
             }
         }
+        abilities.removeAll(OnlyInGrammar.getTexts());
         return abilities;
     }
 
@@ -177,7 +178,7 @@ final class GrammarTesting {
         final Set<String> effects = new TreeSet<>();
         for (final File file : SCRIPTS.listFiles((dir, name) -> name.endsWith(".txt"))) {
             final String effect = FileIO.toProp(file).getProperty("effect");
-            if (effect != null) {
+            if (effect != null && !OnlyInGrammar.getTexts().contains(effect)) {
                 addEffect(effect, effects);
             }
         }

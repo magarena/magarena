@@ -1,0 +1,95 @@
+package magic.grammar;
+
+import java.io.File;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Properties;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
+
+import magic.data.CardProperty;
+import magic.model.MagicCardDefinition;
+import magic.utility.FileIO;
+
+/**
+ * Rules text that the regex can not read, so that there is nothing to compare it with. Any other text of a card script has
+ * to mean the same to both. These cards had Groovy code before, which was compared by hand with what
+ * {@link ObjectGraphPrinter} prints for their text.
+ */
+final class OnlyInGrammar {
+
+    static final List<String> CARDS = Arrays.asList(
+        "Avatar_of_Fury",
+        "Avatar_of_Will",
+        "Emrakul_s_Influence",
+        "Eye_of_Ugin",
+        "Granulate",
+        "Hour_of_Devastation",
+        "Krosan_Drover",
+        "Kumena_s_Speaker",
+        "Liliana_Vess",
+        "Pallid_Mycoderm",
+        "Rise_of_the_Dark_Realms",
+        "Unyaro_Griffin",
+        "Vile_Manifestation",
+        "Wandering_Fumarole",
+        "Warden_of_Evos_Isle"
+    );
+
+    private static final String SEPARATOR = "\\s*;\\s*";
+
+    private static Set<String> texts;
+
+    private OnlyInGrammar() {}
+
+    /** All abilities and effects of these cards that the regex can not read. */
+    static synchronized Set<String> getTexts() {
+        if (texts == null) {
+            // the regex loads the scripts of tokens
+            System.setProperty("magarena.dir", "release");
+            texts = new TreeSet<>();
+            for (final String card : CARDS) {
+                texts.addAll(getTexts(card));
+            }
+        }
+        return texts;
+    }
+
+    static Set<String> getTexts(final String card) {
+        final Properties script = FileIO.toProp(new File(GrammarTesting.SCRIPTS, card + ".txt"));
+        final Set<String> unread = new TreeSet<>();
+        for (final String ability : script.getProperty("ability", "").split(SEPARATOR)) {
+            if (!ability.isEmpty() && !isRead(() -> CardProperty.LOAD_ABILITY.setProperty(new MagicCardDefinition(), ability))) {
+                unread.add(ability);
+            }
+        }
+        final String effect = script.getProperty("effect");
+        if (effect != null && !isRead(() -> RulesText.REGEX.effect(effect))) {
+            unread.add(effect);
+        }
+        return unread;
+    }
+
+    private static boolean isRead(final Runnable reader) {
+        return GrammarTesting.with(RulesText.REGEX, () -> {
+            try {
+                reader.run();
+                return true;
+            } catch (final RuntimeException ex) {
+                return false;
+            }
+        });
+    }
+
+    /** What is left of the abilities or effect of a card, or null if that is nothing. */
+    static String removeFrom(final String property) {
+        if (property == null || getTexts().contains(property)) {
+            return null;
+        }
+        final String left = Arrays.stream(property.split(SEPARATOR))
+            .filter(text -> !getTexts().contains(text))
+            .collect(Collectors.joining(";"));
+        return left.isEmpty() ? null : left;
+    }
+}

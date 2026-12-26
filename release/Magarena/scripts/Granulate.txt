@@ -5,6 +5,6 @@ rarity=R
 type=Sorcery
 cost={2}{R}{R}
 ability=Cast SN with AI only if an opponent controls an artifact.
+effect=Destroy each nonland artifact with converted mana cost 4 or less.
 timing=main
-requires_groovy_code
 oracle=Destroy each nonland artifact with converted mana cost 4 or less.
