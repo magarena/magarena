@@ -13,6 +13,7 @@ import magic.model.MagicManaCost;
 import magic.model.MagicPayedCost;
 import magic.model.MagicPermanent;
 import magic.model.MagicSource;
+import magic.model.ValueHash;
 import magic.model.action.PlayCardAction;
 import magic.model.action.PutItemOnStackAction;
 import magic.model.action.RemoveCardAction;
@@ -208,17 +209,13 @@ public class MagicHandCastActivation extends MagicActivation<MagicCard> implemen
             public MagicEvent getEvent(final MagicCardOnStack cardOnStack,final MagicPayedCost payedCost) {
                 final MagicEvent ev = cardDef.getCardEvent().getEvent(cardOnStack, payedCost);
 
-                final MagicEventAction awaken = (final MagicGame game, final MagicEvent event) -> {
-                    ev.getEventAction().executeEvent(game, event);
-                    game.addEvent(new MagicAwakenEvent(event.getSource(), event.getPlayer(), n));
-                };
                 return new MagicEvent(
                     ev.getSource(),
                     ev.getPlayer(),
                     ev.getChoice(),
                     ev.getTargetPicker(),
                     ev.getRef(),
-                    awaken,
+                    new AwakenAction(ev.getEventAction(), n),
                     ev.getDescription() + " Awaken " + n + "."
                 );
             }
@@ -237,5 +234,26 @@ public class MagicHandCastActivation extends MagicActivation<MagicCard> implemen
                 );
             }
         };
+    }
+
+    private static final class AwakenAction implements MagicEventAction {
+        private final MagicEventAction effect;
+        private final int amount;
+
+        AwakenAction(final MagicEventAction aEffect, final int aAmount) {
+            effect = aEffect;
+            amount = aAmount;
+        }
+
+        @Override
+        public void executeEvent(final MagicGame game, final MagicEvent event) {
+            effect.executeEvent(game, event);
+            game.addEvent(new MagicAwakenEvent(event.getSource(), event.getPlayer(), amount));
+        }
+
+        @Override
+        public int hashCode() {
+            return ValueHash.of(this);
+        }
     }
 }
