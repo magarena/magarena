@@ -158,9 +158,11 @@ final class StaticGrammar {
             g.rule("BasicLand", land);
             g.rule("BasicLands", land.equals("plains") ? land : land + "s");
         }
+        // and these also replace its other card types
+        g.rule("OnlyBasicLand", "<BasicLand> land", "<NewColors> <BasicLand> land");
         CommonRules.list(g, "ListOfBasicLands", "BasicLand", "and");
         for (final String one : new String[]{"<wordrun:Attached>", "<wordrun:EachInGroup>"}) {
-            g.rule("Is", one + " is <An> <all:BasicLand>", one + " is <An> <all:ListOfBasicLands>");
+            g.rule("Is", one + " is <An> <all:BasicLand>", one + " is <An> <all:ListOfBasicLands>", one + " is <An> <all:OnlyBasicLand>");
         }
         g.rule("Is", "<wordrun:SeveralInGroup> are <all:BasicLands>");
         // like NewKind, these already have a type

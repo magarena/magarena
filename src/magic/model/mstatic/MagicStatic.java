@@ -267,11 +267,30 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         };
     }
 
-    /** Lands become other basic lands: they lose their land types and abilities, and have the mana abilities of the new types. */
-    public static List<MagicStatic> genBasicLandStatics(final MagicTargetFilter<MagicPermanent> affected, final Set<MagicSubType> basicLandTypes) {
+    /**
+     * Lands become other basic lands: they lose their land types and abilities, and have the mana abilities of the new types.
+     * If isOnlyLand they also lose their other card types, but not supertypes such as legendary.
+     */
+    public static List<MagicStatic> genBasicLandStatics(
+        final MagicTargetFilter<MagicPermanent> affected,
+        final Set<MagicSubType> basicLandTypes,
+        final boolean isOnlyLand
+    ) {
+        int mask = 0;
+        for (final MagicType supertype : MagicType.SUPERTYPES) {
+            mask |= supertype.getMask();
+        }
+        final int supertypes = mask;
         final MagicStatic type = new MagicStatic(MagicLayer.Type, affected) {
             @Override
+            public int getTypeFlags(final MagicPermanent permanent, final int flags) {
+                return isOnlyLand ? flags & supertypes | MagicType.Land.getMask() : flags;
+            }
+            @Override
             public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
+                if (isOnlyLand) {
+                    flags.clear();
+                }
                 flags.removeAll(MagicSubType.ALL_LANDS);
                 flags.addAll(basicLandTypes);
             }

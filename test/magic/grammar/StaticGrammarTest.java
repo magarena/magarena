@@ -184,6 +184,8 @@ public class StaticGrammarTest {
             "Nonbasic lands are Mountains.",
             "Lands you control are Plains.",
             "Enchanted land is an Island.",
+            "Enchanted permanent is a Forest land.",
+            "Enchanted permanent is a colorless Forest land.",
             "Enchanted land is a Mountain, Forest, and Plains.",
             "Creatures you control are Slivers in addition to their other creature types.",
             "All Goblins are black and are Zombies in addition to their other creature types.",

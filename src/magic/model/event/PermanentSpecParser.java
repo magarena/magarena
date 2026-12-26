@@ -123,21 +123,20 @@ public class PermanentSpecParser {
         }
     }
 
-    /** Such as "Plains", the only types that replace others. */
+    /** Such as "Plains" or "Forest land", the only types that replace others. */
     private boolean isOnlyBasicLand() {
-        return !additionTo && pt == null && colors == null && abilities == null &&
-            types.isEmpty() && !subTypes.isEmpty() && MagicSubType.ALL_BASIC_LANDS.containsAll(subTypes);
+        return !additionTo && pt == null && abilities == null &&
+            (types.isEmpty() || isOnlyLand()) && !subTypes.isEmpty() && MagicSubType.ALL_BASIC_LANDS.containsAll(subTypes);
+    }
+
+    private boolean isOnlyLand() {
+        return types.equals(Collections.singleton(MagicType.Land));
     }
 
     /** For as long as they are affected by the card. */
     public void addStatics(final MagicAbilityStore card, final MagicTargetFilter<MagicPermanent> affected) {
-        if (isOnlyBasicLand()) {
-            for (final MagicStatic mstatic : MagicStatic.genBasicLandStatics(affected, subTypes)) {
-                card.add(mstatic);
-            }
-            return;
-        }
-        if (!additionTo && !(types.isEmpty() && subTypes.isEmpty())) {
+        final boolean isBasicLand = isOnlyBasicLand();
+        if (!additionTo && !isBasicLand && !(types.isEmpty() && subTypes.isEmpty())) {
             throw new ScriptParseException("unsupported loss of other types");
         }
         if (pt != null) {
@@ -149,6 +148,12 @@ public class PermanentSpecParser {
                 flags |= color.getMask();
             }
             card.add(MagicStatic.genColorStatic(affected, flags, additionTo));
+        }
+        if (isBasicLand) {
+            for (final MagicStatic mstatic : MagicStatic.genBasicLandStatics(affected, subTypes, isOnlyLand())) {
+                card.add(mstatic);
+            }
+            return;
         }
         if (!types.isEmpty()) {
             int flags = 0;
