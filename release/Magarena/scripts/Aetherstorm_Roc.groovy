@@ -1,51 +1,39 @@
-def action = {
-    final MagicGame game, final MagicEvent event ->
-    if (event.isYes()) {
-        game.doAction(new ChangeCountersAction(event.getPlayer(), event.getPlayer(), MagicCounterType.Energy, -2));
-        game.doAction(new ChangeCountersAction(event.getPlayer(), event.getPermanent(), MagicCounterType.PlusOne, 1));
-        final MagicPermanent target = event.getRefPermanent();
-        if (target.isValid()) {
-            game.doAction(new TapAction(target));
-        }
-    }
+def cost = {
+    final MagicSource source, final MagicPlayer player ->
+    return new MagicPayEnergyEvent(source, player, 2);
 }
 
 [
     new ThisAttacksTrigger() {
         @Override
         public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent, final MagicPermanent attacker) {
-            return new MagicEvent(
-                permanent,
-                new MagicMayChoice("Choose target creature defending player controls?", TARGET_CREATURE_YOUR_OPPONENT_CONTROLS),
-                this,
-                "PN may\$ choose target creature defending player controls\$."
-            );
+            return cost(permanent, permanent.getController()).isSatisfied() ?
+                new MagicEvent(
+                    permanent,
+                    new MagicOrChoice(
+                        TARGET_CREATURE_YOUR_OPPONENT_CONTROLS,
+                        MagicChoice.NONE,
+                        MagicChoice.NONE
+                    ),
+                    this,
+                    "Choose one\$ — (1) Pay {E}{E}, put a +1/+1 counter on SN and tap target creature defending player controls\$. " +
+                    "(2) Pay {E}{E} and put a +1/+1 counter on SN. " +
+                    "(3) Don't pay."
+                ):
+                MagicEvent.NONE;
         }
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            if (event.getPlayer().getCounters(MagicCounterType.Energy) >= 2) {
-                if (event.isYes()) {
+            final MagicEvent costEvent = cost(event.getSource(), event.getPlayer());
+            if ((event.isMode(1) || event.isMode(2)) && costEvent.isSatisfied()) {
+                game.addEvent(costEvent);
+                game.doAction(new ChangeCountersAction(event.getPlayer(), event.getPermanent(), MagicCounterType.PlusOne, 1));
+                if (event.isMode(1)) {
                     event.processTargetPermanent(game, {
-                        game.addEvent(new MagicEvent(
-                            event.getSource(),
-                            new MagicMayChoice("Pay {E}{E}?"),
-                            it,
-                            action,
-                            "PN may\$ pay {E}{E}. If PN does, put a +1/+1 counter on SN " +
-                            "and tap RN."
-                        ));
+                        game.doAction(new TapAction(it));
                     });
-                } else {
-                    game.addEvent(new MagicEvent(
-                        event.getSource(),
-                        new MagicMayChoice("Pay {E}{E}?"),
-                        MagicPermanent.NONE,
-                        action,
-                        "PN may\$ pay {E}{E}. If PN does, put a +1/+1 counter on SN."
-                    ));
                 }
             }
         }
     }
 ]
-

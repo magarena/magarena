@@ -233,6 +233,13 @@ public class MagicTargetFilterFactory {
 
     public static final MagicStackFilterImpl NONBLACK_SPELL = spellNon(MagicColor.Black);
 
+    public static final MagicStackFilterImpl BOLAS_PLANESWALKER_SPELL = new MagicStackFilterImpl() {
+        @Override
+        public boolean accept(final MagicSource source, final MagicPlayer player, final MagicItemOnStack itemOnStack) {
+            return itemOnStack.isSpell(MagicType.Planeswalker) && itemOnStack.isSpell(MagicSubType.Bolas);
+        }
+    };
+
     public static final MagicStackFilterImpl NONFAERIE_SPELL = new MagicStackFilterImpl() {
         @Override
         public boolean accept(final MagicSource source, final MagicPlayer player, final MagicItemOnStack itemOnStack) {
@@ -2696,6 +2703,7 @@ public class MagicTargetFilterFactory {
         add("blue, black, or red spell", BLUE_OR_BLACK_OR_RED_SPELL);
         add("white, blue, black, or red spell", WHITE_OR_BLUE_OR_BLACK_OR_RED_SPELL);
         add("non-Faerie spell", NONFAERIE_SPELL);
+        add("Bolas planeswalker spell", BOLAS_PLANESWALKER_SPELL);
         add("blue spell during your turn", BLUE_SPELL_YOUR_TURN);
         add("blue or black spell during your turn", BLUE_OR_BLACK_SPELL_YOUR_TURN);
         add("instant or sorcery spell", INSTANT_OR_SORCERY_SPELL);
@@ -2756,6 +2764,7 @@ public class MagicTargetFilterFactory {
         "targets",
         "locus",
         "counters",
+        "bolas",
     };
 
     // a word that is not in a keyword, such as "madness" or "protection from colored spells", which is matched as a whole
