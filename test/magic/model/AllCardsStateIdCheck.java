@@ -7,6 +7,7 @@ import java.io.File;
 import java.lang.management.ManagementFactory;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -15,14 +16,18 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import org.codehaus.groovy.runtime.ConversionHandler;
 import org.junit.Test;
@@ -33,20 +38,37 @@ import groovy.lang.Reference;
 import groovy.lang.Script;
 import magic.data.CardDefinitions;
 import magic.data.GeneralConfig;
+import magic.model.action.AttachAction;
 import magic.model.action.ChangeCountersAction;
+import magic.model.action.ChangeLifeAction;
+import magic.model.action.ChangeStateAction;
+import magic.model.action.LoseGameAction;
 import magic.model.action.MoveCardAction;
 import magic.model.action.PlayCardFromStackAction;
+import magic.model.action.RemoveFromPlayAction;
+import magic.model.action.SacrificeAction;
+import magic.model.action.SetBlockerAction;
 import magic.model.action.StackResolveAction;
 import magic.model.choice.MagicChoice;
 import magic.model.choice.MagicFromCardListChoice;
 import magic.model.event.MagicActivation;
+import magic.model.event.MagicCardAbilityActivation;
 import magic.model.event.MagicEvent;
 import magic.model.event.MagicEventAction;
+import magic.model.event.MagicHandCastActivation;
+import magic.model.event.MagicManaActivation;
+import magic.model.event.MagicMorphActivation;
+import magic.model.event.MagicPayManaCostEvent;
 import magic.model.event.MagicPermanentActivation;
+import magic.model.event.MagicSuspendActivation;
 import magic.model.stack.MagicCardOnStack;
 import magic.model.stack.MagicItemOnStack;
+import magic.model.target.MagicTarget;
+import magic.model.target.MagicTargetFilter;
+import magic.model.trigger.MagicCounterChangeTriggerData;
 import magic.model.trigger.MagicLifeChangeTriggerData;
 import magic.model.trigger.MagicTrigger;
+import magic.model.trigger.MagicTriggerType;
 import magic.test.TestGameBuilder;
 import magic.utility.MagicSystem;
 
@@ -58,6 +80,9 @@ import magic.utility.MagicSystem;
  * <li>Effects of a card with the same id keep the same values, as otherwise the AI takes one for the other.</li>
  * <li>An effect does not keep an object of the game, as it is then not the one in the copy that the AI plays.</li>
  * </ul>
+ * Conditions of triggers and costs of abilities are not checked, so that an effect is made without what it needs in a
+ * game. If something still has no effect then it is listed, as nothing is known about it.
+ * <p>
  * This is not one of the tests of "ant test" as it keeps most of the computer busy. Run it with "ant test-cards". It uses
  * several processes, as there is one game at a time in each. Set their number with -Dprocesses=N.
  */
@@ -67,10 +92,14 @@ public class AllCardsStateIdCheck {
     private static final int MINUTES = 20;
     private static final int MAX_STEPS = 14;
     private static final int MAX_DEPTH = 9;
-    private static final int BOARDS = 2;
+    private static final int BOARDS = 3;
     private static final long SEED = 77;
 
     private static final String PROBLEM = "PROBLEM ";
+    private static final String MADE = "MADE ";
+    private static final String DIRECT = "DIRECT ";
+    private static final String NOT_MADE = "NOT MADE ";
+    private static final String SEPARATOR = "|";
     private static final String DONE = "DONE ";
 
     // counts that a process reports
@@ -79,8 +108,15 @@ public class AllCardsStateIdCheck {
     private static final int EFFECTS = 2;
     private static final int EXCEPTIONS = 3;
 
+    /** These only answer yes or no and do not have an effect. */
+    private static final Set<MagicTriggerType> ONLY_ACCEPT = EnumSet.of(
+        MagicTriggerType.Protection, MagicTriggerType.CannotBeBlocked, MagicTriggerType.CantBlock
+    );
+
     private final Set<String> problems = new TreeSet<>();
     private final Map<String, String> keptById = new HashMap<>();
+    private final Map<String, String> outcomes = new TreeMap<>();
+    private final Set<Long> ran = new HashSet<>();
     private final int[] counts = new int[4];
 
     private MagicGame game;
@@ -88,6 +124,7 @@ public class AllCardsStateIdCheck {
     private MagicPlayer opponent;
     private MagicPermanent giant;
     private MagicPermanent opponentsGiant;
+    private MagicPayedCost payedCost;
     private long nextId;
 
     @Test
@@ -97,6 +134,8 @@ public class AllCardsStateIdCheck {
         final List<File> outputs = new ArrayList<>();
         final Set<String> found = new TreeSet<>();
         final int[] sum = new int[4];
+        final Map<String, Integer> tried = new HashMap<>();
+        final Map<String, Set<String>> gaps = new TreeMap<>();
         try {
             for (int i = 0; i < processes; i++) {
                 final File output = File.createTempFile("cards", ".txt");
@@ -124,6 +163,17 @@ public class AllCardsStateIdCheck {
                 for (int j = 0; j < sum.length; j++) {
                     sum[j] = j == TOTAL ? Integer.parseInt(done[j]) : sum[j] + Integer.parseInt(done[j]);
                 }
+                for (final String line : lines) {
+                    for (final String outcome : new String[] {MADE, DIRECT, NOT_MADE}) {
+                        if (line.startsWith(outcome)) {
+                            tried.merge(outcome, 1, Integer::sum);
+                        }
+                    }
+                    if (line.startsWith(NOT_MADE)) {
+                        final String[] parts = line.substring(NOT_MADE.length()).split("[" + SEPARATOR + "]");
+                        gaps.computeIfAbsent(parts[0], key -> new TreeSet<>()).add(parts[1]);
+                    }
+                }
                 lines.stream().filter(it -> it.startsWith(PROBLEM)).forEach(it -> found.add(it.substring(PROBLEM.length())));
             }
         } finally {
@@ -132,8 +182,13 @@ public class AllCardsStateIdCheck {
         System.out.println(
             sum[CARDS] + " cards, " + sum[EFFECTS] + " effects, " + sum[EXCEPTIONS] + " stopped by an exception"
         );
+        System.out.println(
+            tried.get(MADE) + " abilities, costs and spells made an effect, " + tried.get(DIRECT) +
+            " change something directly, " + tried.get(NOT_MADE) + " did neither and are not checked:"
+        );
+        gaps.forEach((kind, names) -> System.out.println(kind + " (" + names.size() + "): " + String.join("; ", names)));
         assertEquals("cards", sum[TOTAL], sum[CARDS]);
-        assertTrue("too few effects: " + sum[EFFECTS], sum[EFFECTS] > 8 * sum[CARDS]);
+        assertTrue("too few effects: " + sum[EFFECTS], sum[EFFECTS] > 50 * sum[CARDS]);
         assertTrue(found.size() + " problems:\n" + String.join("\n", found), found.isEmpty());
     }
 
@@ -144,7 +199,7 @@ public class AllCardsStateIdCheck {
         newBoard(0);
 
         final MagicEventAction nothing = (aGame, event) -> {};
-        check("fine", () -> made(MagicChoice.NONE, nothing));
+        check("fine", "", () -> made(MagicChoice.NONE, nothing));
         assertProblems("");
 
         for (final int life : new int[] {3, 6}) {
@@ -158,11 +213,11 @@ public class AllCardsStateIdCheck {
 
         // a function is only made again if it captures something
         final int amount = player.getLife() / 2;
-        check("function", () -> made(MagicChoice.NONE, (aGame, event) -> event.getPlayer().setLife(amount)));
-        assertProblems("function: has another id if made again, by its action");
+        check("function", "", () -> made(MagicChoice.NONE, (aGame, event) -> event.getPlayer().setLife(amount)));
+        assertProblems(" function: has another id if made again, by its action");
 
-        check("copy", () -> made(MagicChoice.NONE, (aGame, event) -> event.getPlayer().setLife(System.identityHashCode(aGame))));
-        assertProblems("copy: has another id in a copy of the game after the same steps");
+        check("copy", "", () -> made(MagicChoice.NONE, (aGame, event) -> event.getPlayer().setLife(System.identityHashCode(aGame))));
+        assertProblems(" copy: has another id in a copy of the game after the same steps");
     }
 
     /** Its hash code does not have the value that it keeps. */
@@ -224,6 +279,7 @@ public class AllCardsStateIdCheck {
             check.keptById.clear();
             check.counts[CARDS]++;
         }
+        check.outcomes.forEach((name, outcome) -> System.out.println(outcome + name));
         for (final String problem : check.problems) {
             System.out.println(PROBLEM + problem.replace('\n', ' '));
         }
@@ -233,19 +289,32 @@ public class AllCardsStateIdCheck {
         Runtime.getRuntime().halt(0);
     }
 
-    /** With something to pay with and to choose from. The second one differs in what amounts are counted from. */
+    /**
+     * With something to pay with and to choose from. The first one is of a quiet turn, the second one has combat, kicked
+     * spells and counters and the third one has an empty hand, a full graveyard and artifacts after a creature died.
+     */
     private void newBoard(final int board) {
+        ran.clear();
         nextId = 5000;
         game = TestGameBuilder.createDuel().nextGame();
         player = game.getPlayer(0);
         opponent = game.getPlayer(1);
         giant = fill(player, board);
         opponentsGiant = fill(opponent, board);
+        payedCost = new MagicPayedCost();
+        if (board == 1) {
+            payedCost.setKicker(1);
+            // with X
+            final List<Object[]> payments = new MagicPayManaCostEvent(giant, player, "{X}").getArtificialChoiceResults(game);
+            payedCost.set(payments.get(payments.size() - 1)[0]);
+        } else if (board == 2) {
+            game.setCreatureDiedThisTurn(true);
+        }
         settle();
     }
 
     private MagicPermanent fill(final MagicPlayer owner, final int board) {
-        owner.setLife(board == 0 ? 20 : 13);
+        owner.setLife(board == 0 ? 20 : board == 1 ? 13 : 5);
         TestGameBuilder.addToLibrary(owner, "Forest", 20);
         for (final String land : new String[] {"Tundra", "Badlands", "Savannah", "Forest", "Mountain", "Swamp", "Island", "Plains"}) {
             put(owner, CardDefinitions.getCard(land));
@@ -254,8 +323,14 @@ public class AllCardsStateIdCheck {
         put(owner, CardDefinitions.getCard("Llanowar Elves"));
         put(owner, CardDefinitions.getCard("Chromatic Lantern"));
         put(owner, CardDefinitions.getCard("Glorious Anthem"));
-        TestGameBuilder.addToHand(owner, "Hill Giant");
-        TestGameBuilder.addToHand(owner, "Lightning Bolt");
+        // has all creature types
+        put(owner, CardDefinitions.getCard("Woodland Changeling"));
+        // has all colors and is an artifact
+        put(owner, CardDefinitions.getCard("Transguild Courier"));
+        if (board != 2) {
+            TestGameBuilder.addToHand(owner, "Hill Giant");
+            TestGameBuilder.addToHand(owner, "Lightning Bolt");
+        }
         TestGameBuilder.addToGraveyard(owner, "Hill Giant");
         TestGameBuilder.addToGraveyard(owner, "Forest");
         TestGameBuilder.addToGraveyard(owner, "Lightning Bolt");
@@ -263,6 +338,20 @@ public class AllCardsStateIdCheck {
             game.doAction(new ChangeCountersAction(owner, creature, MagicCounterType.PlusOne, 3));
             put(owner, CardDefinitions.getCard("Hill Giant"));
             TestGameBuilder.addToHand(owner, "Island");
+            owner.setSpellsCastLastTurn(2);
+            owner.incSpellsCast();
+            owner.incSpellsCast();
+        } else if (board == 0) {
+            owner.incDrawnCards();
+        } else {
+            for (final String name : new String[] {"Hill Giant", "Llanowar Elves", "Bitterblossom", "Darksteel Relic", "Ancestral Recall"}) {
+                TestGameBuilder.addToGraveyard(owner, name);
+            }
+            put(owner, CardDefinitions.getCard("Darksteel Relic"));
+            put(owner, CardDefinitions.getCard("Ornithopter"));
+            owner.changeLifeLossThisTurn(4);
+            owner.changeLifeGainThisTurn(4);
+            owner.incCreaturesAttacked();
         }
         return creature;
     }
@@ -287,19 +376,38 @@ public class AllCardsStateIdCheck {
         game.getPendingTriggers().clear();
     }
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
     private void checkCard(final MagicCardDefinition definition, final int board) {
         final String name = definition.getDistinctName();
+        final MagicCard card = new MagicCard(definition, player, nextId++);
+        final MagicCardOnStack cardOnStack = new MagicCardOnStack(card, player, payedCost);
         if (definition.isSpell()) {
-            final MagicCard card = new MagicCard(definition, player, nextId++);
-            check(name + " spell", () -> new MagicCardOnStack(card, player, MagicPayedCost.NO_COST).getEvent());
+            check("spell", name, () -> cardOnStack.getEvent());
+        }
+        checkTriggers(name, definition.getSpellIsCastTriggers(), MagicPermanent.NONE, () -> cardOnStack);
+        checkTriggers(name, definition.getCycleTriggers(), MagicPermanent.NONE, () -> card);
+        checkTriggers(name, definition.getDrawnTriggers(), MagicPermanent.NONE, () -> card);
+        checkTriggers(name, definition.getPutIntoGraveyardTriggers(), MagicPermanent.NONE,
+            () -> new MoveCardAction(card, MagicLocationType.OwnersHand, MagicLocationType.Graveyard),
+            () -> new MoveCardAction(card, MagicLocationType.OwnersLibrary, MagicLocationType.Graveyard),
+            () -> new MoveCardAction(card, MagicLocationType.Battlefield, MagicLocationType.Graveyard)
+        );
+        player.addCardToHand(card);
+        checkCardAbilities("hand ability", name, definition.getHandActivations(), card);
+        final MagicCard cardInGraveyard = new MagicCard(definition, player, nextId++);
+        player.getGraveyard().addToTop(cardInGraveyard);
+        checkCardAbilities("graveyard ability", name, definition.getGraveyardActivations(), cardInGraveyard);
+        if (definition.isSpell()) {
             return;
         }
 
         final MagicPermanent permanent;
         try {
             permanent = put(player, definition);
+            attach(permanent);
             if (board == 1) {
+                final MagicPermanent attacker = permanent.isCreature() ? permanent : giant;
+                attacker.setState(MagicPermanentState.Attacking);
+                game.doAction(new SetBlockerAction(attacker, opponentsGiant));
                 for (final MagicCounterType type : new MagicCounterType[] {
                     MagicCounterType.PlusOne, MagicCounterType.Age, MagicCounterType.Charge, MagicCounterType.Time
                 }) {
@@ -312,55 +420,200 @@ public class AllCardsStateIdCheck {
             return;
         }
 
+        permanent.clearState(MagicPermanentState.Tapped);
+        checkTriggers(name, definition.getETBTriggers(), permanent, () -> payedCost);
+        checkTriggers(name, permanent.getTriggers(), permanent, getData(permanent));
+
+        checkAbilities("ability", name, permanent.getActivations(), permanent);
         int index = 0;
-        for (final MagicTrigger trigger : new ArrayList<MagicTrigger>(definition.getETBTriggers())) {
-            check(name + " as it enters " + index++, () -> trigger.executeTrigger(game, permanent, MagicPayedCost.NO_COST));
+        for (final MagicManaActivation activation : new ArrayList<>(permanent.getManaActivations())) {
+            checkCosts("mana ability", name + " " + index++, () -> activation.getCostEvent(permanent));
         }
+    }
 
-        index = 0;
-        final MagicCardOnStack spell = new MagicCardOnStack(
-            new MagicCard(CardDefinitions.getCard("Hill Giant"), player, nextId++), player, MagicPayedCost.NO_COST
-        );
-        final Object[] data = {
-            player, opponent, permanent, giant, spell, MagicPayedCost.NO_COST,
-            new MoveCardAction(giant, MagicLocationType.Graveyard),
-            new MoveCardAction(opponentsGiant, MagicLocationType.Graveyard),
-            new MagicLifeChangeTriggerData(opponent, 2),
-        };
-        for (final MagicTrigger trigger : new ArrayList<MagicTrigger>(permanent.getTriggers())) {
-            for (final Object each : data) {
-                check(name + " trigger " + index + " of " + each.getClass().getSimpleName(), () -> trigger.executeTrigger(game, permanent, each));
+    @SuppressWarnings("unchecked")
+    private void attach(final MagicPermanent permanent) {
+        game.update();
+        if (permanent.isEquipment()) {
+            game.doAction(new AttachAction(permanent, giant));
+        } else if (permanent.isAura()) {
+            final MagicTargetFilter<MagicTarget> filter = (MagicTargetFilter<MagicTarget>)permanent.getAuraTargetChoice().getTargetFilter();
+            Stream.concat(Stream.of(giant), player.getPermanents().stream())
+                .filter(it -> it != permanent && filter.accept(permanent, player, it))
+                .findFirst()
+                .ifPresent(it -> game.doAction(new AttachAction(permanent, it)));
+        }
+    }
+
+    /** What the triggers of permanents are given. It is made each time, as a trigger can change it. */
+    @SuppressWarnings("unchecked")
+    private Supplier<Object>[] getData(final MagicPermanent permanent) {
+        final List<Supplier<Object>> all = new ArrayList<>();
+        for (final MagicPlayer owner : new MagicPlayer[] {player, opponent}) {
+            final MagicPermanent creature = owner == player ? giant : opponentsGiant;
+            all.add(() -> owner);
+            all.add(() -> new ChangeLifeAction(owner, 2));
+            all.add(() -> new ChangeLifeAction(owner, -2));
+            all.add(() -> new LoseGameAction(owner));
+            all.add(() -> new MagicLifeChangeTriggerData(owner, 2));
+            for (final MagicPermanent each : new ArrayList<>(owner.getPermanents())) {
+                all.add(() -> each);
             }
-            index++;
-        }
-
-        index = 0;
-        for (final MagicActivation<MagicPermanent> each : new ArrayList<>(permanent.getActivations())) {
-            if (each instanceof MagicPermanentActivation) {
-                final MagicPermanentActivation activation = (MagicPermanentActivation)each;
-                check(name + " ability " + index, () -> activation.getPermanentEvent(permanent, MagicPayedCost.NO_COST));
-                for (int i = 0; i < getCosts(activation, permanent).size(); i++) {
-                    final int cost = i;
-                    check(name + " cost " + i + " of ability " + index, () -> getCosts(activation, permanent).get(cost));
+            for (final String name : new String[] {
+                "Hill Giant", "Lightning Bolt", "Glorious Anthem", "Forest", "Woodland Changeling", "Transguild Courier"
+            }) {
+                final MagicCard card = new MagicCard(CardDefinitions.getCard(name), owner, nextId++);
+                final MagicCardOnStack spell = new MagicCardOnStack(card, owner, MagicPayedCost.NO_COST);
+                all.add(() -> card);
+                all.add(() -> spell);
+                for (final MagicPermanent target : new MagicPermanent[] {permanent, giant, opponentsGiant}) {
+                    final MagicCardOnStack withTarget = new MagicCardOnStack(card, owner, MagicPayedCost.NO_COST);
+                    withTarget.setChoiceResults(new Object[] {target});
+                    all.add(() -> withTarget);
+                }
+                all.add(() -> new MoveCardAction(card, MagicLocationType.OwnersHand, MagicLocationType.Graveyard));
+                all.add(() -> new MoveCardAction(card, MagicLocationType.OwnersLibrary, MagicLocationType.Graveyard));
+            }
+            for (final MagicPermanent each : new MagicPermanent[] {permanent, creature}) {
+                all.add(() -> new MoveCardAction(each, MagicLocationType.Graveyard));
+                all.add(() -> new MoveCardAction(each, MagicLocationType.Exile));
+                all.add(() -> new RemoveFromPlayAction(each, MagicLocationType.Graveyard));
+                all.add(() -> new RemoveFromPlayAction(each, MagicLocationType.Exile));
+                all.add(() -> new SacrificeAction(each));
+                all.add(() -> new ChangeCountersAction(owner, each, MagicCounterType.PlusOne, 1));
+                all.add(() -> new ChangeCountersAction(owner, each, MagicCounterType.MinusOne, 1));
+                all.add(() -> new MagicCounterChangeTriggerData(owner, each, MagicCounterType.PlusOne, 1));
+                all.add(() -> new MagicCounterChangeTriggerData(owner, each, MagicCounterType.MinusOne, 1));
+                for (final MagicPermanentState state : MagicPermanentState.values()) {
+                    all.add(() -> ChangeStateAction.Set(each, state));
+                }
+                for (final MagicTarget target : new MagicTarget[] {player, opponent, giant, opponentsGiant, permanent}) {
+                    all.add(() -> getDamage(MagicDamage.Combat(each, target, 2)));
+                    all.add(() -> getDamage(new MagicDamage(each, target, 2)));
                 }
             }
-            index++;
+        }
+        return all.toArray(new Supplier[0]);
+    }
+
+    private static MagicDamage getDamage(final MagicDamage damage) {
+        damage.setDealtAmount(damage.getAmount());
+        return damage;
+    }
+
+    @SafeVarargs
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private final void checkTriggers(
+        final String name, final Collection<? extends MagicTrigger<?>> triggers, final MagicPermanent permanent, final Supplier<Object>... data
+    ) {
+        int index = 0;
+        for (final MagicTrigger trigger : new ArrayList<MagicTrigger>(triggers)) {
+            if (ONLY_ACCEPT.contains(trigger.getType())) {
+                continue;
+            }
+            final Class<?> type = getDataType(trigger);
+            final String id = name + " " + index++;
+            isTried(trigger.getType().name(), id);
+            for (final Supplier<Object> each : data) {
+                if (type.isInstance(each.get())) {
+                    check(trigger.getType().name(), id, () -> trigger.executeTrigger(game, permanent, each.get()));
+                    final Object given = each.get();
+                    checkDirect(trigger.getType().name(), id, () -> trigger.executeTrigger(game, permanent, given), given);
+                }
+            }
         }
     }
 
-    private static List<MagicEvent> getCosts(final MagicPermanentActivation activation, final MagicPermanent permanent) {
-        final List<MagicEvent> costs = new ArrayList<>();
-        activation.getCostEvent(permanent).forEach(costs::add);
-        return costs;
+    /** The T of its MagicTrigger<T>. */
+    private static Class<?> getDataType(final MagicTrigger<?> trigger) {
+        Class<?> type = trigger.getClass();
+        while (type.getSuperclass() != MagicTrigger.class) {
+            type = type.getSuperclass();
+        }
+        return (Class<?>)((ParameterizedType)type.getGenericSuperclass()).getActualTypeArguments()[0];
     }
 
-    private void check(final String name, final Supplier<MagicEvent> maker) {
+    private void checkAbilities(
+        final String kind, final String name, final Collection<MagicActivation<MagicPermanent>> activations, final MagicPermanent permanent
+    ) {
+        int index = 0;
+        for (final MagicActivation<MagicPermanent> each : new ArrayList<>(activations)) {
+            final MagicPermanentActivation activation = (MagicPermanentActivation)each;
+            final String id = name + " " + index++;
+            // is turned face up without making an effect
+            if (!(activation instanceof MagicMorphActivation)) {
+                check(kind, id, () -> activation.getPermanentEvent(permanent, MagicPayedCost.NO_COST));
+            }
+            check("use of " + kind, id, () -> activation.getEvent(permanent));
+            checkCosts(kind, id, () -> activation.getCostEvent(permanent));
+        }
+    }
+
+    private void checkCardAbilities(
+        final String kind, final String name, final Collection<MagicActivation<MagicCard>> activations, final MagicCard card
+    ) {
+        int index = 0;
+        for (final MagicActivation<MagicCard> each : activations) {
+            final MagicHandCastActivation activation = (MagicHandCastActivation)each;
+            final String id = name + " " + index++;
+            // is exiled without making an effect
+            if (!(activation instanceof MagicSuspendActivation)) {
+                check(kind, id, () -> activation instanceof MagicCardAbilityActivation ?
+                    ((MagicCardAbilityActivation)activation).getCardEvent(card, MagicPayedCost.NO_COST) :
+                    activation.getEvent(new MagicCardOnStack(card, activation, MagicPayedCost.NO_COST), MagicPayedCost.NO_COST)
+                );
+            }
+            check("use of " + kind, id, () -> activation.getEvent(card));
+            checkCosts(kind, id, () -> activation.getCostEvent(card));
+        }
+    }
+
+    private void checkCosts(final String kind, final String name, final Supplier<Iterable<? extends MagicEvent>> costs) {
+        for (int i = 0; i < getAll(costs).size(); i++) {
+            final int index = i;
+            check("cost of " + kind, name + " cost " + i, () -> getAll(costs).get(index));
+        }
+    }
+
+    private static List<MagicEvent> getAll(final Supplier<Iterable<? extends MagicEvent>> costs) {
+        final List<MagicEvent> all = new ArrayList<>();
+        costs.get().forEach(all::add);
+        return all;
+    }
+
+    /** Changes the game or what it is given, instead of making an effect. */
+    private void checkDirect(final String kind, final String card, final Runnable execute, final Object given) {
+        if (outcomes.get(kind + SEPARATOR + card).equals(NOT_MADE)) {
+            final long before = getUpdatedId(game);
+            final String valuesBefore = new Kept(given).values.toString();
+            try {
+                execute.run();
+            } catch (final RuntimeException ex) {
+                return;
+            }
+            if (before != getUpdatedId(game) || !valuesBefore.equals(new Kept(given).values.toString())) {
+                outcomes.put(kind + SEPARATOR + card, DIRECT);
+            }
+        }
+    }
+
+    private void isTried(final String kind, final String card) {
+        outcomes.putIfAbsent(kind + SEPARATOR + card, NOT_MADE);
+    }
+
+    private void check(final String kind, final String card, final Supplier<MagicEvent> maker) {
+        isTried(kind, card);
+        final String name = card + " " + kind;
         try {
             final long before = getUpdatedId(game);
             final MagicEvent event = make(maker);
             if (event == null || !event.isValid()) {
+                if (before != getUpdatedId(game)) {
+                    outcomes.replace(kind + SEPARATOR + card, NOT_MADE, DIRECT);
+                }
                 return;
             }
+            outcomes.put(kind + SEPARATOR + card, MADE);
             inspect(name, event);
 
             // some triggers change the game as they are made, such as by a counter for cumulative upkeep
@@ -370,6 +623,9 @@ public class AllCardsStateIdCheck {
                 problems.add(name + ": has another id if made again, by its " + getDifference(event, again));
             }
 
+            if (!ran.add(event.getStateId())) {
+                return;
+            }
             for (final boolean isFirstOption : new boolean[] {true, false}) {
                 game.getEvents().clear();
                 game.addEvent(event);
@@ -377,8 +633,8 @@ public class AllCardsStateIdCheck {
                 final MagicGame other = new MagicGame(game, player);
                 run(name, one, other, isFirstOption);
             }
-        } catch (final ClassCastException ex) {
-            // the trigger is not one of this data
+        } catch (final StackOverflowError ex) {
+            problems.add(name + ": has something that has itself, so its id can not be made");
         } catch (final RuntimeException ex) {
             // the data is not always of something that could happen
             counts[EXCEPTIONS]++;
