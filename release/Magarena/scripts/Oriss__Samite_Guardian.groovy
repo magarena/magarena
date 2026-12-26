@@ -35,18 +35,27 @@ def A_CARD_NAMED_ORISS = new MagicTargetChoice(
         public void executeEvent(final MagicGame outerGame, final MagicEvent event) {
             event.processTargetPlayer(outerGame, {
                 final MagicPlayer outerPlayer ->
+                final int playerIndex = outerPlayer.getIndex();
                 outerGame.doAction(new AddStaticAction(new MagicStatic(MagicLayer.Player, MagicStatic.UntilEOT) {
                     @Override
+                    public long getStateId() {
+                        return stateId(playerIndex);
+                    }
+                    @Override
                     public void modPlayer(final MagicPermanent source, final MagicPlayer player) {
-                        if (player.getId() == outerPlayer.getId()) {
+                        if (player.getIndex() == playerIndex) {
                             player.setState(MagicPlayerState.CantCastSpells);
                         }
                     }
                 }));
                 outerGame.doAction(new AddStaticAction(new MagicStatic(MagicLayer.Game, MagicStatic.UntilEOT) {
                     @Override
+                    public long getStateId() {
+                        return stateId(playerIndex);
+                    }
+                    @Override
                     public void modGame(final MagicPermanent source, final MagicGame game) {
-                        final MagicPlayer p = outerPlayer.map(game);
+                        final MagicPlayer p = game.getPlayer(playerIndex);
                         CREATURE_YOU_CONTROL.filter(p) each {
                             it.addAbility(MagicAbility.CannotAttack);
                         }

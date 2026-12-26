@@ -15,6 +15,10 @@
             game.doAction(new AddStaticAction(event.getPermanent(),
                 new MagicStatic(MagicLayer.Color, NONLAND_PERMANENT) {
                     @Override
+                    public long getStateId() {
+                        return stateId(color.getMask());
+                    }
+                    @Override
                     public int getColorFlags(final MagicPermanent perm, final int flags) {
                         return color.getMask();
                     }

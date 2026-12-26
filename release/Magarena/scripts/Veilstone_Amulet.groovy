@@ -15,6 +15,10 @@
             final int pIdx = event.getPlayer().getIndex();
             outerGame.doAction(new AddStaticAction(new MagicStatic(MagicLayer.Game, MagicStatic.UntilEOT) {
                 @Override
+                public long getStateId() {
+                    return stateId(pIdx);
+                }
+                @Override
                 public void modGame(final MagicPermanent source, final MagicGame game) {
                     final player = game.getPlayer(pIdx);
                     CREATURE_YOU_CONTROL.filter(player) each {

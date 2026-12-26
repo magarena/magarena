@@ -29,12 +29,7 @@
                 // because toughness can be modified in layer ModPT (7c)
                 game.doAction(new ChangeLifeAction(it, toughness - life));
                 game.doAction(new AddStaticAction(permanent,
-                    new MagicStatic(MagicLayer.SetPT) {
-                    @Override
-                    public void modPowerToughness(final MagicPermanent S, final MagicPermanent P, final MagicPowerToughness pt) {
-                        pt.setToughness(life);
-                    }
-                }));
+                    MagicStatic.SetToughness(life, MagicStatic.Forever)));
             })
         }
     }

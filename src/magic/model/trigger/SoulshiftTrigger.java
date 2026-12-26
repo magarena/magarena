@@ -60,4 +60,10 @@ public class SoulshiftTrigger extends ThisDiesTrigger {
             );
         }
     }
+
+    // the same each time, as it can be made during the game and is part of state ids
+    @Override
+    public int hashCode() {
+        return stateHash(cmc);
+    }
 }

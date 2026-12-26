@@ -235,6 +235,11 @@ public class StateIdTest {
                 check("color " + color, perm -> perm.getGame().doAction(new AddStaticAction(perm, MagicStatic.BecomesColor(color, duration))), ids);
             }
         }
+        for (final int[] pt : new int[][]{{1, 2}, {2, 1}}) {
+            check("is " + pt[0] + "/" + pt[1], perm -> perm.getGame().doAction(new AddStaticAction(perm, MagicStatic.SetPT(pt[0], pt[1], MagicStatic.UntilEOT))), ids);
+            check("toughness " + pt[0], perm -> perm.getGame().doAction(new AddStaticAction(perm, MagicStatic.SetToughness(pt[0], MagicStatic.Forever))), ids);
+            check("lands " + pt[0], perm -> perm.getGame().doAction(new AddStaticAction(MagicStatic.AdditionalLands(0, pt[0]))), ids);
+        }
         check("control", perm -> perm.getGame().doAction(new GainControlAction(perm.getGame().getPlayer(1), perm)), ids);
         for (final int[] pt : new int[][]{{1, 2}, {2, 1}}) {
             check("+" + pt[0] + "/+" + pt[1], perm -> perm.getGame().doAction(new ChangeTurnPTAction(perm, pt[0], pt[1])), ids);

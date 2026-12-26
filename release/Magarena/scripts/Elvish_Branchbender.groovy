@@ -37,12 +37,7 @@ def choice = Positive("target Forest");
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             event.processTargetPermanent(game, {
                 final int amount = event.getPlayer().getNrOfPermanents(MagicSubType.Elf);
-                final MagicStatic PT = new MagicStatic(MagicLayer.SetPT, MagicStatic.UntilEOT) {
-                    @Override
-                    public void modPowerToughness(final MagicPermanent source,final MagicPermanent permanent,final MagicPowerToughness pt) {
-                        pt.set(amount,amount);
-                    }
-                };
+                final MagicStatic PT = MagicStatic.SetPT(amount, amount, MagicStatic.UntilEOT);
                 game.doAction(new BecomesCreatureAction(it,PT,ST));
             });
         }

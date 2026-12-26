@@ -1,12 +1,18 @@
 def DelayedTrigger = {
     final MagicSource staleSource, final MagicPlayer stalePlayer ->
+    final MagicCardDefinition cardDef = staleSource.getCardDefinition();
+    final int playerIndex = stalePlayer.getIndex();
     return new OtherPutIntoGraveyardTrigger() {
+        @Override
+        public int hashCode() {
+            return stateHash(cardDef.hashCode(), playerIndex);
+        }
         @Override
         public MagicEvent executeTrigger(final MagicGame game, final MagicPermanent permanent, final MoveCardAction act) {
             final MagicPlayer owner = act.card.getOwner();
-            return owner.getId() != stalePlayer.getId() ?
+            return owner.getIndex() != playerIndex ?
                 new MagicEvent(
-                    game.createDelayedSource(staleSource, stalePlayer),
+                    game.createDelayedSource(cardDef, game.getPlayer(playerIndex)),
                     owner,
                     this,
                     "PN loses 1 life."

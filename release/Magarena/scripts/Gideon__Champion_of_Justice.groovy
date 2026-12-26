@@ -60,12 +60,7 @@ def PreventAllDamage = new PreventDamageTrigger() {
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             final int amt = event.getPermanent().getCounters(MagicCounterType.Loyalty);
-            def PT = new MagicStatic(MagicLayer.SetPT, MagicStatic.UntilEOT) {
-                @Override
-                public void modPowerToughness(final MagicPermanent source,final MagicPermanent permanent,final MagicPowerToughness pt) {
-                    pt.set(amt,amt);
-                }
-            };
+            def PT = MagicStatic.SetPT(amt, amt, MagicStatic.UntilEOT);
 
             game.doAction(new BecomesCreatureAction(event.getPermanent(),PT,AB,ST));
             game.doAction(new AddTurnTriggerAction(event.getPermanent(), PreventAllDamage));

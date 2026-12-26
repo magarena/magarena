@@ -79,19 +79,6 @@ public class BecomesAction extends MagicAction {
 
     // The statics are made in static methods to keep only what they depend on, which is what their ids are made of.
 
-    private static MagicStatic setPT(final int power, final int toughness, final boolean duration) {
-        return new MagicStatic(MagicLayer.SetPT, duration) {
-            @Override
-            public long getStateId() {
-                return stateId(power, toughness);
-            }
-            @Override
-            public void modPowerToughness(final MagicPermanent source, final MagicPermanent permanent, final MagicPowerToughness pt) {
-                pt.set(power, toughness);
-            }
-        };
-    }
-
     private static MagicStatic setColors(final int mask, final boolean isAddition, final boolean duration) {
         return new MagicStatic(MagicLayer.Color, duration) {
             @Override
@@ -139,7 +126,7 @@ public class BecomesAction extends MagicAction {
         // turning into an artifact creature retains previous types and subtypes
         final boolean keepsTypes = additionTo || (type.contains(MagicType.Creature) && type.contains(MagicType.Artifact));
         if (pt != null) {
-            game.doAction(new AddStaticAction(permanent, setPT(pt[0], pt[1], duration)));
+            game.doAction(new AddStaticAction(permanent, MagicStatic.SetPT(pt[0], pt[1], duration)));
         }
         if (color != null) {
             int mask = 0;

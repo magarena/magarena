@@ -34,10 +34,15 @@ def T = new DamageIsDealtTrigger() {
             final DamageIsDealtTrigger trigger = T;
             outerGame.doAction(new AddTriggerAction(outerEvent.getPermanent(), trigger));
             // remove the trigger during player's next upkeep
+            final long playerId = outerEvent.getPlayer().getId();
             AtUpkeepTrigger cleanup = new AtUpkeepTrigger() {
                 @Override
+                public int hashCode() {
+                    return stateHash(playerId);
+                }
+                @Override
                 public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicPlayer upkeepPlayer) {
-                    if (upkeepPlayer.getId() == outerEvent.getPlayer().getId()) {
+                    if (upkeepPlayer.getId() == playerId) {
                         game.addDelayedAction(new RemoveTriggerAction(permanent, trigger));
                         game.addDelayedAction(new RemoveTriggerAction(permanent, this));
                     }

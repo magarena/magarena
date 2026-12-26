@@ -18,6 +18,10 @@
                 event.getPermanent(),
                 new MagicStatic(MagicLayer.Ability, SLIVER) {
                     @Override
+                    public long getStateId() {
+                        return stateId(protection.hashCode());
+                    }
+                    @Override
                     public void modAbilityFlags(final MagicPermanent source,final MagicPermanent permanent,final Set<MagicAbility> flags) {
                         flags.add(protection);
                     }

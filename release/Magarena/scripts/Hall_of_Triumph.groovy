@@ -16,6 +16,10 @@
                 event.getPermanent(),
                 new MagicStatic(MagicLayer.ModPT, MagicTargetFilterFactory.creature(color, Control.You)) {
                     @Override
+                    public long getStateId() {
+                        return stateId(color.getMask());
+                    }
+                    @Override
                     public void modPowerToughness(final MagicPermanent source,final MagicPermanent permanent,final MagicPowerToughness pt) {
                         pt.add(1,1);
                     }

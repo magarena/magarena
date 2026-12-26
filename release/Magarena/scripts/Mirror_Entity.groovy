@@ -23,12 +23,7 @@
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             final int X = event.getRefInt();
-            final MagicStatic PT = new MagicStatic(MagicLayer.SetPT, MagicStatic.UntilEOT) {
-                @Override
-                public void modPowerToughness(final MagicPermanent S, final MagicPermanent P, final MagicPowerToughness pt) {
-                    pt.set(X,X);
-                }
-            };
+            final MagicStatic PT = MagicStatic.SetPT(X, X, MagicStatic.UntilEOT);
             CREATURE_YOU_CONTROL.filter(event) each {
                 game.doAction(new BecomesCreatureAction(
                     it,

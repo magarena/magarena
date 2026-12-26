@@ -38,12 +38,7 @@ def CREATURE_BLOCKING_BLOCKED_BY_SN = new MagicPermanentFilterImpl() {
                 final int toughness = it.getToughness();
                 game.doAction(new AddStaticAction(
                     event.getPermanent(),
-                    new MagicStatic(MagicLayer.SetPT, MagicStatic.UntilEOT) {
-                        @Override
-                        public void modPowerToughness(final MagicPermanent source,final MagicPermanent permanent,final MagicPowerToughness pt) {
-                            pt.set(toughness-1, power+1);
-                        }
-                    }
+                    MagicStatic.SetPT(toughness-1, power+1, MagicStatic.UntilEOT)
                 ));
             });
         }

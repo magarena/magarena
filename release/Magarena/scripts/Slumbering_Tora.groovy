@@ -14,12 +14,7 @@ def A_SPIRIT_OR_ARCANE_CARD_FROM_HAND = new MagicTargetChoice(
 
 def PT = {
     final int amount ->
-    return new MagicStatic(MagicLayer.SetPT, MagicStatic.UntilEOT) {
-        @Override
-        public void modPowerToughness(final MagicPermanent source, final MagicPermanent permanent, final MagicPowerToughness pt) {
-            pt.set(amount,amount);
-        }
-    };
+    return MagicStatic.SetPT(amount, amount, MagicStatic.UntilEOT);
 }
 
 def ST = new MagicStatic(MagicLayer.Type, MagicStatic.UntilEOT) {

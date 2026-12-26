@@ -16,6 +16,10 @@
                 event.getPermanent(),
                 new MagicStatic(MagicLayer.SetPT) {
         @Override
+        public long getStateId() {
+            return stateId(color.getMask());
+        }
+        @Override
         public void modPowerToughness(final MagicPermanent source,final MagicPermanent permanent,final MagicPowerToughness pt) {
                 final int amount = source.getOpponent().getNrOfPermanents(color);
                 pt.set(amount,amount);

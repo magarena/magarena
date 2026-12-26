@@ -1,11 +1,17 @@
 def DelayedTrigger = {
     final MagicCard staleCard, final MagicPlayer stalePlayer ->
+    final long cardId = staleCard.getId();
+    final int ownerIndex = staleCard.getOwner().getIndex();
     return new AtEndOfTurnTrigger() {
+        @Override
+        public int hashCode() {
+            return stateHash(cardId, ownerIndex);
+        }
         @Override
         public MagicEvent executeTrigger(final MagicGame game, final MagicPermanent permanent, final MagicPlayer eotPlayer) {
             game.addDelayedAction(new RemoveTriggerAction(this));
 
-            final MagicCard mappedCard = staleCard.getOwner().map(game).getExile().getCard(staleCard.getId());
+            final MagicCard mappedCard = game.getPlayer(ownerIndex).getExile().getCard(cardId);
 
             return mappedCard.isInExile() ?
                 new MagicEvent(

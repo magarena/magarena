@@ -9,11 +9,16 @@ def preventDamageTrigger = new IfDamageWouldBeDealtTrigger(MagicTrigger.PREVENT_
 
 def cantLoseTrigger = {
     final MagicPlayer player ->
+    final long playerId = player.getId();
     return new IfPlayerWouldLoseTrigger() {
+        @Override
+        public int hashCode() {
+            return stateHash(playerId);
+        }
         @Override
         public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent, final LoseGameAction loseAction) {
             if (loseAction.getPlayer().controlsPermanent(planeswalker(MagicSubType.Gideon, Control.You))
-                && loseAction.getPlayer().getId() == player.getId()) {
+                && loseAction.getPlayer().getId() == playerId) {
 
                 loseAction.setPlayer(MagicPlayer.NONE);
             }
@@ -38,10 +43,15 @@ def cantLoseTrigger = {
             outerEvent.processTargetPermanent(outerGame, {
                 outerGame.doAction(new AddTriggerAction(it, preventDamageTrigger));
 
+                final long playerId = outerEvent.getPlayer().getId();
                 final AtUpkeepTrigger cleanup = new AtUpkeepTrigger() {
                     @Override
+                    public int hashCode() {
+                        return stateHash(playerId);
+                    }
+                    @Override
                     public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicPlayer upkeepPlayer) {
-                        if (upkeepPlayer.getId() == outerEvent.getPlayer().getId()) {
+                        if (upkeepPlayer.getId() == playerId) {
                             game.addDelayedAction(new RemoveTriggerAction(permanent, preventDamageTrigger));
                             game.addDelayedAction(new RemoveTriggerAction(permanent, this));
                         }

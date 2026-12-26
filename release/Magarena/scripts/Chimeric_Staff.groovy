@@ -36,12 +36,7 @@ def ST = new MagicStatic(MagicLayer.Type, MagicStatic.UntilEOT) {
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             final int amount = event.getRefInt();
-            final MagicStatic PT = new MagicStatic(MagicLayer.SetPT, MagicStatic.UntilEOT) {
-                @Override
-                public void modPowerToughness(final MagicPermanent source,final MagicPermanent permanent,final MagicPowerToughness pt) {
-                    pt.set(amount,amount);
-                }
-            };
+            final MagicStatic PT = MagicStatic.SetPT(amount, amount, MagicStatic.UntilEOT);
             game.doAction(new BecomesCreatureAction(event.getPermanent(),PT,ST));
         }
     }

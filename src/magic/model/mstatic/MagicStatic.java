@@ -98,6 +98,11 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         });
     }
 
+    /** Groovy does not pass a single value as a list of values. */
+    protected final long stateId(final long captured) {
+        return stateId(new long[] {captured});
+    }
+
     public boolean accept(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {
         if (filter == MagicTargetFilterFactory.NONE) {
             return source == target && condition(game, source, target);
@@ -379,6 +384,52 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
             @Override
             public int getColorFlags(final MagicPermanent permanent, final int flags) {
                 return isAddition ? flags | givenColorFlags : givenColorFlags;
+            }
+        };
+    }
+
+    public static MagicStatic SetPT(final int power, final int toughness, final boolean duration) {
+        return new MagicStatic(MagicLayer.SetPT, duration) {
+            @Override
+            public long getStateId() {
+                return stateId(power, toughness);
+            }
+            @Override
+            public void modPowerToughness(final MagicPermanent source, final MagicPermanent permanent, final MagicPowerToughness pt) {
+                pt.set(power, toughness);
+            }
+        };
+    }
+
+    public static MagicStatic SetToughness(final int toughness, final boolean duration) {
+        return new MagicStatic(MagicLayer.SetPT, duration) {
+            @Override
+            public long getStateId() {
+                return stateId(toughness);
+            }
+            @Override
+            public void modPowerToughness(final MagicPermanent source, final MagicPermanent permanent, final MagicPowerToughness pt) {
+                pt.setToughness(toughness);
+            }
+        };
+    }
+
+    /** Lands that the player may play this turn in addition. */
+    public static MagicStatic AdditionalLands(final int playerIndex, final int amount) {
+        return new MagicStatic(MagicLayer.Game, UntilEOT) {
+            @Override
+            public long getStateId() {
+                return stateId(playerIndex, amount);
+            }
+            @Override
+            public void modGame(final MagicPermanent source, final MagicGame game) {
+                for (int i = 0; i < amount; i++) {
+                    game.incMaxLands();
+                }
+            }
+            @Override
+            public boolean condition(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {
+                return game.getTurnPlayer().getIndex() == playerIndex;
             }
         };
     }

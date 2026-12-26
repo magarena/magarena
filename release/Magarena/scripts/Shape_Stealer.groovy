@@ -17,12 +17,7 @@
             final int toughness = creature.getToughness();
             game.doAction(new AddStaticAction(
                 event.getPermanent(),
-                new MagicStatic(MagicLayer.SetPT, MagicStatic.UntilEOT) {
-                    @Override
-                    public void modPowerToughness(final MagicPermanent source,final MagicPermanent permanent,final MagicPowerToughness pt) {
-                        pt.set(power, toughness);
-                    }
-                }
+                MagicStatic.SetPT(power, toughness, MagicStatic.UntilEOT)
             ));
         }
     }

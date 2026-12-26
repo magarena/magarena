@@ -12,24 +12,25 @@ def MANA = new MagicStatic(MagicLayer.Ability) {
     }
 };
 
+def cleanup = new AtUpkeepTrigger() {
+    @Override
+    public boolean accept(final MagicPermanent permanent, final MagicPlayer upkeepPlayer) {
+        return permanent.isController(upkeepPlayer);
+    }
+    @Override
+    public MagicEvent executeTrigger(final MagicGame game, final MagicPermanent permanent, final MagicPlayer upkeepPlayer) {
+        game.addDelayedAction(new RemoveStaticAction(permanent, MANA));
+        game.addDelayedAction(new RemoveTriggerAction(permanent, this));
+        return MagicEvent.NONE;
+    }
+}
+
 def c12Action = {
     final MagicGame outerGame, final MagicEvent outerEvent ->
     final MagicPlayer player = outerEvent.getPlayer();
     player.getPermanents().findAll({ it.hasType(MagicType.Creature) }).each {
         outerGame.doAction(new AddStaticAction(it, MANA));
 
-        final AtUpkeepTrigger cleanup = new AtUpkeepTrigger() {
-            @Override
-            public boolean accept(final MagicPermanent permanent, final MagicPlayer upkeepPlayer) {
-                return permanent.isController(upkeepPlayer);
-            }
-            @Override
-            public MagicEvent executeTrigger(final MagicGame game, final MagicPermanent permanent, final MagicPlayer upkeepPlayer) {
-                game.addDelayedAction(new RemoveStaticAction(permanent, MANA));
-                game.addDelayedAction(new RemoveTriggerAction(permanent, this));
-                return MagicEvent.NONE;
-            }
-        }
         outerGame.doAction(new AddTriggerAction(it, cleanup));
     }
 }

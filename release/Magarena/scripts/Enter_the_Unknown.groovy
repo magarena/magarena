@@ -1,17 +1,3 @@
-def AddLand = {
-    final int pIdx ->
-    return new MagicStatic(MagicLayer.Game, MagicStatic.UntilEOT) {
-        @Override
-        public void modGame(final MagicPermanent source, final MagicGame game) {
-            game.incMaxLands();
-        }
-        @Override
-        public boolean condition(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {
-            return game.getTurnPlayer().getIndex() == pIdx;
-        }
-    };
-}
-
 [
     new MagicSpellCardEvent() {
         @Override
@@ -27,7 +13,7 @@ def AddLand = {
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             event.processTargetPermanent(game, {
                 game.addEvent(new MagicExploreEvent(it));
-                game.doAction(new AddStaticAction(AddLand(event.getPlayer().getIndex())));
+                game.doAction(new AddStaticAction(MagicStatic.AdditionalLands(event.getPlayer().getIndex(), 1)));
             });
         }
     }

@@ -17,6 +17,12 @@ public class MagicTapManaActivation extends MagicManaActivation {
         return Collections.singletonList(new MagicTapEvent(perm));
     }
 
+    // the same each time, as it can be made during the game and is part of state ids
+    @Override
+    public int hashCode() {
+        return 31 * MagicTapManaActivation.class.hashCode() + getManaTypes().hashCode();
+    }
+
     public static final MagicManaActivation White = new MagicTapManaActivation(MagicManaType.getList("{W}"));
     public static final MagicManaActivation Blue  = new MagicTapManaActivation(MagicManaType.getList("{U}"));
     public static final MagicManaActivation Black = new MagicTapManaActivation(MagicManaType.getList("{B}"));

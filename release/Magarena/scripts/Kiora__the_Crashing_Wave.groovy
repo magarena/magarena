@@ -11,20 +11,6 @@ def preventDamageTrigger = new IfDamageWouldBeDealtTrigger(MagicTrigger.PREVENT_
     }
 }
 
-def AddLand = {
-    final int pIdx ->
-    return new MagicStatic(MagicLayer.Game, MagicStatic.UntilEOT) {
-        @Override
-        public void modGame(final MagicPermanent source, final MagicGame game) {
-            game.incMaxLands();
-        }
-        @Override
-        public boolean condition(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {
-            return game.getTurnPlayer().getIndex() == pIdx;
-        }
-    };
-}
-
 [
     new MagicPlaneswalkerActivation(1) {
         @Override
@@ -41,10 +27,15 @@ def AddLand = {
             outerEvent.processTargetPermanent(outerGame, {
                 outerGame.doAction(new AddTriggerAction(it, preventDamageTrigger));
 
+                final long playerId = outerEvent.getPlayer().getId();
                 final AtUpkeepTrigger cleanup = new AtUpkeepTrigger() {
                     @Override
+                    public int hashCode() {
+                        return stateHash(playerId);
+                    }
+                    @Override
                     public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicPlayer upkeepPlayer) {
-                        if (upkeepPlayer.getId() == outerEvent.getPlayer().getId()) {
+                        if (upkeepPlayer.getId() == playerId) {
                             game.addDelayedAction(new RemoveTriggerAction(permanent, preventDamageTrigger));
                             game.addDelayedAction(new RemoveTriggerAction(permanent, this));
                         }
@@ -67,7 +58,7 @@ def AddLand = {
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             game.doAction(new DrawAction(event.getPlayer()));
-            game.doAction(new AddStaticAction(AddLand(event.getPlayer().getIndex())));
+            game.doAction(new AddStaticAction(MagicStatic.AdditionalLands(event.getPlayer().getIndex(), 1)));
         }
     }
 ]

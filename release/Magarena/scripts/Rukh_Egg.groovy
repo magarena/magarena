@@ -1,11 +1,17 @@
 def DelayedTrigger = {
     final MagicSource staleSource, final MagicPlayer stalePlayer ->
+    final MagicCardDefinition cardDef = staleSource.getCardDefinition();
+    final int playerIndex = stalePlayer.getIndex();
     return new AtEndOfTurnTrigger() {
+        @Override
+        public int hashCode() {
+            return stateHash(cardDef.hashCode(), playerIndex);
+        }
         @Override
         public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicPlayer eotPlayer) {
             game.addDelayedAction(new RemoveTriggerAction(this));
             return new MagicEvent(
-                game.createDelayedSource(staleSource, stalePlayer),
+                game.createDelayedSource(cardDef, game.getPlayer(playerIndex)),
                 this,
                 "PN creates a 4/4 red Bird creature token with flying."
             );

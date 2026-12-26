@@ -65,6 +65,11 @@ public abstract class MagicTrigger<T> implements MagicEventAction,MagicChangeCar
         }));
     }
 
+    /** Groovy does not pass a single value as a list of values. */
+    protected final int stateHash(final long captured) {
+        return stateHash(new long[] {captured});
+    }
+
     @Override
     public void change(final MagicCardDefinition cdef) {
         cdef.addTrigger(this);

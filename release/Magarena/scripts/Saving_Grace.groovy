@@ -1,9 +1,14 @@
 def redirectTrigger = {
     final MagicPlayer player ->
+    final int playerIndex = player.getIndex();
     return new IfDamageWouldBeDealtTrigger(MagicTrigger.REDIRECT_DAMAGE) {
         @Override
+        public int hashCode() {
+            return stateHash(playerIndex);
+        }
+        @Override
         public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicDamage damage) {
-            if (player.isFriend(damage.getTarget())) {
+            if (damage.getTarget().getController().getIndex() == playerIndex) {
                 damage.setTarget(permanent);
             }
             return MagicEvent.NONE;

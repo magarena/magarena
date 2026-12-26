@@ -1,3 +1,10 @@
+def Colorless = new MagicStatic(MagicLayer.Color,MagicStatic.UntilEOT) {
+    @Override
+    public int getColorFlags(final MagicPermanent permanent, final int flags) {
+        return 0;
+    }
+}
+
 [
     new MagicPermanentActivation(
         new MagicActivationHints(MagicTiming.Pump),
@@ -21,12 +28,7 @@
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             game.doAction(new AddStaticAction(event.getPermanent(),
-                new MagicStatic(MagicLayer.Color,MagicStatic.UntilEOT) {
-                @Override
-                public int getColorFlags(final MagicPermanent permanent, final int flags) {
-                    return 0;
-                }
-            }));
+                Colorless));
         }
     }
 ]
