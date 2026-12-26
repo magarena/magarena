@@ -79,6 +79,10 @@ public abstract class AtYourUpkeepTrigger extends AtUpkeepTrigger {
     public static final AtYourUpkeepTrigger PayOrLose(final MagicSource staleSource, final MagicPlayer stalePlayer, final String manaCost) {
         return new AtYourUpkeepTrigger() {
             @Override
+            public int hashCode() {
+                return stateHash(staleSource.getCardDefinition().hashCode(), stalePlayer.getId(), manaCost.hashCode());
+            }
+            @Override
             public boolean accept(final MagicPermanent permanent, final MagicPlayer upkeepPlayer) {
                 return upkeepPlayer.getId() == stalePlayer.getId();
             }

@@ -10,7 +10,6 @@ import magic.model.MagicPermanent;
 import magic.model.MagicPowerToughness;
 import magic.model.MagicSubType;
 import magic.model.MagicType;
-import magic.model.MurmurHash3;
 import magic.model.mstatic.MagicLayer;
 import magic.model.mstatic.MagicStatic;
 
@@ -78,24 +77,13 @@ public class BecomesAction extends MagicAction {
         this(aPermanent, aPt, null, aSubType, aType, null, aDuration, false);
     }
 
-    /** The same for equal changes, as statics are made each time and the AI looks up states by id. */
-    private long stateId(final MagicLayer layer, final long value, final long value2) {
-        return MurmurHash3.hash(new long[] {
-            layer.ordinal(),
-            duration ? -1L : 1L,
-            additionTo ? -1L : 1L,
-            value,
-            value2,
-        });
-    }
-
     @Override
     public void doAction(final MagicGame game) {
         if (pt != null) {
             final MagicStatic PT = new MagicStatic(MagicLayer.SetPT, duration) {
                 @Override
                 public long getStateId() {
-                    return stateId(MagicLayer.SetPT, pt[0], pt[1]);
+                    return stateId(pt[0], pt[1]);
                 }
                 @Override
                 public void modPowerToughness(final MagicPermanent source, final MagicPermanent permanent, final MagicPowerToughness bPt) {
@@ -113,7 +101,7 @@ public class BecomesAction extends MagicAction {
             final MagicStatic C = new MagicStatic(MagicLayer.Color, duration) {
                 @Override
                 public long getStateId() {
-                    return stateId(MagicLayer.Color, mask, 0);
+                    return stateId(mask, additionTo ? 1 : 0);
                 }
                 @Override
                 public int getColorFlags(final MagicPermanent permanent,final int flags) {
@@ -140,7 +128,7 @@ public class BecomesAction extends MagicAction {
             final MagicStatic T = new MagicStatic(MagicLayer.Type, duration) {
                 @Override
                 public long getStateId() {
-                    return stateId(MagicLayer.Type, mask, type.hashCode());
+                    return stateId(mask, type.hashCode(), additionTo ? 1 : 0);
                 }
                 @Override
                 public int getTypeFlags(final MagicPermanent permanent,final int flags) {
@@ -158,7 +146,7 @@ public class BecomesAction extends MagicAction {
             final MagicStatic ST = new MagicStatic(MagicLayer.Type, duration) {
                 @Override
                 public long getStateId() {
-                    return stateId(MagicLayer.Type, subType.hashCode(), type.hashCode());
+                    return stateId(subType.hashCode(), type.hashCode(), additionTo ? 1 : 0);
                 }
                 @Override
                 public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {

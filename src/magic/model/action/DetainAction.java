@@ -26,6 +26,10 @@ public class DetainAction extends MagicAction {
 
     private final AtUpkeepTrigger Cleanup = new AtUpkeepTrigger() {
         @Override
+        public int hashCode() {
+            return stateHash(sourceController.getId());
+        }
+        @Override
         public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicPlayer upkeepPlayer) {
             if (upkeepPlayer.getId() == sourceController.getId()) {
                 game.addDelayedAction(new RemoveStaticAction(permanent, Detain));

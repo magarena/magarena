@@ -32,6 +32,10 @@ public abstract class ThisDiesTrigger extends OtherDiesTrigger {
     public static ThisDiesTrigger createDelayed(final MagicCard staleCard, final MagicPlayer stalePlayer, final MagicSourceEvent sourceEvent) {
         return new ThisDiesTrigger() {
             @Override
+            public int hashCode() {
+                return stateHash(staleCard.getId(), staleCard.getOwner().getId(), sourceEvent.hashCode());
+            }
+            @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent source, final MagicPermanent died) {
                 final MagicCard mappedCard = staleCard.getOwner().map(game).getExile().getCard(staleCard.getId());
                 return mappedCard.isInExile() ? sourceEvent.getTriggerEvent(mappedCard) : MagicEvent.NONE;

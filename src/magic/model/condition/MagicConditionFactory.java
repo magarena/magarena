@@ -315,6 +315,11 @@ public class MagicConditionFactory {
     public static MagicCondition PlayerControlsSource(final MagicPlayer player) {
         final long id = player.getId();
         return new MagicCondition() {
+            // the same each time, as it is made during the game and is part of the state id of a static
+            @Override
+            public int hashCode() {
+                return Long.hashCode(id);
+            }
             @Override
             public boolean accept(final MagicSource source) {
                 return source.getController().getId() == id;

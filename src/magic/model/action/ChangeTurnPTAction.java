@@ -3,7 +3,6 @@ package magic.model.action;
 import magic.model.MagicGame;
 import magic.model.MagicPermanent;
 import magic.model.MagicPowerToughness;
-import magic.model.MurmurHash3;
 import magic.model.mstatic.MagicLayer;
 import magic.model.mstatic.MagicStatic;
 
@@ -30,12 +29,7 @@ public class ChangeTurnPTAction extends MagicAction {
                 }
                 @Override
                 public long getStateId() {
-                    return MurmurHash3.hash(new long[] {
-                        MagicLayer.ModPT.ordinal(),
-                        MagicStatic.UntilEOT ? -1L : 1L,
-                        power,
-                        toughness
-                    });
+                    return stateId(power, toughness);
                 }
             }
         ));

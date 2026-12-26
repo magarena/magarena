@@ -3,9 +3,12 @@ package magic.model;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 
 import org.junit.Before;
 import org.junit.BeforeClass;
@@ -13,7 +16,15 @@ import org.junit.Test;
 
 import magic.data.CardDefinitions;
 import magic.data.GeneralConfig;
+import magic.model.action.AddStaticAction;
+import magic.model.action.AddTriggerAction;
 import magic.model.action.BecomesAction;
+import magic.model.action.ChangeTurnPTAction;
+import magic.model.action.DetainAction;
+import magic.model.action.GainAbilityAction;
+import magic.model.action.GainControlAction;
+import magic.model.action.GoadAction;
+import magic.model.action.LoseAbilityAction;
 import magic.model.action.MagicPermanentAction;
 import magic.model.action.MagicPlayMod;
 import magic.model.action.PlayCardFromStackAction;
@@ -21,6 +32,11 @@ import magic.model.event.PermanentSpecParser;
 import magic.model.mstatic.MagicStatic;
 import magic.model.stack.MagicCardOnStack;
 import magic.model.target.MagicTarget;
+import magic.model.trigger.AtEndOfTurnTrigger;
+import magic.model.trigger.AtUpkeepTrigger;
+import magic.model.trigger.AtYourUpkeepTrigger;
+import magic.model.trigger.MagicTrigger;
+import magic.model.trigger.PreventDamageTrigger;
 import magic.test.TestGameBuilder;
 
 /** The AI finds states it has seen before by their id, so equal states need equal ids and others do not. */
@@ -143,6 +159,47 @@ public class StateIdTest {
                 assertEquals(text, id, idOnStack(kicker, target));
                 assertTrue(text + " has the id of another cost", ids.add(id));
             }
+        }
+    }
+
+    @Test
+    public void whatEffectsAdd() {
+        final Set<Long> ids = new HashSet<>();
+        for (final boolean duration : new boolean[]{MagicStatic.UntilEOT, MagicStatic.Forever}) {
+            for (final MagicAbility ability : new MagicAbility[]{MagicAbility.Flying, MagicAbility.Haste}) {
+                check("gain " + ability, perm -> perm.getGame().doAction(new GainAbilityAction(perm, ability, duration)), ids);
+                check("lose " + ability, perm -> perm.getGame().doAction(new LoseAbilityAction(perm, ability, duration)), ids);
+            }
+            for (final MagicColor color : new MagicColor[]{MagicColor.Blue, MagicColor.Green}) {
+                check("color " + color, perm -> perm.getGame().doAction(new AddStaticAction(perm, MagicStatic.BecomesColor(color, duration))), ids);
+            }
+        }
+        check("control", perm -> perm.getGame().doAction(new GainControlAction(perm.getGame().getPlayer(1), perm)), ids);
+        for (final int[] pt : new int[][]{{1, 2}, {2, 1}}) {
+            check("+" + pt[0] + "/+" + pt[1], perm -> perm.getGame().doAction(new ChangeTurnPTAction(perm, pt[0], pt[1])), ids);
+        }
+    }
+
+    @Test
+    public void triggersMadeDuringGame() {
+        final Set<Long> ids = new HashSet<>();
+        for (final int index : new int[]{0, 1}) {
+            final List<Function<MagicPlayer, MagicTrigger<?>>> triggers = Arrays.asList(
+                player -> AtUpkeepTrigger.YouDraw(permanent, player),
+                player -> AtYourUpkeepTrigger.PayOrLose(permanent, player, "{1}"),
+                player -> AtYourUpkeepTrigger.PayOrLose(permanent, player, "{2}"),
+                player -> AtEndOfTurnTrigger.ExileAtYourEnd(player),
+                player -> PreventDamageTrigger.PreventDamageDealtToYou(player),
+                player -> PreventDamageTrigger.PreventCombatDamageDealtToYou(player)
+            );
+            for (int i = 0; i < triggers.size(); i++) {
+                final Function<MagicPlayer, MagicTrigger<?>> trigger = triggers.get(i);
+                check("trigger " + i + " of player " + index, perm -> perm.getGame().doAction(
+                    new AddTriggerAction(perm, trigger.apply(perm.getGame().getPlayer(index)))
+                ), ids);
+            }
+            check("detain by " + index, perm -> perm.getGame().doAction(new DetainAction(perm.getGame().getPlayer(index), perm)), ids);
+            check("goad by " + index, perm -> perm.getGame().doAction(new GoadAction(perm.getGame().getPlayer(index), perm)), ids);
         }
     }
 }

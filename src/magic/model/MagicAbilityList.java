@@ -71,4 +71,15 @@ public class MagicAbilityList implements MagicAbilityStore {
     public void loseAbility(final MagicPermanent permanent, final Set<MagicAbility> flags) {
         flags.removeAll(abilities);
     }
+
+    /** The same for lists with the same abilities. */
+    public long getStateId() {
+        return MurmurHash3.hash(new long[] {
+            abilities.hashCode(),
+            triggers.hashCode(),
+            statics.hashCode(),
+            permActivations.hashCode(),
+            manaActivations.hashCode(),
+        });
+    }
 }

@@ -54,6 +54,10 @@ public abstract class AtUpkeepTrigger extends MagicTrigger<MagicPlayer> {
     public static final AtUpkeepTrigger YouDraw(final MagicSource staleSource, final MagicPlayer stalePlayer) {
         return new AtUpkeepTrigger() {
             @Override
+            public int hashCode() {
+                return stateHash(staleSource.getCardDefinition().hashCode(), stalePlayer.getId());
+            }
+            @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicPlayer upkeepPlayer) {
                 game.addDelayedAction(new RemoveTriggerAction(this));
                 return new MagicEvent(

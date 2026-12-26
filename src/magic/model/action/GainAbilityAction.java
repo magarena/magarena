@@ -8,7 +8,6 @@ import magic.model.MagicAbility;
 import magic.model.MagicAbilityList;
 import magic.model.MagicGame;
 import magic.model.MagicPermanent;
-import magic.model.MurmurHash3;
 import magic.model.mstatic.MagicLayer;
 import magic.model.mstatic.MagicStatic;
 
@@ -58,11 +57,7 @@ public class GainAbilityAction extends MagicAction {
             }
             @Override
             public long getStateId() {
-                return MurmurHash3.hash(new long[] {
-                    MagicLayer.Ability.ordinal(),
-                    duration ? -1L : 1L,
-                    abilityList.hashCode(),
-                });
+                return stateId(abilityList.getStateId());
             }
         }));
     }

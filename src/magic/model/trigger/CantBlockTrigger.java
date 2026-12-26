@@ -34,6 +34,10 @@ public abstract class CantBlockTrigger extends MagicTrigger<MagicPermanent> {
     public static CantBlockTrigger create(final long id) {
         return new CantBlockTrigger() {
             @Override
+            public int hashCode() {
+                return stateHash(id);
+            }
+            @Override
             public boolean accept(final MagicPermanent permanent, final MagicPermanent other) {
                 return other.getId() == id;
             }

@@ -19,6 +19,11 @@ public class ReboundTrigger extends AtUpkeepTrigger {
     }
 
     @Override
+    public int hashCode() {
+        return stateHash(staleCard.getId(), staleCard.getOwner().getId());
+    }
+
+    @Override
     public boolean accept(final MagicPermanent permanent, final MagicPlayer upkeepPlayer) {
         return staleCard.getOwner().getId() == upkeepPlayer.getId();
     }

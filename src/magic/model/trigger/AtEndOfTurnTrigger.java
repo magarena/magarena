@@ -94,6 +94,10 @@ public abstract class AtEndOfTurnTrigger extends MagicTrigger<MagicPlayer> {
     public static final AtEndOfTurnTrigger ExileAtYourEnd(final MagicPlayer your) {
         return new AtEndOfTurnTrigger() {
             @Override
+            public int hashCode() {
+                return stateHash(your.getId());
+            }
+            @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicPlayer eotPlayer) {
                 return your.getId() == eotPlayer.getId() ?
                     new MagicEvent(

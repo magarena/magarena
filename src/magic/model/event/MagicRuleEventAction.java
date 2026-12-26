@@ -2254,6 +2254,10 @@ public enum MagicRuleEventAction {
                 for (final MagicPlayer it : players.apply(event)) {
                     game.doAction(new AddStaticAction(new MagicStatic(MagicLayer.Player, MagicStatic.UntilEOT) {
                         @Override
+                        public long getStateId() {
+                            return stateId(it.getId());
+                        }
+                        @Override
                         public void modPlayer(final MagicPermanent source, final MagicPlayer player) {
                             if (player.getId() == it.getId()) {
                                 player.setState(MagicPlayerState.CantCastSpells);
@@ -3002,6 +3006,10 @@ public enum MagicRuleEventAction {
                 final CantBlockTrigger trigger = CantBlockTrigger.create(event.getPermanent().getId());
                 game.doAction(new AddStaticAction(new MagicStatic(MagicLayer.Game, MagicStatic.UntilEOT) {
                     @Override
+                    public long getStateId() {
+                        return stateId(pIdx, filter.hashCode(), trigger.hashCode());
+                    }
+                    @Override
                     public void modGame(final MagicPermanent source, final MagicGame game) {
                         for (final MagicPermanent it : filter.filter(game.getPlayer(pIdx))) {
                             it.addAbility(trigger);
@@ -3027,6 +3035,10 @@ public enum MagicRuleEventAction {
                 } else {
                     final int pIdx = event.getPlayer().getIndex();
                     game.doAction(new AddStaticAction(new MagicStatic(MagicLayer.Game, MagicStatic.UntilEOT) {
+                        @Override
+                        public long getStateId() {
+                            return stateId(pIdx, filter.hashCode(), abilityList.getStateId());
+                        }
                         @Override
                         public void modGame(final MagicPermanent source, final MagicGame game) {
                             for (final MagicPermanent it : filter.filter(game.getPlayer(pIdx))) {

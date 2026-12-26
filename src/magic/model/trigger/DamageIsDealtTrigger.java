@@ -114,6 +114,10 @@ public abstract class DamageIsDealtTrigger extends MagicTrigger<MagicDamage> {
     public static DamageIsDealtTrigger Cipher(final MagicCardDefinition cardDef) {
         return new DamageIsDealtTrigger() {
             @Override
+            public int hashCode() {
+                return stateHash(cardDef.hashCode());
+            }
+            @Override
             public boolean accept(final MagicPermanent permanent, final MagicDamage damage) {
                 return super.accept(permanent, damage) && damage.isSource(permanent) && damage.isCombat() && damage.isTargetPlayer();
             }
