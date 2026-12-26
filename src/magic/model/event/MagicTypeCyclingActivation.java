@@ -8,11 +8,13 @@ import magic.model.choice.MagicTargetChoice;
 
 public class MagicTypeCyclingActivation extends MagicCyclingActivation {
 
-    final String type;
+    private final String type;
+    private final MagicTargetChoice choice;
 
     public MagicTypeCyclingActivation(final MagicMatchedCostEvent aMatchedCost, final String aType) {
         super(aMatchedCost, aType + "cycle");
         type = aType;
+        choice = new MagicTargetChoice("a " + aType + " card from your library");
     }
 
     @Override
@@ -29,7 +31,7 @@ public class MagicTypeCyclingActivation extends MagicCyclingActivation {
     public void executeEvent(final MagicGame game, final MagicEvent event) {
         game.addEvent(new MagicSearchToLocationEvent(
             event,
-            new MagicTargetChoice("a "+type+" card from your library"),
+            choice,
             MagicLocationType.OwnersHand
         ));
     }

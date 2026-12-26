@@ -1,3 +1,6 @@
+def destroyAll = MagicRuleEventAction.create("Destroy all lands.");
+def destroyYours = MagicRuleEventAction.create("Destroy all lands you control.");
+
 [
     new EntersBattlefieldTrigger() {
         @Override
@@ -14,9 +17,9 @@
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             if (event.getRefInt() == 1) {
-                game.addEvent(MagicRuleEventAction.create("Destroy all lands.").getEvent(event.getSource()));
+                game.addEvent(destroyAll.getEvent(event.getSource()));
             } else {
-                game.addEvent(MagicRuleEventAction.create("Destroy all lands you control.").getEvent(event.getSource()));
+                game.addEvent(destroyYours.getEvent(event.getSource()));
             }
         }
     }

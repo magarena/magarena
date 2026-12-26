@@ -1,3 +1,5 @@
+def choice = MagicTargetChoice.Negative("target creature or planeswalker");
+
 [
     new MagicPermanentActivation(
     new MagicActivationHints(MagicTiming.Tapping),
@@ -14,7 +16,7 @@
         public MagicEvent getPermanentEvent(final MagicPermanent permanent, final MagicPayedCost payedCost) {
             return new MagicEvent(
                 permanent,
-                MagicTargetChoice.Negative("target creature or planeswalker"),
+                choice,
                 MagicTapTargetPicker.Tap,
                 this,
                 "Tap target creature or planeswalker\$. " +

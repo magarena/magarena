@@ -1,3 +1,5 @@
+def mayDraw = MagicRuleEventAction.create("You may draw a card.");
+
 def action = {
     final MagicGame game, final MagicEvent event ->
     if (event.isYes()) {
@@ -5,7 +7,7 @@ def action = {
         game.doAction(new ShiftCardAction(it,MagicLocationType.Graveyard,MagicLocationType.Exile));
     });
     } else {
-        game.addEvent(MagicRuleEventAction.create("You may draw a card.").getEvent(event.getSource()));
+        game.addEvent(mayDraw.getEvent(event.getSource()));
     }
 }
 

@@ -1,3 +1,5 @@
+def choice = new MagicTargetChoice("a land");
+
 [
     new MagicETBEvent() {
         @Override
@@ -6,7 +8,7 @@
                 cardOnStack,
                 new MagicMayChoice(
                     "Choose a land to copy?",
-                    new MagicTargetChoice("a land")
+                    choice
                 ),
                 MagicCopyPermanentPicker.create(),
                 this,

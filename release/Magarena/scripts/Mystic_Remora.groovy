@@ -1,3 +1,5 @@
+def mayDraw = MagicRuleEventAction.create("You may draw a card.");
+
 [
     new OtherSpellIsCastTrigger() {
         @Override
@@ -19,7 +21,7 @@
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             if (event.isNo()) {
-                game.addEvent(MagicRuleEventAction.create("You may draw a card.").getEvent(event.getSource()));
+                game.addEvent(mayDraw.getEvent(event.getSource()));
             }
         }
     }

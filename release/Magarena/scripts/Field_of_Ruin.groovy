@@ -1,3 +1,5 @@
+def choice = new MagicTargetChoice("target nonbasic land an opponent controls");
+
 [
     new MagicPermanentActivation(
         new MagicActivationHints(MagicTiming.Removal),
@@ -15,7 +17,7 @@
         public MagicEvent getPermanentEvent(final MagicPermanent source,final MagicPayedCost payedCost) {
             return new MagicEvent(
                 source,
-                new MagicTargetChoice("target nonbasic land an opponent controls"),
+                choice,
                 this,
                 "Destroy target nonbasic land PN's opponent controls\$. " +
                 "Each player searches his or her library for a basic land card, puts it onto the battle field, then shuffles his or her library."

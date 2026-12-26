@@ -1,3 +1,5 @@
+def choice = new MagicTargetChoice("another creature to sacrifice");
+
 def damageAction = {
     final MagicGame game, final MagicEvent event ->
     event.processTargetPermanent(game, {
@@ -11,7 +13,7 @@ def damageAction = {
         public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent, final MagicPayedCost payedCost) {
             return new MagicEvent(
                 permanent,
-                new MagicMayChoice(new MagicTargetChoice("another creature to sacrifice")),
+                new MagicMayChoice(choice),
                 this,
                 "PN may\$ sacrifice another creature PN controls\$."
             );

@@ -1,3 +1,5 @@
+def choice = new MagicTargetChoice("a nontoken permanent to sacrifice");
+
 [
     new EntersBattlefieldTrigger(MagicTrigger.REPLACEMENT) {
         @Override
@@ -68,7 +70,7 @@
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             final MagicEvent sac = new MagicRepeatedCostEvent(
                 event.getSource(),
-                new MagicTargetChoice("a nontoken permanent to sacrifice"),
+                choice,
                 event.getRefInt(),
                 MagicChainEventFactory.Sac
             );

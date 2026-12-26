@@ -1,6 +1,7 @@
 package magic.model.event;
 
 import java.util.List;
+import java.util.function.Function;
 
 import magic.grammar.RulesText;
 import magic.model.MagicSource;
@@ -8,25 +9,26 @@ import magic.model.RuleMatch;
 
 public class MagicRegularCostEvent implements MagicMatchedCostEvent {
 
-    private final RuleMatch arg;
     private final MagicCostEvent costEvent;
+    private final Function<MagicSource, MagicEvent> event;
 
     public MagicRegularCostEvent(final String aCost) {
         this(RulesText.parser().cost(aCost));
     }
 
     private MagicRegularCostEvent(final MagicRegularCostEvent cost) {
-        this(cost.costEvent, cost.arg);
+        costEvent = cost.costEvent;
+        event = cost.event;
     }
 
     public MagicRegularCostEvent(final MagicCostEvent aCostEvent, final RuleMatch aArg) {
         costEvent = aCostEvent;
-        arg = aArg;
+        event = aCostEvent.getEvent(aArg);
     }
 
     @Override
     public MagicEvent getEvent(final MagicSource source) {
-        return costEvent.toEvent(arg, source);
+        return event.apply(source);
     }
 
     @Override

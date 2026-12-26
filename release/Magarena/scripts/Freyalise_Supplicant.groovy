@@ -1,3 +1,5 @@
+def choice = new MagicTargetChoice("a red or white creature to sacrifice");
+
 [
     new MagicPermanentActivation(
         new MagicActivationHints(MagicTiming.Removal),
@@ -7,7 +9,7 @@
         public Iterable<? extends MagicEvent> getCostEvent(final MagicPermanent source) {
             return [
                 new MagicTapEvent(source),
-                new MagicSacrificePermanentEvent(source, new MagicTargetChoice("a red or white creature to sacrifice"))
+                new MagicSacrificePermanentEvent(source, choice)
             ];
         }
 

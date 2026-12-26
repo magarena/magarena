@@ -1,3 +1,5 @@
+def ascend = MagicRuleEventAction.create("ascend");
+
 def action = {
     final MagicGame game, final MagicEvent event ->
     final MagicPlayer player = event.getPlayer();
@@ -17,7 +19,7 @@ def action = {
         }
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            game.addEvent(MagicRuleEventAction.create("ascend").getEvent(event));
+            game.addEvent(ascend.getEvent(event));
             game.addEvent(new MagicEvent(
                 event.getSource(),
                 action,

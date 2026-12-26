@@ -1,3 +1,5 @@
+def choice = MagicTargetChoice.Negative("a land");
+
 [
     new BecomesTappedTrigger() {
         @Override
@@ -7,7 +9,7 @@
                 new MagicEvent(
                     permanent,
                     tapped.getController(),
-                    MagicTargetChoice.Negative("a land"),
+                    choice,
                     tapped,
                     this,
                     "Destroy RN and SN deals 1 damage to PN. PN attaches SN to a land of his or her choice\$."

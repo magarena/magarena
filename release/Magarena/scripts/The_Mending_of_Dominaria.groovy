@@ -1,3 +1,5 @@
+def choice = new MagicTargetChoice("a creature card from your graveyard");
+
 def returnAction = {
     final MagicGame game, final MagicEvent event ->
     if (event.isYes()) {
@@ -12,7 +14,7 @@ def chapter12Action = {
     game.doAction(new MillLibraryAction(event.getPlayer(), 2));
     game.addEvent(new MagicEvent(
         event.getSource(),
-        new MagicMayChoice(new MagicTargetChoice("a creature card from your graveyard")),
+        new MagicMayChoice(choice),
         returnAction,
         "then PN may\$ return a creature card from PN's graveyard\$ to PN's hand."
     ));

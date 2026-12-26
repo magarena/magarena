@@ -1,3 +1,5 @@
+def choice = new MagicTargetChoice("a nontoken creature to sacrifice");
+
 [
     new MagicPermanentActivation(
         new MagicActivationHints(MagicTiming.Token),
@@ -8,7 +10,7 @@
         public Iterable<? extends MagicEvent> getCostEvent(final MagicPermanent source) {
             return [
                 new MagicPayManaCostEvent(source,"{2}{B}{G}"),
-                new MagicSacrificePermanentEvent(source, new MagicTargetChoice("a nontoken creature to sacrifice"))
+                new MagicSacrificePermanentEvent(source, choice)
             ];
         }
 

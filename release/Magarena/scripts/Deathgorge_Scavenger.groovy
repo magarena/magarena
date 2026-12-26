@@ -1,3 +1,5 @@
+def choice = new MagicTargetChoice("target card from a graveyard");
+
 def action = {
     final MagicGame game, final MagicEvent event ->
     if (event.isYes()) {
@@ -18,7 +20,7 @@ def action = {
         public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent, final MagicPayedCost payedCost) {
             return new MagicEvent(
                 permanent,
-                new MagicMayChoice(new MagicTargetChoice("target card from a graveyard")),
+                new MagicMayChoice(choice),
                 action,
                 "PN may\$ exile target card from a graveyard\$. " +
                 "If a creature card is exiled this way, PN gains 2 life. " +
@@ -31,7 +33,7 @@ def action = {
         public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent, final MagicPermanent attacker) {
             return new MagicEvent(
                 permanent,
-                new MagicMayChoice(new MagicTargetChoice("target card from a graveyard")),
+                new MagicMayChoice(choice),
                 action,
                 "PN may\$ exile target card from a graveyard\$. " +
                 "If a creature card is exiled this way, PN gains 2 life. " +

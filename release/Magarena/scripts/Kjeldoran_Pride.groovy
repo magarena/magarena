@@ -14,7 +14,11 @@
         public MagicEvent getPermanentEvent(final MagicPermanent source, final MagicPayedCost payedCost) {
             return new MagicEvent(
                 source,
-                PosOther("target creature", source.getEnchantedPermanent()),
+                new MagicTargetChoice(
+                    new MagicOtherPermanentTargetFilter(CREATURE, source.getEnchantedPermanent()),
+                    MagicTargetHint.Positive,
+                    "another target creature"
+                ),
                 this,
                 "Attach SN to target creature\$."
             );

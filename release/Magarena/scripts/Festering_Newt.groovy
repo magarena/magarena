@@ -1,3 +1,5 @@
+def choice = new MagicTargetChoice("target creature an opponent controls");
+
 [
     new ThisDiesTrigger() {
         @Override
@@ -6,7 +8,7 @@
             final int amount = (permanent.getController().controlsPermanent(witch))? 4: 1;
             return new MagicEvent(
                 permanent,
-                new MagicTargetChoice("target creature an opponent controls"),
+                choice,
                 new MagicWeakenTargetPicker(amount,amount),
                 this,
                 "Target creature an opponent controls\$ gets -1/-1 until end of turn. "+

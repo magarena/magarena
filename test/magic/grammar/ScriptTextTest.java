@@ -36,6 +36,12 @@ public class ScriptTextTest {
         assertNone("not constant", texts.getUnknown());
     }
 
+    /** Reading it when the card is loaded finds mistakes earlier, and is only done once. */
+    @Test
+    public void noTextIsReadDuringGame() {
+        assertNone("should be at the start of the script", texts.getDuringGame());
+    }
+
     @Test
     public void effectIsSameAsRegex() {
         assertSame(Kind.Effect, 30, RulesText.REGEX::effect, EffectBuilder::buildOrThrow);

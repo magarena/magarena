@@ -1,3 +1,5 @@
+def choice = new MagicTargetChoice("target permanent an opponent controls");
+
 def preventDamageTrigger = new IfDamageWouldBeDealtTrigger(MagicTrigger.PREVENT_DAMAGE) {
     @Override
     public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicDamage damage) {
@@ -29,7 +31,7 @@ def AddLand = {
         public MagicEvent getPermanentEvent(final MagicPermanent source, final MagicPayedCost payedCost) {
             return new MagicEvent(
                 source,
-                new MagicTargetChoice("target permanent an opponent controls"),
+                choice,
                 this,
                 "Until PN's next turn, prevent all damage that would be dealt to and dealt by target permanent PN's opponent controls\$."
             );

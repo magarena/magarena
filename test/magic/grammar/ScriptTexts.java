@@ -12,8 +12,10 @@ import java.util.TreeSet;
 
 import org.codehaus.groovy.ast.ClassCodeVisitorSupport;
 import org.codehaus.groovy.ast.ClassNode;
+import org.codehaus.groovy.ast.MethodNode;
 import org.codehaus.groovy.ast.ModuleNode;
 import org.codehaus.groovy.ast.expr.BinaryExpression;
+import org.codehaus.groovy.ast.expr.ClosureExpression;
 import org.codehaus.groovy.ast.expr.ConstantExpression;
 import org.codehaus.groovy.ast.expr.ConstructorCallExpression;
 import org.codehaus.groovy.ast.expr.Expression;
@@ -60,7 +62,9 @@ final class ScriptTexts extends ClassCodeVisitorSupport {
 
     private final Map<Kind, Set<String>> texts = new EnumMap<>(Kind.class);
     private final List<String> unknown = new ArrayList<>();
+    private final List<String> duringGame = new ArrayList<>();
     private String script;
+    private boolean isDuringGame;
 
     private ScriptTexts() {
         for (final Kind kind : Kind.values()) {
@@ -91,6 +95,27 @@ final class ScriptTexts extends ClassCodeVisitorSupport {
     /** the calls for which the text is only known during a game */
     List<String> getUnknown() {
         return unknown;
+    }
+
+    /** the calls in a method or closure, which read the text each time that it runs */
+    List<String> getDuringGame() {
+        return duringGame;
+    }
+
+    @Override
+    public void visitMethod(final MethodNode method) {
+        // the script itself is a method that runs when the card is loaded
+        isDuringGame = !method.getDeclaringClass().isScript();
+        super.visitMethod(method);
+        isDuringGame = false;
+    }
+
+    @Override
+    public void visitClosureExpression(final ClosureExpression closure) {
+        final boolean wasDuringGame = isDuringGame;
+        isDuringGame = true;
+        super.visitClosureExpression(closure);
+        isDuringGame = wasDuringGame;
     }
 
     @Override
@@ -128,6 +153,9 @@ final class ScriptTexts extends ClassCodeVisitorSupport {
     }
 
     private void addText(final Kind kind, final Expression argument) {
+        if (isDuringGame) {
+            duringGame.add(script + " " + kind + " " + argument.getText());
+        }
         final String text = getText(argument);
         if (text == null) {
             unknown.add(script + " " + kind + " " + argument.getText());

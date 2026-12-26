@@ -1,3 +1,5 @@
+def choice = new MagicTargetChoice("a creature card from your graveyard");
+
 def ZombieStatic = new MagicStatic(MagicLayer.Type) {
     @Override
     public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
@@ -34,7 +36,7 @@ def Zombie = {
         public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent, final MagicPlayer turnPlayer) {
             return new MagicEvent(
                 permanent,
-                new MagicMayChoice(new MagicTargetChoice("a creature card from your graveyard")),
+                new MagicMayChoice(choice),
                 this,
                 "PN may\$ exile a creature card from PN's graveyard\$. " +
                 "If PN does, PN creates a token that's a copy of that card, except it's a 4/4 black Zombie. It gains haste until end of turn."

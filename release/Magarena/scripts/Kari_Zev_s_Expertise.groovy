@@ -1,3 +1,5 @@
+def choice = MagicTargetChoice.Negative("target creature or Vehicle");
+
 def action = {
     final MagicGame game, final MagicEvent event ->
     if (event.isYes()) {
@@ -13,7 +15,7 @@ def action = {
         public MagicEvent getEvent(final MagicCardOnStack cardOnStack,final MagicPayedCost payedCost) {
             return new MagicEvent(
                 cardOnStack,
-                MagicTargetChoice.Negative("target creature or Vehicle"),
+                choice,
                 this,
                 "Gain control of target creature of Vehicle\$ until end of turn. " +
                 "Untap it. It gains haste until end of turn."
