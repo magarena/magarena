@@ -176,8 +176,19 @@ public class ARG {
         return m.group("cond");
     }
 
-    public static final String PT = "(?<pt>[+-][0-9]+/[+-][0-9]+)";
-    public static final String XPT = "(?<pt>[+-][X0]+/[+-][X0]+)";
+    // what power and toughness are
+    public static final String BASE_PT = ptGroup("pt", "[0-9]+");
+    public static final String BASE_PT2 = ptGroup("pt2", "[0-9]+");
+    // how they change because of a static ability
+    public static final String PT = ptGroup("pt", "[+-][0-9]+");
+    public static final String XPT = ptGroup("pt", "[+-][X0]+");
+    // how they change because of an effect
+    public static final String INCREASE = ptGroup("pt", "[X0-9+]+");
+    public static final String DECREASE = ptGroup("pt", "[X0-9-]+");
+    public static final String CHANGE = ptGroup("pt", "[X0-9+-]+");
+    private static String ptGroup(final String name, final String amount) {
+        return "(?<" + name + ">" + amount + "/" + amount + ")";
+    }
     public static int[] pt(final Matcher m) {
         return pt(RuleMatch.of(m));
     }

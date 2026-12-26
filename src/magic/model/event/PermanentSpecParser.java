@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Set;
 
 import magic.exception.ScriptParseException;
+import magic.model.ARG;
 import magic.model.MagicAbilityList;
 import magic.model.MagicAbilityStore;
 import magic.model.MagicColor;
@@ -35,7 +36,7 @@ public class PermanentSpecParser {
 
     private static final String STILL_TEXT = "((\\.)? It's| that's|\\. They're| that are) still (an? )?[a-z]+";
 
-    public static final String BECOMES = " (become(s)?( a| an)?(?<legendary> legendary)?( )?(?<pt>[0-9]+/[0-9]+)? (?<all>.*?)|has|have)(( with)? base power and toughness (?<pt2>[0-9]+/[0-9]+))?( (with|and gains) (?<ability>.*?))?";
+    public static final String BECOMES = " (become(s)?( a| an)?(?<legendary> legendary)?( )?" + ARG.BASE_PT + "? (?<all>.*?)|has|have)(( with)? base power and toughness " + ARG.BASE_PT2 + ")?( (with|and gains) (?<ability>.*?))?";
 
     public static final String STILL = "(?<additionTo>" + STILL_TEXT + ")?";
 
@@ -45,7 +46,7 @@ public class PermanentSpecParser {
     public static final String KIND = "(?<kind>[^.\"]+?)";
 
     /** what some permanents are because of a static ability, see {@link #ofStatic} */
-    public static final String IS = "(?<lose> loses? all abilities and)? ((is|are)( an?)?( (?<pt>[0-9]+/[0-9]+))? (?<all>[^.\"]+?)|has|have)(( with)? base power and toughness (?<pt2>[0-9]+/[0-9]+))?( (with|and has|and have) (?<ability>.+?))?(?<additionTo>" + IN_ADDITION_TEXT + "|" + STILL_TEXT + ")?" +
+    public static final String IS = "(?<lose> loses? all abilities and)? ((is|are)( an?)?( " + ARG.BASE_PT + ")? (?<all>[^.\"]+?)|has|have)(( with)? base power and toughness " + ARG.BASE_PT2 + ")?( (with|and has|and have) (?<ability>.+?))?(?<additionTo>" + IN_ADDITION_TEXT + "|" + STILL_TEXT + ")?" +
         "(?<lose2>,? and (it )?loses all (other )?abilities(?<loseTypes>, card types, and creature types)?)?";
 
     public static final String DURATION = "(?<duration> until end of turn)?";

@@ -1299,7 +1299,7 @@ public enum MagicRuleEventAction {
         }
     },
     Pump(
-        ARG.PERMANENTS + "( gain(s)? (?<ability>.+?) and)? get(s)? (an additional )?(?<pt>[X0-9+]+/[X0-9+]+) until end of turn" + ARG.EACH,
+        ARG.PERMANENTS + "( gain(s)? (?<ability>.+?) and)? get(s)? (an additional )?" + ARG.INCREASE + " until end of turn" + ARG.EACH,
         MagicTargetHint.Positive,
         MagicPumpTargetPicker.create(),
         MagicTiming.Pump,
@@ -1330,7 +1330,7 @@ public enum MagicRuleEventAction {
         }
     },
     Weaken(
-        ARG.PERMANENTS + "( gain(s)? (?<ability>.+?) and)? get(s)? (an additional )?(?<pt>[X0-9-]+/[X0-9-]+) until end of turn" + ARG.EACH,
+        ARG.PERMANENTS + "( gain(s)? (?<ability>.+?) and)? get(s)? (an additional )?" + ARG.DECREASE + " until end of turn" + ARG.EACH,
         MagicTargetHint.Negative,
         MagicTiming.Removal,
         "Weaken"
@@ -1349,7 +1349,7 @@ public enum MagicRuleEventAction {
         }
     },
     ModPT(
-        ARG.PERMANENTS + "( gain(s)? (?<ability>.+?) and)? get(s)? (an additional )?(?<pt>[X0-9+-]+/[X0-9+-]+) until end of turn" + ARG.EACH,
+        ARG.PERMANENTS + "( gain(s)? (?<ability>.+?) and)? get(s)? (an additional )?" + ARG.CHANGE + " until end of turn" + ARG.EACH,
         MagicTiming.Removal,
         "Pump"
     ) {
@@ -1359,7 +1359,7 @@ public enum MagicRuleEventAction {
         }
     },
     PumpGain(
-        ARG.PERMANENTS + " get(s)? (?<pt>[X0-9+]+/[X0-9+]+) and (gain(s)?|is) (?<ability>.+) until end of turn",
+        ARG.PERMANENTS + " get(s)? " + ARG.INCREASE + " and (gain(s)?|is) (?<ability>.+) until end of turn",
         MagicTargetHint.Positive
     ) {
         @Override
@@ -1395,7 +1395,7 @@ public enum MagicRuleEventAction {
         }
     },
     PumpGainAlt(
-        "until end of turn, " + ARG.PERMANENTS + " get(s)? (?<pt>[X0-9+]+/[X0-9+]+) and (gain(s)?|is) (?<ability>.+?)",
+        "until end of turn, " + ARG.PERMANENTS + " get(s)? " + ARG.INCREASE + " and (gain(s)?|is) (?<ability>.+?)",
         MagicTargetHint.Positive
     ) {
         @Override
@@ -1419,7 +1419,7 @@ public enum MagicRuleEventAction {
         }
     },
     PumpGainCan(
-        ARG.PERMANENTS + " get(s)? (?<pt>[X0-9+]+/[X0-9+]+) (until end of turn and|and) (?<ability>can('t)? .+) this turn",
+        ARG.PERMANENTS + " get(s)? " + ARG.INCREASE + " (until end of turn and|and) (?<ability>can('t)? .+) this turn",
         MagicTargetHint.Positive
     ) {
         @Override
@@ -1443,7 +1443,7 @@ public enum MagicRuleEventAction {
         }
     },
     ModPTGain(
-        ARG.PERMANENTS + " get(s)? (?<pt>[X0-9+-]+/[X0-9+-]+) and gains (?<ability>.+) until end of turn",
+        ARG.PERMANENTS + " get(s)? " + ARG.CHANGE + " and gains (?<ability>.+) until end of turn",
         MagicTiming.Removal
     ) {
         @Override
@@ -1457,7 +1457,7 @@ public enum MagicRuleEventAction {
         }
     },
     ModPTGainCan(
-        ARG.PERMANENTS + " get(s)? (?<pt>[X0-9+-]+/[X0-9+-]+) and (?<ability>can('t)? .+) this turn",
+        ARG.PERMANENTS + " get(s)? " + ARG.CHANGE + " and (?<ability>can('t)? .+) this turn",
         MagicTiming.Removal
     ) {
         @Override
