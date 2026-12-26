@@ -6,6 +6,7 @@ import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
 
+import magic.data.EnglishPlural;
 import magic.data.EnglishToInt;
 import magic.exception.ScriptParseException;
 import magic.model.MagicAbility;
@@ -148,9 +149,9 @@ enum Quality {
         return meaning.apply(tree);
     }
 
-    /** For a word such as "black", "nonland", "Goblin" or "tapped". */
+    /** For a word such as "black", "nonland", "Goblin", "Goblins" or "tapped". */
     static Description ofWord(final String text) {
-        final String word = text.toLowerCase(Locale.ENGLISH);
+        final String word = EnglishPlural.singular(text);
         if (WORDS.containsKey(word)) {
             return WORDS.get(word);
         }

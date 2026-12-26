@@ -5,7 +5,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 
-import magic.model.target.MagicTargetFilterFactory;
+import magic.data.EnglishPlural;
 
 public enum MagicSubType {
     //basic land subtypes
@@ -138,7 +138,7 @@ public enum MagicSubType {
         boolean matched = true;
         for (Iterator<String> iterator = tokens.iterator(); iterator.hasNext() && matched;) {
             final String name = iterator.next();
-            final String singular = MagicTargetFilterFactory.toSingular(name);
+            final String singular = EnglishPlural.singular(name);
             matched = false;
             for (final MagicSubType type : values()) {
                 if (type.toString().equalsIgnoreCase(name) || type.toString().equalsIgnoreCase(singular)) {

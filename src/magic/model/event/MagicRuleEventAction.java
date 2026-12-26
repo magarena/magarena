@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import magic.data.CardDefinitions;
+import magic.data.EnglishPlural;
 import magic.grammar.RulesText;
 import magic.model.ARG;
 import magic.model.MagicAbility;
@@ -2332,8 +2333,8 @@ public enum MagicRuleEventAction {
             }
             final Function<MagicEvent, List<MagicPlayer>> players = ARG.players(matcher);
             final int amt = ARG.amount(matcher);
-            final String chosen = MagicTargetFilterFactory.toSingular(ARG.wordrun(matcher)) + " you control";
-            final MagicTargetFilter<MagicPermanent> regular = matcher.permanents(chosen);
+            final String chosen = EnglishPlural.describeOne(ARG.wordrun(matcher)) + " you control";
+            final MagicTargetFilter<MagicPermanent> regular = matcher.permanents(ARG.wordrun(matcher) + " you control");
             final MagicTargetFilter<MagicPermanent> filter = matcher.group("another") != null ?
                 new MagicOtherPermanentTargetFilter(regular) : regular;
             final MagicTargetChoice choice = new MagicTargetChoice(

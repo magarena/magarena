@@ -54,7 +54,8 @@ final class TargetBuilder {
         }
     }
 
-    private static final EarleyParser PARSER = new EarleyParser(AbilityGrammar.getGrammar(), DescriptionGrammar.START);
+    private static final EarleyParser ONE = new EarleyParser(AbilityGrammar.getGrammar(), DescriptionGrammar.START);
+    private static final EarleyParser SEVERAL = new EarleyParser(AbilityGrammar.getGrammar(), DescriptionGrammar.SEVERAL);
 
     // the same descriptions are used by many cards, and by a cost each time it is paid
     private static final Map<String, MagicTargetFilter<?>> BUILT = new ConcurrentHashMap<>();
@@ -95,12 +96,18 @@ final class TargetBuilder {
         return build(tree.child("described"), tree.getLabel() == Form.Other);
     }
 
+    /** Of one or of several, for which the filter is the same. So if it can be either, as with "Merfolk", it does not matter which. */
     static List<ParseTree> parse(final String text) {
-        return parseSingular(MagicTargetFilterFactory.toSingular(text));
+        final List<ParseTree> one = parseOne(text);
+        return one.isEmpty() ? parseSeveral(text) : one;
     }
 
-    static List<ParseTree> parseSingular(final String text) {
-        return PARSER.parse(text);
+    static List<ParseTree> parseOne(final String text) {
+        return ONE.parse(text);
+    }
+
+    static List<ParseTree> parseSeveral(final String text) {
+        return SEVERAL.parse(text);
     }
 
     private static MagicTargetFilter<?> build(final ParseTree described, final boolean isOther) {
@@ -173,16 +180,23 @@ final class TargetBuilder {
             : null;
     }
 
-    /** the adjective in "attacking Wolf or Werewolf", which is also about the second word */
+    /** the adjective in "attacking Wolf or Werewolf", which is also about the second word, or about all others of a list */
     private static ParseTree getSharedState(final ParseTree first, final ParseTree second) {
         ParseTree adjectives = first.child("adjectives");
-        if (adjectives == null || second.child("head") == null || second.child("adjectives") != null) {
+        if (adjectives == null || !areOnlyNouns(second)) {
             return null;
         }
         while (adjectives.child("others") != null) {
             adjectives = adjectives.child("others");
         }
         return adjectives.getText().toLowerCase().matches("(un)?tapped|attacking|blocking|attacking or blocking") ? adjectives : null;
+    }
+
+    private static boolean areOnlyNouns(final ParseTree tree) {
+        if (tree.getLabel() == Quality.EITHER) {
+            return areOnlyNouns(withoutWrapper(tree.child("is"))) && areOnlyNouns(withoutWrapper(tree.child("or")));
+        }
+        return tree.child("head") != null && tree.child("adjectives") == null;
     }
 
     /** "enchanted creature" is what the source is attached to, unless it is qualified: then it is any creature with an Aura. */

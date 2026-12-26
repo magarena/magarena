@@ -105,20 +105,16 @@ final class StaticGrammar {
         // like several permanents, but there can be more kinds of them
         CommonRules.bare(g, "SomeOfGroup", "GroupNouns", "GroupQualifier");
         CommonRules.controlled(g, "SomeOfGroup", "GroupNouns", "GroupQualifier");
-        g.rule("SomeOfGroup", "<GroupNouns> played by your opponents");
+        g.rule("SomeOfGroup", "<is:GroupNouns> <who:PlayedByOpponents>");
+        g.labelled("PlayedByOpponents", Quality.OPPONENT_CONTROLS, "played by your opponents");
         CommonRules.list(g, "ListOfPermanents", "PermanentCores", "and");
-        g.rule("GroupNouns",
-            "<EitherPermanents>",
-            "<PermanentCores> and <PermanentCores>",
-            "<ListOfPermanents>"
-        );
-        g.rule("GroupQualifier",
-            "<PermanentQualifiers>",
-            "with power or toughness <Number> <Bound>",
-            "with power less than sn's power",
-            "with power greater than sn's power",
-            "blocking or blocked by sn"
-        );
+        g.rule("GroupNouns", "<is:EitherPermanents>", "<is:ListOfPermanents>");
+        g.labelled("GroupNouns", Quality.EITHER, "<is:PermanentCores> and <or:PermanentCores>");
+        g.rule("GroupQualifier", "<is:PermanentQualifiers>");
+        g.labelled("GroupQualifier", Quality.POWER_OR_TOUGHNESS, "with power or toughness <number:Number> <bound:Bound>");
+        g.labelled("GroupQualifier", Quality.LESS_POWER, "with power less than sn's power");
+        g.labelled("GroupQualifier", Quality.MORE_POWER, "with power greater than sn's power");
+        g.labelled("GroupQualifier", Quality.BLOCKING_OR_BLOCKED_BY_SOURCE, "blocking or blocked by sn");
         g.rule("EachOfGroup", "<Permanent>", "<EitherPermanent> <ThatIs>", "<EitherPermanent> <Control> <ThatIs>");
         g.rule("ThatIs",
             "that's <An> <SubType>",

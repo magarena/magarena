@@ -10,6 +10,7 @@ import static org.junit.Assert.assertTrue;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
@@ -20,6 +21,12 @@ import java.util.stream.Collectors;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
+import magic.data.EnglishPlural;
+import magic.model.MagicPermanent;
+import magic.model.MagicPlayer;
+import magic.model.MagicSource;
+import magic.model.MagicSubType;
+import magic.model.target.MagicPermanentFilterImpl;
 import magic.model.target.MagicTargetFilter;
 import magic.model.target.MagicTargetFilterFactory;
 
@@ -45,15 +52,15 @@ public class TargetGrammarTest {
     private static final Pattern ANYTHING = Pattern.compile("((all|each|an?|the) )?(cards?|permanents?)( (from|in) .*)?", Pattern.CASE_INSENSITIVE);
 
     private static Set<String> descriptions;
-    // "bolas" and "octopus" are not the plural of anything, but are changed as if they were, unlike words with "_"
-    private static List<String> changedSubTypes;
+    // those with "_" are never in rules text
+    private static List<String> unusedSubTypes;
 
     @BeforeClass
     public static void loadDescriptions() {
         descriptions = GrammarTesting.loadDescriptions();
         assertTrue("found only " + descriptions.size() + " descriptions", descriptions.size() > 1000);
-        changedSubTypes = AbilityGrammar.getGrammar().getTerminal("<SubType>").getSamples().stream()
-            .filter(type -> type.contains("_") || !MagicTargetFilterFactory.toSingular(type).equals(type))
+        unusedSubTypes = AbilityGrammar.getGrammar().getTerminal("<SubType>").getSamples().stream()
+            .filter(type -> type.contains("_"))
             .collect(Collectors.toList());
     }
 
@@ -100,7 +107,10 @@ public class TargetGrammarTest {
     @Test
     public void generatedDescriptionHasOneParse() {
         GrammarTesting.assertGeneratedHaveOneParse(
-            AbilityGrammar.getGrammar(), DescriptionGrammar.START, TargetBuilder::parseSingular, text -> {}
+            AbilityGrammar.getGrammar(), DescriptionGrammar.START, TargetBuilder::parseOne, text -> {}
+        );
+        GrammarTesting.assertGeneratedHaveOneParse(
+            AbilityGrammar.getGrammar(), DescriptionGrammar.SEVERAL, TargetBuilder::parseSeveral, text -> {}
         );
     }
 
@@ -122,7 +132,29 @@ public class TargetGrammarTest {
         ));
     }
 
-    /** Several permanents are described like one, and the filter for them is found by changing the text to one. */
+    /** An adjective is only about the others as well if it is a state and none of them has one. */
+    @Test
+    public void listOfSeveralHasFilter() {
+        for (final String[] pair : new String[][]{
+            {"red creatures, lands, and tokens", "red creature, land, or token"},
+            {"untapped artifacts, creatures, and lands", "untapped artifact, untapped creature, or untapped land"},
+            {"untapped artifacts, red creatures, and lands", "untapped artifact, red creature, or land"}
+        }) {
+            final List<MagicTargetFilter<MagicPermanent>> parts = Arrays.stream(pair[1].split(", or |, "))
+                .map(RulesText.GRAMMAR::permanents).collect(Collectors.toList());
+            final MagicTargetFilter<?> any = new MagicPermanentFilterImpl() {
+                @Override
+                public boolean accept(final MagicSource source, final MagicPlayer player, final MagicPermanent target) {
+                    return parts.stream().anyMatch(part -> part.accept(source, player, target));
+                }
+            };
+            final SampleTargets samples = new SampleTargets(pair[0], 400, new Random(1));
+            assertNull(pair[0], samples.diff(any, TargetBuilder.buildOrThrow(pair[0])));
+            assertTrue(pair[0], samples.countAccepted() > 0 && samples.countRejected() > 0);
+        }
+    }
+
+    /** Several permanents are described like one, and the filter for them is the same. */
     @Test
     public void severalAreDescribedLikeOne() {
         final Grammar grammar = AbilityGrammar.getGrammar();
@@ -144,13 +176,55 @@ public class TargetGrammarTest {
         }) {
             assertEquals(pair[0], 1, one.parse(pair[0]).size());
             assertEquals(pair[1], 1, several.parse(pair[1]).size());
-            assertEquals(pair[0], MagicTargetFilterFactory.toSingular(pair[1]));
+            assertNull(pair[1], new SampleTargets(pair[0], 300, new Random(1)).diff(
+                TargetBuilder.buildOrThrow(pair[0]), TargetBuilder.buildOrThrow(pair[1])
+            ));
         }
         // for one the comma may end a condition, so only the filter has it
         assertEquals(1, several.parse("nonland, nonblack creatures with flying").size());
         assertEquals(1, TargetBuilder.parse("nonland, nonblack creatures with flying").size());
         assertEquals(0, one.parse("creatures with flying").size());
         assertEquals(0, several.parse("creature with flying").size());
+    }
+
+    /** Also those that end with "s" or have an irregular plural, and those that are the same for one and several. */
+    @Test
+    public void everySubTypeIsKnownForOneAndSeveral() {
+        for (final MagicSubType subType : MagicSubType.values()) {
+            final String one = subType.toString();
+            if (unusedSubTypes.contains(one.toLowerCase(Locale.ENGLISH))) {
+                continue;
+            }
+            final String several = EnglishPlural.plural(one);
+            assertEquals(one.toLowerCase(Locale.ENGLISH), EnglishPlural.singular(several));
+            final MagicTargetFilter<?> expected = TargetBuilder.buildOrThrow(one + " you control");
+            for (final String text : Arrays.asList(several + " you control", "all " + several + " you control", "each " + one + " you control")) {
+                final SampleTargets samples = new SampleTargets(one + " you control", 200, new Random(1));
+                assertNull(text, samples.diff(expected, TargetBuilder.buildOrThrow(text)));
+                // there are only samples of creatures and the like
+                assertTrue(text, !MagicSubType.ALL_CREATURES.contains(subType) || samples.countAccepted() > 0 && samples.countRejected() > 0);
+            }
+        }
+        for (final String text : Arrays.asList(
+            "Sacrifice two Octopuses: Draw a card.", "Destroy all Sphinxes.", "Octopuses you control get +1/+1.", "Tap an untapped Cyclops you control: Draw a card."
+        )) {
+            GrammarTesting.viaGrammar(text.startsWith("Destroy") ? "{T}: " + text : text);
+        }
+    }
+
+    /** What the player sees when choosing them one by one. */
+    @Test
+    public void severalAreShownAsOne() {
+        for (final String[] pair : new String[][]{
+            {"octopus", "Octopuses"},
+            {"artifact, creature, or land", "artifacts, creatures, and lands"},
+            {"creature with a +1/+1 counter on it", "creatures with a +1/+1 counter on them"},
+            {"creature you control that shares a color with it", "creatures you control that each share a color with it"},
+            {"creature named Kobolds of Kher Keep", "creatures named Kobolds of Kher Keep"},
+            {"plains you both own and control", "Plains you both own and control"}
+        }) {
+            assertEquals(pair[0], EnglishPlural.describeOne(pair[1]));
+        }
     }
 
     /** Every sentence has the same descriptions of cards, and each of them has a filter. */
@@ -237,7 +311,7 @@ public class TargetGrammarTest {
             for (int i = 0; i < 4000; i++) {
                 final String text = AbilityGrammar.getGrammar().generate(rule, random) + (rule.startsWith("Card") ? " from your graveyard" : "");
                 // the last one is only for an effect that is replaced by one for each player
-                if (!hasChangedSubType(text) && !text.contains("that player controls") &&
+                if (!hasUnusedSubType(text) && !text.contains("that player controls") &&
                     buildOrNull(() -> TargetBuilder.buildOrThrow(text)) == null) {
                     unknown.add(text);
                 }
@@ -252,17 +326,12 @@ public class TargetGrammarTest {
         final Grammar grammar = AbilityGrammar.getGrammar();
         final Random random = new Random(3);
         final Set<String> unknown = new TreeSet<>();
-        final EarleyParser group = new EarleyParser(grammar, "SomeOfGroup");
         int compared = 0;
         for (final String rule : Arrays.asList("Permanent", "Permanents", "SomeOfGroup", "EachOfGroup", "Targeted")) {
             for (int i = 0; i < 4000; i++) {
                 final String text = grammar.generate(rule, random);
                 // the last one is only for an effect that is replaced by one for each player
-                if (hasChangedSubType(text) || text.contains("that player controls")) {
-                    continue;
-                }
-                // for three or more kinds there are only filters if each is a single word
-                if (rule.equals("SomeOfGroup") && group.parse(text).toString().contains("<ListOfPermanents>")) {
+                if (hasUnusedSubType(text) || text.contains("that player controls")) {
                     continue;
                 }
                 compared++;
@@ -275,8 +344,8 @@ public class TargetGrammarTest {
         assertNone("unknown", new ArrayList<>(unknown));
     }
 
-    private static boolean hasChangedSubType(final String text) {
-        return changedSubTypes.stream().anyMatch(type -> (" " + text + " ").matches(".* (non-)?" + type + "s?[ ,].*"));
+    private static boolean hasUnusedSubType(final String text) {
+        return unusedSubTypes.stream().anyMatch(type -> (" " + text + " ").matches(".* (non-)?" + type + "s?[ ,].*"));
     }
 
     /** Text that no card uses yet must not get another meaning than it has with the regex. */
@@ -288,15 +357,18 @@ public class TargetGrammarTest {
         for (int i = 0; i < 40000; i++) {
             // the regex knows only few of the longer ones
             generated.add(grammar.generate(DescriptionGrammar.START, random, 4 + i % 5));
+            generated.add(grammar.generate(DescriptionGrammar.SEVERAL, random, 4 + i % 5));
         }
-        for (final Production production : grammar.getReachable(DescriptionGrammar.START)) {
-            for (int i = 0; i < 40; i++) {
-                generated.add(grammar.generateWith(production, DescriptionGrammar.START, random, 3));
+        for (final String start : Arrays.asList(DescriptionGrammar.START, DescriptionGrammar.SEVERAL)) {
+            for (final Production production : grammar.getReachable(start)) {
+                for (int i = 0; i < 40; i++) {
+                    generated.add(grammar.generateWith(production, start, random, 3));
+                }
             }
         }
         for (final String text : descriptions) {
             for (int i = 0; i < 8; i++) {
-                generated.add(replaceWords(grammar, MagicTargetFilterFactory.toSingular(text), random));
+                generated.add(replaceWords(grammar, text, random));
             }
         }
         final List<String> known = generated.parallelStream()

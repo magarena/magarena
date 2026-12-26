@@ -224,7 +224,7 @@ final class GrammarTesting {
         final Set<String> captured = loadCaptured(tree -> true);
         addChoices(captured);
         // only part of the description of a card or spell, but the regex knows them without a noun
-        captured.removeAll(Arrays.asList("instant", "sorcery"));
+        captured.removeAll(Arrays.asList("instant", "sorcery", "blue and/or black"));
         final Set<String> descriptions = new TreeSet<>();
         for (final String text : captured) {
             final String description = text.replaceFirst("(?i)^((another|two|up to [a-z]+) )?target |^(twice )?the number of ", "");

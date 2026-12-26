@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import magic.data.EnglishPlural;
 import magic.model.MagicAbility;
 import magic.model.MagicCard;
 import magic.model.MagicCardDefinition;
@@ -31,7 +32,6 @@ import magic.model.stack.MagicItemOnStack;
 import magic.model.stack.MagicTriggerOnStack;
 import magic.model.target.MagicTarget;
 import magic.model.target.MagicTargetFilter;
-import magic.model.target.MagicTargetFilterFactory;
 import magic.model.target.MagicTargetType;
 import magic.test.TestGameBuilder;
 
@@ -41,7 +41,7 @@ import magic.test.TestGameBuilder;
  */
 final class SampleTargets {
 
-    private static final Pattern NAME = Pattern.compile(" named (.+?)( you control| from .*)?$");
+    private static final Pattern NAME = Pattern.compile(" named (.+?)( you control| (from|in|on) .*)?$");
     private static final Pattern COUNTER = Pattern.compile("([^ ]+) counters?\\b");
     private static final Pattern NUMBER = Pattern.compile("(?<![+-])\\b[0-9]+\\b");
     private static final MagicType[] PERMANENT_TYPES = {
@@ -77,7 +77,7 @@ final class SampleTargets {
 
     SampleTargets(final String description, final int amount, final Random aRandom) {
         random = aRandom;
-        final String text = MagicTargetFilterFactory.toSingular(description);
+        final String text = EnglishPlural.describeOne(description);
         final Matcher named = NAME.matcher(text);
         name = named.find() ? named.group(1) : null;
         final Matcher counters = COUNTER.matcher(text);

@@ -3,12 +3,15 @@ package magic.grammar;
 import magic.model.target.MagicTargetFilterFactory;
 
 /**
- * Grammar for what can be chosen or affected, in the singular and without "target",
- * see {@link TargetBuilder}. The words for it are those of the other sentences.
+ * Grammar for what can be chosen or affected, without "target", see {@link TargetBuilder}.
+ * The words for it are those of the other sentences.
+ * <p>
+ * One of them and several are described by rules of their own, as words such as "Merfolk" can be either.
  */
 final class DescriptionGrammar {
 
     static final String START = "Description";
+    static final String SEVERAL = "SeveralDescription";
 
     private DescriptionGrammar() {}
 
@@ -18,7 +21,7 @@ final class DescriptionGrammar {
         g.labelled(START, TargetBuilder.Form.Other, "another <described:Described>");
         g.labelled(START, TargetBuilder.Form.Other, "other <described:Described>");
         g.labelled("Described", TargetBuilder.Kind.Permanent, "<is:DescribedPermanent>");
-        g.labelled("Described", TargetBuilder.Kind.Card, "<is:OneOfCards> <from:Location>");
+        g.labelled("Described", TargetBuilder.Kind.Card, "<is:DescribedCard> <from:Location>");
         g.labelled("Described", TargetBuilder.Kind.Spell, "<is:DescribedSpell>");
         g.labelled("Described", TargetBuilder.Kind.PermanentOrPlayer, "<is:PermanentCore> or player");
         g.labelled("Described", TargetBuilder.Kind.PermanentOrPlayer, "player or <is:PermanentCore>");
@@ -35,9 +38,51 @@ final class DescriptionGrammar {
         g.labelled(START, MagicTargetFilterFactory.PLAYER_CONTROLS_CREATURE, "player that controls a creature");
         g.labelled("Described", MagicTargetFilterFactory.SPELL_OR_PERMANENT, "spell or permanent");
         g.labelled("Described", TargetBuilder.Kind.SpellOrAbility, "<is:SpellOrAbility>");
+        each(g);
+        several(g);
         permanents(g);
         cards(g);
-        spells(g);
+        spells(g, "", "spell", "SpellAdjectives");
+        spells(g, "Several", "spells", "AdjectivesOfCards");
+        spellsAndAbilities(g);
+    }
+
+    private static void each(final Grammar g) {
+        g.labelled(START, TargetBuilder.Form.Any, "each <described:Described>");
+        g.labelled(START, TargetBuilder.Form.Other, "each other <described:Described>");
+        g.labelled(START, TargetBuilder.Form.Any, "each <described:PermanentAndEachPlayer>");
+        g.labelled("PermanentAndEachPlayer", TargetBuilder.Kind.PermanentOrPlayer, "<is:PermanentCore> and each player");
+        g.labelled(START, MagicTargetFilterFactory.PLAYER, "each player");
+        g.labelled(START, MagicTargetFilterFactory.OPPONENT, "each opponent");
+        g.labelled(START, MagicTargetFilterFactory.OPPONENT, "each other player");
+    }
+
+    private static void several(final Grammar g) {
+        for (final String all : new String[]{"", "all "}) {
+            g.labelled(SEVERAL, TargetBuilder.Form.Any, all + "<described:DescribedSeveral>");
+            g.labelled(SEVERAL, TargetBuilder.Form.Other, all + "other <described:DescribedSeveral>");
+        }
+        g.labelled(SEVERAL, MagicTargetFilterFactory.PLAYER, "players");
+        g.labelled("DescribedSeveral", TargetBuilder.Kind.Permanent, "<is:DescribedPermanents>");
+        g.labelled("DescribedSeveral", TargetBuilder.Kind.Card, "<is:Cards> <from:Location>");
+        g.labelled("DescribedSeveral", TargetBuilder.Kind.Spell, "<is:SeveralDescribedSpell>");
+
+        g.rule("DescribedPermanents",
+            "<is:SomeOfGroup>",
+            "<is:SomeOfGroup> on the battlefield",
+            "<is:GroupNouns> <who:DefendingControl>",
+            "<is:GroupNouns> <has:GroupQualifier> <who:DefendingControl>",
+            "<is:EitherPermanents> <has:QualifierOfSeveral>",
+            "<is:EitherPermanents> <who:Control> <has:SharedColor>",
+            "<size:SizeWord> <is:PermanentCores>",
+            "<size:SizeWord> <is:PermanentCores> <who:Control>"
+        );
+        g.labelled("DescribedPermanents", Quality.EITHER, "<is:PermanentCores> and/or <or:PermanentCores>");
+        g.labelled("QualifierOfSeveral", Quality.BLOCKING_SOURCE, "blocking sn");
+        g.labelled("QualifierOfSeveral", Quality.BLOCKING_SOURCE, "blocking it");
+        g.labelled("QualifierOfSeveral", Quality.BLOCKED_BY_SOURCE, "blocked by sn");
+        g.labelled("QualifierOfSeveral", Quality.YOU_OWN, "you own");
+        g.labelled("SharedColor", Quality.SHARES_COLOR, "that each share a color with it");
     }
 
     private static void permanents(final Grammar g) {
@@ -57,12 +102,20 @@ final class DescriptionGrammar {
             "<state:Tapping> <is:OneOfTypes>",
             "<state:Tapping> <is:OneOfTypes> <who:Control>",
             "<is:BarePermanent> <who:ToSacrifice>",
+            "<is:BarePermanent> on the battlefield",
+            "<is:EitherPermanent> on the battlefield <has:OnlyName>",
+            "<is:OneOfEach>",
+            "<is:OneOfEach> <who:Control>",
             "<is:OneWithComma>",
             "<is:NounsWithComma> <has:AnyQualifier>",
             "<is:NounsWithComma> <who:DefendingControl>",
             "<is:NounsWithComma> <has:AnyQualifier> <who:DefendingControl>"
         );
         CommonRules.controlled(g, "DescribedPermanent", "NounsWithComma", "AnyQualifier");
+        g.labelled("OnlyName", Quality.NAMED, "named <name:Name>");
+        // what is counted by "for each creature and land you control"
+        g.labelled("OneOfEach", Quality.EITHER, "<is:PermanentCore> and <or:PermanentCore>");
+        g.rule("OneOfEach", "<is:ListOfCores>");
         g.rule("AnyQualifier", "<is:PermanentQualifier>", "<is:TargetQualifier>", "<is:DescribedQualifier>");
         g.rule("NounsWithComma", "<is:WithComma>", "<is:OneWithComma>");
         g.rule("AnyControl", "<who:Control>", "<who:DefendingControl>");
@@ -94,28 +147,38 @@ final class DescriptionGrammar {
     private static void cards(final Grammar g) {
         g.rule("OneOfCards", "<is:Card>");
         g.labelled("OneOfCards", Quality.EITHER, "<is:Card> or <An> <or:Card>");
-        g.labelled("Location", TargetBuilder.Location.YourGraveyard, "from your graveyard");
-        g.labelled("Location", TargetBuilder.Location.OpponentsGraveyard, "from an opponent's graveyard");
-        g.labelled("Location", TargetBuilder.Location.OpponentsGraveyard, "in an opponent's graveyard");
-        g.labelled("Location", TargetBuilder.Location.AnyGraveyard, "from a graveyard");
-        g.labelled("Location", TargetBuilder.Location.YourHand, "from your hand");
+        g.rule("DescribedCard", "<is:OneOfCards>", "<types:BothSpellTypes> <head:CardWord>");
+        g.labelled("BothSpellTypes", Quality.EITHER, "<is:SpellType> and <or:SpellType>");
+        for (final String from : new String[]{"from ", "in "}) {
+            g.labelled("Location", TargetBuilder.Location.YourGraveyard, from + "your graveyard");
+            g.labelled("Location", TargetBuilder.Location.OpponentsGraveyard, from + "an opponent's graveyard");
+            g.labelled("Location", TargetBuilder.Location.OpponentsGraveyard, from + "your opponents' graveyards");
+            g.labelled("Location", TargetBuilder.Location.AnyGraveyard, from + "a graveyard");
+            g.labelled("Location", TargetBuilder.Location.AnyGraveyard, from + "all graveyards");
+            g.labelled("Location", TargetBuilder.Location.YourHand, from + "your hand");
+        }
         g.labelled("Location", TargetBuilder.Location.YourLibrary, "from your library");
     }
 
-    private static void spells(final Grammar g) {
-        g.rule("DescribedSpell", "<is:Spell>", "<is:ControlledSpell>", "<is:SpellOnYourTurn>");
-        g.rule("Spell", "<is:SpellCore>", "<is:SpellCore> <has:QualifierOfSpell>");
+    /** Adds the rules for one spell, or for several, which have a prefix as other sentences describe those as cards. */
+    private static void spells(final Grammar g, final String prefix, final String word, final String adjectives) {
+        final String core = "<is:" + prefix + "SpellCore>";
+        g.rule(prefix + "DescribedSpell", "<is:" + prefix + "Spell>", "<is:" + prefix + "ControlledSpell>", "<is:" + prefix + "SpellOnYourTurn>");
+        g.rule(prefix + "Spell", core, core + " <has:QualifierOfSpell>");
         // not after every qualifier, as "spell that targets a creature you control" is about the creature
-        g.rule("ControlledSpell",
-            "<is:SpellCore> <who:Control>",
-            "<is:SpellCore> <who:Control> <has:QualifierOfSpell>",
-            "<is:SpellCore> <has:CardOrSpellQualifier> <who:Control>"
+        g.rule(prefix + "ControlledSpell",
+            core + " <who:Control>",
+            core + " <who:Control> <has:QualifierOfSpell>",
+            core + " <has:CardOrSpellQualifier> <who:Control>"
         );
-        g.rule("SpellOnYourTurn", "<is:SpellCore> <when:YourTurn>");
-        g.labelled("YourTurn", Quality.YOUR_TURN, "during your turn");
-        g.rule("SpellCore", "<head:SpellWord>", "<adjectives:SpellAdjectives> <head:SpellWord>");
-        g.terminal("SpellWord", CommonRules.words("spell"));
+        g.rule(prefix + "SpellOnYourTurn", core + " <when:YourTurn>");
+        final String head = "<head:" + prefix + "SpellWord>";
+        g.rule(prefix + "SpellCore", head, "<adjectives:" + adjectives + "> " + head);
+        g.terminal(prefix + "SpellWord", CommonRules.words(word));
+    }
 
+    private static void spellsAndAbilities(final Grammar g) {
+        g.labelled("YourTurn", Quality.YOUR_TURN, "during your turn");
         g.rule("QualifierOfSpell", "<is:CardOrSpellQualifier>");
         g.labelled("QualifierOfSpell", Quality.X_IN_COST, "with {x} in its mana cost");
         g.labelled("QualifierOfSpell", Quality.TARGETS_YOU, "that targets you");

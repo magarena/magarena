@@ -7,6 +7,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import magic.data.EnglishPlural;
 import magic.model.MagicColor;
 import magic.model.MagicCounterType;
 import magic.model.MagicSubType;
@@ -71,19 +72,7 @@ final class CommonRules {
     }
 
     private static List<String> plurals(final List<String> singulars) {
-        final List<String> names = new ArrayList<>();
-        for (final String word : singulars) {
-            if (word.endsWith("s") || word.matches("Aetherborn|Eldrazi|Equipment|Kavu|Kithkin|Kor|Merfolk|Myr|Spawn|Treefolk")) {
-                names.add(word);
-            } else if (word.matches("Dwarf|Elf|Wolf|Werewolf")) {
-                names.add(word.substring(0, word.length() - 1) + "ves");
-            } else if (word.matches("Ally|Mercenary")) {
-                names.add(word.substring(0, word.length() - 1) + "ies");
-            } else {
-                names.add(word + "s");
-            }
-        }
-        return names;
+        return singulars.stream().map(EnglishPlural::plural).collect(Collectors.toList());
     }
 
     /** What power and toughness are ("BasePT"), and how they change. */
@@ -228,7 +217,9 @@ final class CommonRules {
         g.rule("EitherPermanents", "<is:EitherColor> <head:PermanentHeads>");
         g.labelled("EitherColor", Quality.EITHER, "<is:Color> and/or <or:Color>");
         // in "Elf or Soldier creatures" only the last word shows that there are several
-        g.labelled("EitherPermanents", Quality.EITHER, "<is:SingularSubType> or <or:PermanentCores>");
+        g.labelled("EitherPermanents", Quality.EITHER, "<is:SingularCore> or <or:PermanentCores>");
+        g.rule("SingularCore", "<head:SingularHead>");
+        g.rule("SingularHead", "<subtype:SingularSubType>");
         for (final String counters : countersAtLeast("with", "on them")) {
             g.labelled("PermanentQualifiers", Quality.COUNTERS, counters);
         }

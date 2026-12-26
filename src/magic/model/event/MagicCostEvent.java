@@ -4,6 +4,7 @@ import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import magic.data.EnglishPlural;
 import magic.model.ARG;
 import magic.model.MagicAmount;
 import magic.model.MagicAmountFactory;
@@ -35,8 +36,8 @@ public enum MagicCostEvent {
     SacrificeMultiple("Sacrifice (?<another>another )?(" + ARG.AMOUNT + " )?" + ARG.ANY) {
         @Override
         public Function<MagicSource, MagicEvent> getEvent(final RuleMatch arg) {
-            final String chosen = MagicTargetFilterFactory.toSingular(ARG.any(arg)) + " you control";
-            return repeated(arg, arg.permanents(chosen), withArticle(chosen), MagicChainEventFactory.Sac);
+            final String chosen = EnglishPlural.describeOne(ARG.any(arg)) + " you control";
+            return repeated(arg, arg.permanents(ARG.any(arg) + " you control"), withArticle(chosen), MagicChainEventFactory.Sac);
         }
     },
     BounceSelf("Return SN to its owner's hand") {
@@ -52,8 +53,8 @@ public enum MagicCostEvent {
     BounceMultiple("Return ((?<another>another )|" + ARG.AMOUNT + " )?" + ARG.ANY + " to (their|its) owner's hand") {
         @Override
         public Function<MagicSource, MagicEvent> getEvent(final RuleMatch arg) {
-            final String chosen = MagicTargetFilterFactory.toSingular(ARG.any(arg));
-            return repeated(arg, arg.permanents(chosen), withArticle(chosen), MagicChainEventFactory.Bounce);
+            final String chosen = EnglishPlural.describeOne(ARG.any(arg));
+            return repeated(arg, arg.permanents(ARG.any(arg)), withArticle(chosen), MagicChainEventFactory.Bounce);
         }
     },
     DiscardAll("Discard( all the cards in)? your hand") {
@@ -117,16 +118,16 @@ public enum MagicCostEvent {
         @Override
         public Function<MagicSource, MagicEvent> getEvent(final RuleMatch arg) {
             final int amt = ARG.amount(arg);
-            final String chosen = MagicTargetFilterFactory.toSingular(ARG.any(arg));
-            final Function<MagicSource, MagicTargetChoice> choice = otherCard(arg.cards(chosen), withArticle(chosen));
+            final String chosen = EnglishPlural.describeOne(ARG.any(arg));
+            final Function<MagicSource, MagicTargetChoice> choice = otherCard(arg.cards(ARG.any(arg)), withArticle(chosen));
             return source -> new MagicRepeatedCostEvent(source, choice.apply(source), amt, MagicChainEventFactory.ExileCard);
         }
     },
     ExileMultiple("Exile ((?<another>another )|" + ARG.AMOUNT + " )?" + ARG.ANY) {
         @Override
         public Function<MagicSource, MagicEvent> getEvent(final RuleMatch arg) {
-            final String chosen = MagicTargetFilterFactory.toSingular(ARG.any(arg));
-            return repeated(arg, arg.permanents(chosen), withArticle(chosen), MagicChainEventFactory.ExilePerm);
+            final String chosen = EnglishPlural.describeOne(ARG.any(arg));
+            return repeated(arg, arg.permanents(ARG.any(arg)), withArticle(chosen), MagicChainEventFactory.ExilePerm);
         }
     },
     TapSelf("\\{T\\}") {
@@ -162,15 +163,15 @@ public enum MagicCostEvent {
     TapMultiple("Tap (?<another>another )?(" + ARG.AMOUNT + " )?untapped " + ARG.ANY) {
         @Override
         public Function<MagicSource, MagicEvent> getEvent(final RuleMatch arg) {
-            final String chosen = MagicTargetFilterFactory.toSingular(ARG.any(arg));
-            return repeated(arg, MagicTargetFilterFactory.untapped(arg.permanents(chosen)), "an untapped " + chosen, MagicChainEventFactory.Tap);
+            final String chosen = EnglishPlural.describeOne(ARG.any(arg));
+            return repeated(arg, MagicTargetFilterFactory.untapped(arg.permanents(ARG.any(arg))), "an untapped " + chosen, MagicChainEventFactory.Tap);
         }
     },
     UntapMultiple("Untap (?<another>another )?(" + ARG.AMOUNT + " )?tapped " + ARG.ANY) {
         @Override
         public Function<MagicSource, MagicEvent> getEvent(final RuleMatch arg) {
-            final String chosen = MagicTargetFilterFactory.toSingular(ARG.any(arg));
-            return repeated(arg, MagicTargetFilterFactory.tapped(arg.permanents(chosen)), "a tapped " + chosen, MagicChainEventFactory.Untap);
+            final String chosen = EnglishPlural.describeOne(ARG.any(arg));
+            return repeated(arg, MagicTargetFilterFactory.tapped(arg.permanents(ARG.any(arg))), "a tapped " + chosen, MagicChainEventFactory.Untap);
         }
     },
     PayLife("Pay " + ARG.NUMBER + " life") {

@@ -2771,7 +2771,7 @@ public class MagicTargetFilterFactory {
     private static final String PLURAL = "\\b(?:(" + String.join("|", MagicKeyword.getNames()) + ")|" +
         "(?!(?:" + String.join("|", ENDING_WITH_S) + ")\\b)([a-z]+)s)\\b";
 
-    /** Also changes everything to lower case, except for a name. */
+    /** Only for the regex. Also changes everything to lower case, except for a name. */
     public static String toSingular(final String arg) {
         final String[] parts = arg.split(" named ");
         parts[0] = parts[0].toLowerCase(Locale.ENGLISH)
