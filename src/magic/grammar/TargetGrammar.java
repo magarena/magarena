@@ -6,6 +6,9 @@ package magic.grammar;
  */
 final class TargetGrammar {
 
+    static final String FOR_EACH = "for each <wordrun:Counted>";
+    static final String WHERE_X = ", where x is <wordrun:Amounts>";
+
     private TargetGrammar() {}
 
     /** Adds the rules shared by the effects. Needs {@link StaticGrammar} for groups of permanents and amounts. */
@@ -13,7 +16,7 @@ final class TargetGrammar {
         players(g);
         permanents(g);
         targets(g);
-        g.rule("Multiplier", "for each <wordrun:Counted>", ", where x is <wordrun:Amounts>");
+        g.rule("Multiplier", FOR_EACH, WHERE_X);
     }
 
     /** Labelled with the argument that stands for this kind of player. */

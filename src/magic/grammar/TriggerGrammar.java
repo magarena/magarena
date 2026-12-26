@@ -40,11 +40,10 @@ final class TriggerGrammar {
 
     /** Effects that are part of an ability of their own if they follow a certain event or time, see TriggerBuilder. */
     private static void effects(final Grammar g) {
-        g.labelled(ABILITY_EFFECT, MagicAbility.LeavesReturnExile, "return <ExiledWithIt> to the battlefield under <ExiledOwners> control .");
+        g.labelled(ABILITY_EFFECT, MagicAbility.LeavesReturnExile, "return <ExiledWithIt> to the battlefield under <Owners> control .");
         g.labelled(ABILITY_EFFECT, MagicAbility.LeavesReturnExile,
             "each player returns to the battlefield all cards he or she owns exiled with sn ."
         );
-        g.rule("ExiledOwners", "its owner's", "their owner's", "their owners'");
         g.rule("ExiledWithIt", "the exiled card", "the exiled cards", "all cards exiled with it", "all cards exiled with sn");
         g.labelled(ABILITY_EFFECT, MagicAbility.RecoverGraveyard, "its owner shuffles his or her graveyard into his or her library .");
         g.labelled(ABILITY_EFFECT, MagicAbility.GraveyardToLibrary, "shuffle it into its owner's library .");
