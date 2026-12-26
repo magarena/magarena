@@ -6,8 +6,8 @@ type=Enchantment
 subtype=Aura
 cost={1}{R}
 ability=Cast SN with AI only if you control two or more creatures.;\
-        Enchant creature
+        Enchant creature;\
+        Enchanted creature gets +1/+1 for each creature you control other than enchanted creature.
 timing=aura
 enchant=pump,pos creature
 oracle=Enchant creature\nEnchanted creature gets +1/+1 for each other creature you control.
-requires_groovy_code

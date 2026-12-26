@@ -98,6 +98,9 @@ public final class ConditionGrammar {
         g.labelled("YouControl", ConditionBuilder.Kind.YouControlAnother, "you control another <wordrun:SomePermanent>");
         g.labelled("YouControl", ConditionBuilder.Kind.YouControlAtLeast, "you control <amount:Amount> or more <wordrun:SomePermanents>");
         g.labelled("YouControl", ConditionBuilder.Kind.YouControlAtLeast, "you control at least <amount:Amount> <wordrun:SomePermanents>");
+        g.labelled("YouControl", ConditionBuilder.Kind.YouControlAtLeastBesidesThat,
+            "you control <amount:Amount> or more <wordrun:BarePermanents> other than rn"
+        );
         g.labelled("YouControl", ConditionBuilder.Kind.YouControlAtMost, "you control <amount:Amount> or fewer <wordrun:SomePermanents>");
         g.labelled("YouControl", ConditionBuilder.Kind.YouControlNone, "you control no <wordrun:SomePermanents>");
         condition(g, ConditionBuilder.Kind.YouControlOrInGraveyard,

@@ -129,7 +129,7 @@ final class GrammarTesting {
 
     /** For the regex, whatever comes after "named" is part of the name. */
     static boolean hasMisreadName(final String text) {
-        return text.matches("(?i).*\\bnamed [^.\"]* (or an?|blocking|defending|that player|target player) .*");
+        return text.matches("(?i).*\\bnamed [^.\"]* (or an?|blocking|defending|that player|target player|other than) .*");
     }
 
     /** The grammar can generate "that creature" where it has to be RN. */

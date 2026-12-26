@@ -35,6 +35,11 @@ public class MagicAbilityList implements MagicAbilityStore {
         }
     }
 
+    /** these only have an effect if they are given to a player, as an emblem */
+    public boolean hasStatics() {
+        return !statics.isEmpty();
+    }
+
     public MagicAbility getFirst() {
         return abilities.get(0);
     }

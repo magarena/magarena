@@ -287,6 +287,10 @@ public class StaticGrammarTest {
         if (regexRule(text) == MagicAbility.TypeCycling) {
             return true;
         }
+        if (text.contains("ascend")) {
+            // would have no effect if it is given to a permanent, see GrantedBuilder.build
+            return true;
+        }
         // these cannot have a condition in the game, which the regex takes for part of something else
         final ParseTree sentence = AbilityGrammar.match(text).child("ability").child("sentence");
         final ParseTree clause = sentence.child("clause");

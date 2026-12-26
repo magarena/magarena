@@ -46,6 +46,7 @@ final class ConditionBuilder {
         }),
         YouControlAnother(t -> MagicConditionFactory.YouControlAnother(permanents(t))),
         YouControlAtLeast(t -> MagicConditionFactory.YouControlAtLeast(permanents(t), amount(t))),
+        YouControlAtLeastBesidesThat(t -> MagicConditionFactory.YouControlAtLeastBesidesRN(permanents(t), amount(t))),
         YouControlAtMost(t -> MagicConditionFactory.YouControlAtMost(permanents(t), amount(t))),
         YouControlNone(t -> MagicConditionFactory.YouControlNone(permanents(t))),
         YouControlOrInGraveyard(t -> t.capture("wordrun").equalsIgnoreCase(t.capture("wordrun2")) ?

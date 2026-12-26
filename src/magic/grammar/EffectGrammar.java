@@ -457,6 +457,8 @@ final class EffectGrammar {
 
         effect(g, MagicRuleEventAction.GainAbilityCan, "<it:AffectedPermanents> <ability:CombatLimitation> this turn");
         effect(g, MagicRuleEventAction.GainAbilityCan, "<it:AffectedPermanents> <ability:LimitationThisTurn>");
+        // only as a rider, which has this for the target of the first part
+        effect(g, MagicRuleEventAction.OthersGainAbilityCan, "<wordrun:SomeOfGroup> other than target permanent <ability:CombatLimitation> this turn");
         g.labelled("LimitationThisTurn", MagicAbility.AttacksEachTurnIfAble, "attack this turn if able");
         g.labelled("LimitationThisTurn", MagicAbility.AttacksEachTurnIfAble, "attacks this turn if able");
         g.labelled("LimitationThisTurn", MagicAbility.CanAttackWithDefender, "can attack this turn as though it didn't have defender");
@@ -579,6 +581,9 @@ final class EffectGrammar {
         effect(g, MagicRuleEventAction.ExileCards, "exile <cards:ExiledCards>");
 
         effect(g, MagicRuleEventAction.RecoverSelf, "return sn from the graveyard to its owner's hand");
+        effect(g, MagicRuleEventAction.RecoverSelfAtEndOfTurn, "return sn from the graveyard to its owner's hand <AtNextEndStep>");
+        effect(g, MagicRuleEventAction.ReclaimSelf, "put sn from the graveyard on top of its owner's library");
+        effect(g, MagicRuleEventAction.ExileSelfFromGraveyard, "exile sn from the graveyard");
         effect(g, MagicRuleEventAction.RecoverCardSelf, "return sn from your graveyard to your hand");
         effect(g, MagicRuleEventAction.RecoverCards, "return <cards:GraveyardCards> to <Hand>");
         ontoBattlefield(g, MagicRuleEventAction.ReanimateCardSelf, "return sn from your graveyard to the battlefield");

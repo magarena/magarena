@@ -14,16 +14,18 @@ import magic.utility.FileIO;
 
 /**
  * Rules text that the regex can not read, so that there is nothing to compare it with. Any other text of a card script has
- * to mean the same to both. These cards had Groovy code before, which was compared by hand with what
- * {@link ObjectGraphPrinter} prints for their text.
+ * to mean the same to both. Most of these cards had Groovy code before, which was compared by hand with
+ * what {@link ObjectGraphPrinter} prints for their text. That does not show whether the game uses all of it.
  */
 final class OnlyInGrammar {
 
     static final List<String> CARDS = Arrays.asList(
         "Avatar_of_Fury",
         "Avatar_of_Will",
+        "Bravado",
         "Emrakul_s_Influence",
         "Eye_of_Ugin",
+        "Golem_Skin_Gauntlets",
         "Granulate",
         "Hour_of_Devastation",
         "Krosan_Drover",
@@ -32,6 +34,8 @@ final class OnlyInGrammar {
         "Pallid_Mycoderm",
         "Rise_of_the_Dark_Realms",
         "Unyaro_Griffin",
+        "Valakut__the_Molten_Pinnacle",
+        "Vampirism",
         "Vile_Manifestation",
         "Wandering_Fumarole",
         "Warden_of_Evos_Isle"

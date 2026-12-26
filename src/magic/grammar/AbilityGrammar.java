@@ -4,6 +4,7 @@ import java.util.List;
 
 import magic.exception.ScriptParseException;
 import magic.model.MagicAbilityStore;
+import magic.model.MagicCardDefinition;
 import magic.model.event.MagicRuleEventAction;
 
 /**
@@ -39,6 +40,9 @@ public final class AbilityGrammar {
         final ParseTree tree = match(text);
         if (tree == null) {
             return false;
+        }
+        if (store instanceof MagicCardDefinition) {
+            MeaningCheck.check(tree, (MagicCardDefinition)store);
         }
         build(tree, store);
         return true;

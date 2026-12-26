@@ -92,6 +92,14 @@ public class MagicAmountFactory {
             }
         };
 
+    public static MagicAmount EquipmentOnEquipped =
+        new MagicAmount() {
+            @Override
+            public int getAmount(final MagicSource source, final MagicPlayer player) {
+                return ((MagicPermanent)source).getEquippedCreature().getEquipmentPermanents().size();
+            }
+        };
+
     public static MagicAmount Aura =
         new MagicAmount() {
             @Override

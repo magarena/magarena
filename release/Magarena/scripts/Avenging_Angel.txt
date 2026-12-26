@@ -6,7 +6,7 @@ type=Creature
 subtype=Angel
 cost={3}{W}{W}
 pt=3/3
-ability=Flying
+ability=Flying;\
+        When SN dies, you may put SN from the graveyard on top of its owner's library.
 timing=main
-requires_groovy_code
 oracle=Flying\nWhen Avenging Angel dies, you may put it on top of its owner's library.

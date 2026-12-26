@@ -29,7 +29,10 @@ final class TargetBuilder {
 
     enum Form {
         Any,
-        Other
+        /** than the source */
+        Other,
+        /** than what is named */
+        OtherThan
     }
 
     enum Kind {
@@ -93,7 +96,9 @@ final class TargetBuilder {
         if (tree.getLabel() instanceof MagicTargetFilter) {
             return (MagicTargetFilter<?>)tree.getLabel();
         }
-        return build(tree.child("described"), tree.getLabel() == Form.Other);
+        return tree.getLabel() == Form.OtherThan ?
+            otherThan(permanent(tree.child("is")), tree.child("except")) :
+            build(tree.child("described"), tree.getLabel() == Form.Other);
     }
 
     /** Of one or of several, for which the filter is the same. So if it can be either, as with "Merfolk", it does not matter which. */
@@ -136,6 +141,16 @@ final class TargetBuilder {
     @SuppressWarnings("unchecked")
     private static MagicTargetFilter<?> other(final MagicTargetFilter<?> filter, final boolean isOther) {
         return isOther ? new MagicOtherTargetFilter((MagicTargetFilter<MagicTarget>)filter) : filter;
+    }
+
+    private static MagicPermanentFilterImpl otherThan(final MagicPermanentFilterImpl filter, final ParseTree except) {
+        if (except.getText().equalsIgnoreCase("sn")) {
+            return new MagicOtherPermanentTargetFilter(filter);
+        }
+        final MagicPermanentFilterImpl excepted = permanent(except);
+        return permanent((source, player, target) ->
+            filter.accept(source, player, (MagicPermanent)target) && !excepted.accept(source, player, (MagicPermanent)target)
+        );
     }
 
     /** What the tree says about a target. */

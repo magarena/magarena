@@ -1,14 +1,19 @@
 package magic.model.trigger;
 
 import magic.data.CardDefinitions;
+import magic.model.MagicCard;
+import magic.model.MagicCardDefinition;
 import magic.model.MagicGame;
 import magic.model.MagicLocationType;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
+import magic.model.MagicSource;
 import magic.model.action.DestroyAction;
 import magic.model.action.DrawAction;
 import magic.model.action.RemoveFromPlayAction;
+import magic.model.action.RemoveTriggerAction;
 import magic.model.action.SacrificeAction;
+import magic.model.action.ShiftCardAction;
 import magic.model.event.MagicEvent;
 import magic.model.event.MagicSourceEvent;
 
@@ -128,6 +133,34 @@ public abstract class AtEndOfTurnTrigger extends MagicTrigger<MagicPlayer> {
             ));
         }
     };
+
+    /** once, at the beginning of the next end step */
+    public static final AtEndOfTurnTrigger returnFromGraveyard(final MagicSource source, final MagicPlayer player, final MagicCard card) {
+        // the game is copied, so these are looked up in the one that has the trigger
+        final MagicCardDefinition cardDef = source.getCardDefinition();
+        final int playerIndex = player.getIndex();
+        final int ownerIndex = card.getOwner().getIndex();
+        final long cardId = card.getId();
+        return new AtEndOfTurnTrigger() {
+            @Override
+            public MagicEvent executeTrigger(final MagicGame game, final MagicPermanent permanent, final MagicPlayer eotPlayer) {
+                game.addDelayedAction(new RemoveTriggerAction(this));
+                final MagicCard mappedCard = game.getPlayer(ownerIndex).getGraveyard().getCard(cardId);
+                return mappedCard.isInGraveyard() ?
+                    new MagicEvent(
+                        game.createDelayedSource(cardDef, game.getPlayer(playerIndex)),
+                        mappedCard,
+                        this,
+                        "Return RN to its owner's hand."
+                    ):
+                    MagicEvent.NONE;
+            }
+            @Override
+            public void executeEvent(final MagicGame game, final MagicEvent event) {
+                game.doAction(new ShiftCardAction(event.getRefCard(), MagicLocationType.Graveyard, MagicLocationType.OwnersHand));
+            }
+        };
+    }
 
     public static final AtEndOfTurnTrigger Monarch = new AtEndOfTurnTrigger() {
         @Override

@@ -65,6 +65,10 @@ final class ParseTree implements GrammarMatch {
         return capture(name);
     }
 
+    List<ParseTree> getChildren() {
+        return children;
+    }
+
     /** all captured direct children by name */
     Map<String, ParseTree> children() {
         final Map<String, ParseTree> captured = new HashMap<>();

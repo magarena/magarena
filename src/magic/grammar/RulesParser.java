@@ -6,6 +6,7 @@ import magic.model.MagicAbilityList;
 import magic.model.MagicAbilityStore;
 import magic.model.MagicAmount;
 import magic.model.MagicCard;
+import magic.model.MagicCardDefinition;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
 import magic.model.condition.MagicCondition;
@@ -36,6 +37,9 @@ public interface RulesParser {
     MagicAbilityList abilities(final String text);
 
     MagicSourceEvent effect(final String text);
+
+    /** to be called for the effect of a spell, which could mean something else on this card than what it is read as */
+    default void checkEffect(final String text, final MagicCardDefinition card) {}
 
     /** one if the text is null or empty */
     MagicAmount amount(final String text);

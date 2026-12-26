@@ -8,11 +8,13 @@ import magic.model.MagicAbilityList;
 import magic.model.MagicAbilityStore;
 import magic.model.MagicAmount;
 import magic.model.MagicCard;
+import magic.model.MagicCardDefinition;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
 import magic.model.condition.MagicCondition;
 import magic.model.event.MagicMatchedCostEvent;
 import magic.model.event.MagicRegularCostEvent;
+import magic.model.event.MagicRuleEventAction;
 import magic.model.event.MagicSourceEvent;
 import magic.model.stack.MagicItemOnStack;
 import magic.model.target.MagicTarget;
@@ -48,6 +50,11 @@ final class GrammarParser implements RulesParser {
     @Override
     public MagicSourceEvent effect(final String text) {
         return EffectBuilder.buildOrThrow(text);
+    }
+
+    @Override
+    public void checkEffect(final String text, final MagicCardDefinition card) {
+        EffectBuilder.parse(MagicRuleEventAction.renameThisThat(text)).forEach(effect -> MeaningCheck.check(effect, card));
     }
 
     @Override

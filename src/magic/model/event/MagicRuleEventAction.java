@@ -544,6 +544,16 @@ public enum MagicRuleEventAction {
             };
         }
     },
+    ExileSelfFromGraveyard(
+        "exile sn from the graveyard",
+        MagicTiming.Removal,
+        "Exile",
+        (game, event) -> game.doAction(new ShiftCardAction(
+            event.getSourceCard(),
+            MagicLocationType.Graveyard,
+            MagicLocationType.Exile
+        ))
+    ),
     ExilePermOrSpell(
         "exile sn",
         MagicTiming.Removal,
@@ -1641,6 +1651,24 @@ public enum MagicRuleEventAction {
             event.getSourceCard(),
             MagicLocationType.Graveyard,
             MagicLocationType.OwnersHand
+        ))
+    ),
+    RecoverSelfAtEndOfTurn(
+        "return sn from the graveyard to its owner's hand at the beginning of the next end step",
+        MagicTiming.Draw,
+        "Return",
+        (game, event) -> game.doAction(new AddTriggerAction(
+            AtEndOfTurnTrigger.returnFromGraveyard(event.getSource(), event.getPlayer(), event.getSourceCard())
+        ))
+    ),
+    ReclaimSelf(
+        "put sn from the graveyard on top of its owner's library",
+        MagicTiming.Draw,
+        "Return",
+        (game, event) -> game.doAction(new ShiftCardAction(
+            event.getSourceCard(),
+            MagicLocationType.Graveyard,
+            MagicLocationType.TopOfOwnersLibrary
         ))
     ),
     ReturnPermOrSpell(
@@ -3010,6 +3038,31 @@ public enum MagicRuleEventAction {
                         }
                     }
                 }));
+            };
+        }
+    },
+    OthersGainAbilityCan(
+        ARG.WORDRUN + " other than target permanent (?<ability>can't .+?) this turn",
+        MagicTargetHint.Negative
+    ) {
+        @Override
+        public MagicEventAction getAction(final RuleMatch matcher) {
+            final MagicAbilityList abilityList = matcher.createAbilities(matcher.group("ability"));
+            final MagicTargetFilter<MagicPermanent> filter = matcher.permanents(ARG.wordrun(matcher));
+            return (outerGame, event) -> {
+                for (final MagicPermanent target : event.listTargetPermanent()) {
+                    final MagicTargetFilter<MagicPermanent> others = new MagicOtherPermanentTargetFilter(filter, target);
+                    final int pIdx = event.getPlayer().getIndex();
+                    // also those that enter the battlefield later
+                    outerGame.doAction(new AddStaticAction(new MagicStatic(MagicLayer.Game, MagicStatic.UntilEOT) {
+                        @Override
+                        public void modGame(final MagicPermanent source, final MagicGame game) {
+                            for (final MagicPermanent it : others.filter(game.getPlayer(pIdx))) {
+                                it.addAbility(abilityList);
+                            }
+                        }
+                    }));
+                }
             };
         }
     },

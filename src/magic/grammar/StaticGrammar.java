@@ -100,7 +100,7 @@ final class StaticGrammar {
         g.rule("Affected", "sn", "it", "<Attached>", "<Group>");
 
         g.rule("Group", "<SeveralInGroup>", "<EachInGroup>");
-        g.rule("SeveralInGroup", "<SomeOfGroup>", "all <SomeOfGroup>", "other <SomeOfGroup>");
+        g.rule("SeveralInGroup", "<SomeOfGroup>", "all <SomeOfGroup>", "other <SomeOfGroup>", "<SomeOfGroup> other than <Excepted>");
         g.rule("EachInGroup", "each <EachOfGroup>", "each other <EachOfGroup>");
         // like several permanents, but there can be more kinds of them
         CommonRules.bare(g, "SomeOfGroup", "GroupNouns", "GroupQualifier");

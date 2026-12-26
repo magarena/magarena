@@ -340,6 +340,23 @@ public class MagicConditionFactory {
         };
     }
 
+    /** does not count what caused the trigger */
+    public static MagicCondition YouControlAtLeastBesidesRN(final MagicTargetFilter<MagicPermanent> filter, final int amt) {
+        return new MagicCondition() {
+            @Override
+            public boolean accept(final MagicEvent event) {
+                final MagicSource source = event.getSource();
+                return source.getController().getNrOfPermanents(
+                    source, new MagicOtherPermanentTargetFilter(filter, event.getRefPermanent())
+                ) >= amt;
+            }
+            @Override
+            public boolean accept(final MagicSource source) {
+                throw new RuntimeException("accept(source) called on YouControlAtLeastBesidesRN");
+            }
+        };
+    }
+
     public static MagicCondition YouControlAtMost(final MagicTargetFilter<MagicPermanent> filter, final int amt) {
         return new MagicCondition() {
             @Override

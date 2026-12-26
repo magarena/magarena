@@ -39,7 +39,7 @@ public class TargetGrammarTest {
     );
     // everything after "named" is part of the name for these
     private static final Pattern MISREAD_NAME = Pattern.compile(
-        "permanent (not )?named .* (you control|controls|you don't control|to sacrifice)|(card|permanent) named .* or an? .*|.* named .* defending player controls"
+        "permanent (not )?named .* (you control|controls|you don't control|to sacrifice)|(card|permanent) named .* or an? .*|.* named .* defending player controls|.* named .* other than .*"
     );
 
     /** No other permanent in the game has this subtype, so it makes no difference. */

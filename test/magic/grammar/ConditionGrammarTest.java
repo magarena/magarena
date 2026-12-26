@@ -111,7 +111,7 @@ public class ConditionGrammarTest {
             final String text = ConditionGrammar.getGrammar().generate("Clause", random);
             final List<?> viaRegex = viaRegex(text);
             // the grammar may accept more than the regex
-            if (viaRegex == null) {
+            if (viaRegex == null || GrammarTesting.hasMisreadName(text)) {
                 continue;
             }
             compared++;

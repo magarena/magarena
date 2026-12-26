@@ -207,6 +207,8 @@ final class CommonRules {
         g.rule("OtherPermanent", "<Attached>", "<APermanent>");
         g.rule("SinglePermanent", "sn", "<OtherPermanent>");
         g.rule("Attached", "equipped creature", "enchanted <PermanentNoun>", "enchanted wall", "enchanted mountain");
+        // "other" by itself is always other than SN
+        g.rule("Excepted", "sn", "<Attached>");
         g.rule("APermanent", "<An> <Permanent>", "another <Permanent>");
         described(g, "");
         described(g, "s");

@@ -20,6 +20,8 @@ final class DescriptionGrammar {
         g.labelled(START, TargetBuilder.Form.Any, "<An> <described:Described>");
         g.labelled(START, TargetBuilder.Form.Other, "another <described:Described>");
         g.labelled(START, TargetBuilder.Form.Other, "other <described:Described>");
+        g.labelled(START, TargetBuilder.Form.OtherThan, "<is:DescribedPermanent> other than <except:Excepted>");
+        g.labelled(SEVERAL, TargetBuilder.Form.OtherThan, "<is:DescribedPermanents> other than <except:Excepted>");
         g.labelled("Described", TargetBuilder.Kind.Permanent, "<is:DescribedPermanent>");
         g.labelled("Described", TargetBuilder.Kind.Card, "<is:DescribedCard> <from:Location>");
         g.labelled("Described", TargetBuilder.Kind.Spell, "<is:DescribedSpell>");

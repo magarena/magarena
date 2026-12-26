@@ -32,6 +32,7 @@ final class AmountGrammar {
     private static void counted(final Grammar g) {
         g.labelled("Counted", AmountBuilder.Kind.Group, "<group:CountedOne>");
         g.labelled("Counted", MagicAmountFactory.Equipment, "equipment attached to <Self>");
+        g.labelled("Counted", MagicAmountFactory.EquipmentOnEquipped, "equipment attached to equipped creature");
         g.labelled("Counted", MagicAmountFactory.Aura, "aura attached to <Self>");
         g.labelled("Counted", AmountBuilder.Kind.Counters, CommonRules.COUNTER + " on <Self>");
         g.labelled("Counted", MagicAmountFactory.AllCountersOnSource, "counter on it");
@@ -44,6 +45,7 @@ final class AmountGrammar {
         CommonRules.list(g, "ListOfCores", "PermanentCore", "and");
         g.rule("CountedOne",
             "<Permanent>",
+            "<Permanent> other than <Excepted>",
             "other <Permanent>",
             "<BarePermanent> on the battlefield",
             "other <BarePermanent> on the battlefield",
