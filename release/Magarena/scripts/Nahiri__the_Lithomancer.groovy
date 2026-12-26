@@ -1,5 +1,17 @@
 def AN_EQUIPMENT_YOU_CONTROL = new MagicTargetChoice("an Equipment you control");
 
+def attach = {
+    final MagicGame game, final MagicEvent event ->
+    if (event.isYes()) {
+        event.processTargetPermanent(game, {
+            game.doAction(new AttachAction(
+                it,
+                event.getRefPermanent()
+            ));
+        });
+    }
+}
+
 [
     new MagicPlaneswalkerActivation(2) {
         @Override
@@ -24,17 +36,7 @@ def AN_EQUIPMENT_YOU_CONTROL = new MagicTargetChoice("an Equipment you control")
                         sn1,
                         new MagicMayChoice("Attach an equipment you control to ${token}?", AN_EQUIPMENT_YOU_CONTROL),
                         token,
-                        {
-                            final MagicGame G2, final MagicEvent E2 ->
-                            if (E2.isYes()) {
-                                E2.processTargetPermanent(G2, {
-                                    G2.doAction(new AttachAction(
-                                      it,
-                                      E2.getRefPermanent()
-                                    ));
-                                })
-                            }
-                        },
+                        attach,
                         "PN may\$ attach an Equipment he or she controls\$ to RN."
                     ));
 

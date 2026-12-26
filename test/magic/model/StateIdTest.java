@@ -33,12 +33,23 @@ import magic.model.action.MagicAction;
 import magic.model.action.MagicPermanentAction;
 import magic.model.action.MagicPlayMod;
 import magic.model.action.PlayCardFromStackAction;
+import magic.model.choice.MagicChoice;
+import magic.model.choice.MagicTargetChoice;
+import magic.model.event.MagicCoinFlipEvent;
+import magic.model.event.MagicEvent;
+import magic.model.event.MagicEventAction;
+import magic.model.event.MagicUniquenessEvent;
 import magic.model.event.PermanentSpecParser;
 import magic.model.mstatic.MagicLayer;
 import magic.model.mstatic.MagicPermanentStatic;
 import magic.model.mstatic.MagicStatic;
 import magic.model.stack.MagicCardOnStack;
+import magic.model.target.MagicLegendaryCopiesFilter;
+import magic.model.target.MagicPTTargetFilter;
 import magic.model.target.MagicTarget;
+import magic.model.target.MagicTargetFilterFactory;
+import magic.model.target.MagicTargetType;
+import magic.model.target.Operator;
 import magic.model.trigger.AtEndOfTurnTrigger;
 import magic.model.trigger.AtUpkeepTrigger;
 import magic.model.trigger.AtYourUpkeepTrigger;
@@ -228,6 +239,42 @@ public class StateIdTest {
         for (final int[] pt : new int[][]{{1, 2}, {2, 1}}) {
             check("+" + pt[0] + "/+" + pt[1], perm -> perm.getGame().doAction(new ChangeTurnPTAction(perm, pt[0], pt[1])), ids);
         }
+    }
+
+    /** Adds an event that waits, whose id is of what it needs. */
+    private void checkWaiting(final String text, final Function<MagicPermanent, MagicEvent> event, final Set<Long> ids) {
+        check(text, perm -> perm.getGame().addEvent(event.apply(perm)), ids);
+    }
+
+    private static MagicEvent waiting(final MagicPermanent perm, final MagicChoice choice, final MagicCopyable ref) {
+        return new MagicEvent(perm, perm.getController(), choice, ref, MagicEventAction.NONE, "");
+    }
+
+    @Test
+    public void waitingEvents() {
+        final MagicEventAction action = (aGame, event) -> {};
+        final Set<Long> ids = new HashSet<>();
+        checkWaiting("no permanents", perm -> waiting(perm, MagicChoice.NONE, new MagicPermanentList()), ids);
+        checkWaiting("a permanent", perm -> waiting(perm, MagicChoice.NONE, new MagicPermanentList(perm)), ids);
+        for (final String name : new String[]{"Forest", "Island"}) {
+            checkWaiting("card " + name, perm -> waiting(perm, MagicChoice.NONE, new MagicCardList(Arrays.asList(
+                new MagicCard(CardDefinitions.getCard(name), perm.getController(), 1002)
+            ))), ids);
+            checkWaiting("legend rule " + name, perm -> new MagicUniquenessEvent(perm, new MagicLegendaryCopiesFilter(name)), ids);
+            checkWaiting("choose " + name, perm -> waiting(perm, new MagicTargetChoice(
+                MagicTargetFilterFactory.cardName(name).from(MagicTargetType.Graveyard), "a card"
+            ), MagicPayedCost.NOT_SPELL), ids);
+        }
+        checkWaiting("choose from hand", perm -> waiting(perm, new MagicTargetChoice(
+            MagicTargetFilterFactory.cardName("Forest").from(MagicTargetType.Hand), "a card"
+        ), MagicPayedCost.NOT_SPELL), ids);
+        for (final int toughness : new int[]{1, 2}) {
+            checkWaiting("choose toughness " + toughness, perm -> waiting(perm, new MagicTargetChoice(
+                MagicPTTargetFilter.Toughness(MagicTargetFilterFactory.CREATURE_YOU_CONTROL, Operator.EQUAL, toughness), "a creature"
+            ), MagicPayedCost.NOT_SPELL), ids);
+        }
+        checkWaiting("win", perm -> new MagicCoinFlipEvent(waiting(perm, MagicChoice.NONE, MagicPayedCost.NOT_SPELL), action, MagicEventAction.NONE), ids);
+        checkWaiting("lose", perm -> new MagicCoinFlipEvent(waiting(perm, MagicChoice.NONE, MagicPayedCost.NOT_SPELL), MagicEventAction.NONE, action), ids);
     }
 
     @Test

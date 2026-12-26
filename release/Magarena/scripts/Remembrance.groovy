@@ -22,14 +22,7 @@
                 game.addEvent(new MagicSearchToLocationEvent(
                     event,
                     new MagicTargetChoice(
-                        new MagicCardFilterImpl() {
-                            public boolean accept(final MagicSource source,final MagicPlayer player,final MagicCard target) {
-                                return target.getName().equals(name);
-                            }
-                            public boolean acceptType(final MagicTargetType targetType) {
-                                return targetType==MagicTargetType.Library;
-                            }
-                        },
+                        cardName(name).from(MagicTargetType.Library),
                         "a card named ${name} from your library"
                     ),
                     MagicLocationType.OwnersHand

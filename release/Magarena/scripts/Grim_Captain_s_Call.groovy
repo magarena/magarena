@@ -1,3 +1,18 @@
+def choice = {
+    final MagicSubType subType ->
+    return new MagicTargetChoice(
+        card(subType).from(MagicTargetType.Graveyard),
+        "a ${subType.name()} card from your graveyard"
+    );
+}
+
+def choices = [
+    (MagicSubType.Pirate): choice(MagicSubType.Pirate),
+    (MagicSubType.Vampire): choice(MagicSubType.Vampire),
+    (MagicSubType.Dinosaur): choice(MagicSubType.Dinosaur),
+    (MagicSubType.Merfolk): choice(MagicSubType.Merfolk)
+];
+
 def action = {
     final MagicGame game, final MagicEvent event ->
     event.processTargetCard(game, {
@@ -18,20 +33,13 @@ def action = {
         }
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            [
-                MagicSubType.Pirate,
-                MagicSubType.Vampire,
-                MagicSubType.Dinosaur,
-                MagicSubType.Merfolk
-            ].each({
+            choices.each({
+                final MagicSubType subType, final MagicTargetChoice cardChoice ->
                 game.addEvent(new MagicEvent(
                     event.getSource(),
-                    new MagicTargetChoice(
-                        card(it).from(MagicTargetType.Graveyard),
-                        "a ${it.name()} card from your graveyard"
-                    ),
+                    cardChoice,
                     action,
-                    "PN returns a ${it.name()} card from PN's graveyard\$ to PN's hand"
+                    "PN returns a ${subType.name()} card from PN's graveyard\$ to PN's hand"
                 ));
             });
         }

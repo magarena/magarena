@@ -24,7 +24,7 @@ def CARD_NAMED_NISSA_NATURE_S_ARTISAN_FROM_YOUR_LIBRARY_OR_GRAVEYARD = new Magic
             game.addEvent(new MagicSearchOntoBattlefieldEvent(
                 event,
                 new MagicFromCardFilterChoice(BASIC_LAND_CARD_FROM_LIBRARY, 1, false, "a basic land card from your library"),
-                { final MagicPermanent it -> game.doAction(TapAction.Enters(it)) }
+                MagicPlayMod.TAPPED
             ));
             game.addEvent(new MagicSearchToLocationEvent(
                 event,

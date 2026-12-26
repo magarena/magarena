@@ -3,6 +3,7 @@ package magic.model.event;
 import magic.model.MagicCopyable;
 import magic.model.MagicGame;
 import magic.model.MagicPlayer;
+import magic.model.MurmurHash3;
 import magic.model.choice.MagicCoinFlipChoice;
 
 public class MagicCoinFlipEvent extends MagicEvent {
@@ -34,26 +35,34 @@ public class MagicCoinFlipEvent extends MagicEvent {
     }
 
     public static final MagicEventAction EventAction(final MagicEventAction winAction, final MagicEventAction loseAction) {
-        return (final MagicGame game, final MagicEvent event) -> {
-            //True = Heads
-            final MagicPlayer player = event.getPlayer();
-            boolean coinFace = (player.getStateId() & 1) == 0;
-            boolean playerFace = event.isMode(1);
-            if (coinFace) {
-                game.logAppendMessage(player, "Coin landed heads.");
-                //Heads trigger
-            } else {
-                game.logAppendMessage(player, "Coin landed tails.");
-                //Tails trigger
+        return new MagicEventAction() {
+            // the same each time, as it is made during the game and is part of the state id of the event
+            @Override
+            public int hashCode() {
+                return Long.hashCode(MurmurHash3.hash(new long[] {getClass().hashCode(), winAction.hashCode(), loseAction.hashCode()}));
             }
-            if (playerFace == coinFace) {
-                game.logAppendMessage(player, player.getName() + " wins.");
-                winAction.executeEvent(game, event);
-                //Win trigger
-            } else {
-                game.logAppendMessage(player, player.getName() + " loses.");
-                loseAction.executeEvent(game, event);
-                //Lose trigger
+            @Override
+            public void executeEvent(final MagicGame game, final MagicEvent event) {
+                //True = Heads
+                final MagicPlayer player = event.getPlayer();
+                boolean coinFace = (player.getStateId() & 1) == 0;
+                boolean playerFace = event.isMode(1);
+                if (coinFace) {
+                    game.logAppendMessage(player, "Coin landed heads.");
+                    //Heads trigger
+                } else {
+                    game.logAppendMessage(player, "Coin landed tails.");
+                    //Tails trigger
+                }
+                if (playerFace == coinFace) {
+                    game.logAppendMessage(player, player.getName() + " wins.");
+                    winAction.executeEvent(game, event);
+                    //Win trigger
+                } else {
+                    game.logAppendMessage(player, player.getName() + " loses.");
+                    loseAction.executeEvent(game, event);
+                    //Lose trigger
+                }
             }
         };
     }
