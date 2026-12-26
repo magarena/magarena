@@ -11,10 +11,6 @@ def DrawUpTo = {
     final int playerIndex = stalePlayer.getIndex();
     return new AtUpkeepTrigger() {
         @Override
-        public int hashCode() {
-            return stateHash(cardDef.hashCode(), playerIndex);
-        }
-        @Override
         public MagicEvent executeTrigger(final MagicGame game, final MagicPermanent permanent, final MagicPlayer upkeepPlayer) {
             game.addDelayedAction(new RemoveTriggerAction(this));
             return new MagicEvent(

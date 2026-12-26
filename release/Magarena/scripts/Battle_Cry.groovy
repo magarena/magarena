@@ -4,10 +4,6 @@ def DelayedTrigger = {
     final int playerIndex = stalePlayer.getIndex();
     return new BlocksTrigger() {
         @Override
-        public int hashCode() {
-            return stateHash(cardDef.hashCode(), playerIndex);
-        }
-        @Override
         public MagicEvent executeTrigger(final MagicGame game, final MagicPermanent permanent, final MagicPermanent blocker) {
             return new MagicEvent(
                 game.createDelayedSource(cardDef, game.getPlayer(playerIndex)),

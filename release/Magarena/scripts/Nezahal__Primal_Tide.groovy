@@ -4,10 +4,6 @@ def trigger = {
     final int ownerIndex = staleCard.getOwner().getIndex();
     return new AtEndOfTurnTrigger() {
         @Override
-        public int hashCode() {
-            return stateHash(cardId, ownerIndex);
-        }
-        @Override
         public MagicEvent executeTrigger(final MagicGame game, final MagicPermanent permanent, final MagicPlayer upkeepPlayer) {
             game.addDelayedAction(new RemoveTriggerAction(this));
 

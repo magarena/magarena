@@ -13,6 +13,7 @@ import org.codehaus.groovy.ast.ClassCodeVisitorSupport;
 import org.codehaus.groovy.ast.ClassHelper;
 import org.codehaus.groovy.ast.ClassNode;
 import org.codehaus.groovy.ast.CodeVisitorSupport;
+import org.codehaus.groovy.ast.FieldNode;
 import org.codehaus.groovy.ast.MethodNode;
 import org.codehaus.groovy.ast.Parameter;
 import org.codehaus.groovy.ast.Variable;
@@ -22,7 +23,8 @@ import org.codehaus.groovy.ast.expr.ConstructorCallExpression;
 import org.codehaus.groovy.ast.expr.DeclarationExpression;
 import org.codehaus.groovy.ast.expr.Expression;
 import org.codehaus.groovy.ast.expr.MethodCallExpression;
-import org.codehaus.groovy.ast.expr.PropertyExpression;
+import org.codehaus.groovy.ast.expr.PostfixExpression;
+import org.codehaus.groovy.ast.expr.PrefixExpression;
 import org.codehaus.groovy.ast.expr.StaticMethodCallExpression;
 import org.codehaus.groovy.ast.expr.TupleExpression;
 import org.codehaus.groovy.ast.expr.VariableExpression;
@@ -47,8 +49,9 @@ import magic.model.trigger.MagicTrigger;
  * Checks the triggers and statics that a card script makes during the game, when the script is compiled.
  *
  * They are shared by all copies of the game that the AI makes, and are part of the state id. So they can only keep
- * plain values, as an object is of one copy of the game, and all of these have to be in their id. What is made at the
- * top of the script is made once, when the card is loaded, and can be used freely.
+ * plain values, as an object is of one copy of the game. These are in their id, see ScriptState, which can not see what
+ * is given to the constructor. What is made at the top of the script is made once, when the card is loaded, and can be
+ * used freely.
  *
  * The actions, choices and filters of an event that is made during the game are also part of the state id. An event has
  * its values in the open, in its ref, so what it is given can always be made once.
@@ -70,7 +73,9 @@ class ScriptStateCheck extends CompilationCustomizer {
     public void call(final SourceUnit source, final GeneratorContext context, final ClassNode classNode) {
         final MethodNode run = classNode.isScript() ? classNode.getDeclaredMethod("run", Parameter.EMPTY_ARRAY) : null;
         if (run != null) {
-            new ScriptVisitor(source).visitMethod(run);
+            final ScriptVisitor visitor = new ScriptVisitor(source);
+            visitor.visitMethod(run);
+            visitor.checkUnchanged();
         }
     }
 
@@ -87,6 +92,8 @@ class ScriptStateCheck extends CompilationCustomizer {
         private final SourceUnit source;
         private final Set<Variable> madeOnce = Collections.newSetFromMap(new IdentityHashMap<>());
         private final Map<Variable, List<Expression>> assigned = new IdentityHashMap<>();
+        private final Set<Variable> changed = Collections.newSetFromMap(new IdentityHashMap<>());
+        private final Map<Variable, ConstructorCallExpression> kept = new IdentityHashMap<>();
         private final Set<ClassNode> visited = new HashSet<>();
 
         // of closures and methods, 0 is the top of the script
@@ -122,6 +129,24 @@ class ScriptStateCheck extends CompilationCustomizer {
         }
 
         @Override
+        public void visitPostfixExpression(final PostfixExpression expression) {
+            addChanged(expression.getExpression());
+            super.visitPostfixExpression(expression);
+        }
+
+        @Override
+        public void visitPrefixExpression(final PrefixExpression expression) {
+            addChanged(expression.getExpression());
+            super.visitPrefixExpression(expression);
+        }
+
+        private void addChanged(final Expression expression) {
+            if (expression instanceof VariableExpression) {
+                changed.add(((VariableExpression)expression).getAccessedVariable());
+            }
+        }
+
+        @Override
         public void visitClosureExpression(final ClosureExpression expression) {
             depth++;
             super.visitClosureExpression(expression);
@@ -132,7 +157,7 @@ class ScriptStateCheck extends CompilationCustomizer {
         public void visitConstructorCallExpression(final ConstructorCallExpression call) {
             final ClassNode type = call.getType();
             if (call.isUsingAnonymousInnerClass() && visited.add(type)) {
-                if (depth > 0 && (type.isDerivedFrom(STATIC) || type.isDerivedFrom(TRIGGER))) {
+                if (type.isDerivedFrom(STATIC) || type.isDerivedFrom(TRIGGER)) {
                     check(call, type);
                 }
                 depth++;
@@ -227,53 +252,64 @@ class ScriptStateCheck extends CompilationCustomizer {
 
         private void check(final ConstructorCallExpression call, final ClassNode type) {
             final String kind = type.getSuperClass().getNameWithoutPackage();
-            final String idMethod = type.isDerivedFrom(STATIC) ? "getStateId" : "hashCode";
-            final MethodNode id = type.getDeclaredMethod(idMethod, Parameter.EMPTY_ARRAY);
-            if (id == null) {
-                error(call, kind + " is made during the game without " + idMethod + "(). " +
-                    "Make it at the top of the script if it is always the same, or override " + idMethod + "().");
+            for (final String idMethod : new String[]{"getStateId", "hashCode"}) {
+                if (type.getDeclaredMethod(idMethod, Parameter.EMPTY_ARRAY) != null) {
+                    error(call, kind + " has its own " + idMethod + "(), which is made from what it keeps.");
+                }
             }
-            final Set<String> inId = id == null ? Collections.emptySet() : getNames(id);
-
             // has the arguments of the constructor and, added by the compiler, the variables that are captured
+            final Set<String> captured = new HashSet<>();
             for (final Expression argument : ((TupleExpression)call.getArguments()).getExpressions()) {
                 final boolean isCaptured = argument instanceof VariableExpression &&
                     ((VariableExpression)argument).isUseReferenceDirectly();
+                if (isCaptured) {
+                    captured.add(((VariableExpression)argument).getName());
+                }
                 argument.visit(new CodeVisitorSupport() {
                     @Override
                     public void visitVariableExpression(final VariableExpression expression) {
                         final Variable variable = expression.getAccessedVariable();
                         final boolean isLocal = variable instanceof Parameter || variable instanceof VariableExpression;
-                        if (!isLocal || expression.isThisExpression() || madeOnce.contains(variable)) {
+                        if (!isLocal || expression.isThisExpression()) {
+                            return;
+                        }
+                        if (madeOnce.contains(variable)) {
+                            if (isCaptured) {
+                                kept.put(variable, call);
+                            }
                             return;
                         }
                         final String name = variable.getName();
                         final ClassNode variableType = variable.getOriginType();
-                        if (isCaptured && !isPlainValue(variableType)) {
+                        if (!isCaptured) {
+                            error(call, kind + " is given \"" + name + "\" as it is made, which is then not in its state id. " +
+                                "Use the value inside its methods.");
+                        } else if (!isPlainValue(variableType)) {
                             error(call, kind + " keeps the " + variableType.getNameWithoutPackage() + " \"" + name +
                                 "\", which can be of another copy of the game. Keep a plain value, such as its id or index.");
-                        } else if (id != null && !inId.contains(name)) {
-                            error(call, kind + " uses \"" + name + "\", which is not in its " + idMethod + "().");
+                        } else {
+                            kept.put(variable, call);
                         }
                     }
                 });
             }
+
+            // the compiler adds a field for each captured variable and one for what it is made in
+            for (final FieldNode field : type.getFields()) {
+                if (!field.isStatic() && !captured.contains(field.getName()) && !field.getName().startsWith("this$")) {
+                    error(call, kind + " has the field \"" + field.getName() + "\", which is shared by all copies of the game.");
+                }
+            }
         }
 
-        private static Set<String> getNames(final MethodNode method) {
-            final Set<String> names = new HashSet<>();
-            method.getCode().visit(new CodeVisitorSupport() {
-                @Override
-                public void visitVariableExpression(final VariableExpression expression) {
-                    names.add(expression.getName());
-                }
-                @Override
-                public void visitPropertyExpression(final PropertyExpression expression) {
-                    names.add(expression.getPropertyAsString());
-                    super.visitPropertyExpression(expression);
+        /** The state id is made once. */
+        private void checkUnchanged() {
+            kept.forEach((variable, call) -> {
+                if (changed.contains(variable) || assigned.getOrDefault(variable, Collections.emptyList()).size() > 1) {
+                    error(call, call.getType().getSuperClass().getNameWithoutPackage() + " keeps \"" + variable.getName() +
+                        "\", which changes. Copy it to a variable that does not.");
                 }
             });
-            return names;
         }
 
         private void error(final ASTNode node, final String message) {

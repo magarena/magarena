@@ -15,11 +15,11 @@ public class ScriptStateCheckTest {
         GeneralConfig.getInstance().load();
     }
 
-    private static String trigger(final String captured, final String id) {
+    private static String trigger(final String captured, final String member) {
         return "def make = { final MagicPlayer player ->\n" +
             captured +
             "    return new AtUpkeepTrigger() {\n" +
-            id +
+            member +
             "        @Override\n" +
             "        public MagicEvent executeTrigger(final MagicGame game, final MagicPermanent permanent, final MagicPlayer upkeepPlayer) {\n" +
             "            return kept == upkeepPlayer ? MagicEvent.NONE : MagicEvent.NONE;\n" +
@@ -29,18 +29,10 @@ public class ScriptStateCheckTest {
             "[]\n";
     }
 
-    private static String id(final String kept) {
-        return "        @Override\n        public int hashCode() { return stateHash(" + kept + "); }\n";
-    }
-
-    private static String color(final String id) {
-        return "def make = { final MagicColor color ->\n" +
-            "    return new MagicStatic(MagicLayer.ModPT, MagicTargetFilterFactory.creature(color, Control.You)) {\n" +
-            id +
-            "    }\n" +
-            "}\n" +
-            "[]\n";
-    }
+    private static final String STATIC_WITH_COLOR = "def make = { final MagicColor color ->\n" +
+        "    return new MagicStatic(MagicLayer.ModPT, MagicTargetFilterFactory.creature(color, Control.You)) {}\n" +
+        "}\n" +
+        "[]\n";
 
     private static void accepts(final String script) {
         CardDefinitions.shell.parse(script);
@@ -57,28 +49,31 @@ public class ScriptStateCheckTest {
     }
 
     @Test
-    public void plainValueInId() {
-        accepts(trigger("    final int kept = player.getIndex();\n", id("kept")));
-        accepts(color("        @Override\n        public long getStateId() { return stateId(color.getMask()); }\n"));
+    public void plainValueIsKept() {
+        accepts(trigger("    final int kept = player.getIndex();\n", ""));
     }
 
     @Test
     public void objectIsRejected() {
-        rejects(trigger("    final MagicPlayer kept = player;\n", id("kept.getIndex()")), "keeps the MagicPlayer \"kept\"");
         rejects(trigger("    final MagicPlayer kept = player;\n", ""), "keeps the MagicPlayer \"kept\"");
-        rejects(trigger("    final kept = player;\n", id("kept.hashCode()")), "keeps the Object \"kept\"");
+        rejects(trigger("    final kept = player;\n", ""), "keeps the Object \"kept\"");
     }
 
     @Test
-    public void valueNotInIdIsRejected() {
-        rejects(trigger("    final int kept = player.getIndex();\n", id("1")), "uses \"kept\", which is not in its hashCode()");
-        rejects(color("        @Override\n        public long getStateId() { return stateId(1); }\n"), "uses \"color\", which is not in its getStateId()");
+    public void ownIdIsRejected() {
+        rejects(trigger("    final int kept = player.getIndex();\n", "        @Override\n        public int hashCode() { return kept; }\n"), "has its own hashCode()");
     }
 
     @Test
-    public void noIdIsRejected() {
-        rejects(trigger("    final int kept = player.getIndex();\n", ""), "without hashCode()");
-        rejects(color(""), "without getStateId()");
+    public void valueGivenToConstructorIsRejected() {
+        rejects(STATIC_WITH_COLOR, "is given \"color\" as it is made");
+    }
+
+    @Test
+    public void valueThatChangesIsRejected() {
+        rejects(trigger("    int kept = 1;\n    kept = 2;\n", ""), "keeps \"kept\", which changes");
+        rejects(trigger("    int kept = 1;\n    kept++;\n", ""), "keeps \"kept\", which changes");
+        rejects(trigger("    final int kept = 1;\n", "        int count = 0;\n"), "has the field \"count\"");
     }
 
     private static String event(final String top, final String local, final String action) {
@@ -119,8 +114,13 @@ public class ScriptStateCheckTest {
     }
 
     @Test
+    public void madeOnceThatChangesIsRejected() {
+        rejects("def kept = null\ndef change = { kept = 1 }\n" + trigger("", ""), "keeps \"kept\", which changes");
+    }
+
+    @Test
     public void madeOnceIsAccepted() {
-        accepts("def kept = new MagicTargetChoice(\"target creature\")\n" + trigger("", id("1")).replace("kept == upkeepPlayer", "kept == null"));
+        accepts("def kept = new MagicTargetChoice(\"target creature\")\n" + trigger("", "").replace("kept == upkeepPlayer", "kept == null"));
         accepts("def made = new MagicStatic(MagicLayer.ModPT) {}\n[]\n");
     }
 }

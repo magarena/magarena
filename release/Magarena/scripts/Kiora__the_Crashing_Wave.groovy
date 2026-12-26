@@ -30,10 +30,6 @@ def preventDamageTrigger = new IfDamageWouldBeDealtTrigger(MagicTrigger.PREVENT_
                 final long playerId = outerEvent.getPlayer().getId();
                 final AtUpkeepTrigger cleanup = new AtUpkeepTrigger() {
                     @Override
-                    public int hashCode() {
-                        return stateHash(playerId);
-                    }
-                    @Override
                     public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicPlayer upkeepPlayer) {
                         if (upkeepPlayer.getId() == playerId) {
                             game.addDelayedAction(new RemoveTriggerAction(permanent, preventDamageTrigger));

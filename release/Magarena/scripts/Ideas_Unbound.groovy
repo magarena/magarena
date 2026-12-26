@@ -4,10 +4,6 @@ def DISCARD_THREE_CARDS = {
     final int playerIndex = stalePlayer.getIndex();
     new AtEndOfTurnTrigger() {
         @Override
-        public int hashCode() {
-            return stateHash(cardDef.hashCode(), playerIndex);
-        }
-        @Override
         public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicPlayer eotPlayer) {
             game.addDelayedAction(new RemoveTriggerAction(this));
             return new MagicEvent(

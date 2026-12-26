@@ -3,10 +3,6 @@ def LoseControlTap = {
     final long youId = you.getId();
     return new LoseControlTrigger() {
         @Override
-        public int hashCode() {
-            return stateHash(youId);
-        }
-        @Override
         public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent, final MagicPermanent target) {
             if (permanent == target && target.getController().getId() != youId) {
                 game.addDelayedAction(new RemoveTriggerAction(permanent, this));

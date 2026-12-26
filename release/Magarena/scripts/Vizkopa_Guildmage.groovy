@@ -4,10 +4,6 @@ def DelayedTrigger = {
     final int playerIndex = stalePlayer.getIndex();
     return new LifeIsGainedTrigger() {
         @Override
-        public int hashCode() {
-            return stateHash(cardDef.hashCode(), playerIndex);
-        }
-        @Override
         public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicLifeChangeTriggerData lifeChange) {
             return playerIndex == lifeChange.player.getIndex() ?
                 new MagicEvent(

@@ -1,11 +1,13 @@
 package magic.model.trigger;
 
+import groovy.lang.GroovyObject;
 import magic.exception.GameException;
 import magic.model.MagicCardDefinition;
 import magic.model.MagicChangeCardDefinition;
 import magic.model.MagicGame;
 import magic.model.MagicPermanent;
 import magic.model.MurmurHash3;
+import magic.model.ScriptState;
 import magic.model.event.MagicEvent;
 import magic.model.event.MagicEventAction;
 
@@ -22,6 +24,8 @@ public abstract class MagicTrigger<T> implements MagicEventAction,MagicChangeCar
     private static final int DEFAULT_PRIORITY  = 100;
 
     private final int priority;
+
+    private int scriptHash;
 
     protected MagicTrigger(final int aPriority) {
         priority = aPriority;
@@ -65,9 +69,16 @@ public abstract class MagicTrigger<T> implements MagicEventAction,MagicChangeCar
         }));
     }
 
-    /** Groovy does not pass a single value as a list of values. */
-    protected final int stateHash(final long captured) {
-        return stateHash(new long[] {captured});
+    /** Is made from what it keeps for a trigger of a card script, one in Java that is made during the game has its own. */
+    @Override
+    public int hashCode() {
+        if (this instanceof GroovyObject) {
+            if (scriptHash == 0) {
+                scriptHash = stateHash(ScriptState.getId((GroovyObject)this));
+            }
+            return scriptHash;
+        }
+        return super.hashCode();
     }
 
     @Override

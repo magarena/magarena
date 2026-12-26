@@ -18,10 +18,6 @@
                 final long targetId = it.getId();
                 outerGame.doAction(new AddStaticAction(new MagicStatic(MagicLayer.Game, MagicStatic.UntilEOT) {
                     @Override
-                    public long getStateId() {
-                        return stateId(targetId);
-                    }
-                    @Override
                     public void modGame(final MagicPermanent source, final MagicGame game) {
                         CREATURE.filter(game.getTurnPlayer()) each {
                             if (it.getId() != targetId) {

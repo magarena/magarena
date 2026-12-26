@@ -34,10 +34,6 @@
             outerGame.doAction(new AddStaticAction(
                 new MagicStatic(MagicLayer.Player) {
                     @Override
-                    public long getStateId() {
-                        return stateId(youId);
-                    }
-                    @Override
                     public void modPlayer(final MagicPermanent source, final MagicPlayer player) {
                         if (player.getId() == youId) {
                             player.noMaxHandSize();
@@ -47,10 +43,6 @@
             ));
             outerGame.doAction(new AddTriggerAction(
                 new OtherPutIntoGraveyardTrigger() {
-                    @Override
-                    public int hashCode() {
-                        return stateHash(youId);
-                    }
                     @Override
                     public MagicEvent executeTrigger(final MagicGame game, final MagicPermanent permanent, final MoveCardAction act) {
                         return act.card.getOwner().getId() == youId ?

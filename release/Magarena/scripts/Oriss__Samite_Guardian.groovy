@@ -38,10 +38,6 @@ def A_CARD_NAMED_ORISS = new MagicTargetChoice(
                 final int playerIndex = outerPlayer.getIndex();
                 outerGame.doAction(new AddStaticAction(new MagicStatic(MagicLayer.Player, MagicStatic.UntilEOT) {
                     @Override
-                    public long getStateId() {
-                        return stateId(playerIndex);
-                    }
-                    @Override
                     public void modPlayer(final MagicPermanent source, final MagicPlayer player) {
                         if (player.getIndex() == playerIndex) {
                             player.setState(MagicPlayerState.CantCastSpells);
@@ -49,10 +45,6 @@ def A_CARD_NAMED_ORISS = new MagicTargetChoice(
                     }
                 }));
                 outerGame.doAction(new AddStaticAction(new MagicStatic(MagicLayer.Game, MagicStatic.UntilEOT) {
-                    @Override
-                    public long getStateId() {
-                        return stateId(playerIndex);
-                    }
                     @Override
                     public void modGame(final MagicPermanent source, final MagicGame game) {
                         final MagicPlayer p = game.getPlayer(playerIndex);

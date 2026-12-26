@@ -4,10 +4,6 @@ def DelayedTrigger = {
     final int playerIndex = stalePlayer.getIndex();
     return new OtherPutIntoGraveyardTrigger() {
         @Override
-        public int hashCode() {
-            return stateHash(cardDef.hashCode(), playerIndex);
-        }
-        @Override
         public MagicEvent executeTrigger(final MagicGame game, final MagicPermanent permanent, final MoveCardAction act) {
             final MagicPlayer owner = act.card.getOwner();
             return owner.getIndex() != playerIndex ?

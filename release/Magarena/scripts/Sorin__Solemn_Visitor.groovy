@@ -33,10 +33,6 @@ final MagicStatic Lifelink = new MagicStatic(MagicLayer.Ability) {
                 final long playerId = outerEvent.getPlayer().getId();
                 AtUpkeepTrigger cleanup = new AtUpkeepTrigger() {
                     @Override
-                    public int hashCode() {
-                        return stateHash(playerId);
-                    }
-                    @Override
                     public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicPlayer upkeepPlayer) {
                         if (upkeepPlayer.getId() == playerId) {
                             game.addDelayedAction(new RemoveStaticAction(permanent, PT));

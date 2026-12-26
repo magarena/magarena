@@ -5,10 +5,6 @@ def DelayedTrigger = {
     final int ownerIndex = staleCard.getOwner().getIndex();
     return new AtUpkeepTrigger() {
         @Override
-        public int hashCode() {
-            return stateHash(playerIndex, cardId, ownerIndex);
-        }
-        @Override
         public boolean accept(final MagicPermanent permanent, final MagicPlayer upkeepPlayer) {
             return playerIndex == upkeepPlayer.getIndex();
         }

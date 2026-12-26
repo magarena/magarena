@@ -4,6 +4,7 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Set;
 
+import groovy.lang.GroovyObject;
 import magic.model.MagicAbility;
 import magic.model.MagicAbilityList;
 import magic.model.MagicAmount;
@@ -21,6 +22,7 @@ import magic.model.MagicPowerToughness;
 import magic.model.MagicSubType;
 import magic.model.MagicType;
 import magic.model.MurmurHash3;
+import magic.model.ScriptState;
 import magic.model.action.ChangePlayerStateAction;
 import magic.model.action.PutStateTriggerOnStackAction;
 import magic.model.action.RemoveStaticAction;
@@ -43,6 +45,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
     private final MagicLayer layer;
 
     private final boolean isUntilEOT;
+
+    private long scriptStateId;
 
     protected MagicStatic(final MagicLayer aLayer, final MagicTargetFilter<MagicPermanent> aFilter, final boolean aIsUntilEOT) {
         filter = aFilter;
@@ -80,7 +84,14 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         return isUntilEOT;
     }
 
+    /** Is made from what it keeps for a static of a card script, one in Java that is made during the game has its own. */
     public long getStateId() {
+        if (this instanceof GroovyObject) {
+            if (scriptStateId == 0) {
+                scriptStateId = stateId(ScriptState.getId((GroovyObject)this));
+            }
+            return scriptStateId;
+        }
         return hashCode();
     }
 
@@ -96,11 +107,6 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
             isUntilEOT ? -1L : 1L,
             MurmurHash3.hash(captured),
         });
-    }
-
-    /** Groovy does not pass a single value as a list of values. */
-    protected final long stateId(final long captured) {
-        return stateId(new long[] {captured});
     }
 
     public boolean accept(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {

@@ -14,10 +14,10 @@
             final MagicColor color = event.getChosenColor();
             game.doAction(new AddStaticAction(
                 event.getPermanent(),
-                new MagicStatic(MagicLayer.ModPT, MagicTargetFilterFactory.creature(color, Control.You)) {
+                new MagicStatic(MagicLayer.ModPT, CREATURE_YOU_CONTROL) {
                     @Override
-                    public long getStateId() {
-                        return stateId(color.getMask());
+                    public boolean condition(final MagicGame G, final MagicPermanent source, final MagicPermanent target) {
+                        return target.hasColor(color);
                     }
                     @Override
                     public void modPowerToughness(final MagicPermanent source,final MagicPermanent permanent,final MagicPowerToughness pt) {
