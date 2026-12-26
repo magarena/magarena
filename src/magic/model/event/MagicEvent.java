@@ -738,13 +738,20 @@ public class MagicEvent implements MagicCopyable {
         }
     }
 
-    public final void executeEvent(final MagicGame game,final Object[] choiceResults) {
+    public final void executeEvent(final MagicGame game, final Object[] choiceResults) {
+        executeEvent(game, choiceResults, false);
+    }
+
+    /** @param isPaid the mana was already paid when the choices were made */
+    public final void executeEvent(final MagicGame game, final Object[] choiceResults, final boolean isPaid) {
         chosen = choiceResults;
         chosenTarget = getLegalTarget(game);
         if (isCost() && chosenTarget == MagicTargetNone.getInstance()) {
             game.doAction(new LoseGameAction(player, LoseGameAction.ILLEGAL_REASON));
         } else {
-            payManaCost(game);
+            if (!isPaid) {
+                payManaCost(game);
+            }
             action.executeEvent(game,this);
         }
         chosen = null;

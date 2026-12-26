@@ -781,6 +781,15 @@ public class MagicGame {
     }
 
     public void executeEvent(final MagicEvent event,final Object[] choiceResults) {
+        executeEvent(event, choiceResults, false);
+    }
+
+    /** The choices were made, and the mana paid, when it was put on the stack. */
+    public void resolveEvent(final MagicEvent event, final Object[] choiceResults) {
+        executeEvent(event, choiceResults, true);
+    }
+
+    private void executeEvent(final MagicEvent event, final Object[] choiceResults, final boolean isPaid) {
         if (choiceResults == null) {
             throw new RuntimeException("choiceResults is null");
         }
@@ -798,7 +807,7 @@ public class MagicGame {
         }
 
         activeSource = event.getSource();
-        event.executeEvent(this,choiceResults);
+        event.executeEvent(this, choiceResults, isPaid);
         if (hasNextEvent() && getNextEvent().hasChoice()) {
             update();
         }

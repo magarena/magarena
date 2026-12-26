@@ -127,7 +127,7 @@ public abstract class MagicItemOnStack extends MagicObjectImpl implements MagicT
     public void resolve(final MagicGame game) {
         final MagicEvent resolveEvent = getEvent();
         if (resolveEvent.isValid(game, choiceResults)) {
-            game.executeEvent(resolveEvent, choiceResults);
+            game.resolveEvent(resolveEvent, choiceResults);
         }
     }
 
