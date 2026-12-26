@@ -36,6 +36,10 @@ public class MagicPayManaCostChoice extends MagicChoice {
         this.cost=cost;
     }
 
+    public MagicManaCost getCost() {
+        return cost;
+    }
+
     @Override
     public int getManaChoiceResultIndex() {
         return 0;

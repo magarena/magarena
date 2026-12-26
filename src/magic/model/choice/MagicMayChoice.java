@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.function.Function;
 
 import magic.data.GeneralConfig;
 import magic.exception.UndoClickedException;
@@ -26,8 +27,9 @@ public class MagicMayChoice extends MagicChoice {
     private final MagicTargetChoice targetChoice;
     private final int manaChoiceResultIndex;
     private final int targetChoiceResultIndex;
+    private final Function<MagicSource, MagicEvent> cost; // may be null
 
-    private static MagicChoice satisfied(final MagicMatchedCostEvent cost) {
+    private static MagicChoice satisfied(final Function<MagicSource, MagicEvent> cost) {
         return new MagicChoice("satisfied") {
             @Override
             public Collection<Object> getArtificialOptions(final MagicGame game, final MagicEvent event) {
@@ -39,17 +41,27 @@ public class MagicMayChoice extends MagicChoice {
             }
             @Override
             public boolean hasOptions(final MagicGame game,final MagicPlayer player,final MagicSource source,final boolean hints) {
-                return cost.getEvent(source).isSatisfied();
+                return cost.apply(source).isSatisfied();
             }
         };
     }
 
     public MagicMayChoice(final String description,final MagicMatchedCostEvent cost) {
-        this(description, satisfied(cost));
+        this(description, cost::getEvent, MagicChoice.NONE);
+    }
+
+    /** Only asks if the cost can be paid, which is done on resolution. */
+    public MagicMayChoice(final String description, final Function<MagicSource, MagicEvent> cost, final MagicChoice choice) {
+        this(cost, description, choice, satisfied(cost));
     }
 
     public MagicMayChoice(final String description,final MagicChoice... aChoices) {
+        this(null, description, aChoices);
+    }
+
+    private MagicMayChoice(final Function<MagicSource, MagicEvent> aCost, final String description, final MagicChoice... aChoices) {
         super(description);
+        cost = aCost;
 
         int validChoices = 0;
         for (final MagicChoice choice : aChoices) {
@@ -87,6 +99,11 @@ public class MagicMayChoice extends MagicChoice {
 
     public MagicMayChoice(final MagicChoice... choices) {
         this(_S1, choices);
+    }
+
+    /** Pays the cost that the player was asked for, MagicEvent.NONE if there is none. */
+    public MagicEvent getCostEvent(final MagicSource source) {
+        return cost != null ? cost.apply(source) : MagicEvent.NONE;
     }
 
     @Override

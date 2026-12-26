@@ -89,6 +89,7 @@ import magic.model.choice.MagicColorChoice;
 import magic.model.choice.MagicFromCardFilterChoice;
 import magic.model.choice.MagicMayChoice;
 import magic.model.choice.MagicOrChoice;
+import magic.model.choice.MagicPayManaCostChoice;
 import magic.model.choice.MagicTargetChoice;
 import magic.model.condition.MagicArtificialCondition;
 import magic.model.condition.MagicCondition;
@@ -160,17 +161,12 @@ public enum MagicRuleEventAction {
             return "PN may$ " + mayTense(personalize(getCost(matcher))) + " If PN doesn't, " + contextRule + ".";
         }
         @Override
-        public MagicChoiceFactory getChoiceFactory(final RuleMatch matcher, final MagicChoice choice) {
+        public MagicChoiceFactory getChoiceFactory(final RuleMatch matcher, final MagicChoice choice, final MagicMatchedCostEvent cost) {
             // penalty effect cannot have a choice as MagicMayChoice only prompts for choice in "Yes" case
             if (choice.isValid()) {
                 throw new RuntimeException("penalty effect should not have choice: \"" + getEffect(matcher) + "\"");
             }
-            final String pnMayChoice = capitalize(getCost(matcher)) + "? If you don't, " + getEffect(matcher);
-            return (source, player, ref) -> {
-                return new MagicMayChoice(
-                    MagicMessage.replaceName(pnMayChoice, source, player, ref)
-                );
-            };
+            return mayPay(getCost(matcher), cost, "? If you don't, " + getEffect(matcher), choice);
         }
     },
     MayPayEffect(
@@ -193,14 +189,8 @@ public enum MagicRuleEventAction {
             return "PN may$ " + mayTense(personalize(getCost(matcher))) + ". If PN does, " + contextRule;
         }
         @Override
-        public MagicChoiceFactory getChoiceFactory(final RuleMatch matcher, final MagicChoice choice) {
-            final String pnMayChoice = capitalize(getCost(matcher)) + "? If you do, " + getEffect(matcher);
-            return (source, player, ref) -> {
-                return new MagicMayChoice(
-                    MagicMessage.replaceName(pnMayChoice, source, player, ref),
-                    choice
-                );
-            };
+        public MagicChoiceFactory getChoiceFactory(final RuleMatch matcher, final MagicChoice choice, final MagicMatchedCostEvent cost) {
+            return mayPay(getCost(matcher), cost, "? If you do, " + getEffect(matcher), choice);
         }
     },
     MayPayPenalty(
@@ -227,17 +217,12 @@ public enum MagicRuleEventAction {
             return "PN may$ " + mayTense(personalize(getCost(matcher))) + ". If PN doesn't, " + contextRule;
         }
         @Override
-        public MagicChoiceFactory getChoiceFactory(final RuleMatch matcher, final MagicChoice choice) {
+        public MagicChoiceFactory getChoiceFactory(final RuleMatch matcher, final MagicChoice choice, final MagicMatchedCostEvent cost) {
             // penalty effect cannot have a choice as MagicMayChoice only prompts for choice in "Yes" case
             if (choice.isValid()) {
                 throw new RuntimeException("penalty effect should not have choice: \"" + getEffect(matcher) + "\"");
             }
-            final String pnMayChoice = capitalize(getCost(matcher)) + "? If you don't, " + getEffect(matcher);
-            return (source, player, ref) -> {
-                return new MagicMayChoice(
-                    MagicMessage.replaceName(pnMayChoice, source, player, ref)
-                );
-            };
+            return mayPay(getCost(matcher), cost, "? If you don't, " + getEffect(matcher), choice);
         }
     },
     OptionalEffect(
@@ -256,7 +241,7 @@ public enum MagicRuleEventAction {
             return "PN may$ " + mayTense(contextRule);
         }
         @Override
-        public MagicChoiceFactory getChoiceFactory(final RuleMatch matcher, final MagicChoice choice) {
+        public MagicChoiceFactory getChoiceFactory(final RuleMatch matcher, final MagicChoice choice, final MagicMatchedCostEvent cost) {
             final String pnMayChoice = capitalize(getEffect(matcher)).replaceFirst("\\.", "?");
             return (source, player, ref) -> {
                 return new MagicMayChoice(
@@ -3568,7 +3553,7 @@ public enum MagicRuleEventAction {
         return false;
     }
 
-    public MagicChoiceFactory getChoiceFactory(final RuleMatch matcher, final MagicChoice choice) {
+    public MagicChoiceFactory getChoiceFactory(final RuleMatch matcher, final MagicChoice choice, final MagicMatchedCostEvent cost) {
         return (source, player, ref) -> {
             return choice;
         };
@@ -3609,6 +3594,20 @@ public enum MagicRuleEventAction {
             matcher.replaceAll("target player") :
             matcher.replaceAll("target permanent");
         return rider.replaceAll("^(and|then|Then|If you do,) ", "");
+    }
+
+    /** Asks for a cost, which is paid on resolution. How much mana it is does not change after asking. */
+    private static MagicChoiceFactory mayPay(final String text, final MagicMatchedCostEvent cost, final String then, final MagicChoice choice) {
+        final String pnMayPay = capitalize(text).replaceFirst("\\.$", "");
+        return (source, player, ref) -> {
+            final MagicChoice payment = cost.getEvent(source).getChoice();
+            final MagicManaCost mana = payment instanceof MagicPayManaCostChoice ? ((MagicPayManaCostChoice)payment).getCost() : null;
+            return new MagicMayChoice(
+                MagicMessage.replaceName((mana != null ? "Pay " + mana.getText() : pnMayPay) + then, source, player, ref),
+                mana != null ? it -> new MagicPayManaCostEvent(it, mana) : cost::getEvent,
+                choice
+            );
+        };
     }
 
     /** Also removes the asterisks from the parts. */
@@ -3814,38 +3813,37 @@ public enum MagicRuleEventAction {
         final String playerRule = personalize(addChoiceIndicator(choice, concat(rule, part)));
         final String eventDesc = costRuleAction.getEventDesc(costMatcher, playerRule, contextRule);
 
-        final MagicChoiceFactory choiceFact = costRuleAction.getChoiceFactory(costMatcher, choice);
+        final MagicChoiceFactory choiceFact = costRuleAction.getChoiceFactory(costMatcher, choice, matchedCost);
 
         final boolean hasCost = matchedCost != MagicRegularCostEvent.NONE;
         final boolean elseAction = costRuleAction.isPenalty();
         final boolean optional = costRuleAction.isOptional();
 
-        return new MagicSourceEvent(
-            parsed,
-            ifCond,
-            choiceFact,
-            (game, event) -> {
-                if (!ifCond.accept(event)) {
-                    return;
-                }
+        final MagicEventAction costAction = (game, event) -> {
+            if (!ifCond.accept(event)) {
+                return;
+            }
 
-                final MagicEvent costEvent = matchedCost.getEvent(event.getSource());
+            final MagicEvent asked = optional && event.getChoice() instanceof MagicMayChoice ?
+                ((MagicMayChoice)event.getChoice()).getCostEvent(event.getSource()) :
+                MagicEvent.NONE;
+            final MagicEvent costEvent = asked != MagicEvent.NONE ? asked : matchedCost.getEvent(event.getSource());
 
-                if ((!hasCost || costEvent.isSatisfied()) &&
-                    (!optional || event.isYes())) {
-                    if (hasCost) {
-                        game.addEvent(costEvent);
-                    }
-                    if (!elseAction) {
-                        action.executeEvent(game, event);
-                    }
-                } else {
-                    if (elseAction) {
-                        action.executeEvent(game, event);
-                    }
+            if ((!hasCost || costEvent.isSatisfied()) &&
+                (!optional || event.isYes())) {
+                if (hasCost) {
+                    game.addEvent(costEvent);
                 }
-            },
-            eventDesc
-        );
+                if (!elseAction) {
+                    action.executeEvent(game, event);
+                }
+            } else {
+                if (elseAction) {
+                    action.executeEvent(game, event);
+                }
+            }
+        };
+
+        return new MagicSourceEvent(parsed, ifCond, choiceFact, costAction, eventDesc);
     }
 }
