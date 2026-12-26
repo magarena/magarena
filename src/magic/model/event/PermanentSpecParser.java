@@ -17,6 +17,7 @@ import magic.model.RuleMatch;
 import magic.model.action.BecomesAction;
 import magic.model.mstatic.MagicStatic;
 import magic.model.target.MagicTargetFilter;
+import magic.model.target.MagicTargetFilterFactory;
 
 public class PermanentSpecParser {
     public final int[] pt;
@@ -169,6 +170,9 @@ public class PermanentSpecParser {
     }
 
     public BecomesAction getAction(final MagicPermanent permanent) {
+        if (isOnlyBasicLand()) {
+            return new BecomesAction(permanent, colors, MagicStatic.genBasicLandStatic(MagicTargetFilterFactory.NONE, subTypes, isOnlyLand(), duration), duration);
+        }
         return new BecomesAction(permanent, pt, colors, subTypes, types, abilities, duration, additionTo);
     }
 }

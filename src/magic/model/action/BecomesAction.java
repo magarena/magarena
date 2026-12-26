@@ -24,6 +24,8 @@ public class BecomesAction extends MagicAction {
     private final MagicAbilityList ability;
     private final boolean duration;
     private final boolean additionTo;
+    // null if it does not become a basic land
+    private final MagicStatic basicLand;
 
     public BecomesAction(
         final MagicPermanent aPermanent,
@@ -43,6 +45,20 @@ public class BecomesAction extends MagicAction {
         ability=aAbility;
         duration=aDuration;
         additionTo=aAdditionTo;
+        basicLand=null;
+    }
+
+    /** Becomes a basic land with the given static, which replaces the land types and abilities. */
+    public BecomesAction(final MagicPermanent aPermanent, final Set<MagicColor> aColor, final MagicStatic aBasicLand, final boolean aDuration) {
+        permanent = aPermanent;
+        pt=null;
+        color=aColor;
+        subType=Collections.emptySet();
+        type=Collections.emptySet();
+        ability=null;
+        duration=aDuration;
+        additionTo=false;
+        basicLand=aBasicLand;
     }
 
     public BecomesAction(final MagicPermanent aPermanent, final Set<MagicColor> aColor, final boolean aDuration, final boolean aAdditionTo) {
@@ -91,6 +107,9 @@ public class BecomesAction extends MagicAction {
                 }
             };
             game.doAction(new AddStaticAction(permanent, C));
+        }
+        if (basicLand != null) {
+            game.doAction(new AddStaticAction(permanent, basicLand));
         }
         if (!type.isEmpty()) {
             int _mask = 0;

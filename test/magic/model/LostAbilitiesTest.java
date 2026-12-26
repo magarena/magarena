@@ -15,6 +15,7 @@ import magic.model.action.AttachAction;
 import magic.model.action.CleanupTurnStaticsAction;
 import magic.model.action.PlayCardFromStackAction;
 import magic.model.action.RemoveFromPlayAction;
+import magic.model.event.PermanentSpecParser;
 import magic.model.mstatic.MagicStatic;
 import magic.model.stack.MagicCardOnStack;
 import magic.model.target.MagicTargetFilterFactory;
@@ -185,6 +186,31 @@ public class LostAbilitiesTest {
         assertTrue(village.hasSubType(MagicSubType.Island));
         assertEquals(0, village.getActivations().size());
         assertEquals(1, village.getManaActivations().size());
+    }
+
+    @Test
+    public void becomesBasicLand() {
+        final MagicPermanent village = put("Treetop Village");
+        final MagicPermanent arbor = put("Dryad Arbor");
+        for (final MagicPermanent it : new MagicPermanent[]{village, arbor}) {
+            game.doAction(new PermanentSpecParser("Swamp", false).getAction(it));
+            game.update();
+            assertTrue(it.hasSubType(MagicSubType.Swamp));
+            assertFalse(it.hasSubType(MagicSubType.Forest));
+            assertEquals(0, it.getActivations().size());
+            assertEquals(1, it.getManaActivations().size());
+        }
+        assertTrue(arbor.hasSubType(MagicSubType.Dryad));
+    }
+
+    @Test
+    public void becomesBasicLandInAddition() {
+        final MagicPermanent village = put("Treetop Village");
+        game.doAction(new PermanentSpecParser("Swamp", true).getAction(village));
+        game.update();
+        assertTrue(village.hasSubType(MagicSubType.Swamp));
+        assertEquals(1, village.getActivations().size());
+        assertEquals(2, village.getManaActivations().size());
     }
 
     @Test
