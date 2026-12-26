@@ -3616,7 +3616,7 @@ public enum MagicRuleEventAction {
             final MagicManaCost mana = payment instanceof MagicPayManaCostChoice ? ((MagicPayManaCostChoice)payment).getCost() : null;
             return new MagicMayChoice(
                 MagicMessage.replaceName((mana != null ? "Pay " + mana.getText() : pnMayPay) + then, source, player, ref),
-                mana != null ? it -> new MagicPayManaCostEvent(it, mana) : cost::getEvent,
+                (it, payer) -> mana != null ? new MagicPayManaCostEvent(it, mana) : cost.getEvent(it),
                 choice
             );
         };
@@ -3837,7 +3837,7 @@ public enum MagicRuleEventAction {
             }
 
             final MagicEvent asked = optional && event.getChoice() instanceof MagicMayChoice ?
-                ((MagicMayChoice)event.getChoice()).getCostEvent(event.getSource()) :
+                ((MagicMayChoice)event.getChoice()).getCostEvent(event.getSource(), event.getPlayer()) :
                 MagicEvent.NONE;
             final MagicEvent costEvent = asked != MagicEvent.NONE ? asked : matchedCost.getEvent(event.getSource());
 

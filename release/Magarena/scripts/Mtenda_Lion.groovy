@@ -5,17 +5,14 @@
             return new MagicEvent(
                 permanent,
                 game.getDefendingPlayer(),
-                new MagicMayChoice(
-                    "Pay {U}?",
-                    new MagicPayManaCostChoice(MagicManaCost.create("{U}"))
-                ),
+                MagicMayChoice.Pay("{U}"),
                 this,
-                "PN may\$ pay {U}\$. If PN does, prevent all combat damage that would be dealt by SN this turn."
+                "PN may\$ pay {U}. If PN does, prevent all combat damage that would be dealt by SN this turn."
             );
         }
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            if (event.isYes()) {
+            if (event.payCost(game)) {
                 game.doAction(ChangeStateAction.Set(
                     event.getPermanent(),
                     MagicPermanentState.NoCombatDamage

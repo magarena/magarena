@@ -12,7 +12,7 @@
             return amount > 0 ?
                 new MagicEvent(
                     permanent,
-                    new MagicMayChoice(new MagicPayManaCostChoice(MagicManaCost.create(amount))),
+                    MagicMayChoice.Pay(MagicManaCost.create(amount)),
                     this,
                     "PN may\$ pay {"+amount+"}. If he or she doesn't, sacrifice SN."
                 ):
@@ -20,7 +20,7 @@
         }
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            if (event.isNo()) {
+            if (!event.payCost(game)) {
                 game.doAction(new SacrificeAction(event.getPermanent()));
             }
         }

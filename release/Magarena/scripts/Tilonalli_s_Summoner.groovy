@@ -21,30 +21,33 @@ def playMod = {
     game.doAction(new AddTurnTriggerAction(perm, trigger));
 }
 
+def action = {
+    final MagicGame game, final MagicEvent event ->
+    event.getPaidMana().getX().times {
+        game.doAction(new PlayTokenAction(
+            event.getPlayer(),
+            CardDefinitions.getToken("1/1 red Elemental creature token"),
+            MagicPlayMod.TAPPED_AND_ATTACKING,
+            playMod
+        ));
+    }
+}
+
 [
     new ThisAttacksTrigger() {
         @Override
         public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent, final MagicPermanent attacker) {
             return new MagicEvent(
                 permanent,
-                new MagicMayChoice(new MagicPayManaCostChoice(MagicManaCost.create("{X}{R}"))),
+                MagicMayChoice.Pay("{X}{R}"),
                 this,
-                "PN may\$ pay {X}{R}\$. " +
+                "PN may\$ pay {X}{R}. " +
                 "If PN does, create X 1/1 red Elemental creature tokens that are tapped and attacking."
             );
         }
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            if (event.isYes()) {
-                event.getPaidMana().getX().times {
-                    game.doAction(new PlayTokenAction(
-                        event.getPlayer(),
-                        CardDefinitions.getToken("1/1 red Elemental creature token"),
-                        MagicPlayMod.TAPPED_AND_ATTACKING,
-                        playMod
-                    ));
-                }
-            }
+            event.payCost(game, action);
         }
     }
 ]

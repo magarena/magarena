@@ -26,10 +26,7 @@
             final int n = 2 * permanent.getController().getDomain();
             return new MagicEvent(
                 permanent,
-                new MagicMayChoice(
-                    "Pay SN's upkeep cost?",
-                    new MagicPayManaCostChoice(MagicManaCost.create("{10}").reduce(n))
-                ),
+                MagicMayChoice.Pay(MagicManaCost.create("{10}").reduce(n)),
                 this,
                 "PN may\$ pay SN's upkeep cost. If PN doesn't, sacrifice SN."
             );
@@ -37,7 +34,7 @@
 
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            if (event.isNo()) {
+            if (!event.payCost(game)) {
                 game.doAction(new SacrificeAction(event.getPermanent()));
             }
         }

@@ -28,7 +28,7 @@ public class MagicPayManaCostEvent extends MagicEvent {
         this(source, player, MagicManaCost.create(cost));
     }
 
-    private MagicPayManaCostEvent(final MagicSource source,final MagicPlayer player,final MagicManaCost cost) {
+    public MagicPayManaCostEvent(final MagicSource source,final MagicPlayer player,final MagicManaCost cost) {
         super(
             source,
             player,

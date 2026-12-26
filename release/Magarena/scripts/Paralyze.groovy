@@ -7,18 +7,15 @@
                 new MagicEvent(
                     permanent,
                     upkeepPlayer,
-                    new MagicMayChoice(
-                        "Pay {4}?",
-                        new MagicPayManaCostChoice(MagicManaCost.create("{4}"))
-                    ),
+                    MagicMayChoice.Pay("{4}"),
                     this,
-                    "PN may pay {4}\$. If he or she does, untap ${enchanted}"
+                    "PN may\$ pay {4}. If he or she does, untap ${enchanted}"
                 ):
                 MagicEvent.NONE;
         }
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            if (event.isYes()) {
+            if (event.payCost(game)) {
                 game.doAction(new UntapAction(event.getPermanent().getEnchantedPermanent()));
             }
         }

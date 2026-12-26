@@ -5,17 +5,14 @@
             new MagicEvent(
                 permanent,
                 permanent.getOpponent(),
-                new MagicMayChoice(
-                    "Pay {2}?",
-                    new MagicPayManaCostChoice(MagicManaCost.create("{2}"))
-                ),
+                MagicMayChoice.Pay("{2}"),
                 this,
-                "PN may\$ pay {2}\$. If PN doesn't, PN sacrifices a permanent."
+                "PN may\$ pay {2}. If PN doesn't, PN sacrifices a permanent."
             );
         }
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            if (event.isNo()) {
+            if (!event.payCost(game)) {
                 game.addEvent(new MagicSacrificePermanentEvent(
                     event.getSource(),
                     event.getPlayer(),

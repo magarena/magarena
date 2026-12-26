@@ -1,10 +1,3 @@
-def action = {
-    final MagicGame game, final MagicEvent event ->
-    if (event.isNo()) {
-        game.doAction(new DealDamageAction(event.getSource(),event.getPlayer(),2));
-    }
-}
-
 [
     new OtherSpellIsCastTrigger() {
         @Override
@@ -13,23 +6,17 @@ def action = {
                 new MagicEvent(
                     permanent,
                     cardOnStack.getController(),
+                    MagicMayChoice.Pay("{2}"),
                     this,
-                    "SN deals 2 damage to PN unless PN pays {2}."
+                    "PN may\$ pay {2}. If PN doesn't, SN deals 2 damage to PN."
                 ):
-            MagicEvent.NONE;
+                MagicEvent.NONE;
         }
-
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            game.addEvent(new MagicEvent(
-                event.getSource(),
-                event.getPlayer(),
-                new MagicMayChoice(
-                    new MagicPayManaCostChoice(MagicManaCost.create("{2}"))
-                ),
-                action,
-                "PN may\$ pay {2}."
-            ));
+            if (!event.payCost(game)) {
+                game.doAction(new DealDamageAction(event.getSource(),event.getPlayer(),2));
+            }
         }
     }
 ]

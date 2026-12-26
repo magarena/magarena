@@ -5,9 +5,7 @@ def filter = MagicTargetFilterFactory.permanentName("Kobolds of Kher Keep", Cont
         public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicPlayer upkeepPlayer) {
             return new MagicEvent(
                 permanent,
-                new MagicMayChoice(
-                    new MagicPayManaCostChoice(MagicManaCost.create("{R}{R}{R}"))
-                ),
+                MagicMayChoice.Pay("{R}{R}{R}"),
                 this,
                 "PN may\$ pay {R}{R}{R}. If PN doesn't, tap SN and all creatures named Kobolds of Kher Keep, "+
                 "then an opponent gains control of them."
@@ -15,7 +13,7 @@ def filter = MagicTargetFilterFactory.permanentName("Kobolds of Kher Keep", Cont
         }
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            if (event.isNo()) {
+            if (!event.payCost(game)) {
                 final MagicPlayer player = event.getPlayer();
                 final MagicPlayer opponent = player.getOpponent();
                 final MagicPermanent permanent = event.getPermanent();

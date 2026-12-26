@@ -7,16 +7,18 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.function.Function;
+import java.util.function.BiFunction;
 
 import magic.data.GeneralConfig;
 import magic.exception.UndoClickedException;
 import magic.model.IUIGameController;
 import magic.model.MagicGame;
+import magic.model.MagicManaCost;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
 import magic.model.event.MagicEvent;
 import magic.model.event.MagicMatchedCostEvent;
+import magic.model.event.MagicPayManaCostEvent;
 
 public class MagicMayChoice extends MagicChoice {
 
@@ -27,9 +29,10 @@ public class MagicMayChoice extends MagicChoice {
     private final MagicTargetChoice targetChoice;
     private final int manaChoiceResultIndex;
     private final int targetChoiceResultIndex;
-    private final Function<MagicSource, MagicEvent> cost; // may be null
+    private final BiFunction<MagicSource, MagicPlayer, MagicEvent> cost; // may be null
 
-    private static MagicChoice satisfied(final Function<MagicSource, MagicEvent> cost) {
+    /** Nothing to choose, but it is only an option if the cost can be paid. */
+    public static MagicChoice satisfied(final BiFunction<MagicSource, MagicPlayer, MagicEvent> cost) {
         return new MagicChoice("satisfied") {
             @Override
             public Collection<Object> getArtificialOptions(final MagicGame game, final MagicEvent event) {
@@ -41,17 +44,38 @@ public class MagicMayChoice extends MagicChoice {
             }
             @Override
             public boolean hasOptions(final MagicGame game,final MagicPlayer player,final MagicSource source,final boolean hints) {
-                return cost.apply(source).isSatisfied();
+                return cost.apply(source, player).isSatisfied();
             }
         };
     }
 
+    /** Asks to pay mana, see {@link MagicEvent#payCost}. */
+    public static MagicMayChoice Pay(final MagicManaCost cost, final MagicChoice choice) {
+        return new MagicMayChoice(
+            "Pay " + cost.getText() + "?",
+            (source, player) -> new MagicPayManaCostEvent(source, player, cost),
+            choice
+        );
+    }
+
+    public static MagicMayChoice Pay(final MagicManaCost cost) {
+        return Pay(cost, MagicChoice.NONE);
+    }
+
+    public static MagicMayChoice Pay(final String cost, final MagicChoice choice) {
+        return Pay(MagicManaCost.create(cost), choice);
+    }
+
+    public static MagicMayChoice Pay(final String cost) {
+        return Pay(cost, MagicChoice.NONE);
+    }
+
     public MagicMayChoice(final String description,final MagicMatchedCostEvent cost) {
-        this(description, cost::getEvent, MagicChoice.NONE);
+        this(description, (source, player) -> cost.getEvent(source), MagicChoice.NONE);
     }
 
     /** Only asks if the cost can be paid, which is done on resolution. */
-    public MagicMayChoice(final String description, final Function<MagicSource, MagicEvent> cost, final MagicChoice choice) {
+    public MagicMayChoice(final String description, final BiFunction<MagicSource, MagicPlayer, MagicEvent> cost, final MagicChoice choice) {
         this(cost, description, choice, satisfied(cost));
     }
 
@@ -59,7 +83,7 @@ public class MagicMayChoice extends MagicChoice {
         this(null, description, aChoices);
     }
 
-    private MagicMayChoice(final Function<MagicSource, MagicEvent> aCost, final String description, final MagicChoice... aChoices) {
+    private MagicMayChoice(final BiFunction<MagicSource, MagicPlayer, MagicEvent> aCost, final String description, final MagicChoice... aChoices) {
         super(description);
         cost = aCost;
 
@@ -102,8 +126,8 @@ public class MagicMayChoice extends MagicChoice {
     }
 
     /** Pays the cost that the player was asked for, MagicEvent.NONE if there is none. */
-    public MagicEvent getCostEvent(final MagicSource source) {
-        return cost != null ? cost.apply(source) : MagicEvent.NONE;
+    public MagicEvent getCostEvent(final MagicSource source, final MagicPlayer player) {
+        return cost != null ? cost.apply(source, player) : MagicEvent.NONE;
     }
 
     @Override

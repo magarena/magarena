@@ -6,19 +6,17 @@
                     otherPermanent.isCreature()) ?
                 new MagicEvent(
                     permanent,
-                    new MagicMayChoice(
-                        new MagicPayManaCostChoice(MagicManaCost.create("{1}{B}"))
-                    ),
+                    MagicMayChoice.Pay("{1}{B}"),
                     otherPermanent.getCard(),
                     this,
-                    "PN may\$ pay {1}{B}\$. If PN does, return RN to the battlefield under his or her control. " +
+                    "PN may\$ pay {1}{B}. If PN does, return RN to the battlefield under his or her control. " +
                     "If it's a creature, it's a Zombie in addition to its other creature types."
                 ):
                 MagicEvent.NONE;
         }
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            if (event.isYes()) {
+            if (event.payCost(game)) {
                 game.doAction(new ReanimateAction(
                     event.getRefCard(),
                     event.getPlayer(),

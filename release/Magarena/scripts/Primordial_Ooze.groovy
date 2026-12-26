@@ -6,9 +6,7 @@
             final int amount = permanent.getCounters(MagicCounterType.PlusOne);
             return new MagicEvent(
                 permanent,
-                new MagicMayChoice(
-                    new MagicPayManaCostChoice(MagicManaCost.create(amount))
-                ),
+                MagicMayChoice.Pay(MagicManaCost.create(amount)),
                 amount,
                 this,
                 "PN may\$ pay {X}, where X is the number of +1/+1 counters on it. If PN doesn't, "+
@@ -17,7 +15,7 @@
         }
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            if (event.isNo()) {
+            if (!event.payCost(game)) {
                 final MagicPermanent permanent = event.getPermanent();
                 game.doAction(new TapAction(permanent));
                 game.doAction(new DealDamageAction(permanent, permanent.getController(), event.getRefInt()));

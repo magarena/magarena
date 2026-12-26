@@ -7,19 +7,16 @@
                 new MagicEvent(
                     permanent,
                     upkeepPlayer,
-                    new MagicMayChoice(
-                        "Pay {2}?",
-                        new MagicPayManaCostChoice(MagicManaCost.create("{2}"))
-                    ),
+                    MagicMayChoice.Pay("{2}"),
                     enchanted,
                     this,
-                    "PN may\$ pay {2}\$. If PN doesn't, sacrifice RN."
+                    "PN may\$ pay {2}. If PN doesn't, sacrifice RN."
                 ) :
                 MagicEvent.NONE;
         }
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            if (event.isNo()) {
+            if (!event.payCost(game)) {
                 game.doAction(new SacrificeAction(event.getRefPermanent()));
             }
         }

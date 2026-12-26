@@ -5,17 +5,14 @@
             return new MagicEvent(
                     permanent,
                     cardOnStack.getController(),
-                    new MagicMayChoice(
-                        "Pay {2} and draw a card?",
-                        new MagicPayManaCostChoice(MagicManaCost.create("{2}"))
-                    ),
+                    MagicMayChoice.Pay("{2}"),
                     this,
-                    "PN may\$ pay {2}\$. If PN does, PN draws a card."
+                    "PN may\$ pay {2}. If PN does, PN draws a card."
                 );
         }
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            if (event.isYes()) {
+            if (event.payCost(game)) {
                 game.doAction(new DrawAction(event.getPlayer()));
             }
         }

@@ -4,7 +4,7 @@
         public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicPlayer winner) {
             return new MagicEvent(
                 permanent,
-                new MagicMayChoice(new MagicPayManaCostChoice(MagicManaCost.create("{1}"))),
+                MagicMayChoice.Pay("{1}"),
                 winner,
                 this,
                 "PN may\$ pay {1}. If he or she does, PN creates a 3/1 red Elemental Shaman creature token. " +
@@ -14,7 +14,7 @@
 
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            if (event.isYes()) {
+            if (event.payCost(game)) {
                 game.doAction(new PlayTokenAction(
                     event.getPlayer(),
                     CardDefinitions.getToken("3/1 red Elemental Shaman creature token"),

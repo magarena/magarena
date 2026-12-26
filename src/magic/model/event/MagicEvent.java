@@ -33,6 +33,7 @@ import magic.model.action.MagicPlayerAction;
 import magic.model.action.MagicTargetAction;
 import magic.model.choice.MagicCardChoiceResult;
 import magic.model.choice.MagicChoice;
+import magic.model.choice.MagicMayChoice;
 import magic.model.choice.MagicDeclareAttackersResult;
 import magic.model.choice.MagicDeclareBlockersResult;
 import magic.model.choice.MagicExcludeResult;
@@ -505,6 +506,32 @@ public class MagicEvent implements MagicCopyable {
         return MagicChoice.isNoChoice(chosen[0]);
     }
 
+    /** Pays the cost that was asked for, false if the player said no or can not pay it any more. */
+    public boolean payCost(final MagicGame game) {
+        final MagicEvent cost = getAcceptedCost();
+        if (cost == NONE || !cost.isSatisfied()) {
+            return false;
+        }
+        game.addEvent(cost);
+        return true;
+    }
+
+    /** Pays the cost that was asked for and then does the action, which knows the mana that was paid. */
+    public void payCost(final MagicGame game, final MagicCopyable aRef, final MagicEventAction then) {
+        final MagicEvent cost = getAcceptedCost();
+        if (cost != NONE && cost.isSatisfied()) {
+            game.addEvent(new MagicEvent(source, player, cost.getChoice(), aRef, then, cost.sourceDescription));
+        }
+    }
+
+    public void payCost(final MagicGame game, final MagicEventAction then) {
+        payCost(game, ref, then);
+    }
+
+    private MagicEvent getAcceptedCost() {
+        return isYes() ? ((MagicMayChoice)choice).getCostEvent(source, player) : NONE;
+    }
+
     public boolean isBuyback() {
         return getCardOnStack().isKicked();
     }
@@ -738,20 +765,13 @@ public class MagicEvent implements MagicCopyable {
         }
     }
 
-    public final void executeEvent(final MagicGame game, final Object[] choiceResults) {
-        executeEvent(game, choiceResults, false);
-    }
-
-    /** @param isPaid the mana was already paid when the choices were made */
-    public final void executeEvent(final MagicGame game, final Object[] choiceResults, final boolean isPaid) {
+    public final void executeEvent(final MagicGame game,final Object[] choiceResults) {
         chosen = choiceResults;
         chosenTarget = getLegalTarget(game);
         if (isCost() && chosenTarget == MagicTargetNone.getInstance()) {
             game.doAction(new LoseGameAction(player, LoseGameAction.ILLEGAL_REASON));
         } else {
-            if (!isPaid) {
-                payManaCost(game);
-            }
+            payManaCost(game);
             action.executeEvent(game,this);
         }
         chosen = null;

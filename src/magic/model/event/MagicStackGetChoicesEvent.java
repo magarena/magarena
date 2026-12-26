@@ -20,6 +20,7 @@ public class MagicStackGetChoicesEvent extends MagicEvent {
             EVENT_ACTION,
             ""
         );
+        assert getManaChoiceResultIndex() < 0 : "mana is paid on resolution, see MagicMayChoice.Pay: " + itemOnStack.getEvent();
         item = itemOnStack;
     }
 

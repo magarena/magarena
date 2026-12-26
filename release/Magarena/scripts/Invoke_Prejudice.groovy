@@ -24,10 +24,7 @@
                 new MagicEvent(
                     permanent,
                     cardOnStack.getController(),
-                    new MagicMayChoice(
-                        "Pay {"+amount+"}?",
-                        new MagicPayManaCostChoice(MagicManaCost.create(amount))
-                    ),
+                    MagicMayChoice.Pay(MagicManaCost.create(amount)),
                     cardOnStack,
                     this,
                     "Counter RN unless PN pays {X}, where X is its converted mana cost. (X=${amount})"
@@ -36,7 +33,7 @@
         }
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            if (event.isNo()) {
+            if (!event.payCost(game)) {
                 game.doAction(new CounterItemOnStackAction(event.getRefItemOnStack()));
             }
         }

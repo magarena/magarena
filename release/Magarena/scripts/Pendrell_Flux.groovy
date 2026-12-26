@@ -3,17 +3,14 @@ def ability = new AtYourUpkeepTrigger() {
         public MagicEvent executeTrigger(final MagicGame game, final MagicPermanent permanent, final MagicPlayer upkeepPlayer) {
             return new MagicEvent(
                 permanent,
-                new MagicMayChoice(
-                    "Pay the mana cost?",
-                    new MagicPayManaCostChoice(permanent.getCardDefinition().getCost())
-                ),
+                MagicMayChoice.Pay(permanent.getCardDefinition().getCost()),
                 this,
                 "PN sacrifices SN unless he or she pays its mana cost.\$"
             );
         }
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            if (event.isNo()) {
+            if (!event.payCost(game)) {
                 game.doAction(new SacrificeAction(event.getPermanent()));
             }
         }

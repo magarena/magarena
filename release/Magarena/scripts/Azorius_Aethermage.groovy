@@ -6,18 +6,16 @@
                 act.to(MagicLocationType.OwnersHand)) {
                 return new MagicEvent(
                     permanent,
-                    new MagicMayChoice(
-                        new MagicPayManaCostChoice(MagicManaCost.create("{1}"))
-                    ),
+                    MagicMayChoice.Pay("{1}"),
                     this,
-                    "PN may pay {1}\$. If PN does, PN draws a card."
+                    "PN may\$ pay {1}. If PN does, PN draws a card."
                 );
             }
             return MagicEvent.NONE;
         }
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            if (event.isYes()) {
+            if (event.payCost(game)) {
                 game.doAction(new DrawAction(event.getPlayer()));
             }
         }

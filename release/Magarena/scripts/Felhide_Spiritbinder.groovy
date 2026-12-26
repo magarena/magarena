@@ -19,18 +19,15 @@ def Enchantment = {
         public MagicEvent executeTrigger(final MagicGame game, final MagicPermanent permanent, final MagicPermanent untapped) {
             return new MagicEvent(
                 permanent,
-                new MagicMayChoice(
-                    new MagicPayManaCostChoice(MagicManaCost.create("{1}{R}")),
-                    choice,
-                ),
+                MagicMayChoice.Pay("{1}{R}", choice),
                 this,
-                "PN may\$ pay {1}{R}\$. If PN does, PN creates a token that's a copy of another target creature\$, " +
+                "PN may\$ pay {1}{R}. If PN does, PN creates a token that's a copy of another target creature\$, " +
                 "except it's an enchantment in addition to its other types. It gains haste. Exile it at the beginning of the next end step."
             );
         }
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            if (event.isYes()) {
+            if (event.payCost(game)) {
                 event.processTargetPermanent(game, {
                     game.doAction(new PlayTokenAction(
                         event.getPlayer(),

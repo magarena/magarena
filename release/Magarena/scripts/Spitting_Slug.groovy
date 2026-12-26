@@ -1,7 +1,7 @@
 def EVENT_ACTION = {
     final MagicGame game, final MagicEvent event ->
     final MagicPermanent permanent = event.getPermanent()
-    if (event.isYes()) {
+    if (event.payCost(game)) {
         game.doAction(new GainAbilityAction(permanent, MagicAbility.FirstStrike));
     } else {
         if (permanent.isBlocking()) {
@@ -18,10 +18,7 @@ def EVENT = {
     final MagicPermanent permanent ->
     return new MagicEvent(
         permanent,
-        new MagicMayChoice(
-            "Pay {1}{G}?",
-            new MagicPayManaCostChoice(MagicManaCost.create("{1}{G}"))
-        ),
+        MagicMayChoice.Pay("{1}{G}"),
         EVENT_ACTION,
         "PN may\$ pay {1}{G}. If PN does, SN gains first strike until end of turn. Otherwise, "+
         "each creature blocking or blocked by SN gains first strike until end of turn."

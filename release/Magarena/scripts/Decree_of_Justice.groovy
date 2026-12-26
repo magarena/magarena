@@ -1,26 +1,27 @@
+def action = {
+    final MagicGame game, final MagicEvent event ->
+    game.doAction(new PlayTokensAction(
+        event.getPlayer(),
+        CardDefinitions.getToken("1/1 white Soldier creature token"),
+        event.getPaidMana().getX()
+    ));
+}
+
 [
     new ThisCycleTrigger() {
         @Override
         public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent, final MagicCard card) {
             return new MagicEvent(
                 card,
-                new MagicMayChoice(
-                    new MagicPayManaCostChoice(MagicManaCost.create("{X}"))
-                ),
+                MagicMayChoice.Pay("{X}"),
                 this,
-                "PN may\$ pay {X}\$. If PN does, he or she creates X 1/1 white Soldier creature tokens."
+                "PN may\$ pay {X}. If PN does, he or she creates X 1/1 white Soldier creature tokens."
             );
         }
 
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            if (event.isYes()) {
-                game.doAction(new PlayTokensAction(
-                    event.getPlayer(),
-                    CardDefinitions.getToken("1/1 white Soldier creature token"),
-                    event.getPaidMana().getX()
-                ));
-            }
+            event.payCost(game, action);
         }
     }
 ]

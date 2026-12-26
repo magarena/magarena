@@ -8,9 +8,10 @@ import magic.model.MagicPermanent;
 import magic.model.action.CastCardAction;
 import magic.model.action.MoveCardAction;
 import magic.model.action.ShiftCardAction;
+import magic.model.choice.MagicChoice;
 import magic.model.choice.MagicMayChoice;
-import magic.model.choice.MagicPayManaCostChoice;
 import magic.model.event.MagicEvent;
+import magic.model.event.MagicPayManaCostEvent;
 
 public class MadnessTrigger extends ThisPutIntoGraveyardTrigger {
 
@@ -45,7 +46,8 @@ public class MadnessTrigger extends ThisPutIntoGraveyardTrigger {
             act.card,
             new MagicMayChoice(
                 "Cast " + act.card + " by paying " + modCost + "? (Madness)",
-                new MagicPayManaCostChoice(modCost)
+                (source, player) -> new MagicPayManaCostEvent(source, player, modCost),
+                MagicChoice.NONE
             ),
             this,
             "PN may$ cast SN for its madness cost. If PN doesn't, put SN into into his or her graveyard."
@@ -56,7 +58,7 @@ public class MadnessTrigger extends ThisPutIntoGraveyardTrigger {
     public void executeEvent(final MagicGame game, final MagicEvent event) {
         final MagicCard card = event.getCard();
         if (card.isInExile()) {
-            if (event.isYes()) {
+            if (event.payCost(game)) {
                 game.doAction(CastCardAction.WithoutManaCost(
                     event.getPlayer(),
                     card,

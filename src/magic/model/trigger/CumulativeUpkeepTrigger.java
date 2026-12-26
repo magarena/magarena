@@ -8,7 +8,6 @@ import magic.model.MagicPlayer;
 import magic.model.action.ChangeCountersAction;
 import magic.model.action.SacrificeAction;
 import magic.model.choice.MagicMayChoice;
-import magic.model.choice.MagicPayManaCostChoice;
 import magic.model.event.MagicEvent;
 
 public class CumulativeUpkeepTrigger extends AtYourUpkeepTrigger {
@@ -40,11 +39,7 @@ public class CumulativeUpkeepTrigger extends AtYourUpkeepTrigger {
         }
         return new MagicEvent(
             permanent,
-            new MagicMayChoice(
-                new MagicPayManaCostChoice(
-                    MagicManaCost.create(totalCost.toString())
-                )
-            ),
+            MagicMayChoice.Pay(totalCost.toString()),
             this,
             "PN may$ " + genDescription(amount) +
             " If he or she doesn't, sacrifice SN."
@@ -53,7 +48,7 @@ public class CumulativeUpkeepTrigger extends AtYourUpkeepTrigger {
 
     @Override
     public void executeEvent(final MagicGame game, final MagicEvent event) {
-        if (event.isNo()) {
+        if (!event.payCost(game)) {
             game.doAction(new SacrificeAction(event.getPermanent()));
         }
     }

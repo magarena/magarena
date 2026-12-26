@@ -1,5 +1,18 @@
 def choice = MagicTargetChoice.Negative("target Knight");
 
+def cost = {
+    final MagicSource source, final MagicPlayer player ->
+    return new MagicPayManaCostEvent(source, player, "{U}");
+}
+
+def destroy = {
+    final MagicGame game, final MagicEvent event ->
+    event.processTargetPermanent(game, {
+        game.doAction(ChangeStateAction.Set(it, MagicPermanentState.CannotBeRegenerated));
+        game.doAction(new DestroyAction(it));
+    });
+}
+
 [
     new EntersBattlefieldTrigger() {
         @Override
@@ -7,7 +20,7 @@ def choice = MagicTargetChoice.Negative("target Knight");
             return new MagicEvent(
                 permanent,
                 new MagicOrChoice(
-                    new MagicPayManaCostChoice(MagicManaCost.create("{U}")),
+                    MagicMayChoice.satisfied(cost),
                     choice
                 ),
                 this,
@@ -17,10 +30,15 @@ def choice = MagicTargetChoice.Negative("target Knight");
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             if (event.isMode(2)) {
-                event.processTargetPermanent(game, {
-                    game.doAction(ChangeStateAction.Set(it, MagicPermanentState.CannotBeRegenerated));
-                    game.doAction(new DestroyAction(it));
-                });
+                destroy(game, event);
+            } else if (event.isMode(1)) {
+                final MagicEvent costEvent = cost(event.getSource(), event.getPlayer());
+                game.addEvent(costEvent.isSatisfied() ? costEvent : new MagicEvent(
+                    event.getSource(),
+                    choice,
+                    destroy,
+                    "Destroy target Knight\$ and it can't be regenerated."
+                ));
             }
         }
     }

@@ -12,7 +12,7 @@
             return amount > 0 ?
                 new MagicEvent(
                     permanent,
-                    new MagicMayChoice(new MagicPayManaCostChoice(MagicManaCost.create(amount))),
+                    MagicMayChoice.Pay(MagicManaCost.create(amount)),
                     this,
                     "PN may\$ pay {"+amount+"}. If he or she doesn't, remove all wage counters from SN "+
                     "and an opponent gains control of it."
@@ -23,7 +23,7 @@
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             final MagicPermanent permanent = event.getPermanent();
-            if (event.isNo()) {
+            if (!event.payCost(game)) {
                 game.doAction(new ChangeCountersAction(event.getPlayer(), permanent, MagicCounterType.Wage, -permanent.getCounters(MagicCounterType.Wage)));
                 game.doAction(new GainControlAction(event.getPlayer().getOpponent(), permanent));
             }

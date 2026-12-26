@@ -8,19 +8,16 @@ def mayDraw = MagicRuleEventAction.create("You may draw a card.");
                 new MagicEvent(
                     permanent,
                     cardOnStack.getController(),
-                    new MagicMayChoice(
-                        "Pay {4}?",
-                        new MagicPayManaCostChoice(MagicManaCost.create("{4}"))
-                    ),
+                    MagicMayChoice.Pay("{4}"),
                     permanent.getController(),
                     this,
-                    "PN may\$ pay {4}\$. If PN doesn't, RN may draw a card."
+                    "PN may\$ pay {4}. If PN doesn't, RN may draw a card."
                 ):
                 MagicEvent.NONE;
         }
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            if (event.isNo()) {
+            if (!event.payCost(game)) {
                 game.addEvent(mayDraw.getEvent(event.getSource()));
             }
         }

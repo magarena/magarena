@@ -6,18 +6,15 @@
                 new MagicEvent(
                     permanent,
                     upkeepPlayer,
-                    new MagicMayChoice(
-                        "Pay {R}{R}?",
-                        new MagicPayManaCostChoice(MagicManaCost.create("{R}{R}"))
-                    ),
+                    MagicMayChoice.Pay("{R}{R}"),
                     this,
-                    "PN may\$ pay {R}{R}\$ to gain control of SN."
+                    "PN may\$ pay {R}{R} to gain control of SN."
                 ):
                 MagicEvent.NONE;
         }
         @Override
         public void executeEvent(final MagicGame game,final MagicEvent event) {
-            if (event.isYes()) {
+            if (event.payCost(game)) {
                 game.doAction(new GainControlAction(event.getPlayer(),event.getPermanent()));
             }
         }

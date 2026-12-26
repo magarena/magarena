@@ -7,10 +7,7 @@
                 new MagicEvent(
                     permanent,
                     upkeepPlayer,
-                    new MagicMayChoice(
-                        "Pay {3}?",
-                        new MagicPayManaCostChoice(MagicManaCost.create("{3}"))
-                    ),
+                    MagicMayChoice.Pay("{3}"),
                     enchantedPermanent,
                     this,
                     "PN may\$ pay {3}. If he or she doesn't, SN deals 2 damage to PN and "+
@@ -20,7 +17,7 @@
         }
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            if (event.isNo()) {
+            if (!event.payCost(game)) {
                 game.doAction(new DealDamageAction(event.getPermanent(), event.getPlayer(), 2));
                 game.doAction(new TapAction(event.getRefPermanent()));
             }
