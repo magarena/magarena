@@ -10,6 +10,7 @@ import magic.model.MagicPermanent;
 import magic.model.MagicPowerToughness;
 import magic.model.MagicSubType;
 import magic.model.MagicType;
+import magic.model.MurmurHash3;
 import magic.model.mstatic.MagicLayer;
 import magic.model.mstatic.MagicStatic;
 
@@ -77,10 +78,25 @@ public class BecomesAction extends MagicAction {
         this(aPermanent, aPt, null, aSubType, aType, null, aDuration, false);
     }
 
+    /** The same for equal changes, as statics are made each time and the AI looks up states by id. */
+    private long stateId(final MagicLayer layer, final long value, final long value2) {
+        return MurmurHash3.hash(new long[] {
+            layer.ordinal(),
+            duration ? -1L : 1L,
+            additionTo ? -1L : 1L,
+            value,
+            value2,
+        });
+    }
+
     @Override
     public void doAction(final MagicGame game) {
         if (pt != null) {
             final MagicStatic PT = new MagicStatic(MagicLayer.SetPT, duration) {
+                @Override
+                public long getStateId() {
+                    return stateId(MagicLayer.SetPT, pt[0], pt[1]);
+                }
                 @Override
                 public void modPowerToughness(final MagicPermanent source, final MagicPermanent permanent, final MagicPowerToughness bPt) {
                     bPt.set(pt[0], pt[1]);
@@ -95,6 +111,10 @@ public class BecomesAction extends MagicAction {
             }
             final int mask = _mask;
             final MagicStatic C = new MagicStatic(MagicLayer.Color, duration) {
+                @Override
+                public long getStateId() {
+                    return stateId(MagicLayer.Color, mask, 0);
+                }
                 @Override
                 public int getColorFlags(final MagicPermanent permanent,final int flags) {
                     // if color change is in addition to original colors, return all
@@ -119,6 +139,10 @@ public class BecomesAction extends MagicAction {
             final int mask = _mask;
             final MagicStatic T = new MagicStatic(MagicLayer.Type, duration) {
                 @Override
+                public long getStateId() {
+                    return stateId(MagicLayer.Type, mask, type.hashCode());
+                }
+                @Override
                 public int getTypeFlags(final MagicPermanent permanent,final int flags) {
                     // turning into an artifact creature retains previous types
                     if (additionTo || (type.contains(MagicType.Creature) && type.contains(MagicType.Artifact))) {
@@ -132,6 +156,10 @@ public class BecomesAction extends MagicAction {
         }
         if (!subType.isEmpty()) {
             final MagicStatic ST = new MagicStatic(MagicLayer.Type, duration) {
+                @Override
+                public long getStateId() {
+                    return stateId(MagicLayer.Type, subType.hashCode(), type.hashCode());
+                }
                 @Override
                 public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
                     // turning into an artifact creature retains previous subtypes

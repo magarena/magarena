@@ -20,6 +20,7 @@ import magic.model.MagicPlayerState;
 import magic.model.MagicPowerToughness;
 import magic.model.MagicSubType;
 import magic.model.MagicType;
+import magic.model.MurmurHash3;
 import magic.model.action.ChangePlayerStateAction;
 import magic.model.action.PutStateTriggerOnStackAction;
 import magic.model.action.RemoveStaticAction;
@@ -328,6 +329,16 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         final boolean duration
     ) {
         return new MagicStatic(MagicLayer.Type, affected, duration) {
+            @Override
+            public long getStateId() {
+                return MurmurHash3.hash(new long[] {
+                    MagicLayer.Type.ordinal(),
+                    affected.hashCode(),
+                    basicLandTypes.hashCode(),
+                    isOnlyLand ? -1L : 1L,
+                    duration ? -1L : 1L,
+                });
+            }
             @Override
             public boolean losesAbilities() {
                 return true;
