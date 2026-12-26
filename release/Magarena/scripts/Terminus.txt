@@ -8,6 +8,6 @@ type=Sorcery
 cost={4}{W}{W}
 ability=Cast SN with AI only if an opponent controls a creature.;\
         Miracle {W}
+effect=Put all creatures on the bottom of their owners' libraries.
 timing=removal
 oracle=Put all creatures on the bottom of their owners' libraries.\nMiracle {W}
-requires_groovy_code

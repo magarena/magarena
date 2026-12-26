@@ -7,8 +7,8 @@ type=Creature
 subtype=Spirit,Avatar
 cost={W/U}{W/U}{W/U}{W/U}{W/U}
 pt=4/4
-ability=Flying
+ability=Flying;\
+        Other creatures have base power and toughness 1/1.
 static=all
 timing=smain
-requires_groovy_code
 oracle=Flying\nOther creatures have base power and toughness 1/1.
