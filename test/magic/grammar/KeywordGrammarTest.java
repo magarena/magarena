@@ -175,8 +175,10 @@ public class KeywordGrammarTest {
 
     /** as the game does it, which tries to read the text as a list if it has no meaning by itself */
     private static MagicCardDefinition viaRegex(final String text) {
-        final MagicCardDefinition card = new MagicCardDefinition();
-        CardProperty.LOAD_ABILITY.setProperty(card, text);
-        return card;
+        return GrammarTesting.with(RulesText.REGEX, () -> {
+            final MagicCardDefinition card = new MagicCardDefinition();
+            CardProperty.LOAD_ABILITY.setProperty(card, text);
+            return card;
+        });
     }
 }

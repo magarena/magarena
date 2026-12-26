@@ -13,6 +13,7 @@ import java.util.Random;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.ArrayList;
+import java.util.concurrent.Callable;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -370,6 +371,21 @@ final class GrammarTesting {
             return builder.get();
         } catch (final RuntimeException ex) {
             return null;
+        }
+    }
+
+    /** Runs the code as the game would if it used the given parser. */
+    static <T> T with(final RulesParser parser, final Callable<T> code) {
+        final RulesParser before = RulesText.parser();
+        RulesText.setParser(parser);
+        try {
+            return code.call();
+        } catch (final RuntimeException ex) {
+            throw ex;
+        } catch (final Exception ex) {
+            throw new RuntimeException(ex);
+        } finally {
+            RulesText.setParser(before);
         }
     }
 

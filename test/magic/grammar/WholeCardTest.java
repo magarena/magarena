@@ -225,7 +225,7 @@ public class WholeCardTest {
     private static MagicCardDefinition loadWithRegex(
         final File script, final String abilities, final String effect, final List<Script> groovy
     ) throws Exception {
-        return load("regex", script, abilities, effect, groovy);
+        return load(RulesText.REGEX, script, abilities, effect, groovy);
     }
 
     private static MagicCardDefinition loadWithRegex(final File script, final String abilities, final String effect) throws Exception {
@@ -235,24 +235,18 @@ public class WholeCardTest {
     private static MagicCardDefinition loadWithGrammar(
         final File script, final String abilities, final String effect, final List<Script> groovy
     ) throws Exception {
-        return load("earley", script, abilities, effect, groovy);
+        return load(RulesText.GRAMMAR, script, abilities, effect, groovy);
     }
 
     private static MagicCardDefinition loadWithGrammar(final File script, final String abilities, final String effect) throws Exception {
         return loadWithGrammar(script, abilities, effect, Collections.emptyList());
     }
 
-    /** Loads the card as the game does with the given setting. */
+    /** Loads the card as the game would if it used the given parser. */
     private static MagicCardDefinition load(
-        final String grammar, final File script, final String abilities, final String effect, final List<Script> groovy
+        final RulesParser parser, final File script, final String abilities, final String effect, final List<Script> groovy
     ) throws Exception {
-        final String before = System.getProperty(RulesText.OPTION, "regex");
-        System.setProperty(RulesText.OPTION, grammar);
-        try {
-            return load(script, abilities, effect, groovy);
-        } finally {
-            System.setProperty(RulesText.OPTION, before);
-        }
+        return GrammarTesting.with(parser, () -> load(script, abilities, effect, groovy));
     }
 
     private static MagicCardDefinition load(
