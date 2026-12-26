@@ -54,13 +54,8 @@ final class TriggerGrammar {
     }
 
     private static void spells(final Grammar g) {
-        g.rule("Spell", "<SpellCore>", "<SpellCore> <SpellQualifier>");
-        g.rule("SpellCore", "<head:SpellWord>", "<adjectives:SpellAdjectives> <head:SpellWord>");
-        g.terminal("SpellWord", CommonRules.words("spell"));
-        g.labelled("SpellQualifier", Quality.MANA_COST, "with converted mana cost <number:Number> <bound:Bound>");
-        g.labelled("SpellQualifier", Quality.WITH, "with <keyword:Keyword>");
-        g.labelled("SpellQualifier", Quality.YOUR_TURN, "during your turn");
-        g.rule("SpellOrAbility", "<An> <SpellCore>", "<An> <SpellCore> <Control>", "a spell or ability", "a spell or ability <Control>");
+        g.rule("CastSpell", "<Spell>", "<SpellOnYourTurn>");
+        g.rule("Targeting", "<An> <Spell>", "<An> <ControlledSpell>", "<An> <SpellOrAbility>");
     }
 
     private static void events(final Grammar g) {
@@ -132,7 +127,7 @@ final class TriggerGrammar {
 
         verb(g, TriggerBuilder.Verb.BecomesTapped, "becomes tapped");
         verb(g, TriggerBuilder.Verb.BecomesUntapped, "becomes untapped");
-        verb(g, TriggerBuilder.Verb.BecomesTarget, "becomes the target of <wordrun:SpellOrAbility>");
+        verb(g, TriggerBuilder.Verb.BecomesTarget, "becomes the target of <wordrun:Targeting>");
         verb(g, TriggerBuilder.Verb.BecomesMonstrous, "becomes monstrous");
         verb(g, TriggerBuilder.Verb.BecomesRenowned, "becomes renowned");
         verb(g, TriggerBuilder.Verb.IsTurnedFaceUp, "is turned face up");
@@ -151,7 +146,7 @@ final class TriggerGrammar {
     private static void actions(final Grammar g) {
         action(g, TriggerBuilder.Action.CastsSelf, "cast", "casts", "sn");
         action(g, TriggerBuilder.Action.CastsSpellThatTargetsSelf, "cast", "casts", "a spell that targets sn");
-        action(g, TriggerBuilder.Action.CastsSpell, "cast", "casts", "<An> <wordrun:Spell>");
+        action(g, TriggerBuilder.Action.CastsSpell, "cast", "casts", "<An> <wordrun:CastSpell>");
         action(g, TriggerBuilder.Action.Sacrifices, "sacrifice", "sacrifices", "<wordrun:SinglePermanent>");
         action(g, TriggerBuilder.Action.GainsLife, "gain", "gains", "life");
         action(g, TriggerBuilder.Action.Draws, "draw", "draws", "a card");
@@ -163,6 +158,6 @@ final class TriggerGrammar {
         action(g, TriggerBuilder.Action.Surveils, "surveil", "surveils", "");
         action(g, TriggerBuilder.Action.Exerts, "exert", "exerts", "a creature");
         action(g, TriggerBuilder.Action.PutsCounters, "put", "puts", "one or more <word1:CounterType> counters on <wordrun:SinglePermanent>");
-        action(g, TriggerBuilder.Action.BecomesTarget, "become", "becomes", "the target of <wordrun:SpellOrAbility>");
+        action(g, TriggerBuilder.Action.BecomesTarget, "become", "becomes", "the target of <wordrun:Targeting>");
     }
 }

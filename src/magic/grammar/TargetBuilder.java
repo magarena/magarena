@@ -36,6 +36,7 @@ final class TargetBuilder {
         Permanent,
         Card,
         Spell,
+        SpellOrAbility,
         PermanentOrPlayer
     }
 
@@ -116,6 +117,8 @@ final class TargetBuilder {
                 return other(card(describe(is), ((Location)described.child("from").getLabel()).types), isOther);
             case Spell:
                 return other(spell(describe(is)), isOther);
+            case SpellOrAbility:
+                return other((MagicTargetFilter<?>)is.getLabel(), isOther);
             case PermanentOrPlayer:
                 return other(permanentOrPlayer(describe(is)), isOther);
             default:

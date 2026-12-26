@@ -189,6 +189,7 @@ final class CommonRules {
         // what can be said about a spell as well
         g.rule("SpellAdjectives", "<is:SpellAdjective>", "<others:SpellAdjectives> <is:SpellAdjective>");
         g.rule("SpellAdjective", "<is:SpellQuality>");
+        g.rule("SpellAdjective", "<is:CardStatus>", "<is:NonAdjective> , <and:NonAdjective>");
         g.labelled("SpellAdjective", Quality.EITHER, "<is:SpellQuality> or <or:SpellQuality>");
         list(g, "SpellAdjective", "SpellQuality", "or");
         g.rule("SpellQuality",
@@ -203,13 +204,14 @@ final class CommonRules {
         for (final String and : new String[]{"and", "and/or"}) {
             g.labelled("AdjectiveOfCards", Quality.EITHER, "<is:SpellQuality> " + and + " <or:SpellQuality>");
         }
-        g.labelled("QualifierOfCard", Quality.MANA_COST, "with converted mana cost <number:Number>");
-        g.labelled("QualifierOfCard", Quality.MANA_COST, "with converted mana cost <number:Number> <bound:Bound>");
-        g.labelled("QualifierOfCard", Quality.POWER, "with power <number:Number> <bound:Bound>");
-        g.labelled("QualifierOfCard", Quality.WITH, "with <keyword:Keyword>");
-        g.rule("QualifierOfCard", "with <is:OneOfKeywords>");
+        g.labelled("CardOrSpellQualifier", Quality.MANA_COST, "with converted mana cost <number:Number>");
+        g.labelled("CardOrSpellQualifier", Quality.MANA_COST, "with converted mana cost <number:Number> <bound:Bound>");
+        g.labelled("CardOrSpellQualifier", Quality.WITH, "with <keyword:Keyword>");
+        g.rule("CardOrSpellQualifier", "with <is:OneOfKeywords>");
         g.labelled("HasKeyword", Quality.WITH, "<keyword:Keyword>");
         list(g, "OneOfKeywords", "HasKeyword", "or");
+        g.rule("QualifierOfCard", "<is:CardOrSpellQualifier>");
+        g.labelled("QualifierOfCard", Quality.POWER, "with power <number:Number> <bound:Bound>");
         g.labelled("QualifierOfCard", Quality.SCAVENGE, "with scavenge");
         g.labelled("QualifierOfCard", Quality.BASIC_LAND_TYPE, "with a basic land type");
         g.labelled("QualifierOfCard", Quality.NAMED, "named <name:Name>");
@@ -226,7 +228,7 @@ final class CommonRules {
         g.rule("Card" + s, head, "<is:CertainCard" + s + ">");
         g.rule("CertainCard" + s, adjectives + head, head + " <has:QualifierOfCard>", adjectives + head + " <has:QualifierOfCard>");
         g.rule("AdjectivesOfCard" + s, "<is:AdjectiveOfCard" + s + ">", "<others:AdjectivesOfCard" + s + "> <is:AdjectiveOfCard" + s + ">");
-        g.rule("AdjectiveOfCard" + s, "<is:SpellAdjective>", "<is:CardStatus>", "<is:PermanentWord>", "<is:NonAdjective> , <and:NonAdjective>");
+        g.rule("AdjectiveOfCard" + s, "<is:SpellAdjective>", "<is:PermanentWord>");
     }
 
     /** Adds the nouns with or without a qualifier. */

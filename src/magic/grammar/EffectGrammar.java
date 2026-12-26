@@ -726,41 +726,18 @@ final class EffectGrammar {
     private static void counterSpell(final Grammar g) {
         g.labelled("Countered", EffectBuilder.Target.RN, "rn");
         g.labelled("Countered", EffectBuilder.Target.SN, "sn");
-        g.labelled("Countered", EffectBuilder.Target.CHOICE, "target <CounteredItem>");
+        for (final String item : new String[]{"<Spell>", "<ControlledSpell>", "<SpellOrAbility>"}) {
+            g.labelled("Countered", EffectBuilder.Target.CHOICE, "target " + item);
+        }
         effect(g, MagicRuleEventAction.CounterSpell, "counter <items:Countered>");
         effect(g, MagicRuleEventAction.CounterUnless, "counter <items:Countered> unless its controller pays <cost:Mana>");
-        g.rule("CounteredItem",
-            "<DescribedSpell>",
-            "<DescribedSpell> <CounteredQualifier>",
-            "activated ability",
-            "activated or triggered ability",
-            "activated or triggered ability you don't control",
-            "spell , activated ability , or triggered ability"
-        );
-        g.rule("DescribedSpell", "<SpellCore>");
-        g.rule("CounteredQualifier",
-            "you don't control",
-            "with converted mana cost <Number>",
-            "with converted mana cost <Number> <Bound>",
-            "with {x} in its mana cost",
-            "that targets <An> <Permanent>",
-            "that targets you",
-            "that targets a player",
-            "that targets you or a permanent you control"
-        );
-
         effect(g, MagicRuleEventAction.CounterSpellToExile,
             "counter <items:Countered> . if that spell is countered this way , exile it instead of putting it into its owner's graveyard"
         );
 
         effect(g, MagicRuleEventAction.CopySpell, "copy <choice:CopiedSpell> . you may choose new targets for the copy");
         effect(g, MagicRuleEventAction.CopySpell, "copy <choice:CopiedSpell> . you may choose new targets for that copy");
-        g.rule("CopiedSpell",
-            "target <DescribedSpell>",
-            "target <DescribedSpell> you control",
-            "target <DescribedSpell> you control with converted mana cost <Number> <Bound>",
-            "target <DescribedSpell> that targets you"
-        );
+        g.rule("CopiedSpell", "target <Spell>", "target <ControlledSpell>");
     }
 
     private static void damage(final Grammar g) {

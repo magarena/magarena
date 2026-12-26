@@ -175,15 +175,49 @@ public class TargetGrammarTest {
         }
     }
 
-    /** Whatever the other sentences accept as cards must be known here. */
+    /** The same for spells. */
     @Test
-    public void describedCardHasFilter() {
+    public void spellIsDescribedTheSameEverywhere() {
+        for (final String spell : Arrays.asList(
+            "creature spell", "red or green spell", "nonlegendary spell", "noncreature, nonartifact spell", "spell with flying",
+            "spell with converted mana cost 3", "creature spell with converted mana cost 3 or less", "spell with {X} in its mana cost",
+            "spell that targets a creature you control", "spell that targets you"
+        )) {
+            for (final String text : Arrays.asList(
+                "{T}: Counter target " + spell + ".",
+                "{T}: Copy target " + spell + ". You may choose new targets for the copy.",
+                "Whenever you cast a " + spell + ", draw a card.",
+                "Whenever SN becomes the target of a " + spell + ", draw a card."
+            )) {
+                assertEquals(text, 1, AbilityGrammar.parse(text).size());
+                GrammarTesting.viaGrammar(text);
+            }
+        }
+        // those with another cost are still cards
+        for (final String text : Arrays.asList(
+            "Creature spells with flying you cast cost {1} less to cast.",
+            "Creature spells you cast with power 4 or greater cost {2} less to cast.",
+            "Noncreature spells with converted mana cost 3 or less cost {1} more to cast.",
+            "Red or green spells you cast cost {1} less to cast."
+        )) {
+            assertEquals(text, 1, AbilityGrammar.parse(text).size());
+            GrammarTesting.viaGrammar(text);
+        }
+    }
+
+    /** Whatever the other sentences accept as cards or spells must be known here. */
+    @Test
+    public void describedCardOrSpellHasFilter() {
         final Random random = new Random(4);
         final Set<String> unknown = new TreeSet<>();
-        for (int i = 0; i < 8000; i++) {
-            final String text = AbilityGrammar.getGrammar().generate(i % 2 == 0 ? "Card" : "Cards", random) + " from your graveyard";
-            if (!hasChangedSubType(text) && buildOrNull(() -> TargetBuilder.buildOrThrow(text)) == null) {
-                unknown.add(text);
+        for (final String rule : Arrays.asList("Card", "Cards", "CastSpell", "Targeting", "ControlledSpell")) {
+            for (int i = 0; i < 4000; i++) {
+                final String text = AbilityGrammar.getGrammar().generate(rule, random) + (rule.startsWith("Card") ? " from your graveyard" : "");
+                // the last one is only for an effect that is replaced by one for each player
+                if (!hasChangedSubType(text) && !text.contains("that player controls") &&
+                    buildOrNull(() -> TargetBuilder.buildOrThrow(text)) == null) {
+                    unknown.add(text);
+                }
             }
         }
         assertNone("unknown", new ArrayList<>(unknown));

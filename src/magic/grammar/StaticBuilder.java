@@ -268,9 +268,11 @@ final class StaticBuilder {
     private static void costs(final ParseTree sentence, final Modifier modifier, final ParseTree clause, final MagicAbilityStore store) {
         final boolean isLess = clause.getLabel() == Clause.CostsLess;
         final Caster caster = (Caster)clause.child("spells").getLabel();
+        final String has = clause.child("spells").capture("has");
+        final String spells = clause.child("spells").capture("wordrun") + (has == null ? "" : " " + has);
         final String mana = clause.capture("manacost");
         final Arguments arguments = new Arguments(sentence.getText())
-            .with("wordrun", clause.child("spells").capture("wordrun"))
+            .with("wordrun", spells)
             .with("manacost", mana)
             .with("any", sentence.capture("amount"));
         if (modifier == Modifier.Always && caster == Caster.You) {

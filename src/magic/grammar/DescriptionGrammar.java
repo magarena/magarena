@@ -19,7 +19,7 @@ final class DescriptionGrammar {
         g.labelled(START, TargetBuilder.Form.Other, "other <described:Described>");
         g.labelled("Described", TargetBuilder.Kind.Permanent, "<is:DescribedPermanent>");
         g.labelled("Described", TargetBuilder.Kind.Card, "<is:OneOfCards> <from:Location>");
-        g.labelled("Described", TargetBuilder.Kind.Spell, "<is:DescribedItem>");
+        g.labelled("Described", TargetBuilder.Kind.Spell, "<is:DescribedSpell>");
         g.labelled("Described", TargetBuilder.Kind.PermanentOrPlayer, "<is:PermanentCore> or player");
         g.labelled("Described", TargetBuilder.Kind.PermanentOrPlayer, "player or <is:PermanentCore>");
         // these have no parts, so there is nothing to build
@@ -34,15 +34,7 @@ final class DescriptionGrammar {
         g.labelled(START, MagicTargetFilterFactory.PLAYER_LOST_LIFE, "player who lost life this turn");
         g.labelled(START, MagicTargetFilterFactory.PLAYER_CONTROLS_CREATURE, "player that controls a creature");
         g.labelled("Described", MagicTargetFilterFactory.SPELL_OR_PERMANENT, "spell or permanent");
-        g.labelled("Described", MagicTargetFilterFactory.SPELL_OR_ABILITY, "spell or ability");
-        g.labelled("Described", MagicTargetFilterFactory.SPELL_OR_ABILITY, "spell , activated ability , or triggered ability");
-        g.labelled("Described", MagicTargetFilterFactory.SPELL_OR_ABILITY_YOU_CONTROL, "spell or ability you control");
-        g.labelled("Described", MagicTargetFilterFactory.SPELL_OR_ABILITY_OPPONENT_CONTROL, "spell or ability an opponent controls");
-        g.labelled("Described", MagicTargetFilterFactory.ACTIVATED_ABILITY, "activated ability");
-        g.labelled("Described", MagicTargetFilterFactory.ACTIVATED_OR_TRIGGERED_ABILITY, "activated or triggered ability");
-        g.labelled("Described", MagicTargetFilterFactory.ACTIVATED_OR_TRIGGERED_ABILITY_OPP_CONTROL,
-            "activated or triggered ability you don't control"
-        );
+        g.labelled("Described", TargetBuilder.Kind.SpellOrAbility, "<is:SpellOrAbility>");
         permanents(g);
         cards(g);
         spells(g);
@@ -111,15 +103,20 @@ final class DescriptionGrammar {
     }
 
     private static void spells(final Grammar g) {
-        g.rule("DescribedItem",
-            "<is:SpellCore>",
-            "<is:CardStatus> <and:SpellCore>",
+        g.rule("DescribedSpell", "<is:Spell>", "<is:ControlledSpell>", "<is:SpellOnYourTurn>");
+        g.rule("Spell", "<is:SpellCore>", "<is:SpellCore> <has:QualifierOfSpell>");
+        // not after every qualifier, as "spell that targets a creature you control" is about the creature
+        g.rule("ControlledSpell",
             "<is:SpellCore> <who:Control>",
-            "<is:SpellCore> <has:QualifierOfSpell>",
-            "<is:SpellCore> <who:Control> <has:QualifierOfSpell>"
+            "<is:SpellCore> <who:Control> <has:QualifierOfSpell>",
+            "<is:SpellCore> <has:CardOrSpellQualifier> <who:Control>"
         );
-        g.rule("QualifierOfSpell", "<is:SpellQualifier>");
-        g.labelled("QualifierOfSpell", Quality.MANA_COST, "with converted mana cost <number:Number>");
+        g.rule("SpellOnYourTurn", "<is:SpellCore> <when:YourTurn>");
+        g.labelled("YourTurn", Quality.YOUR_TURN, "during your turn");
+        g.rule("SpellCore", "<head:SpellWord>", "<adjectives:SpellAdjectives> <head:SpellWord>");
+        g.terminal("SpellWord", CommonRules.words("spell"));
+
+        g.rule("QualifierOfSpell", "<is:CardOrSpellQualifier>");
         g.labelled("QualifierOfSpell", Quality.X_IN_COST, "with {x} in its mana cost");
         g.labelled("QualifierOfSpell", Quality.TARGETS_YOU, "that targets you");
         g.labelled("QualifierOfSpell", Quality.TARGETS_PLAYER, "that targets a player");
@@ -128,5 +125,17 @@ final class DescriptionGrammar {
         g.labelled("QualifierOfSpell", Quality.EITHER, "that targets <is:TargetsYou> or <An> <or:TargetsPermanent>");
         g.labelled("TargetsYou", Quality.TARGETS_YOU, "you");
         g.labelled("TargetsPermanent", Quality.TARGETS_PERMANENT, "<target:ControlledPermanent>");
+
+        g.labelled("SpellOrAbility", MagicTargetFilterFactory.SPELL_OR_ABILITY, "spell or ability");
+        g.labelled("SpellOrAbility", MagicTargetFilterFactory.SPELL_OR_ABILITY, "spell , activated ability , or triggered ability");
+        g.labelled("SpellOrAbility", MagicTargetFilterFactory.SPELL_OR_ABILITY_YOU_CONTROL, "spell or ability you control");
+        g.labelled("SpellOrAbility", MagicTargetFilterFactory.ACTIVATED_ABILITY, "activated ability");
+        g.labelled("SpellOrAbility", MagicTargetFilterFactory.ACTIVATED_OR_TRIGGERED_ABILITY, "activated or triggered ability");
+        for (final String control : new String[]{"an opponent controls", "your opponents control", "you don't control"}) {
+            g.labelled("SpellOrAbility", MagicTargetFilterFactory.SPELL_OR_ABILITY_OPPONENT_CONTROL, "spell or ability " + control);
+            g.labelled("SpellOrAbility", MagicTargetFilterFactory.ACTIVATED_OR_TRIGGERED_ABILITY_OPP_CONTROL,
+                "activated or triggered ability " + control
+            );
+        }
     }
 }

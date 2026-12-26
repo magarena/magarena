@@ -63,10 +63,11 @@ final class StaticGrammar {
         g.labelled("Clause", StaticBuilder.Clause.CostsMore, "<spells:SpellsWithCost> <CostOrCosts> <manacost:Mana> more to cast");
         g.labelled("SpellsWithCost", StaticBuilder.Caster.Self, "sn");
         g.labelled("SpellsWithCost", StaticBuilder.Caster.You, "<wordrun:Spells> you cast");
+        g.labelled("SpellsWithCost", StaticBuilder.Caster.You, "<wordrun:SpellsCore> you cast <has:QualifierOfCard>");
         g.labelled("SpellsWithCost", StaticBuilder.Caster.Anyone, "<wordrun:Spells>");
-        g.rule("Spells",
-            "spells", "<SpellAdjectives> spells", "<SubType> and <SubType> spells", "<SpellType> and <SpellType> spells"
-        );
+        // these are still cards, so they are described like them
+        g.rule("Spells", "<SpellsCore>", "<SpellsCore> <QualifierOfCard>");
+        g.rule("SpellsCore", "spells", "<AdjectivesOfCards> spells");
 
         g.labelled("Clause", StaticBuilder.Clause.HasAlternativeCost, "you may <costs:OneOrTwoCosts> rather than pay sn's mana cost");
         g.rule("OneOrTwoCosts", "<last:Cost>", "<costs:OneCost> and <last:Cost>");
