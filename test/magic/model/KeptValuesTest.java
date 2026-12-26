@@ -105,6 +105,8 @@ public class KeptValuesTest {
                 list.add(MagicTapManaActivation.White);
             }
             return list;
+        } else if (type == MagicAmount.class) {
+            return isOther ? MagicAmountFactory.XCost : MagicAmountFactory.One;
         } else if (type == MagicCardFilterImpl.class) {
             return MagicTargetFilterFactory.cardName(isOther ? "b" : "a");
         } else if (type == MagicStackFilterImpl.class) {

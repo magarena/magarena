@@ -6,6 +6,7 @@ import magic.model.MagicGame;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
 import magic.model.MagicPowerToughness;
+import magic.model.ValueHash;
 import magic.model.event.MagicEvent;
 
 public class MagicWeakenTargetPicker extends MagicTargetPicker<MagicPermanent> {
@@ -15,12 +16,13 @@ public class MagicWeakenTargetPicker extends MagicTargetPicker<MagicPermanent> {
     private static final int BLOCKING=2<<8;
     private static final int CAN_TAP=1<<8;
 
-    private int amountToughness;
-    private int amountPower;
+    private final int amountToughness;
+    private final int amountPower;
     private final MagicAmount count;
 
     public MagicWeakenTargetPicker(final MagicAmount aCount) {
         amountToughness = -1;
+        amountPower = 0;
         count = aCount;
     }
 
@@ -39,10 +41,16 @@ public class MagicWeakenTargetPicker extends MagicTargetPicker<MagicPermanent> {
     }
 
     @Override
-    protected void setEvent(final MagicEvent event) {
-        if (amountToughness < 0 || !count.isConstant()) {
-            amountToughness = -count.getAmount(event);
-        }
+    protected MagicTargetPicker<MagicPermanent> forEvent(final MagicEvent event) {
+        return amountToughness < 0 || !count.isConstant() ?
+            new MagicWeakenTargetPicker(amountPower, -count.getAmount(event)) :
+            this;
+    }
+
+    // the same each time, as it can be made during the game and is part of the state id of an event
+    @Override
+    public int hashCode() {
+        return ValueHash.of(this, amountPower, amountToughness, count);
     }
 
     @Override

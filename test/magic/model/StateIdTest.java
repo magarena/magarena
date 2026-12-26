@@ -44,6 +44,8 @@ import magic.model.mstatic.MagicLayer;
 import magic.model.mstatic.MagicPermanentStatic;
 import magic.model.mstatic.MagicStatic;
 import magic.model.stack.MagicCardOnStack;
+import magic.model.target.MagicDamageTargetPicker;
+import magic.model.target.MagicEquipTargetPicker;
 import magic.model.target.MagicLegendaryCopiesFilter;
 import magic.model.target.MagicPTTargetFilter;
 import magic.model.target.MagicTarget;
@@ -84,6 +86,7 @@ public class StateIdTest {
 
     private MagicGame game;
     private MagicPermanent permanent;
+    private long nextId = 3000;
 
     @BeforeClass
     public static void setUp() {
@@ -94,17 +97,22 @@ public class StateIdTest {
     @Before
     public void newGame() {
         game = TestGameBuilder.createDuel().nextGame();
+        permanent = put("Mountain");
+    }
+
+    private MagicPermanent put(final String name) {
         final MagicPlayer player = game.getPlayer(0);
-        final MagicCard card = new MagicCard(CardDefinitions.getCard("Mountain"), player, 1000);
-        permanent = new MagicPermanent(1001, card, player);
+        final MagicCard card = new MagicCard(CardDefinitions.getCard(name), player, nextId++);
+        final MagicPermanent made = new MagicPermanent(nextId++, card, player);
         game.doAction(new PlayCardFromStackAction(new MagicCardOnStack(card, player, MagicPayedCost.NOT_SPELL)) {
             @Override
             protected MagicPermanent createPermanent(final MagicGame aGame) {
-                return permanent;
+                return made;
             }
         });
         game.getEvents().clear();
         game.update();
+        return made;
     }
 
     private long idAfter(final MagicPermanentAction action) {
@@ -280,6 +288,28 @@ public class StateIdTest {
         }
         checkWaiting("win", perm -> new MagicCoinFlipEvent(waiting(perm, MagicChoice.NONE, MagicPayedCost.NOT_SPELL), action, MagicEventAction.NONE), ids);
         checkWaiting("lose", perm -> new MagicCoinFlipEvent(waiting(perm, MagicChoice.NONE, MagicPayedCost.NOT_SPELL), MagicEventAction.NONE, action), ids);
+    }
+
+    /** Changing one as it is used would change the state id, and what is picked in other copies of the game. */
+    @Test
+    public void pickersDoNotChange() {
+        final MagicPermanent elf = put("Llanowar Elves");
+        final MagicPermanent swine = put("Argothian Swine");
+        final MagicEvent event = waiting(elf, MagicChoice.NONE, MagicPayedCost.NOT_SPELL);
+
+        // gives trample, which the swine has
+        final MagicPermanent hammer = put("Loxodon Warhammer");
+        final MagicEquipTargetPicker equip = new MagicEquipTargetPicker(hammer);
+        final int equipHash = equip.hashCode();
+        assertEquals(equipHash, new MagicEquipTargetPicker(hammer).hashCode());
+        assertEquals(Arrays.asList(elf), new ArrayList<>(equip.pickTargets(game, event, Arrays.asList(swine, elf))));
+        assertEquals(Arrays.asList(elf), new ArrayList<>(equip.pickTargets(game, event, Arrays.asList(elf, swine))));
+        assertEquals(equipHash, equip.hashCode());
+
+        final MagicDamageTargetPicker damage = new MagicDamageTargetPicker(MagicAmountFactory.SN_Power);
+        final int damageHash = damage.hashCode();
+        damage.pickTargets(game, event, Arrays.asList(game.getPlayer(0), game.getPlayer(1)));
+        assertEquals(damageHash, damage.hashCode());
     }
 
     @Test

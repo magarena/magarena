@@ -12,8 +12,9 @@ import magic.model.event.MagicEvent;
 
 public abstract class MagicTargetPicker<T> {
 
-    protected void setEvent(final MagicEvent event) {
-        //do nothing
+    /** The picker for an event, another one if it depends on the event, as this one is shared by all copies of the game. */
+    protected MagicTargetPicker<T> forEvent(final MagicEvent event) {
+        return this;
     }
 
     protected abstract int getTargetScore(final MagicGame game,final MagicPlayer event,final T target);
@@ -25,9 +26,9 @@ public abstract class MagicTargetPicker<T> {
 
         T bestTarget=options.iterator().next();
         int bestScore=Integer.MIN_VALUE;
-        setEvent(event);
+        final MagicTargetPicker<T> picker=forEvent(event);
         for (final T target : options) {
-            final int score=getTargetScore(game,event.getPlayer(),target);
+            final int score=picker.getTargetScore(game,event.getPlayer(),target);
             if (score>bestScore) {
                 bestTarget=target;
                 bestScore=score;

@@ -8,12 +8,13 @@ import magic.model.MagicAmountFactory;
 import magic.model.MagicGame;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
+import magic.model.ValueHash;
 import magic.model.event.MagicEvent;
 
 /** Creature permanent or player. Can be your own creatures. */
 public class MagicDamageTargetPicker extends MagicTargetPicker<MagicTarget> {
 
-    private int amount;
+    private final int amount;
     private final boolean noRegeration;
     private final MagicAmount count;
 
@@ -36,10 +37,16 @@ public class MagicDamageTargetPicker extends MagicTargetPicker<MagicTarget> {
     }
 
     @Override
-    protected void setEvent(final MagicEvent event) {
-        if (amount < 0 || !count.isConstant()) {
-            amount = count.getAmount(event);
-        }
+    protected MagicTargetPicker<MagicTarget> forEvent(final MagicEvent event) {
+        return amount < 0 || !count.isConstant() ?
+            new MagicDamageTargetPicker(count.getAmount(event), noRegeration) :
+            this;
+    }
+
+    // the same each time, as it can be made during the game and is part of the state id of an event
+    @Override
+    public int hashCode() {
+        return ValueHash.of(this, amount, noRegeration, count);
     }
 
     @Override

@@ -5,6 +5,7 @@ import magic.model.MagicGame;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
 import magic.model.MagicPowerToughness;
+import magic.model.ValueHash;
 
 public class MagicNoCombatTargetPicker extends MagicTargetPicker<MagicPermanent> {
 
@@ -16,6 +17,12 @@ public class MagicNoCombatTargetPicker extends MagicTargetPicker<MagicPermanent>
         this.noAttacking=noAttacking;
         this.noBlocking=noBlocking;
         this.forever=forever;
+    }
+
+    // the same each time, as it can be made during the game and is part of the state id of an event
+    @Override
+    public int hashCode() {
+        return ValueHash.of(this, noAttacking, noBlocking, forever);
     }
 
     @Override
