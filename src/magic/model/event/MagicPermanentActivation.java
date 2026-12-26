@@ -23,6 +23,9 @@ import magic.model.stack.MagicAbilityOnStack;
 
 public abstract class MagicPermanentActivation extends MagicActivation<MagicPermanent> implements MagicChangeCardDefinition {
 
+    // made once, as a function has another hash code each time that it is made
+    private final MagicEventAction PUT_ON_STACK = this::putOnStack;
+
     public MagicPermanentActivation(final MagicActivationHints hints, final String txt) {
         super(MagicActivation.NO_COND,hints,txt);
     }
@@ -40,7 +43,7 @@ public abstract class MagicPermanentActivation extends MagicActivation<MagicPerm
     public MagicEvent getEvent(final MagicSource source) {
         return new MagicEvent(
             source,
-            this::putOnStack,
+            PUT_ON_STACK,
             "Play activated ability of SN."
         );
     }

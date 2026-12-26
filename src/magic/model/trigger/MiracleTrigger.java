@@ -12,11 +12,15 @@ import magic.model.action.CastCardAction;
 import magic.model.action.EnqueueTriggerAction;
 import magic.model.choice.MagicMayChoice;
 import magic.model.event.MagicEvent;
+import magic.model.event.MagicEventAction;
 import magic.model.event.MagicPayManaCostEvent;
 
 public class MiracleTrigger extends ThisDrawnTrigger {
 
     private final MagicManaCost manaCost;
+
+    // made once, as a function has another hash code each time that it is made
+    private final MagicEventAction CAST = this::executeTriggerEvent;
 
     public MiracleTrigger(final MagicManaCost aManaCost) {
         manaCost = aManaCost;
@@ -38,7 +42,7 @@ public class MiracleTrigger extends ThisDrawnTrigger {
                     player.isHuman() ? "Reveal this card and cast it for its miracle cost?" : "..."
                 ),
                 card,
-                this::executeEvent,
+                this,
                 ""
             ):
             MagicEvent.NONE;
@@ -52,7 +56,7 @@ public class MiracleTrigger extends ThisDrawnTrigger {
                 card,
                 card.getOwner(),
                 card,
-                this::executeTriggerEvent,
+                CAST,
                 "PN reveals SN and casts it by paying " + game.modCost(card, manaCost) + "."
             )));
         }

@@ -14,6 +14,9 @@ import magic.model.action.ShiftCardAction;
 
 public class MagicSuspendActivation extends MagicCardAbilityActivation {
 
+    // made once, as a function has another hash code each time that it is made
+    private final MagicEventAction SUSPEND = this::suspend;
+
     final MagicManaCost cost;
     final int amount;
 
@@ -49,7 +52,7 @@ public class MagicSuspendActivation extends MagicCardAbilityActivation {
         return new MagicEvent(
             source,
             amount,
-            this::suspend,
+            SUSPEND,
             "PN suspends SN. PN exiles SN, with RN time counters on it."
         );
     }

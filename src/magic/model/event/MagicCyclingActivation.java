@@ -14,6 +14,9 @@ import magic.model.trigger.MagicTriggerType;
 
 public class MagicCyclingActivation extends MagicCardAbilityActivation {
 
+    // made once, as a function has another hash code each time that it is made
+    private final MagicEventAction PUT_ON_STACK = this::putOnStack;
+
     final MagicMatchedCostEvent matchedCost;
 
     protected MagicCyclingActivation(final MagicMatchedCostEvent aMatchedCost, final String name) {
@@ -45,7 +48,7 @@ public class MagicCyclingActivation extends MagicCardAbilityActivation {
     public MagicEvent getEvent(final MagicSource source) {
         return new MagicEvent(
             source,
-            this::putOnStack,
+            PUT_ON_STACK,
             name + " SN."
         );
     }

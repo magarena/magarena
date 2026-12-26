@@ -16,6 +16,7 @@ import magic.model.action.EnqueueTriggerAction;
 import magic.model.action.MagicPlayMod;
 import magic.model.action.RemoveTriggerAction;
 import magic.model.event.MagicEvent;
+import magic.model.event.MagicEventAction;
 import magic.model.event.MagicSourceEvent;
 
 public abstract class AtUpkeepTrigger extends MagicTrigger<MagicPlayer> {
@@ -72,6 +73,19 @@ public abstract class AtUpkeepTrigger extends MagicTrigger<MagicPlayer> {
         };
     }
 
+    private static final MagicEventAction PLAY_SUSPENDED = (final MagicGame game, final MagicEvent event) -> {
+        final MagicCard card = event.getCard();
+        if (card.isInExile()) {
+            game.doAction(CastCardAction.WithoutManaCost(
+                event.getPlayer(),
+                card,
+                MagicLocationType.Exile,
+                MagicLocationType.Graveyard,
+                MagicPlayMod.HASTE_SUSPEND
+            ));
+        }
+    };
+
     public static final AtUpkeepTrigger Suspend = new AtUpkeepTrigger() {
         @Override
         public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicPlayer upkeepPlayer) {
@@ -96,22 +110,10 @@ public abstract class AtUpkeepTrigger extends MagicTrigger<MagicPlayer> {
                     game.doAction(new EnqueueTriggerAction(new MagicEvent(
                         card,
                         event.getPlayer(),
-                        this::playCard,
+                        PLAY_SUSPENDED,
                         "If SN is exiled, PN plays it without paying its mana cost if able, otherwise it remains exiled."
                     )));
                 }
-            }
-        }
-        private void playCard(final MagicGame game, final MagicEvent event) {
-            final MagicCard card = event.getCard();
-            if (card.isInExile()) {
-                game.doAction(CastCardAction.WithoutManaCost(
-                    event.getPlayer(),
-                    card,
-                    MagicLocationType.Exile,
-                    MagicLocationType.Graveyard,
-                    MagicPlayMod.HASTE_SUSPEND
-                ));
             }
         }
     };

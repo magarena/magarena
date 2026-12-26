@@ -42,6 +42,7 @@ import magic.model.choice.MagicMayChoice;
 import magic.model.choice.MagicOrChoice;
 import magic.model.choice.MagicPayManaCostChoice;
 import magic.model.choice.MagicTargetChoice;
+import magic.model.event.MagicActivation;
 import magic.model.event.MagicCoinFlipEvent;
 import magic.model.event.MagicEvent;
 import magic.model.event.MagicEventAction;
@@ -358,6 +359,14 @@ public class StateIdTest {
             final int id = choices.get(i).get().hashCode();
             assertEquals("choice " + i, id, choices.get(i).get().hashCode());
             assertTrue("choice " + i + " has the id of another one", ids.add(id));
+        }
+    }
+
+    @Test
+    public void abilityAsItIsUsed() {
+        final MagicPermanent guildmage = put("Azorius Guildmage");
+        for (final MagicActivation<MagicPermanent> activation : guildmage.getActivations()) {
+            assertEquals(activation.getEvent(guildmage).getStateId(), activation.getEvent(guildmage).getStateId());
         }
     }
 

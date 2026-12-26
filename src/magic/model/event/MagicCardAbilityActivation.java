@@ -18,6 +18,9 @@ import magic.model.stack.MagicAbilityOnStack;
 
 public abstract class MagicCardAbilityActivation extends MagicHandCastActivation {
 
+    // made once, as a function has another hash code each time that it is made
+    private final MagicEventAction PUT_ON_STACK = this::putOnStack;
+
     final String name;
 
     public MagicCardAbilityActivation(final MagicCondition[] conditions, final MagicActivationHints hints, final String aName) {
@@ -39,7 +42,7 @@ public abstract class MagicCardAbilityActivation extends MagicHandCastActivation
     public MagicEvent getEvent(final MagicSource source) {
         return new MagicEvent(
             source,
-            this::putOnStack,
+            PUT_ON_STACK,
             "Play activated ability of SN."
         );
     }
