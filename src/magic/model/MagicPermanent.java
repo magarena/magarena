@@ -1,6 +1,7 @@
 package magic.model;
 
 import java.util.AbstractMap.SimpleImmutableEntry;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -310,18 +311,16 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
      * Marks the permanents that lose their abilities in this layer before anything is applied, as what
      * their abilities do depends on it, no matter which came first.
      */
-    private static void markLostAbilities(final MagicGame game, final MagicLayer layer) {
-        for (final MagicPermanentStatic mpstatic : game.getStatics(layer)) {
+    private static void markLostAbilities(final MagicGame game, final Collection<MagicPermanentStatic> statics, final MagicPermanent[] permanents) {
+        for (final MagicPermanentStatic mpstatic : statics) {
             final MagicStatic mstatic = mpstatic.getStatic();
             final MagicPermanent source = mpstatic.getPermanent();
             if (!mstatic.losesAbilities() || source.hasLost(mstatic)) {
                 continue;
             }
-            for (final MagicPlayer player : game.getPlayers()) {
-                for (final MagicPermanent perm : player.getPermanents()) {
-                    if (mstatic.accept(game, source, perm)) {
-                        perm.markLostAbilities(source, mstatic);
-                    }
+            for (final MagicPermanent perm : permanents) {
+                if (mstatic.accept(game, source, perm)) {
+                    perm.markLostAbilities(source, mstatic);
                 }
             }
         }
@@ -492,25 +491,34 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
     }
 
     private static void updateProperties(final MagicGame game) {
+        // the permanents do not change during the update, walking the sets again for each layer is slow
+        final List<MagicPermanent> all = new ArrayList<>();
+        for (final MagicPlayer player : game.getPlayers()) {
+            all.addAll(player.getPermanents());
+        }
+        final MagicPermanent[] permanents = all.toArray(new MagicPermanent[0]);
+
         for (final MagicLayer layer : MagicLayer.PERMANENT) {
-            for (final MagicPlayer player : game.getPlayers()) {
-                for (final MagicPermanent perm : player.getPermanents()) {
+            if (layer.isDefinedByCard()) {
+                for (final MagicPermanent perm : permanents) {
                     perm.apply(layer);
                 }
             }
-            markLostAbilities(game, layer);
-            for (final MagicPermanentStatic mpstatic : game.getStatics(layer)) {
+            final Collection<MagicPermanentStatic> statics = game.getStatics(layer);
+            if (statics.isEmpty()) {
+                continue;
+            }
+            markLostAbilities(game, statics, permanents);
+            for (final MagicPermanentStatic mpstatic : statics) {
                 final MagicStatic mstatic = mpstatic.getStatic();
                 final MagicPermanent source = mpstatic.getPermanent();
                 if (source.hasLost(mstatic)) {
                     continue;
                 }
-                for (final MagicPlayer player : game.getPlayers()) {
-                    for (final MagicPermanent perm : player.getPermanents()) {
-                        if (mstatic.accept(game, source, perm)) {
-                            perm.appliedStatic(source, mstatic);
-                            perm.apply(source, mstatic);
-                        }
+                for (final MagicPermanent perm : permanents) {
+                    if (mstatic.accept(game, source, perm)) {
+                        perm.appliedStatic(source, mstatic);
+                        perm.apply(source, mstatic);
                     }
                 }
             }

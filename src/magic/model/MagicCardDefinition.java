@@ -612,6 +612,9 @@ public class MagicCardDefinition implements MagicAbilityStore, IRenderableCard {
     }
 
     public void applyCDASubType(final MagicGame game, final MagicPlayer player, final Set<MagicSubType> flags) {
+        if (CDAs.isEmpty()) {
+            return;
+        }
         for (final MagicCDA lv : CDAs) {
             lv.getSubTypeFlags(game, player, flags);
         }
@@ -654,6 +657,9 @@ public class MagicCardDefinition implements MagicAbilityStore, IRenderableCard {
     }
 
     public int applyCDAColor(final MagicGame game, final MagicPlayer player, final int initColor) {
+        if (CDAs.isEmpty()) {
+            return initColor;
+        }
         int color = initColor;
         for (final MagicCDA lv : CDAs) {
             color =lv.getColorFlags(game, player, color);
@@ -816,6 +822,9 @@ public class MagicCardDefinition implements MagicAbilityStore, IRenderableCard {
     }
 
     public void applyCDAPowerToughness(final MagicGame game, final MagicPlayer player, final MagicPermanent perm, final MagicPowerToughness pt) {
+        if (CDAs.isEmpty()) {
+            return;
+        }
         for (final MagicCDA lv : CDAs) {
             lv.modPowerToughness(game, player, perm, pt);
         }

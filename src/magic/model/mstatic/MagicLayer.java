@@ -26,4 +26,9 @@ public enum MagicLayer {
     ;
 
     public static final Set<MagicLayer> PERMANENT = EnumSet.range(Card, SwitchPT);
+
+    /** @return true if a card itself can define something in this layer, without a static */
+    public boolean isDefinedByCard() {
+        return this == Card || this == CDASubtype || this == CDAColor || this == CDAPT;
+    }
 }
