@@ -400,6 +400,12 @@ public class MagicManaCost implements MagicCopyable {
         }
     }
 
+    /** All else is made from these. A cost that is reduced can be another object each time. */
+    @Override
+    public int hashCode() {
+        return 31 * Arrays.hashCode(amounts) + XCount;
+    }
+
     /** {X} if X is the number, or this generic mana that number of times. */
     public MagicManaCost times(final int number) {
         return create(hasX() ? number : number * getConvertedCost());

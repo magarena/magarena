@@ -38,6 +38,7 @@ import magic.model.phase.MagicGameplay;
 import magic.model.phase.MagicPhase;
 import magic.model.phase.MagicPhaseType;
 import magic.model.phase.MagicStep;
+import magic.model.stack.MagicItemOnStack;
 import magic.model.stack.MagicStack;
 import magic.model.target.MagicLegendaryCopiesFilter;
 import magic.model.target.MagicOtherPermanentTargetFilter;
@@ -249,6 +250,31 @@ public class MagicGame {
 
     public int getScore() {
         return score;
+    }
+
+    /** Finds the card with this id, which is the same in each copy of the game, wherever it is now. Tokens do not have one. */
+    public MagicCard getCard(final long id) {
+        for (final MagicPlayer player : players) {
+            for (final MagicCardList cards : Arrays.asList(
+                player.getPrivateHand(), player.getLibrary(), player.getGraveyard(), player.getExile()
+            )) {
+                final MagicCard card = cards.getCard(id);
+                if (card != MagicCard.NONE) {
+                    return card;
+                }
+            }
+            for (final MagicPermanent permanent : player.getPermanents()) {
+                if (permanent.getCard().getId() == id && !permanent.getCard().isToken()) {
+                    return permanent.getCard();
+                }
+            }
+        }
+        for (final MagicItemOnStack item : stack) {
+            if (item.getSource() instanceof MagicCard card && card.getId() == id && !card.isToken()) {
+                return card;
+            }
+        }
+        return MagicCard.NONE;
     }
 
     public long getUniqueId() {

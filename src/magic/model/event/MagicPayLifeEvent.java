@@ -1,10 +1,12 @@
 package magic.model.event;
 
-import magic.model.MagicCopyMap;
 import magic.model.MagicGame;
+import magic.model.MagicInteger;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
 import magic.model.action.ChangeLifeAction;
+import magic.model.choice.MagicChoice;
+import magic.model.target.MagicDefaultTargetPicker;
 
 public class MagicPayLifeEvent extends MagicEvent {
 
@@ -19,23 +21,12 @@ public class MagicPayLifeEvent extends MagicEvent {
         super(
             source,
             player,
-            amount,
+            MagicChoice.NONE,
+            MagicDefaultTargetPicker.create(),
+            new MagicInteger(amount),
             EVENT_ACTION,
-            "Pay RN life."
-        );
-    }
-
-    @Override
-    public boolean isSatisfied() {
-        return getPlayer().getLife() >= getRefInt() && super.isSatisfied();
-    }
-
-    @Override
-    public MagicEvent copy(final MagicCopyMap copyMap) {
-        return new MagicPayLifeEvent(
-            copyMap.copy(getSource()),
-            copyMap.copy(getPlayer()),
-            getRefInt()
+            "Pay RN life.",
+            event -> event.getPlayer().getLife() >= amount
         );
     }
 }

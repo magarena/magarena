@@ -7,25 +7,33 @@ import magic.model.target.MagicTargetNone;
 public class MagicPayedCost implements MagicCopyable {
 
     public static final MagicPayedCost NO_COST = new MagicPayedCost();
-    public static final MagicPayedCost NOT_SPELL = new MagicPayedCost();
+    public static final MagicPayedCost NOT_SPELL = new MagicPayedCost(false);
 
+    private final boolean cast;
     private MagicTarget target;
     private int x;
     private int kicker;
 
     public MagicPayedCost() {
+        this(true);
+    }
+
+    private MagicPayedCost(final boolean cast) {
+        this.cast = cast;
         target = MagicTargetNone.getInstance();
         x = 0;
         kicker = 0;
     }
 
     public MagicPayedCost(final MagicPayedCost payedCost) {
+        cast = payedCost.cast;
         target = payedCost.target;
         x = payedCost.x;
         kicker = payedCost.kicker;
     }
 
     public MagicPayedCost(final MagicCopyMap copyMap,final MagicPayedCost payedCost) {
+        cast = payedCost.cast;
         target = copyMap.copy(payedCost.target);
         x = payedCost.x;
         kicker = payedCost.kicker;
@@ -34,6 +42,11 @@ public class MagicPayedCost implements MagicCopyable {
     @Override
     public MagicCopyable copy(final MagicCopyMap copyMap) {
         return new MagicPayedCost(copyMap, this);
+    }
+
+    /** False for a card that is put onto the battlefield. */
+    public boolean isCast() {
+        return cast;
     }
 
     private void setTarget(final MagicTarget aTarget) {
@@ -78,7 +91,8 @@ public class MagicPayedCost implements MagicCopyable {
         return MurmurHash3.hash(new long[] {
             MagicObjectImpl.getStateId(target),
             x,
-            kicker
+            kicker,
+            cast ? 1L : 0L
         });
     }
 }

@@ -24,7 +24,6 @@ import org.junit.Test;
 
 import magic.data.GeneralConfig;
 import magic.model.choice.MagicChoice;
-import magic.model.choice.MagicFromCardListChoice;
 import magic.model.choice.MagicMayChoice;
 import magic.model.choice.MagicTargetChoice;
 import magic.model.condition.MagicCondition;
@@ -90,8 +89,7 @@ public class KeptValuesTest {
     );
 
     private static boolean hasOwnHash(final Class<?> type) {
-        // has cards, see StateIdTest
-        return type != MagicFromCardListChoice.class && UNCHANGING.stream().anyMatch(cls -> cls.isAssignableFrom(type)) &&
+        return UNCHANGING.stream().anyMatch(cls -> cls.isAssignableFrom(type)) &&
             (!MagicEventAction.class.isAssignableFrom(type) || MagicTrigger.class.isAssignableFrom(type) ||
             Arrays.stream(type.getDeclaredMethods()).anyMatch(method -> method.getName().equals("hashCode")));
     }

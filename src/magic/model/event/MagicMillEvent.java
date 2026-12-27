@@ -2,18 +2,17 @@ package magic.model.event;
 
 import magic.model.MagicCard;
 import magic.model.MagicCardList;
-import magic.model.MagicCopyMap;
 import magic.model.MagicGame;
+import magic.model.MagicInteger;
 import magic.model.MagicLocationType;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
 import magic.model.action.ShiftCardAction;
-import magic.model.condition.MagicCondition;
+import magic.model.choice.MagicChoice;
 import magic.model.condition.MagicConditionFactory;
+import magic.model.target.MagicDefaultTargetPicker;
 
 public class MagicMillEvent extends MagicEvent{
-
-    private final MagicCondition cond;
 
     public MagicMillEvent(final MagicSource source, final int amount) {
         this(source, source.getController(), amount);
@@ -23,11 +22,13 @@ public class MagicMillEvent extends MagicEvent{
         super(
             source,
             player,
-            amount,
+            MagicChoice.NONE,
+            MagicDefaultTargetPicker.create(),
+            new MagicInteger(amount),
             EVENT_ACTION,
-            "PN puts the top RN cards of his or her library into his or her graveyard."
+            "PN puts the top RN cards of his or her library into his or her graveyard.",
+            sourceHas(MagicConditionFactory.LibraryAtLeast(amount))
         );
-        cond = MagicConditionFactory.LibraryAtLeast(amount);
     }
 
     private static final MagicEventAction EVENT_ACTION = (final MagicGame game, final MagicEvent event) -> {
@@ -36,18 +37,4 @@ public class MagicMillEvent extends MagicEvent{
             game.doAction(new ShiftCardAction(card,MagicLocationType.OwnersLibrary,MagicLocationType.Graveyard));
         }
     };
-
-    @Override
-    public boolean isSatisfied() {
-        return cond.accept(getSource()) && super.isSatisfied();
-    }
-
-    @Override
-    public MagicEvent copy(final MagicCopyMap copyMap) {
-        return new MagicMillEvent(
-            copyMap.copy(getSource()),
-            copyMap.copy(getPlayer()),
-            getRefInt()
-        );
-    }
 }

@@ -2,25 +2,21 @@ package magic.model.event;
 
 import java.util.Collections;
 
-import magic.data.CardDefinitions;
-import magic.model.MagicAbility;
 import magic.model.MagicCard;
 import magic.model.MagicCardDefinition;
-import magic.model.MagicColor;
 import magic.model.MagicGame;
 import magic.model.MagicLocationType;
 import magic.model.MagicManaCost;
 import magic.model.MagicMessage;
 import magic.model.MagicPayedCost;
 import magic.model.MagicSource;
-import magic.model.MagicSubType;
-import magic.model.MagicType;
 import magic.model.action.MagicPlayMod;
 import magic.model.action.PlayCardFromStackAction;
 import magic.model.action.PutItemOnStackAction;
 import magic.model.action.RemoveCardAction;
 import magic.model.condition.MagicCondition;
 import magic.model.stack.MagicCardOnStack;
+import magic.model.stack.SpellForm;
 
 public class MagicMorphCastActivation extends MagicHandCastActivation {
 
@@ -67,49 +63,12 @@ public class MagicMorphCastActivation extends MagicHandCastActivation {
     }
 
     private MagicCardOnStack genMorphSpell(final MagicCard card) {
-        final MagicCardDefinition morph = CardDefinitions.getCard("Morph");
         return new MagicCardOnStack(
             card,
             MagicMorphCastActivation.this,
-            card.getGame().getPayedCost()
-        ) {
-            @Override
-            public MagicCardDefinition getCardDefinition() {
-                return morph;
-            }
-            @Override
-            public boolean hasColor(final MagicColor color) {
-                return morph.hasColor(color);
-            }
-            @Override
-            public boolean hasAbility(final MagicAbility ability) {
-                return morph.hasAbility(ability);
-            }
-            @Override
-            public boolean hasSubType(final MagicSubType subType) {
-                return morph.hasSubType(subType);
-            }
-            @Override
-            public boolean hasType(final MagicType type) {
-                return morph.hasType(type);
-            }
-            @Override
-            public boolean canBeCountered() {
-                return !hasAbility(MagicAbility.CannotBeCountered);
-            }
-            @Override
-            public int getConvertedCost() {
-                return 0;
-            }
-            @Override
-            public String getName() {
-                return "Face-down creature spell #" + (getId() % 1000);
-            }
-            @Override
-            public boolean isFaceDown() {
-                return true;
-            }
-        };
+            card.getGame().getPayedCost(),
+            SpellForm.FACE_DOWN
+        );
     }
 
     private final MagicEventAction EVENT_ACTION = (final MagicGame game, final MagicEvent event) -> {

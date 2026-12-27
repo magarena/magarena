@@ -1,20 +1,17 @@
 package magic.model.event;
 
 import magic.model.MagicCard;
-import magic.model.MagicCopyMap;
 import magic.model.MagicGame;
+import magic.model.MagicInteger;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
 import magic.model.action.DiscardCardAction;
 import magic.model.choice.MagicCardChoice;
 import magic.model.choice.MagicRandomCardChoice;
-import magic.model.condition.MagicCondition;
 import magic.model.condition.MagicConditionFactory;
+import magic.model.target.MagicDefaultTargetPicker;
 
 public class MagicDiscardEvent extends MagicEvent {
-
-    private final MagicCondition cond;
-    private final boolean rand;
 
     public MagicDiscardEvent(final MagicSource source,final MagicPlayer player, final int amount) {
         this(source, player, amount, false);
@@ -53,35 +50,19 @@ public class MagicDiscardEvent extends MagicEvent {
             source,
             player,
             random ? new MagicRandomCardChoice(amount) : new MagicCardChoice(amount),
-            amount,
+            MagicDefaultTargetPicker.create(),
+            new MagicInteger(amount),
             EVENT_ACTION,
-            "PN " + genDescription(player,amount)
+            "PN " + genDescription(player,amount),
+            // the source is not discarded, if it is also in the hand
+            sourceHas(MagicConditionFactory.HandAtLeast(player.getHand().contains(source) ? amount + 1 : amount))
         );
-        //check if source is in player's hand
-        final int minHandSize = player.getHand().contains(source) ? amount + 1 : amount;
-        cond = MagicConditionFactory.HandAtLeast(minHandSize);
-        rand = random;
     }
 
     private static final MagicEventAction EVENT_ACTION = (final MagicGame game, final MagicEvent event) ->
         event.processChosenCards(game, (final MagicCard card) ->
             game.doAction(new DiscardCardAction(card, event.getSource()))
         );
-
-    @Override
-    public boolean isSatisfied() {
-        return cond.accept(getSource()) && super.isSatisfied();
-    }
-
-    @Override
-    public MagicEvent copy(final MagicCopyMap copyMap) {
-        return new MagicDiscardEvent(
-            copyMap.copy(getSource()),
-            copyMap.copy(getPlayer()),
-            getRefInt(),
-            rand
-        );
-    }
 
     private static String genDescription(final MagicPlayer player,final int amount) {
         final int actualAmount = Math.min(amount,player.getHandSize());

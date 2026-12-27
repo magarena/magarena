@@ -5,7 +5,7 @@ import magic.model.MagicCopyMap;
 import magic.model.MagicPlayer;
 import magic.model.event.MagicEvent;
 
-public class MagicTriggerOnStack extends MagicItemOnStack {
+public final class MagicTriggerOnStack extends MagicItemOnStack {
     public MagicTriggerOnStack(final MagicEvent event) {
         super(event.getSource(), event.getSource().getController(), event);
         assert event.getSource() != MagicCard.NONE : event.toString();

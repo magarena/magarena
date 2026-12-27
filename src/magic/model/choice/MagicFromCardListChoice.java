@@ -6,14 +6,15 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
+import magic.exception.GameException;
 import magic.exception.UndoClickedException;
 import magic.model.IUIGameController;
 import magic.model.MagicCard;
 import magic.model.MagicCardList;
 import magic.model.MagicGame;
 import magic.model.MagicSource;
-import magic.model.MurmurHash3;
 import magic.model.event.MagicEvent;
 import magic.translate.MText;
 
@@ -25,8 +26,9 @@ public class MagicFromCardListChoice extends MagicChoice {
     private static final String _S3 = "Choose a card";
     private static final String _S4 = "Choose %d cards";
 
-    private final MagicCardList showList;
-    private final List<MagicCard> choiceList;
+    // the ids, as a choice is shared with copies of the game and the cards are not
+    private final List<Long> showIds;
+    private final List<Long> choiceIds;
     private final int amount;
     private final boolean upTo;
 
@@ -64,22 +66,38 @@ public class MagicFromCardListChoice extends MagicChoice {
 
     public MagicFromCardListChoice(final List<MagicCard> aChoiceList, final List<MagicCard> aShowList, final int aAmount, final boolean aUpTo, final String description) {
         super(genDescription(aAmount, description, aUpTo));
-        choiceList = aChoiceList;
-        showList = new MagicCardList(aShowList);
+        choiceIds = getIds(aChoiceList);
+        showIds = getIds(aShowList);
         amount = aAmount;
         upTo = aUpTo;
     }
 
-    /** By hand as it has cards, which are of one copy of the game and can change, so this is of their state ids. */
-    @Override
-    public int hashCode() {
-        return Long.hashCode(MurmurHash3.hash(new long[] {
-            getDescription().hashCode(),
-            new MagicCardList(choiceList).getStateId(),
-            showList.getStateId(),
-            amount,
-            upTo ? 1 : 0,
-        }));
+    private static List<Long> getIds(final List<MagicCard> cards) {
+        return cards.stream().map(MagicCard::getId).collect(Collectors.toUnmodifiableList());
+    }
+
+    private MagicCardList getChoiceList(final MagicGame game) {
+        final MagicCardList cards = new MagicCardList();
+        for (final long id : choiceIds) {
+            final MagicCard card = game.getCard(id);
+            if (card == MagicCard.NONE) {
+                throw new GameException("Card " + id + " to choose not found", game);
+            }
+            cards.add(card);
+        }
+        return cards;
+    }
+
+    /** Without those that no longer exist, such as a token that was revealed as it died. */
+    private MagicCardList getShowList(final MagicGame game) {
+        final MagicCardList cards = new MagicCardList();
+        for (final long id : showIds) {
+            final MagicCard card = game.getCard(id);
+            if (card != MagicCard.NONE) {
+                cards.add(card);
+            }
+        }
+        return cards;
     }
 
     private static String genDescription(final int amount, final String description, final boolean aUpTo) {
@@ -162,13 +180,8 @@ public class MagicFromCardListChoice extends MagicChoice {
     Collection<Object> getArtificialOptions(final MagicGame game, final MagicEvent event) {
 
         final List<Object> options = new ArrayList<>();
-        final List<MagicCard> oList = new ArrayList<>();
+        final List<MagicCard> oList = getChoiceList(game);
         final List<Boolean> known = new ArrayList<>(oList.size());
-
-        //map the cards to the current game
-        for (final MagicCard card : choiceList) {
-            oList.add(card.map(game));
-        }
 
         //reveal the cards
         for (final MagicCard card : oList) {
@@ -201,7 +214,8 @@ public class MagicFromCardListChoice extends MagicChoice {
         final MagicSource source = event.getSource();
 
         final MagicCardChoiceResult result = new MagicCardChoiceResult();
-        final Set<Object> validCards = new HashSet<>(choiceList);
+        final MagicCardList showList = getShowList(game);
+        final Set<Object> validCards = new HashSet<>(getChoiceList(game));
         int actualAmount = Math.min(amount, validCards.size());
         if (actualAmount == 0) {
             final String message = result.size() > 0 ? result.toString() + "|" + getDescription() : getDescription();

@@ -1,17 +1,14 @@
 package magic.model.event;
 
-import magic.model.MagicCopyMap;
 import magic.model.MagicGame;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
 import magic.model.MagicTuple;
 import magic.model.choice.MagicTargetChoice;
-import magic.model.condition.MagicCondition;
 import magic.model.condition.MagicConditionFactory;
+import magic.model.target.MagicDefaultTargetPicker;
 
 public class MagicRepeatedCostEvent extends MagicEvent {
-
-    private final MagicCondition cond;
 
     private static final MagicEventAction action = (final MagicGame game, final MagicEvent event) -> {
         final MagicTuple tup = event.getRefTuple();
@@ -33,27 +30,11 @@ public class MagicRepeatedCostEvent extends MagicEvent {
             source,
             player,
             targetChoice,
+            MagicDefaultTargetPicker.create(),
             new MagicTuple(amt - 1, factory),
             action,
-            factory.getEvent(source, targetChoice).getDescription()
-        );
-        cond = MagicConditionFactory.YouHaveAtLeast(targetChoice.getFilter(), amt);
-    }
-
-    @Override
-    public boolean isSatisfied() {
-        return cond.accept(getSource()) && super.isSatisfied();
-    }
-
-    @Override
-    public MagicEvent copy(final MagicCopyMap copyMap) {
-        final MagicTuple tup = getRefTuple();
-        return new MagicRepeatedCostEvent(
-            copyMap.copy(getSource()),
-            copyMap.copy(getPlayer()),
-            getTargetChoice(),
-            tup.getInt(0),
-            tup.getChainEventFactory(1)
+            factory.getEvent(source, targetChoice).getDescription(),
+            sourceHas(MagicConditionFactory.YouHaveAtLeast(targetChoice.getFilter(), amt))
         );
     }
 }

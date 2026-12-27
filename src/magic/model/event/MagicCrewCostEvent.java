@@ -1,7 +1,7 @@
 package magic.model.event;
 
-import magic.model.MagicCopyMap;
 import magic.model.MagicGame;
+import magic.model.MagicInteger;
 import magic.model.MagicPermanent;
 import magic.model.MagicSource;
 import magic.model.action.TapAction;
@@ -10,27 +10,25 @@ import magic.model.target.MagicTapTargetPicker;
 
 public class MagicCrewCostEvent extends MagicEvent {
 
-    private final int crew;
-
     public MagicCrewCostEvent(final MagicSource source, final int n) {
         super(
             source,
+            source.getController(),
             MagicTargetChoice.AN_UNTAPPED_CREATURE_YOU_CONTROL,
             MagicTapTargetPicker.Tap,
-            n,
+            new MagicInteger(n),
             EVENT_ACTION,
-            "Tap an untapped creature you control$."
+            "Tap an untapped creature you control$.",
+            event -> getPower(event) >= n
         );
-        crew = n;
     }
 
-    @Override
-    public boolean isSatisfied() {
-        return getTargetChoice().getPermanentFilter()
-            .filter(getSource(), getPlayer())
+    private static int getPower(final MagicEvent event) {
+        return event.getTargetChoice().getPermanentFilter()
+            .filter(event.getSource(), event.getPlayer())
             .stream()
             .mapToInt(it -> it.getPower())
-            .sum() >= crew;
+            .sum();
     }
 
     public static final MagicEventAction EVENT_ACTION = (final MagicGame game, final MagicEvent event) -> {
@@ -42,12 +40,4 @@ public class MagicCrewCostEvent extends MagicEvent {
             }
         });
     };
-
-    @Override
-    public MagicEvent copy(final MagicCopyMap copyMap) {
-        return new MagicCrewCostEvent(
-            copyMap.copy(getSource()),
-            getRefInt()
-        );
-    }
 }

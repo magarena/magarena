@@ -9,6 +9,7 @@ import java.util.List;
 import magic.model.MagicAbility;
 import magic.model.MagicCard;
 import magic.model.MagicCardDefinition;
+import magic.model.MagicColor;
 import magic.model.MagicCopyMap;
 import magic.model.MagicGame;
 import magic.model.MagicLocationType;
@@ -16,6 +17,8 @@ import magic.model.MagicObject;
 import magic.model.MagicPayedCost;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
+import magic.model.MagicSubType;
+import magic.model.MagicType;
 import magic.model.MurmurHash3;
 import magic.model.action.MagicPermanentAction;
 import magic.model.action.MoveCardAction;
@@ -23,10 +26,12 @@ import magic.model.event.MagicCardEvent;
 import magic.model.event.MagicEvent;
 import magic.model.event.MagicSourceActivation;
 
-public class MagicCardOnStack extends MagicItemOnStack implements MagicSource {
+/** Can not be extended, as a copy would not be. What is different about a spell is its form. */
+public final class MagicCardOnStack extends MagicItemOnStack implements MagicSource {
 
     private MagicLocationType moveLocation=MagicLocationType.Graveyard;
     private MagicLocationType fromLocation=MagicLocationType.OwnersHand;
+    private final SpellForm form;
     private final MagicPayedCost payedCost;
     private final MagicCardEvent cardEvent;
     private final MagicEvent event;
@@ -41,13 +46,30 @@ public class MagicCardOnStack extends MagicItemOnStack implements MagicSource {
         final MagicPayedCost aPayedCost,
         final List<? extends MagicPermanentAction> aModifications
     ) {
+        this(card, obj, controller, aCardEvent, aPayedCost, aModifications, SpellForm.NORMAL);
+    }
+
+    private MagicCardOnStack(
+        final MagicCard card,
+        final MagicObject obj,
+        final MagicPlayer controller,
+        final MagicCardEvent aCardEvent,
+        final MagicPayedCost aPayedCost,
+        final List<? extends MagicPermanentAction> aModifications,
+        final SpellForm aForm
+    ) {
         super(card, controller);
+        form = aForm;
         payedCost = aPayedCost;
         cardEvent = aCardEvent;
         cardDef = obj.getCardDefinition();
         event = aCardEvent.getEvent(this, aPayedCost);
         assert event != MagicEvent.NONE : "event is NONE for " + cardDef;
         modifications = aModifications;
+    }
+
+    public MagicCardOnStack(final MagicCard card, final MagicCardEvent aCardEvent, final MagicPayedCost aPayedCost, final SpellForm aForm) {
+        this(card, card, card.getController(), aCardEvent, aPayedCost, Collections.<MagicPermanentAction>emptyList(), aForm);
     }
 
     public MagicCardOnStack(final MagicCard card,final MagicCardEvent aCardEvent, final MagicPayedCost aPayedCost) {
@@ -68,6 +90,7 @@ public class MagicCardOnStack extends MagicItemOnStack implements MagicSource {
 
     private MagicCardOnStack(final MagicCopyMap copyMap, final MagicCardOnStack cardOnStack) {
         super(copyMap, cardOnStack);
+        form = cardOnStack.form;
         payedCost = copyMap.copy(cardOnStack.payedCost);
         moveLocation = cardOnStack.moveLocation;
         fromLocation = cardOnStack.fromLocation;
@@ -79,7 +102,7 @@ public class MagicCardOnStack extends MagicItemOnStack implements MagicSource {
 
     public MagicCardOnStack copyCardOnStack(final MagicPlayer player) {
         final MagicCard card=MagicCard.createTokenCard(getCardDefinition(),player);
-        final MagicCardOnStack copyCardOnStack=new MagicCardOnStack(card,cardEvent,payedCost);
+        final MagicCardOnStack copyCardOnStack=new MagicCardOnStack(card,cardEvent,payedCost,form);
         final Object[] choiceResults=getChoiceResults();
         if (choiceResults!=null) {
             copyCardOnStack.setChoiceResults(Arrays.copyOf(choiceResults,choiceResults.length));
@@ -93,6 +116,7 @@ public class MagicCardOnStack extends MagicItemOnStack implements MagicSource {
             super.getStateId(),
             moveLocation.ordinal(),
             fromLocation.ordinal(),
+            form.ordinal(),
             payedCost.getStateId(),
             cardDef.getIndex()
         });
@@ -100,7 +124,32 @@ public class MagicCardOnStack extends MagicItemOnStack implements MagicSource {
 
     @Override
     public MagicCardDefinition getCardDefinition() {
-        return cardDef;
+        return form.getCardDefinition(cardDef);
+    }
+
+    @Override
+    public boolean hasType(final MagicType type) {
+        return form.hasType(getCard(), type);
+    }
+
+    @Override
+    public boolean hasSubType(final MagicSubType subType) {
+        return form.hasSubType(getCard(), subType);
+    }
+
+    @Override
+    public boolean hasColor(final MagicColor color) {
+        return form.hasColor(getCard(), color);
+    }
+
+    @Override
+    public boolean hasAbility(final MagicAbility ability) {
+        return form.hasAbility(getCard(), ability);
+    }
+
+    @Override
+    public String getName() {
+        return isFaceDown() ? "Face-down creature spell #" + (getId() % 1000) : super.getName();
     }
 
     @Override
@@ -153,7 +202,7 @@ public class MagicCardOnStack extends MagicItemOnStack implements MagicSource {
 
     @Override
     public int getConvertedCost() {
-        return getCardDefinition().getConvertedCost(payedCost.getX());
+        return isFaceDown() ? 0 : getCardDefinition().getConvertedCost(payedCost.getX());
     }
 
     public int getX() {
@@ -170,7 +219,7 @@ public class MagicCardOnStack extends MagicItemOnStack implements MagicSource {
     }
 
     public boolean isCast() {
-        return payedCost != MagicPayedCost.NOT_SPELL;
+        return payedCost.isCast();
     }
 
     public boolean isRepresentedByACard() {
@@ -201,6 +250,6 @@ public class MagicCardOnStack extends MagicItemOnStack implements MagicSource {
     }
 
     public boolean isFaceDown() {
-        return false;
+        return form == SpellForm.FACE_DOWN;
     }
 }

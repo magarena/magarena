@@ -1,33 +1,22 @@
 package magic.model.event;
 
-import magic.model.MagicCopyMap;
 import magic.model.MagicSource;
+import magic.model.choice.MagicChoice;
 import magic.model.condition.MagicCondition;
+import magic.model.target.MagicDefaultTargetPicker;
 
 public class MagicConditionEvent extends MagicEvent {
-
-    private final MagicCondition cond;
 
     public MagicConditionEvent(final MagicSource source, final MagicCondition condition, final MagicEventAction eventAction) {
         super(
             source,
+            source.getController(),
+            MagicChoice.NONE,
+            MagicDefaultTargetPicker.create(),
+            NO_REF,
             eventAction,
-            ""
-        );
-        cond = condition;
-    }
-
-    @Override
-    public boolean isSatisfied() {
-        return cond.accept(getSource()) && super.isSatisfied();
-    }
-
-    @Override
-    public MagicEvent copy(final MagicCopyMap copyMap) {
-        return new MagicConditionEvent(
-            copyMap.copy(getSource()),
-            cond,
-            getEventAction()
+            "",
+            sourceHas(condition)
         );
     }
 }

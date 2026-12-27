@@ -1,6 +1,7 @@
 package magic.model;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 
 import org.junit.Test;
 
@@ -65,5 +66,20 @@ public class MagicManaCostTest {
     @Test(expected = RuntimeException.class)
     public void testColoredManaIsNotCountable() {
         MagicManaCost.create("{R}").checkCountable();
+    }
+
+    /** It is part of the state id of an event that pays it. */
+    @Test
+    public void testHashCodeIsTheSameEachTimeItIsReduced() {
+        final MagicManaCost two = MagicManaCost.create("{2}");
+        for (final String text : new String[]{"{8}", "{2}{G}{G}", "{1}{W}", "{X}{R}", "{X}{X}{U}"}) {
+            final MagicManaCost cost = MagicManaCost.create(text);
+            assertEquals(text, cost.reducedBy(two).hashCode(), cost.reducedBy(two).hashCode());
+            assertEquals(text, cost.reduce(2).hashCode(), cost.reduce(2).hashCode());
+            assertEquals(text, cost.increase(2).hashCode(), cost.increase(2).hashCode());
+        }
+        assertEquals(MagicManaCost.create("{6}").hashCode(), MagicManaCost.create("{8}").reducedBy(two).hashCode());
+        assertNotEquals(MagicManaCost.create("{X}{R}").hashCode(), MagicManaCost.create("{X}{X}{R}").hashCode());
+        assertNotEquals(MagicManaCost.create("{X}{R}").hashCode(), MagicManaCost.create("{X}{R}").reducedBy(two).hashCode());
     }
 }

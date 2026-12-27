@@ -1,11 +1,13 @@
 package magic.model.event;
 
-import magic.model.MagicCopyMap;
 import magic.model.MagicCounterType;
 import magic.model.MagicGame;
+import magic.model.MagicInteger;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
 import magic.model.action.ChangeCountersAction;
+import magic.model.choice.MagicChoice;
+import magic.model.target.MagicDefaultTargetPicker;
 
 public class MagicPayEnergyEvent extends MagicEvent {
 
@@ -20,27 +22,16 @@ public class MagicPayEnergyEvent extends MagicEvent {
         super(
             source,
             player,
-            amount,
+            MagicChoice.NONE,
+            MagicDefaultTargetPicker.create(),
+            new MagicInteger(amount),
             EVENT_ACTION,
-            "Pay " + repeat("{E}", amount) + "."
+            "Pay " + repeat("{E}", amount) + ".",
+            event -> event.getPlayer().getEnergy() >= amount
         );
     }
 
     private static final String repeat(final String s, final int n) {
         return new String(new char[n]).replace("\0", s);
-    }
-
-    @Override
-    public boolean isSatisfied() {
-        return getPlayer().getEnergy() >= getRefInt() && super.isSatisfied();
-    }
-
-    @Override
-    public MagicEvent copy(final MagicCopyMap copyMap) {
-        return new MagicPayEnergyEvent(
-            copyMap.copy(getSource()),
-            copyMap.copy(getPlayer()),
-            getRefInt()
-        );
     }
 }

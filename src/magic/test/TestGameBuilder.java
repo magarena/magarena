@@ -37,7 +37,7 @@ public abstract class TestGameBuilder {
     public static void addToGraveyard(final MagicPlayer player, final String name, final int count) {
         final MagicCardDefinition cardDefinition=CardDefinitions.getCard(name);
         for (int c=count;c>0;c--) {
-            player.getGraveyard().addToTop(new MagicCard(cardDefinition,player,currentId.incrementAndGet()));
+            player.getGraveyard().addToTop(new MagicCard(cardDefinition,player,currentId.getAndIncrement()));
         }
     }
 
@@ -48,14 +48,14 @@ public abstract class TestGameBuilder {
     public static void addToExile(final MagicPlayer player,final String name,final int count) {
         final MagicCardDefinition cardDefinition=CardDefinitions.getCard(name);
         for (int c=count;c>0;c--) {
-            player.getExile().addToTop(new MagicCard(cardDefinition,player,currentId.incrementAndGet()));
+            player.getExile().addToTop(new MagicCard(cardDefinition,player,currentId.getAndIncrement()));
         }
     }
 
     public static void addToHand(final MagicPlayer player, final String name, final int count) {
         final MagicCardDefinition cardDefinition=CardDefinitions.getCard(name);
         for (int c=count;c>0;c--) {
-            player.addCardToHand(new MagicCard(cardDefinition,player,currentId.incrementAndGet()));
+            player.addCardToHand(new MagicCard(cardDefinition,player,currentId.getAndIncrement()));
         }
     }
 

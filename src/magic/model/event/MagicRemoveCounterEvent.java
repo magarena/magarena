@@ -1,26 +1,27 @@
 package magic.model.event;
 
-import magic.model.MagicCopyMap;
 import magic.model.MagicCounterType;
 import magic.model.MagicGame;
 import magic.model.MagicPermanent;
 import magic.model.MagicTuple;
 import magic.model.action.ChangeCountersAction;
-import magic.model.condition.MagicCondition;
+import magic.model.choice.MagicChoice;
 import magic.model.condition.MagicConditionFactory;
+import magic.model.target.MagicDefaultTargetPicker;
 
 public class MagicRemoveCounterEvent extends MagicEvent {
-
-    private final MagicCondition cond;
 
     public MagicRemoveCounterEvent(final MagicPermanent permanent,final MagicCounterType counterType,final int amount) {
         super(
             permanent,
+            permanent.getController(),
+            MagicChoice.NONE,
+            MagicDefaultTargetPicker.create(),
             new MagicTuple(amount, counterType),
             EVENT_ACTION,
-            genDescription(permanent,counterType,amount)
+            genDescription(permanent,counterType,amount),
+            sourceHas(MagicConditionFactory.CounterAtLeast(counterType, amount))
         );
-        cond = MagicConditionFactory.CounterAtLeast(counterType, amount);
     }
 
     private static final MagicEventAction EVENT_ACTION = (final MagicGame game, final MagicEvent event) -> {
@@ -33,11 +34,6 @@ public class MagicRemoveCounterEvent extends MagicEvent {
         ));
     };
 
-    @Override
-    public boolean isSatisfied() {
-        return cond.accept(getSource()) && super.isSatisfied();
-    }
-
     private static String genDescription(final MagicPermanent permanent,final MagicCounterType counterType,final int amount) {
         final StringBuilder description=new StringBuilder("Remove ");
         if (amount==1) {
@@ -47,15 +43,5 @@ public class MagicRemoveCounterEvent extends MagicEvent {
         }
         description.append(" from SN.");
         return description.toString();
-    }
-
-    @Override
-    public MagicEvent copy(final MagicCopyMap copyMap) {
-        final MagicTuple tup = getRefTuple();
-        return new MagicRemoveCounterEvent(
-            copyMap.copy(getPermanent()),
-            tup.getCounterType(1),
-            tup.getInt(0)
-        );
     }
 }

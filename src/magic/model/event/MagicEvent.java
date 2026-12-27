@@ -2,6 +2,7 @@ package magic.model.event;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Predicate;
 
 import magic.ai.ArtificialScoringSystem;
 import magic.model.MagicCard;
@@ -40,6 +41,7 @@ import magic.model.choice.MagicExcludeResult;
 import magic.model.choice.MagicPayManaCostResult;
 import magic.model.choice.MagicPlayChoiceResult;
 import magic.model.choice.MagicTargetChoice;
+import magic.model.condition.MagicCondition;
 import magic.model.stack.MagicCardOnStack;
 import magic.model.stack.MagicItemOnStack;
 import magic.model.target.MagicDefaultTargetPicker;
@@ -52,26 +54,14 @@ public class MagicEvent implements MagicCopyable {
     public static final Object[] NO_CHOICE_RESULTS = new Object[0];
     public static final MagicCopyable NO_REF = new MagicInteger(-1);
 
-    public static final MagicEvent NONE = new MagicEvent(MagicSource.NONE, MagicPlayer.NONE, NO_REF, MagicEventAction.NONE, "") {
-        @Override
-        public boolean isValid() {
-            return false;
-        }
-        @Override
-        public MagicEvent copy(final MagicCopyMap copyMap) {
-            return this;
-        }
-        @Override
-        public final MagicTargetChoice getTargetChoice() {
-            throw new RuntimeException("getTargetChoice called on MagicEvent.NONE");
-        }
-    };
+    public static final MagicEvent NONE = new MagicEvent(MagicSource.NONE, MagicPlayer.NONE, NO_REF, MagicEventAction.NONE, "");
 
     private final MagicSource source;
     private final MagicPlayer player;
     private final MagicChoice choice;
     private final MagicTargetPicker<?> targetPicker;
     private final MagicEventAction action;
+    private final Predicate<MagicEvent> condition;
 
     private String generatedDescription;
     private final String sourceDescription;
@@ -90,6 +80,23 @@ public class MagicEvent implements MagicCopyable {
         final MagicEventAction action,
         final String description
     ) {
+        this(source,player,choice,targetPicker,ref,action,description,event -> true);
+    }
+
+    /**
+     * The condition is what has to be true for it to be satisfied, besides that there is something to choose. It is shared with
+     * copies in other games, so it only uses the source and player of the event that it is given.
+     */
+    protected MagicEvent(
+        final MagicSource source,
+        final MagicPlayer player,
+        final MagicChoice choice,
+        final MagicTargetPicker<?> targetPicker,
+        final MagicCopyable ref,
+        final MagicEventAction action,
+        final String description,
+        final Predicate<MagicEvent> condition
+    ) {
         assert source != null : "source is null";
         assert player != null : "player is null";
         assert choice != null : "choice is null";
@@ -97,6 +104,7 @@ public class MagicEvent implements MagicCopyable {
         assert ref          != null : "ref is null";
         assert action       != null : "action is null";
         assert description  != null : "description is null";
+        assert condition    != null : "condition is null";
         this.source=source;
         this.player=player;
         this.choice=choice;
@@ -104,6 +112,7 @@ public class MagicEvent implements MagicCopyable {
         this.ref=ref;
         this.action=action;
         this.sourceDescription=description;
+        this.condition=condition;
     }
 
     public MagicEvent(
@@ -279,6 +288,10 @@ public class MagicEvent implements MagicCopyable {
         this(source,source.getController(),MagicChoice.NONE,MagicDefaultTargetPicker.create(),NO_REF,action,description);
     }
 
+    protected static final Predicate<MagicEvent> sourceHas(final MagicCondition condition) {
+        return event -> condition.accept(event.getSource());
+    }
+
     private MagicEvent(final MagicCopyMap copyMap, final MagicEvent sourceEvent) {
         copyMap.put(sourceEvent,this);
 
@@ -288,18 +301,23 @@ public class MagicEvent implements MagicCopyable {
         targetPicker = sourceEvent.targetPicker;
         ref = copyMap.copy(sourceEvent.ref);
         action = sourceEvent.action;
+        condition = sourceEvent.condition;
         sourceDescription = sourceEvent.sourceDescription;
         generatedDescription = sourceEvent.generatedDescription;
         isCost = sourceEvent.isCost;
     }
 
+    /**
+     * The copy is a plain event, whatever the class of this one is. That is the same event, as all that an event is and does
+     * is in the fields above: no method can be overridden and CopyTest checks that no subclass has fields.
+     */
     @Override
-    public MagicEvent copy(final MagicCopyMap copyMap) {
-        return new MagicEvent(copyMap, this);
+    public final MagicEvent copy(final MagicCopyMap copyMap) {
+        return this == NONE ? this : new MagicEvent(copyMap, this);
     }
 
-    public boolean isValid() {
-        return true;
+    public final boolean isValid() {
+        return this != NONE;
     }
 
     public final MagicSource getSource() {
@@ -453,15 +471,18 @@ public class MagicEvent implements MagicCopyable {
         return res;
     }
 
-    public MagicTargetChoice getTargetChoice() {
+    public final MagicTargetChoice getTargetChoice() {
+        if (this == NONE) {
+            throw new RuntimeException("getTargetChoice called on MagicEvent.NONE");
+        }
         return chosen != null ? choice.getTargetChoice(chosen) : choice.getTargetChoice();
     }
 
-    public void clearTargetChoice(Object[] choiceResults) {
+    public final void clearTargetChoice(Object[] choiceResults) {
         choiceResults[getTargetChoiceResultIndex()] = null;
     }
 
-    public void setTargetChoice(Object[] choiceResults) {
+    public final void setTargetChoice(Object[] choiceResults) {
         choiceResults[getTargetChoiceResultIndex()] = getTarget();
     }
 
@@ -494,20 +515,20 @@ public class MagicEvent implements MagicCopyable {
         throw new RuntimeException("Unable to find target");
     }
 
-    public boolean isMode(final int mode) {
+    public final boolean isMode(final int mode) {
         return (Integer)chosen[0] == mode;
     }
 
-    public boolean isYes() {
+    public final boolean isYes() {
         return MagicChoice.isYesChoice(chosen[0]);
     }
 
-    public boolean isNo() {
+    public final boolean isNo() {
         return MagicChoice.isNoChoice(chosen[0]);
     }
 
     /** Pays the cost that was asked for, false if the player said no or can not pay it any more. */
-    public boolean payCost(final MagicGame game) {
+    public final boolean payCost(final MagicGame game) {
         final MagicEvent cost = getAcceptedCost();
         if (cost == NONE || !cost.isSatisfied()) {
             return false;
@@ -517,14 +538,14 @@ public class MagicEvent implements MagicCopyable {
     }
 
     /** Pays the cost that was asked for and then does the action, which knows the mana that was paid. */
-    public void payCost(final MagicGame game, final MagicCopyable aRef, final MagicEventAction then) {
+    public final void payCost(final MagicGame game, final MagicCopyable aRef, final MagicEventAction then) {
         final MagicEvent cost = getAcceptedCost();
         if (cost != NONE && cost.isSatisfied()) {
             game.addEvent(new MagicEvent(source, player, cost.getChoice(), aRef, then, cost.sourceDescription));
         }
     }
 
-    public void payCost(final MagicGame game, final MagicEventAction then) {
+    public final void payCost(final MagicGame game, final MagicEventAction then) {
         payCost(game, ref, then);
     }
 
@@ -532,39 +553,39 @@ public class MagicEvent implements MagicCopyable {
         return isYes() ? ((MagicMayChoice)choice).getCostEvent(source, player) : NONE;
     }
 
-    public boolean isBuyback() {
+    public final boolean isBuyback() {
         return getCardOnStack().isKicked();
     }
 
-    public boolean isKicked() {
+    public final boolean isKicked() {
         return getCardOnStack().isKicked();
     }
 
-    public int getKickerFromChosen() {
+    public final int getKickerFromChosen() {
         return (Integer)chosen[1];
     }
 
-    public MagicDeclareBlockersResult getBlockers() {
+    public final MagicDeclareBlockersResult getBlockers() {
         return (MagicDeclareBlockersResult)chosen[0];
     }
 
-    public MagicDeclareAttackersResult getAttackers() {
+    public final MagicDeclareAttackersResult getAttackers() {
         return (MagicDeclareAttackersResult)chosen[0];
     }
 
-    public MagicExcludeResult getExclude() {
+    public final MagicExcludeResult getExclude() {
         return (MagicExcludeResult)chosen[0];
     }
 
-    public MagicPlayChoiceResult getPlayChoice() {
+    public final MagicPlayChoiceResult getPlayChoice() {
         return (MagicPlayChoiceResult)chosen[0];
     }
 
-    public MagicCardChoiceResult getCardChoice() {
+    public final MagicCardChoiceResult getCardChoice() {
         return (MagicCardChoiceResult)chosen[0];
     }
 
-    public MagicColor getChosenColor() {
+    public final MagicColor getChosenColor() {
         for (Object obj : chosen) {
             if (obj instanceof MagicColor color) {
                 return color;
@@ -573,7 +594,7 @@ public class MagicEvent implements MagicCopyable {
         throw new RuntimeException("Unable to find chosen color");
     }
 
-    public MagicSubType getChosenSubType() {
+    public final MagicSubType getChosenSubType() {
         for (Object obj : chosen) {
             if (obj instanceof MagicSubType subType) {
                 return subType;
@@ -582,7 +603,7 @@ public class MagicEvent implements MagicCopyable {
         throw new RuntimeException("Unable to find chosen subType");
     }
 
-    public MagicPayManaCostResult getPaidMana() {
+    public final MagicPayManaCostResult getPaidMana() {
         for (Object obj : chosen) {
             if (obj instanceof MagicPayManaCostResult payment) {
                 return payment;
@@ -591,7 +612,7 @@ public class MagicEvent implements MagicCopyable {
         throw new RuntimeException("Unable to find paid mana");
     }
 
-    public Object[] getChosen() {
+    public final Object[] getChosen() {
         return chosen;
     }
 
@@ -793,16 +814,16 @@ public class MagicEvent implements MagicCopyable {
         }
     }
 
-    public boolean isSatisfied() {
-        return choice.hasOptions(player.getGame(), player, source, false);
+    public final boolean isSatisfied() {
+        return condition.test(this) && choice.hasOptions(player.getGame(), player, source, false);
     }
 
     @Override
-    public String toString() {
+    public final String toString() {
         return "EVENT: " + source + " " + getDescription() + " " + (hasChoice() ? choice.getDescription() : "");
     }
 
-    public long getStateId() {
+    public final long getStateId() {
         return MurmurHash3.hash(new long[] {
             //don't call getStateId if source is MagicItemOnStack to avoid infinite loop
             (source instanceof MagicItemOnStack) ? -1L : source.getStateId(),
@@ -818,22 +839,22 @@ public class MagicEvent implements MagicCopyable {
         });
     }
 
-    public MagicEventAction getEventAction() {
+    public final MagicEventAction getEventAction() {
         return action;
     }
 
-    public String getDescription() {
+    public final String getDescription() {
         if (generatedDescription == null) {
             generatedDescription = MagicMessage.replaceName(sourceDescription, source, player, ref);
         }
         return generatedDescription;
     }
 
-    public void setCost() {
+    public final void setCost() {
         isCost = true;
     }
 
-    public boolean isCost() {
+    public final boolean isCost() {
         return isCost;
     }
 }
