@@ -191,6 +191,14 @@ public class ExplicitMeaningTest {
             {"Launch", "SN is not on the battlefield"},
             {"Dwindle", "is read as SN"},
             {"Angelic Chorus", "is read as SN"},
+            {"Trail of Mystery", "is read as SN"},
+            {"Rush of Blood", "is read as SN"},
+            {"Winged Temple of Orazca", "is read as SN"},
+            {"Earth Surge", "is read as SN"},
+            {"Depala, Pilot Exemplar", "is read as SN"},
+            {"Spectral Cloak", "is read as SN"},
+            {"Thelon of Havenwood", "is read as SN"},
+            {"Golem-Skin Gauntlets", "is read as SN"},
             {"Massacre Wurm", "RN has to be a player"},
             {"Soul Scourge", "RN has to be a player"},
             {"Diffusion Sliver", "RN has to be a spell"},
@@ -199,7 +207,8 @@ public class ExplicitMeaningTest {
             {"Bane of the Living", "X is not known"},
             {"Vigil for the Lost", "X is not known"},
             {"Rise of the Hobgoblins", "not as this payment"},
-            {"Archery Training", "counters on SN"},
+            {"Archery Training", "SN is read as what has the ability"},
+            {"Blazing Torch", "SN is read as what has the ability"},
             {"Sedge Sliver", "static ability"},
             {"Veiled Serpent", "static ability"}
         }) {
@@ -218,12 +227,14 @@ public class ExplicitMeaningTest {
             final MagicCardDefinition card = new MagicCardDefinition();
             card.setName(name);
             card.setDistinctName(name);
+            card.setText(properties.getProperty("oracle"));
             CardProperty.TYPE.setProperty(card, properties.getProperty("type"));
             if (properties.getProperty("subtype") != null) {
                 CardProperty.SUBTYPE.setProperty(card, properties.getProperty("subtype"));
             }
             try {
-                CardProperty.LOAD_ABILITY.setProperty(card, line.replaceAll("\\([^)]*\\)", "").replace(name, "SN").trim());
+                final boolean isSpell = card.hasType(MagicType.Instant) || card.hasType(MagicType.Sorcery);
+                (isSpell ? CardProperty.LOAD_EFFECT : CardProperty.LOAD_ABILITY).setProperty(card, line.replaceAll("\\([^)]*\\)", "").replace(name, "SN").trim());
             } catch (final ScriptParseException ex) {
                 reasons.add(ex.getMessage());
             }

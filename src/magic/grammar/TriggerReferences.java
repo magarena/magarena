@@ -38,7 +38,7 @@ final class TriggerReferences {
             MagicAbility.BlocksOrBlockedEffect, MagicAbility.BlocksOrBlockedByEffect, MagicAbility.CreatureAttacksOrBlocksEffect,
             MagicAbility.WhenTransform
         );
-        // depends on what is dealt damage
+        // only one of them, depending on what is dealt damage
         known(EnumSet.of(Reference.Player, Reference.Permanent), MagicAbility.DamageToTarget);
         known(EnumSet.of(Reference.Spell), MagicAbility.WhenSNTargeted, MagicAbility.WhenYouTargeted);
         known(EnumSet.of(Reference.PayedCost),
@@ -75,11 +75,19 @@ final class TriggerReferences {
         return KNOWN.get(ability);
     }
 
+    /** Null if it is not known here what RN is. */
+    static Set<Reference> get(final TriggerBuilder.Part part) {
+        if (part.getAbility() == MagicAbility.DamageToTarget) {
+            return EnumSet.of(part.group("wordrun2").matches("(?i)a player|an opponent|defending player") ? Reference.Player : Reference.Permanent);
+        }
+        return get(part.getAbility());
+    }
+
     /** What RN is for every ability of a trigger, null if it is not known. */
     static Set<Reference> get(final ParseTree trigger) {
         Set<Reference> known = null;
         for (final TriggerBuilder.Part part : TriggerBuilder.parts(trigger)) {
-            final Set<Reference> references = get(part.getAbility());
+            final Set<Reference> references = get(part);
             if (references == null) {
                 return null;
             }
