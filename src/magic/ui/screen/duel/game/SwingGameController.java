@@ -27,7 +27,6 @@ import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
 
 import magic.ai.MagicAI;
-import magic.data.DuelConfig;
 import magic.data.GeneralConfig;
 import magic.data.settings.BooleanSetting;
 import magic.exception.InvalidDeckException;
@@ -924,14 +923,14 @@ public class SwingGameController implements IUIGameController {
     }
 
     @Override
-    public boolean getTakeMulliganChoice(final MagicSource source, final MagicPlayer player) throws UndoClickedException {
+    public boolean getTakeMulliganChoice(final MagicSource source, final MagicPlayer player, final int mulligans) throws UndoClickedException {
         final MayChoicePanel choicePanel = waitForInput(() -> {
             final boolean showMulliganScreen =
                     MulliganScreen.isActive() ||
-                    (player.getHandSize() == DuelConfig.getInstance().getHandSize() &&
+                    (mulligans == 0 &&
                      GeneralConfig.getInstance().showMulliganScreen());
             if (showMulliganScreen) {
-                return new MulliganChoicePanel(SwingGameController.this, source, MText.get(_S6), player.getPrivateHand());
+                return new MulliganChoicePanel(SwingGameController.this, source, MText.get(_S6), player.getPrivateHand(), mulligans);
             } else {
                 return new MayChoicePanel(SwingGameController.this, source, MText.get(_S6));
             }

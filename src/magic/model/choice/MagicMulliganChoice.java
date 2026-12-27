@@ -12,6 +12,7 @@ import magic.model.MagicSource;
 import magic.model.MagicType;
 import magic.model.action.PlayCardAction;
 import magic.model.event.MagicEvent;
+import magic.model.event.MagicMulliganEvent;
 import magic.model.phase.MagicMainPhase;
 
 public class MagicMulliganChoice extends MagicChoice {
@@ -49,7 +50,7 @@ public class MagicMulliganChoice extends MagicChoice {
             maxLands = 4;
         }
 
-        final int hand = player.getHandSize();
+        final int hand = MagicMulliganEvent.getKeptHandSize(event);
 
         if (hand <= 4) {
             return NO_CHOICE_LIST;
@@ -92,11 +93,11 @@ public class MagicMulliganChoice extends MagicChoice {
         final MagicPlayer player = event.getPlayer();
         final MagicSource source = event.getSource();
 
-        if (player.getHandSize() <= 1) {
+        if (MagicMulliganEvent.getKeptHandSize(event) <= 1) {
             return new Object[]{NO_CHOICE};
         }
         controller.disableActionButton(false);
-        if (controller.getTakeMulliganChoice(source, player)) {
+        if (controller.getTakeMulliganChoice(source, player, event.getRefInt())) {
             return new Object[]{YES_CHOICE};
         }
         return new Object[]{NO_CHOICE};

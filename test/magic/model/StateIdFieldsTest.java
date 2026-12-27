@@ -58,7 +58,7 @@ public class StateIdFieldsTest {
         not(MagicGame.class, "the game is over", "losingPlayer");
         not(MagicGame.class, "is in triggers when updated", "additionalTriggers");
 
-        not(MagicPlayer.class, "same for the whole game", "playerConfig", "index", "startingLife", "startingHandSize", "currGame");
+        not(MagicPlayer.class, "same for the whole game", "playerConfig", "index", "startingLife", "currGame");
         not(MagicPlayer.class, "is the id", "keys");
 
         not(MagicPermanent.class, "is the id", "id", "stateId");

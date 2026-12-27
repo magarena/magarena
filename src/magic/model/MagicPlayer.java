@@ -65,7 +65,6 @@ public class MagicPlayer extends MagicObjectImpl implements MagicSource, MagicTa
     private int preventDamage;
     private int extraTurns;
     private int drawnCards;
-    private int startingHandSize;
     private int maxHandSize;
     private int spellsCast;
     private int nonCreatureSpellsCast;
@@ -340,10 +339,6 @@ public class MagicPlayer extends MagicObjectImpl implements MagicSource, MagicTa
         return hand.size();
     }
 
-    public int getStartingHandSize() {
-        return startingHandSize;
-    }
-
     public int getStartingLife() {
         return startingLife;
     }
@@ -477,7 +472,6 @@ public class MagicPlayer extends MagicObjectImpl implements MagicSource, MagicTa
     // creating the MagicCard is potentially slow due to card ability loading,
     // check for thread.isInterrupted to terminate early when interrupted
     void createHandAndLibrary(final int handSize) {
-        startingHandSize = handSize;
         final MagicDeck deck = playerConfig.getDeck();
         Thread thread = Thread.currentThread();
         for (int i = 0; i < deck.size() && !thread.isInterrupted(); i++) {

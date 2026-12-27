@@ -27,20 +27,18 @@ public class MulliganScreen extends HandCanvasScreen
     implements ICardsCanvasListener {
 
     // translatable string
-    private static final String _S1 = "Vancouver Mulligan";
+    private static final String _S1 = "London Mulligan";
     private static final String _S2 = "Close";
     private static final String _S3 = "Play this hand";
-    private static final String _S5 = "Returns this hand to your library then draws a new hand with one less card.<br>You may scry 1 if your opening hand has fewer cards than your starting hand size.";
+    private static final String _S5 = "Returns this hand to your library then draws a new full hand.<br>When you keep a hand, you put one card from it on the bottom of your library for each mulligan taken.";
 
     private volatile static boolean isActive = false;
 
     private MulliganChoicePanel choicePanel;
-    private final MagicCardList hand;
 
     public MulliganScreen(final MulliganChoicePanel choicePanel, final MagicCardList hand) {
         super(MText.get(_S1));
         this.choicePanel = choicePanel;
-        this.hand = hand;
         isActive = true;
         layeredPane = new HandCanvasLayeredPane(getScreenContent(hand), flashOverlay);
         setMainContent(layeredPane);
@@ -103,8 +101,10 @@ public class MulliganScreen extends HandCanvasScreen
 
     private void doMulligan() {
         if (!cardsCanvas.isBusy()) {
+            // the choice panel is replaced when the new hand is dealt
+            final boolean isLastMulligan = choicePanel.isLastMulligan();
             choicePanel.doMulliganAction(true);
-            if (hand.size() <= 2) {
+            if (isLastMulligan) {
                 isActive = false;
                 ScreenController.closeActiveScreen(false);
             }
