@@ -1,5 +1,6 @@
 package magic.model.trigger;
 
+import magic.model.MagicAbilityList;
 import magic.model.MagicAmount;
 import magic.model.MagicAmountFactory;
 import magic.model.MagicCounterType;
@@ -7,8 +8,10 @@ import magic.model.MagicGame;
 import magic.model.MagicPayedCost;
 import magic.model.MagicPermanent;
 import magic.model.action.ChangeCountersAction;
+import magic.model.action.GainAbilityAction;
 import magic.model.condition.MagicCondition;
 import magic.model.event.MagicEvent;
+import magic.model.mstatic.MagicStatic;
 
 public class EntersWithCounterTrigger extends EntersBattlefieldTrigger {
 
@@ -77,6 +80,22 @@ public class EntersWithCounterTrigger extends EntersBattlefieldTrigger {
                     counterType,
                     payedCost.getKicker()
                 ));
+                return MagicEvent.NONE;
+            }
+        };
+    }
+
+    /** Only if it was kicked, which is not known anymore after it entered. Without abilities the list is empty. */
+    public static final EntersWithCounterTrigger Kicked(final MagicCounterType counterType, final int amount, final MagicAbilityList abilities) {
+        return new EntersWithCounterTrigger() {
+            @Override
+            public MagicEvent executeTrigger(final MagicGame game, final MagicPermanent permanent, final MagicPayedCost payedCost) {
+                if (payedCost.isKicked()) {
+                    game.doAction(ChangeCountersAction.Enters(permanent, counterType, amount));
+                    if (!abilities.isEmpty()) {
+                        game.doAction(new GainAbilityAction(permanent, abilities, MagicStatic.Forever));
+                    }
+                }
                 return MagicEvent.NONE;
             }
         };

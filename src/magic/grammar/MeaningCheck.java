@@ -46,7 +46,7 @@ final class MeaningCheck {
     );
     private static final List<String> SPELLS = Collections.singletonList("<Countered>");
     /** The rules in which "it" or "its" is SN. */
-    private static final List<String> SELF = Arrays.asList("<JustIt>", "<OtherGroup>", "<Self>", "<ItsOrSelfs>", "<SelfIs>", "<Affected>");
+    private static final List<String> SELF = Arrays.asList("<JustIt>", "<OtherGroup>", "<Self>", "<ItsOrSelfs>", "<SelfIs>", "<Affected>", "<Itself>");
     /** The rules for what "it" can be about after it is mentioned, besides a target. */
     private static final List<String> OTHERS = Arrays.asList("<Affected>", "<Attached>");
 

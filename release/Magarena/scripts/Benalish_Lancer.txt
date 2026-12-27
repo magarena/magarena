@@ -7,6 +7,6 @@ subtype=Human,Knight
 cost={2}{W}
 pt=2/2
 timing=main
-ability=kicker {2}{W}
-requires_groovy_code
+ability=kicker {2}{W};\
+        If SN was kicked, it enters the battlefield with two +1/+1 counters on it and with first strike.
 oracle=Kicker {2}{W}\nIf Benalish Lancer was kicked, it enters the battlefield with two +1/+1 counters on it and with first strike.

@@ -7,7 +7,7 @@ subtype=Kavu
 cost={2}{R}
 pt=3/2
 ability=Kicker {4};\
-        SN can't block.
+        SN can't block.;\
+        If SN was kicked, it enters the battlefield with a +1/+1 counter on it.
 timing=main
-requires_groovy_code=Ardent Soldier
 oracle=Kicker {4}\nKavu Aggressor can't block.\nIf Kavu Aggressor was kicked, it enters the battlefield with a +1/+1 counter on it.

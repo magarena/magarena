@@ -47,6 +47,10 @@ public class MagicAbilityList implements MagicAbilityStore {
         return this;
     }
 
+    public boolean isEmpty() {
+        return abilities.isEmpty();
+    }
+
     public MagicAbility getFirst() {
         return abilities.get(0);
     }

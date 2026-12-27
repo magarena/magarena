@@ -7,7 +7,7 @@ subtype=Elf
 cost={G}
 pt=1/1
 ability=Kicker {8};\
-        Trample
+        Trample;\
+        If SN was kicked, it enters the battlefield with five +1/+1 counters on it.
 timing=main
-requires_groovy_code
 oracle=Kicker {8}\nTrample\nIf Llanowar Elite was kicked, it enters the battlefield with five +1/+1 counters on it.

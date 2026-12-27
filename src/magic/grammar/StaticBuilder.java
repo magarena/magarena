@@ -5,7 +5,9 @@ import java.util.List;
 import magic.data.EnglishToInt;
 import magic.exception.ScriptParseException;
 import magic.model.MagicAbility;
+import magic.model.MagicAbilityList;
 import magic.model.MagicAbilityStore;
+import magic.model.MagicAmountFactory;
 import magic.model.MagicCardDefinition;
 import magic.model.MagicPermanent;
 import magic.model.MagicPowerToughness;
@@ -15,6 +17,7 @@ import magic.model.event.MagicETBEvent;
 import magic.model.event.MagicHandCastActivation;
 import magic.model.event.MagicMatchedCostEvent;
 import magic.model.mstatic.MagicStatic;
+import magic.model.mstatic.MaxHandSizeStatic;
 import magic.model.target.MagicTargetFilter;
 import magic.model.trigger.EntersWithCounterTrigger;
 
@@ -49,6 +52,7 @@ final class StaticBuilder {
         HasAlternativeCost,
         HasCharacteristic,
         PreventsDamage,
+        MaxHandSize,
         CantBlockSelf,
         ControlsEnchanted
     }
@@ -106,6 +110,9 @@ final class StaticBuilder {
                 break;
             case PreventsDamage:
                 only((MagicAbility)clause.child("damage").getLabel(), sentence, modifier, clause, store);
+                break;
+            case MaxHandSize:
+                maxHandSize(sentence, modifier, clause, store);
                 break;
             case CantBlockSelf:
                 only(MagicAbility.CannotBeBlockedByPermanent2, sentence, modifier, clause, store);
@@ -236,11 +243,11 @@ final class StaticBuilder {
     }
 
     private static void entersTapped(final ParseTree sentence, final Modifier modifier, final ParseTree clause, final MagicAbilityStore store) {
-        if (modifier == Modifier.Always && isSelf(clause)) {
+        if (modifier == Modifier.Always && isItself(clause)) {
             MagicAbility.EntersTapped.addAbility(store);
         } else if (modifier == Modifier.Always) {
             MagicAbility.OtherEntersTapped.addAbility(store, new Arguments(sentence.getText()).with("wordrun", clause.capture("affected")));
-        } else if (modifier == Modifier.Unless && isSelf(clause)) {
+        } else if (modifier == Modifier.Unless && isItself(clause)) {
             store.addAbility(MagicAbility.EntersTappedUnless);
             store.add(MagicETBEvent.tappedUnless(MagicConditionFactory.Unless(condition(sentence))));
         } else {
@@ -250,7 +257,18 @@ final class StaticBuilder {
 
     private static void entersWithCounters(final ParseTree sentence, final Modifier modifier, final ParseTree clause, final MagicAbilityStore store) {
         final String amount = clause.capture("amount");
-        if (!isSelf(clause)) {
+        final MagicCondition condition = modifier == Modifier.If ? condition(sentence) : null;
+        if (!isItself(clause)) {
+            throw unsupported(sentence);
+        } else if (condition == MagicCondition.WAS_KICKED && !amount.equalsIgnoreCase("X")) {
+            final ParseTree abilities = clause.child("abilities");
+            store.addAbility(MagicAbility.EntersWithCounterCond);
+            store.add(EntersWithCounterTrigger.Kicked(
+                CommonRules.counterType(clause),
+                EnglishToInt.convert(amount),
+                abilities == null ? new MagicAbilityList() : GrantedBuilder.build(abilities)
+            ));
+        } else if (clause.child("abilities") != null) {
             throw unsupported(sentence);
         } else if (modifier == Modifier.Always || modifier == Modifier.ForEach) {
             MagicAbility.EntersWithCounter.addAbility(store, new Arguments(sentence.getText())
@@ -261,11 +279,23 @@ final class StaticBuilder {
         } else if (modifier == Modifier.If && !amount.equalsIgnoreCase("X")) {
             store.addAbility(MagicAbility.EntersWithCounterCond);
             store.add(new EntersWithCounterTrigger(
-                CommonRules.counterType(clause), EnglishToInt.convert(amount), condition(sentence)
+                CommonRules.counterType(clause), EnglishToInt.convert(amount), condition
             ));
         } else {
             throw unsupported(sentence);
         }
+    }
+
+    private static void maxHandSize(final ParseTree sentence, final Modifier modifier, final ParseTree clause, final MagicAbilityStore store) {
+        if (modifier != Modifier.Always) {
+            throw unsupported(sentence);
+        }
+        final MaxHandSizeStatic.Who who = (MaxHandSizeStatic.Who)clause.child("who").getLabel();
+        final ParseTree maximum = clause.child("maximum");
+        store.add(maximum == null ?
+            new MaxHandSizeStatic(who, MaxHandSizeStatic.Change.None, MagicAmountFactory.One) :
+            new MaxHandSizeStatic(who, (MaxHandSizeStatic.Change)maximum.getLabel(), sentence.amount(maximum.capture("amount")))
+        );
     }
 
     private static void costs(final ParseTree sentence, final Modifier modifier, final ParseTree clause, final MagicAbilityStore store) {
@@ -312,6 +342,11 @@ final class StaticBuilder {
 
     private static boolean isSelf(final ParseTree clause) {
         return clause.capture("affected").equalsIgnoreCase("SN");
+    }
+
+    /** Before it is on the battlefield there is nothing else that "it" can be. */
+    private static boolean isItself(final ParseTree clause) {
+        return clause.child("affected").getSymbol().equals("<Itself>");
     }
 
     private static MagicTargetFilter<MagicPermanent> affected(final ParseTree sentence) {

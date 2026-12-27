@@ -4,6 +4,7 @@ import java.util.EnumSet;
 import java.util.Locale;
 
 import magic.model.MagicAbility;
+import magic.model.mstatic.MaxHandSizeStatic;
 
 /**
  * Grammar for static abilities, which are statements about how something is.
@@ -39,15 +40,25 @@ final class StaticGrammar {
         costs(g);
         characteristics(g);
         damage(g);
+        handSize(g);
         others(g);
     }
 
     private static void entering(final Grammar g) {
-        g.rule("Itself", "<SN>");
+        g.rule("Itself", "<SN>", "it");
         for (final String enters : new String[]{"<affected:Itself> enters", "<affected:Group> <Enter>"}) {
             g.labelled("Clause", StaticBuilder.Clause.EntersTapped, enters + " the battlefield tapped");
             for (final String with : CommonRules.counters(enters + " the battlefield with", "AmountOrX", CommonRules.COUNTER, "on it")) {
                 g.labelled("Clause", StaticBuilder.Clause.EntersWithCounters, with);
+            }
+        }
+        // the same as without "additional", as counters from other abilities are not replaced
+        for (final String counter : new String[]{CommonRules.COUNTER, "additional " + CommonRules.COUNTER}) {
+            for (final String with : CommonRules.counters("<affected:Itself> enters the battlefield with", "Amount", counter, "on it")) {
+                if (!counter.equals(CommonRules.COUNTER)) {
+                    g.labelled("Clause", StaticBuilder.Clause.EntersWithCounters, with);
+                }
+                g.labelled("Clause", StaticBuilder.Clause.EntersWithCounters, with + " and with <abilities:GainedAbilities>");
             }
         }
         g.rule("AmountOrX", "<Amount>", "x");
@@ -88,6 +99,21 @@ final class StaticGrammar {
         g.labelled("Damage", MagicAbility.PreventCombatDamageDealtTo, "combat damage");
         g.labelled("Damage", MagicAbility.PreventNonCombatDamageDealtTo, "noncombat damage");
         g.rule("Protected", "you", "<SN>", "<Attached>", "<Group>");
+    }
+
+    private static void handSize(final Grammar g) {
+        g.labelled("Clause", StaticBuilder.Clause.MaxHandSize, "<who:WithoutMaximum> no maximum hand size");
+        g.labelled("WithoutMaximum", MaxHandSizeStatic.Who.You, "you have");
+        g.labelled("WithoutMaximum", MaxHandSizeStatic.Who.Everyone, "players have");
+
+        g.labelled("Clause", StaticBuilder.Clause.MaxHandSize, "<who:WithMaximum> maximum hand size is <maximum:Maximum>");
+        g.labelled("WithMaximum", MaxHandSizeStatic.Who.You, "your");
+        g.labelled("WithMaximum", MaxHandSizeStatic.Who.Opponents, "each opponent's");
+        g.labelled("WithMaximum", MaxHandSizeStatic.Who.ChosenPlayer, "the chosen player's");
+        g.labelled("Maximum", MaxHandSizeStatic.Change.Set, "<amount:Count>");
+        g.labelled("Maximum", MaxHandSizeStatic.Change.Set, "equal to <amount:Amounts>");
+        g.labelled("Maximum", MaxHandSizeStatic.Change.Reduce, "reduced by <amount:Count>");
+        g.labelled("Maximum", MaxHandSizeStatic.Change.Increase, "increased by <amount:Count>");
     }
 
     private static void others(final Grammar g) {

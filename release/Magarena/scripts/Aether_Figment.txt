@@ -8,7 +8,7 @@ subtype=Illusion
 cost={1}{U}
 pt=1/1
 ability=Kicker {3};\
-        SN can't be blocked.
+        SN can't be blocked.;\
+        If SN was kicked, it enters the battlefield with two +1/+1 counters on it.
 timing=main
-requires_groovy_code
 oracle=Kicker {3}\nAether Figment can't be blocked.\nIf Aether Figment was kicked, it enters the battlefield with two +1/+1 counters on it.

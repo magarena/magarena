@@ -7,7 +7,7 @@ subtype=Kavu
 cost={1}{R}
 pt=1/1
 ability=Kicker {2}{R};\
-        First strike
+        First strike;\
+        If SN was kicked, it enters the battlefield with two +1/+1 counters on it and with haste.
 timing=main
-requires_groovy_code
 oracle=Kicker {2}{R}\nFirst strike\nIf Pouncing Kavu was kicked, it enters the battlefield with two +1/+1 counters on it and with haste.

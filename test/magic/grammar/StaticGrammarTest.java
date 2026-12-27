@@ -258,6 +258,50 @@ public class StaticGrammarTest {
         ));
     }
 
+    /** The regex has none of these, so they can only be compared with each other. */
+    @Test
+    public void kicked() {
+        final String text = "If SN was kicked, it enters the battlefield with two +1/+1 counters on it and with flying.";
+        assertBuiltOnlyFrom(text,
+            text.replace("two", "three"),
+            text.replace("+1/+1", "time"),
+            text.replace("flying", "haste"),
+            text.replace(" and with flying", ""),
+            text.replace("If SN was kicked", "If you control an Island").replace(" and with flying", "")
+        );
+        assertSame("If SN was kicked, it enters the battlefield with three additional time counters on it.",
+            "If SN was kicked, it enters the battlefield with three time counters on it.");
+        // only being kicked gives abilities
+        assertNull(buildOrNull(() -> viaGrammar(text.replace("SN was kicked", "you control an Island"))));
+    }
+
+    @Test
+    public void maximumHandSize() {
+        assertBuiltOnlyFrom("Your maximum hand size is reduced by two.",
+            "Your maximum hand size is reduced by three.",
+            "Your maximum hand size is increased by two.",
+            "Your maximum hand size is two.",
+            "Your maximum hand size is equal to the number of hour counters on SN.",
+            "Each opponent's maximum hand size is reduced by two.",
+            "The chosen player's maximum hand size is two.",
+            "You have no maximum hand size."
+        );
+        assertBuiltOnlyFrom("You have no maximum hand size.", "Players have no maximum hand size.");
+    }
+
+    private static void assertSame(final String text, final String other) {
+        assertEquals(text, 1, AbilityGrammar.parse(text).size());
+        assertNull(text, ObjectGraph.diffCard(viaGrammar(text), viaGrammar(other)));
+    }
+
+    private static void assertBuiltOnlyFrom(final String text, final String... others) {
+        assertSame(text, text);
+        for (final String other : others) {
+            assertEquals(other, 1, AbilityGrammar.parse(other).size());
+            assertNotNull(other, ObjectGraph.diffCard(viaGrammar(text), viaGrammar(other)));
+        }
+    }
+
     /** "Creatures you control have cycling {2}" is taken for cycling of a type with a long name. No card has such text. */
     private static boolean isMisreadByRegex(final String text) {
         if (regexRule(text) == MagicAbility.TypeCycling) {

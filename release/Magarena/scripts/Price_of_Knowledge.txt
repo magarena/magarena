@@ -4,6 +4,7 @@ value=3.776
 rarity=R
 type=Enchantment
 cost={6}{B}
+ability=Players have no maximum hand size.
 timing=enchantment
-requires_groovy_code=Anvil of Bogardan;Price of Knowledge
+requires_groovy_code
 oracle=Players have no maximum hand size.\nAt the beginning of each opponent's upkeep, Price of Knowledge deals damage to that player equal to the number of cards in that player's hand.
