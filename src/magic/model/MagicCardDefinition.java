@@ -745,6 +745,13 @@ public class MagicCardDefinition implements MagicAbilityStore, IRenderableCard {
                 manaCost
             ));
         }
+        costEvent.addAll(getAdditionalCostEvent(source));
+        return costEvent;
+    }
+
+    /** What is needed no matter which cost is paid, such as "Cast SN only during combat." */
+    public List<MagicEvent> getAdditionalCostEvent(final MagicCard source) {
+        final List<MagicEvent> costEvent = new ArrayList<>();
         for (final MagicEventSource eventSource : costEventSources) {
             costEvent.add(eventSource.getEvent(source));
         }

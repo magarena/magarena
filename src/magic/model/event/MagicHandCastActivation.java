@@ -1,5 +1,6 @@
 package magic.model.event;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -133,7 +134,9 @@ public class MagicHandCastActivation extends MagicActivation<MagicCard> implemen
         return new MagicHandCastActivation(conds, cardDef.getActivationHints(), name) {
             @Override
             public Iterable<? extends MagicEvent> getCostEvent(final MagicCard source) {
-                return MagicMatchedCostEvent.getCostEvent(matchedCostEvents, source);
+                final List<MagicEvent> costEvent = new ArrayList<>(MagicMatchedCostEvent.getCostEvent(matchedCostEvents, source));
+                costEvent.addAll(source.getCardDefinition().getAdditionalCostEvent(source));
+                return costEvent;
             }
         };
     }
