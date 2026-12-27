@@ -185,7 +185,7 @@ public class StateIdFieldsTest {
         } else if (type == MagicPermanentTriggerMap.class) {
             changed = new MagicPermanentTriggerMap();
         } else if (old != null) {
-            return add(old, field);
+            return add(object, old, field);
         } else {
             throw new AssertionError("no other value for " + field);
         }
@@ -194,7 +194,7 @@ public class StateIdFieldsTest {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private Runnable add(final Object old, final Field field) {
+    private Runnable add(final Object object, final Object old, final Field field) {
         final Object added;
         switch (field.getName()) {
             case "hand": case "library": case "graveyard": case "exile": case "exiledCards": case "exiledUntilEndOfTurn":
@@ -234,6 +234,10 @@ public class StateIdFieldsTest {
                 return () -> game.removeStatic(bears, mstatic);
             default:
                 throw new AssertionError("no other value for " + field);
+        }
+        if (old instanceof MagicImmutableList list) {
+            set(object, field.getName(), list.with(added));
+            return () -> set(object, field.getName(), old);
         }
         ((Collection)old).add(added);
         return () -> ((Collection)old).remove(added);

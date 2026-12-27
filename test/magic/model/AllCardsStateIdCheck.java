@@ -554,14 +554,14 @@ public class AllCardsStateIdCheck {
         // is chosen again as it enters
         final MagicPlayer chosen = permanent.getChosenPlayer();
         permanent.setChosenPlayer(MagicPlayer.NONE);
-        checkTriggers(name, definition.getETBTriggers(), permanent, () -> payedCost);
+        checkTriggers(name, definition.getETBTriggers().toList(), permanent, () -> payedCost);
         permanent.setChosenPlayer(chosen);
-        checkTriggers(name, permanent.getTriggers(), permanent, getData(permanent));
+        checkTriggers(name, permanent.getTriggers().toList(), permanent, getData(permanent));
 
         permanent.clearState(MagicPermanentState.Tapped);
-        checkAbilities("ability", name, permanent.getActivations(), permanent);
+        checkAbilities("ability", name, permanent.getActivations().toList(), permanent);
         int index = 0;
-        for (final MagicManaActivation activation : new ArrayList<>(permanent.getManaActivations())) {
+        for (final MagicManaActivation activation : permanent.getManaActivations()) {
             checkCosts("mana ability", name + " " + index++, () -> activation.getCostEvent(permanent));
         }
     }

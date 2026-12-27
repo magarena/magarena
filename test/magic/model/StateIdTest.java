@@ -377,7 +377,7 @@ public class StateIdTest {
     @Test
     public void abilityIsNotItsOwnTarget() {
         final MagicPermanent guildmage = put("Azorius Guildmage");
-        final MagicPermanentActivation counter = (MagicPermanentActivation)new ArrayList<>(guildmage.getActivations()).stream()
+        final MagicPermanentActivation counter = (MagicPermanentActivation)guildmage.getActivations().toList().stream()
             .filter(it -> ((MagicPermanentActivation)it).getPermanentEvent(guildmage, MagicPayedCost.NO_COST).getDescription().contains("activated"))
             .findFirst().get();
         for (int i = 0; i < 2; i++) {

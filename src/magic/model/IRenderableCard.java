@@ -1,6 +1,5 @@
 package magic.model;
 
-import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -10,7 +9,7 @@ import magic.model.event.MagicManaActivation;
 
 public interface IRenderableCard {
 
-    Collection<MagicManaActivation> getManaActivations();
+    MagicImmutableList<MagicManaActivation> getManaActivations();
     Set<MagicSubType> getSubTypes();
     int getColorFlags();
     String getPowerToughnessText();

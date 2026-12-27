@@ -102,19 +102,19 @@ public class MagicCardDefinition implements MagicAbilityStore, IRenderableCard {
     private MagicStaticType staticType=MagicStaticType.None;
     private MagicTiming timing=MagicTiming.None;
     private MagicCardEvent cardEvent=MagicPlayCardEvent.create();
-    private final Collection<MagicActivation<MagicPermanent>> permActivations= new ArrayList<>();
-    private final Collection<MagicActivation<MagicPermanent>> morphActivations= new ArrayList<>();
+    private MagicImmutableList<MagicActivation<MagicPermanent>> permActivations = MagicImmutableList.empty();
+    private MagicImmutableList<MagicActivation<MagicPermanent>> morphActivations = MagicImmutableList.empty();
     private final LinkedList<MagicActivation<MagicCard>> handActivations = new LinkedList<>();
     private final LinkedList<MagicActivation<MagicCard>> graveyardActivations = new LinkedList<>();
     private final Collection<MagicCDA> CDAs = new ArrayList<>();
-    private final Collection<MagicTrigger<?>> triggers = new ArrayList<>();
+    private MagicImmutableList<MagicTrigger<?>> triggers = MagicImmutableList.empty();
     private final Collection<MagicStatic> statics= new ArrayList<>();
-    private final LinkedList<EntersBattlefieldTrigger> etbTriggers = new LinkedList<>();
+    private MagicImmutableList<EntersBattlefieldTrigger> etbTriggers = MagicImmutableList.empty();
     private final Collection<ThisSpellIsCastTrigger> spellIsCastTriggers = new ArrayList<>();
     private final Collection<ThisCycleTrigger> cycleTriggers = new ArrayList<>();
     private final Collection<ThisDrawnTrigger> drawnTriggers = new ArrayList<>();
     private final Collection<ThisPutIntoGraveyardTrigger> putIntoGraveyardTriggers = new ArrayList<>();
-    private final Collection<MagicManaActivation> manaActivations= new ArrayList<>();
+    private MagicImmutableList<MagicManaActivation> manaActivations = MagicImmutableList.empty();
     private final Collection<MagicEventSource> costEventSources= new ArrayList<>();
 
     private MagicCardDefinition flipCardDefinition;
@@ -163,13 +163,13 @@ public class MagicCardDefinition implements MagicAbilityStore, IRenderableCard {
         cdef.setAbilityProperty(template.abilityProperty);
         cdef.setRequiresGroovy(template.requiresGroovy);
         cdef.abilityFlags.addAll(template.abilityFlags);
-        cdef.permActivations.addAll(template.permActivations);
-        cdef.morphActivations.addAll(template.morphActivations);
+        cdef.permActivations = template.permActivations;
+        cdef.morphActivations = template.morphActivations;
         cdef.CDAs.addAll(template.CDAs);
-        cdef.triggers.addAll(template.triggers);
+        cdef.triggers = template.triggers;
         cdef.statics.addAll(template.statics);
-        cdef.etbTriggers.addAll(template.etbTriggers);
-        cdef.manaActivations.addAll(template.manaActivations);
+        cdef.etbTriggers = template.etbTriggers;
+        cdef.manaActivations = template.manaActivations;
 
         cdef.setToken();
         init.initialize(cdef);
@@ -923,9 +923,9 @@ public class MagicCardDefinition implements MagicAbilityStore, IRenderableCard {
 
     public void addTrigger(final EntersBattlefieldTrigger trigger) {
         if (trigger.usesStack()) {
-            etbTriggers.add(trigger);
+            etbTriggers = etbTriggers.with(trigger);
         } else {
-            etbTriggers.addFirst(trigger);
+            etbTriggers = etbTriggers.withFirst(trigger);
         }
     }
 
@@ -938,14 +938,14 @@ public class MagicCardDefinition implements MagicAbilityStore, IRenderableCard {
     }
 
     public void addTrigger(final MagicTrigger<?> trigger) {
-        triggers.add(trigger);
+        triggers = triggers.with(trigger);
     }
 
     public void addStatic(final MagicStatic mstatic) {
         statics.add(mstatic);
     }
 
-    public Collection<MagicTrigger<?>> getTriggers() {
+    public MagicImmutableList<MagicTrigger<?>> getTriggers() {
         return triggers;
     }
 
@@ -961,7 +961,7 @@ public class MagicCardDefinition implements MagicAbilityStore, IRenderableCard {
         return cycleTriggers;
     }
 
-    public Collection<EntersBattlefieldTrigger> getETBTriggers() {
+    public MagicImmutableList<EntersBattlefieldTrigger> getETBTriggers() {
         return etbTriggers;
     }
 
@@ -974,11 +974,11 @@ public class MagicCardDefinition implements MagicAbilityStore, IRenderableCard {
     }
 
     public void addAct(final MagicPermanentActivation activation) {
-        permActivations.add(activation);
+        permActivations = permActivations.with(activation);
     }
 
     public void addMorphAct(final MagicPermanentActivation activation) {
-        morphActivations.add(activation);
+        morphActivations = morphActivations.with(activation);
     }
 
     public void addHandAct(final MagicHandCastActivation activation) {
@@ -995,20 +995,20 @@ public class MagicCardDefinition implements MagicAbilityStore, IRenderableCard {
         handActivations.add(activation);
     }
 
-    public Collection<MagicActivation<MagicPermanent>> getActivations() {
+    public MagicImmutableList<MagicActivation<MagicPermanent>> getActivations() {
         return permActivations;
     }
 
-    public Collection<MagicActivation<MagicPermanent>> getMorphActivations() {
+    public MagicImmutableList<MagicActivation<MagicPermanent>> getMorphActivations() {
         return morphActivations;
     }
 
     public void addManaAct(final MagicManaActivation activation) {
-        manaActivations.add(activation);
+        manaActivations = manaActivations.with(activation);
     }
 
     @Override
-    public Collection<MagicManaActivation> getManaActivations() {
+    public MagicImmutableList<MagicManaActivation> getManaActivations() {
         return manaActivations;
     }
 

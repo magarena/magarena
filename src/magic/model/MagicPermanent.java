@@ -74,10 +74,10 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
     private int cachedColorFlags;
     private Set<MagicAbility> cachedAbilityFlags;
     private MagicPowerToughness cachedPowerToughness;
-    private List<MagicActivation<MagicPermanent>> cachedActivations;
-    private List<MagicManaActivation> cachedManaActivations;
-    private List<MagicTrigger<?>> cachedTriggers;
-    private List<EntersBattlefieldTrigger> etbTriggers;
+    private MagicImmutableList<MagicActivation<MagicPermanent>> cachedActivations;
+    private MagicImmutableList<MagicManaActivation> cachedManaActivations;
+    private MagicImmutableList<MagicTrigger<?>> cachedTriggers;
+    private MagicImmutableList<EntersBattlefieldTrigger> etbTriggers;
     private Set<Map.Entry<MagicPermanent, MagicStatic>> appliedStatics;
     // statics of the card do not apply from this layer on, null if it has its abilities
     private MagicLayer abilitiesLostFrom;
@@ -108,10 +108,10 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
         cachedColorFlags = getCardDefinition().getColorFlags();
         cachedAbilityFlags = getCardDefinition().genAbilityFlags();
         cachedPowerToughness = getCardDefinition().genPowerToughness();
-        cachedActivations = new LinkedList<>();
-        cachedManaActivations = new LinkedList<>();
-        cachedTriggers = new LinkedList<>();
-        etbTriggers = new LinkedList<>();
+        cachedActivations = MagicImmutableList.empty();
+        cachedManaActivations = MagicImmutableList.empty();
+        cachedTriggers = MagicImmutableList.empty();
+        etbTriggers = MagicImmutableList.empty();
     }
 
     private MagicPermanent(final MagicCopyMap copyMap, final MagicPermanent sourcePermanent) {
@@ -146,10 +146,10 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
         cachedColorFlags = sourcePermanent.cachedColorFlags;
         cachedAbilityFlags = sourcePermanent.cachedAbilityFlags;
         cachedPowerToughness = sourcePermanent.cachedPowerToughness;
-        cachedActivations = new LinkedList<>(sourcePermanent.cachedActivations);
-        cachedManaActivations = new LinkedList<>(sourcePermanent.cachedManaActivations);
-        cachedTriggers = new LinkedList<>(sourcePermanent.cachedTriggers);
-        etbTriggers = new LinkedList<>(sourcePermanent.etbTriggers);
+        cachedActivations = sourcePermanent.cachedActivations;
+        cachedManaActivations = sourcePermanent.cachedManaActivations;
+        cachedTriggers = sourcePermanent.cachedTriggers;
+        etbTriggers = sourcePermanent.etbTriggers;
         abilitiesLostFrom = sourcePermanent.abilitiesLostFrom;
     }
 
@@ -342,11 +342,11 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
     }
 
     private void loseAllAbilities() {
-        cachedActivations.clear();
-        cachedManaActivations.clear();
-        cachedTriggers.clear();
+        cachedActivations = MagicImmutableList.empty();
+        cachedManaActivations = MagicImmutableList.empty();
+        cachedTriggers = MagicImmutableList.empty();
         cachedAbilityFlags.clear();
-        etbTriggers.clear();
+        etbTriggers = MagicImmutableList.empty();
     }
 
     public void addAbility(final MagicAbility ability, final Set<MagicAbility> flags) {
@@ -366,27 +366,27 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
     }
 
     public void addAbility(final MagicActivation<MagicPermanent> act) {
-        cachedActivations.add(act);
+        cachedActivations = cachedActivations.with(act);
     }
 
     public void addAbility(final MagicTrigger<?> trig) {
         if (trig instanceof EntersBattlefieldTrigger etbTrigger) {
-            etbTriggers.add(etbTrigger);
+            etbTriggers = etbTriggers.with(etbTrigger);
         } else {
-            cachedTriggers.add(trig);
+            cachedTriggers = cachedTriggers.with(trig);
         }
     }
 
     public void addAbility(final MagicManaActivation act) {
-        cachedManaActivations.add(act);
+        cachedManaActivations = cachedManaActivations.with(act);
     }
 
-    public Collection<MagicActivation<MagicPermanent>> getActivations() {
+    public MagicImmutableList<MagicActivation<MagicPermanent>> getActivations() {
         return cachedActivations;
     }
 
     @Override
-    public Collection<MagicManaActivation> getManaActivations() {
+    public MagicImmutableList<MagicManaActivation> getManaActivations() {
         return cachedManaActivations;
     }
 
@@ -394,11 +394,11 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
         return getCardDefinition().getStatics();
     }
 
-    public Collection<MagicTrigger<?>> getTriggers() {
+    public MagicImmutableList<MagicTrigger<?>> getTriggers() {
         return cachedTriggers;
     }
 
-    public Collection<EntersBattlefieldTrigger> getComeIntoPlayTriggers() {
+    public MagicImmutableList<EntersBattlefieldTrigger> getComeIntoPlayTriggers() {
         return etbTriggers;
     }
 
@@ -534,11 +534,10 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
                 cachedColorFlags = getCardDefinition().getColorFlags();
                 cachedAbilityFlags = getCardDefinition().genAbilityFlags();
                 cachedPowerToughness = getCardDefinition().genPowerToughness();
-                cachedActivations = new LinkedList<>(getCardDefinition().getActivations());
-                cachedActivations.addAll(cardDefinition.getMorphActivations());
-                cachedManaActivations = new LinkedList<>(getCardDefinition().getManaActivations());
-                cachedTriggers = new LinkedList<>(getCardDefinition().getTriggers());
-                etbTriggers = new LinkedList<>(getCardDefinition().getETBTriggers());
+                cachedActivations = getCardDefinition().getActivations().withAll(cardDefinition.getMorphActivations());
+                cachedManaActivations = getCardDefinition().getManaActivations();
+                cachedTriggers = getCardDefinition().getTriggers();
+                etbTriggers = getCardDefinition().getETBTriggers();
                 appliedStatics = new HashSet<>();
                 abilitiesLostFrom = null;
                 break;

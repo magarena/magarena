@@ -8,7 +8,6 @@ import java.awt.font.TextAttribute;
 import java.awt.image.ImageObserver;
 import java.text.AttributedString;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -20,6 +19,7 @@ import magic.data.TextImages;
 import magic.model.MagicAbility;
 import magic.model.MagicColor;
 import magic.model.MagicCounterType;
+import magic.model.MagicImmutableList;
 import magic.model.MagicManaCost;
 import magic.model.MagicManaType;
 import magic.model.MagicObject;
@@ -53,7 +53,7 @@ public class ImageDrawingUtils {
     public static int drawManaInfo(
         final Graphics g,
         final ImageObserver observer,
-        final Collection<MagicManaActivation> acts,
+        final MagicImmutableList<MagicManaActivation> acts,
         final boolean isSnow,
         int ax,
         final int ay

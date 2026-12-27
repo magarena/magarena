@@ -521,7 +521,7 @@ public class MagicCard
     }
 
     @Override
-    public Collection<MagicManaActivation> getManaActivations() {
+    public MagicImmutableList<MagicManaActivation> getManaActivations() {
         // Returning from CardDefinition - Cards technically don't, also no in-game changes
         return getCardDefinition().getManaActivations();
     }
