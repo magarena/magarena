@@ -66,7 +66,7 @@ public class MagicEvent implements MagicCopyable {
     private String generatedDescription;
     private final String sourceDescription;
     private final MagicCopyable ref;
-    private boolean isCost = false;
+    private final boolean isCost;
 
     private Object[] chosen;
     private MagicTarget chosenTarget;
@@ -97,6 +97,20 @@ public class MagicEvent implements MagicCopyable {
         final String description,
         final Predicate<MagicEvent> condition
     ) {
+        this(source,player,choice,targetPicker,ref,action,description,condition,false);
+    }
+
+    private MagicEvent(
+        final MagicSource source,
+        final MagicPlayer player,
+        final MagicChoice choice,
+        final MagicTargetPicker<?> targetPicker,
+        final MagicCopyable ref,
+        final MagicEventAction action,
+        final String description,
+        final Predicate<MagicEvent> condition,
+        final boolean isCost
+    ) {
         assert source != null : "source is null";
         assert player != null : "player is null";
         assert choice != null : "choice is null";
@@ -113,6 +127,7 @@ public class MagicEvent implements MagicCopyable {
         this.action=action;
         this.sourceDescription=description;
         this.condition=condition;
+        this.isCost=isCost;
     }
 
     public MagicEvent(
@@ -850,8 +865,10 @@ public class MagicEvent implements MagicCopyable {
         return generatedDescription;
     }
 
-    public final void setCost() {
-        isCost = true;
+    /** The same event as a cost, which has to be paid. If that is no longer possible then the play was not legal. */
+    public final MagicEvent asCost() {
+        return this == NONE || isCost ? this :
+            new MagicEvent(source, player, choice, targetPicker, ref, action, sourceDescription, condition, true);
     }
 
     public final boolean isCost() {

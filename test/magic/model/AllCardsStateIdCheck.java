@@ -781,8 +781,8 @@ public class AllCardsStateIdCheck {
         final List<MagicEvent> payable = getAll(costs).stream()
             .filter(AllCardsStateIdCheck::isPayable)
             .sorted(Comparator.comparing(MagicEvent::hasChoice))
+            .map(MagicEvent::asCost)
             .collect(Collectors.toList());
-        payable.forEach(MagicEvent::setCost);
         check(kind, name, use, payable, payable.size() == getAll(costs).size());
     }
 

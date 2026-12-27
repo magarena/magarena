@@ -871,13 +871,11 @@ public class MagicGame {
     }
 
     public void addNextCostEvent(final MagicEvent event) {
-        event.setCost();
-        doAction(new AddFirstEventAction(event));
+        doAction(new AddFirstEventAction(event.asCost()));
     }
 
     public void addCostEvent(final MagicEvent event) {
-        event.setCost();
-        doAction(new AddEventAction(event));
+        doAction(new AddEventAction(event.asCost()));
     }
 
     public void addEvent(final MagicEvent event) {

@@ -45,6 +45,7 @@ import magic.model.event.MagicPlayAbilityEvent;
 import magic.model.event.MagicRemoveCounterEvent;
 import magic.model.event.MagicRepeatedCostEvent;
 import magic.model.event.MagicSacrificeEvent;
+import magic.model.event.MagicSacrificePermanentEvent;
 import magic.model.event.MagicStackGetChoicesEvent;
 import magic.model.event.MagicTapEnchantedEvent;
 import magic.model.event.MagicTapEvent;
@@ -52,6 +53,7 @@ import magic.model.event.MagicUntapEvent;
 import magic.model.phase.MagicMainPhase;
 import magic.model.stack.MagicCardOnStack;
 import magic.model.stack.MagicItemOnStack;
+import magic.model.target.MagicTargetNone;
 import magic.test.TestGameBuilder;
 
 /** The AI plays on copies of the game, so a copy has to continue in the same way as the original. */
@@ -162,9 +164,14 @@ public class CopyTest {
             new MagicTapEvent(bears),
             new MagicUntapEvent(bears)
         );
-        for (final MagicEvent cost : costs) {
-            final String name = cost.getClass().getSimpleName() + " " + cost;
-            game.addCostEvent(cost);
+        for (final MagicEvent event : costs) {
+            final String name = event.getClass().getSimpleName() + " " + event;
+            game.addCostEvent(event);
+            assertFalse(name, event.isCost());
+            final MagicEvent cost = game.getEvents().getLast();
+            assertTrue(name, cost.isCost());
+            assertEquals(name, event.isSatisfied(), cost.isSatisfied());
+            assertEquals(name, event.getDescription(), cost.getDescription());
             MagicGame copied = game;
             for (int i = 0; i < 3; i++) {
                 copied = copy(copied);
@@ -177,6 +184,23 @@ public class CopyTest {
             }
             assertEquals(name, game.getStateId(), copied.getStateId());
         }
+    }
+
+    /** Such as when the creature to sacrifice was sacrificed for mana. */
+    @Test
+    public void onlyCostsHaveToBePaid() {
+        final MagicPermanent forest = TestGameBuilder.createPermanent(player, "Forest");
+        final MagicEvent sacrifice = new MagicSacrificePermanentEvent(forest, MagicTargetChoice.SACRIFICE_CREATURE);
+        final Object[] none = {MagicTargetNone.getInstance()};
+        game.addEvent(sacrifice);
+        final MagicGame effect = copy(game);
+        effect.executeNextEvent(none);
+        assertFalse(effect.isFinished());
+        game.getEvents().clear();
+        game.addCostEvent(sacrifice);
+        final MagicGame cost = copy(game);
+        cost.executeNextEvent(none);
+        assertTrue(cost.isFinished());
     }
 
     @Test
