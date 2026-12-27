@@ -79,6 +79,11 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         return false;
     }
 
+    /** Whether a later layer asks with MagicPermanent.applied which permanents this applied to, as recording it is slow. */
+    public boolean isRecorded() {
+        return false;
+    }
+
     public final boolean isUntilEOT() {
         return isUntilEOT;
     }

@@ -550,7 +550,9 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
                 }
                 for (final MagicPermanent perm : permanents) {
                     if (mstatic.accept(game, source, perm)) {
-                        perm.appliedStatic(source, mstatic);
+                        if (mstatic.isRecorded()) {
+                            perm.appliedStatic(source, mstatic);
+                        }
                         perm.apply(source, mstatic);
                     }
                 }
@@ -571,7 +573,7 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
                 cachedManaActivations = getCardDefinition().getManaActivations();
                 cachedTriggers = getCardDefinition().getTriggers();
                 etbTriggers = getCardDefinition().getETBTriggers();
-                appliedStatics = new HashSet<>();
+                appliedStatics = null;
                 abilitiesLostFrom = null;
                 break;
             case CDASubtype:
@@ -1568,12 +1570,19 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
         return isCreature() || hasSubType(MagicSubType.Vehicle) ? getPower() + "/" + getToughness() : "";
     }
 
-    public void appliedStatic(final MagicPermanent source, final MagicStatic mstatic) {
+    private void appliedStatic(final MagicPermanent source, final MagicStatic mstatic) {
+        if (appliedStatics == null) {
+            appliedStatics = new HashSet<>();
+        }
         appliedStatics.add(new SimpleImmutableEntry<>(source, mstatic));
     }
 
+    /** Whether the static, which has to be recorded, applied to this in an earlier layer of the current update. */
     public boolean applied(final MagicPermanent source, final MagicStatic mstatic) {
-        return appliedStatics.contains(new SimpleImmutableEntry<>(source, mstatic));
+        if (!mstatic.isRecorded()) {
+            throw new IllegalArgumentException("static of " + source + " is not recorded");
+        }
+        return appliedStatics != null && appliedStatics.contains(new SimpleImmutableEntry<>(source, mstatic));
     }
 
     public void clearStatics() {

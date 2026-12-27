@@ -1,5 +1,9 @@
 def T = new MagicStatic(MagicLayer.Type, NONCREATURE_ARTIFACT) {
     @Override
+    public boolean isRecorded() {
+        return true;
+    }
+    @Override
     public int getTypeFlags(final MagicPermanent permanent, final int flags) {
         return flags|MagicType.Artifact.getMask()|MagicType.Creature.getMask();
     }
