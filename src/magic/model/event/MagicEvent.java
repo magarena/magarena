@@ -686,9 +686,8 @@ public class MagicEvent implements MagicCopyable {
 
     public final boolean processTargetCardOnStack(final MagicGame game, final MagicCardOnStackAction effect) {
         final MagicTarget target = chosenTarget;
-        assert !(target instanceof MagicCard) : this + " has a card that is not on the stack as target";
-        if (target instanceof MagicCardOnStack cardOnStack) {
-            effect.doAction(cardOnStack);
+        if (target.isSpell()) {
+            effect.doAction((MagicCardOnStack)target);
             return true;
         } else {
             return false;
@@ -718,9 +717,8 @@ public class MagicEvent implements MagicCopyable {
 
     public final boolean processTargetCard(final MagicGame game, final MagicCardAction effect) {
         final MagicTarget target = chosenTarget;
-        assert !(target instanceof MagicCardOnStack) : this + " has a card on the stack as target";
-        if (target instanceof MagicCard card) {
-            effect.doAction(card);
+        if (target.isSpell()) {
+            effect.doAction((MagicCard)target);
             return true;
         } else {
             return false;
@@ -729,8 +727,7 @@ public class MagicEvent implements MagicCopyable {
 
     public final List<MagicCard> listTargetCard() {
         final MagicTarget target = chosenTarget;
-        assert !(target instanceof MagicCardOnStack) : this + " has a card on the stack as target";
-        return target instanceof MagicCard card ? Collections.singletonList(card) : Collections.emptyList();
+        return target.isSpell() ? Collections.singletonList((MagicCard)target) : Collections.emptyList();
     }
 
     public final boolean processTargetPlayer(final MagicGame game, final MagicPlayerAction effect) {
