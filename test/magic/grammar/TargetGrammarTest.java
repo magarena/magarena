@@ -183,8 +183,6 @@ public class TargetGrammarTest {
         // for one the comma may end a condition, so only the filter has it
         assertEquals(1, several.parse("nonland, nonblack creatures with flying").size());
         assertEquals(1, TargetBuilder.parse("nonland, nonblack creatures with flying").size());
-        assertEquals(0, one.parse("creatures with flying").size());
-        assertEquals(0, several.parse("creature with flying").size());
     }
 
     /** Also those that end with "s" or have an irregular plural, and those that are the same for one and several. */

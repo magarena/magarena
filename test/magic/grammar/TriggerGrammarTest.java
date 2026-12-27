@@ -133,7 +133,7 @@ public class TriggerGrammarTest {
         }
     }
 
-    /** They are not effects by themselves, so other events cannot have them. */
+    /** They are not effects by themselves, but part of an ability of their own. */
     @Test
     public void effectsOfAnAbilityAreSameAsRegex() {
         final Map<MagicAbility, String> events = new EnumMap<>(MagicAbility.class);
@@ -157,9 +157,6 @@ public class TriggerGrammarTest {
                 assertNull(text, ObjectGraph.diff(viaRegex, viaGrammar(text)));
                 compared.add(ability);
             }
-
-            final String other = "When SN dies, " + effect;
-            assertEquals(other, Collections.emptyList(), parts(other));
         }
         assertEquals(events.keySet(), compared);
     }

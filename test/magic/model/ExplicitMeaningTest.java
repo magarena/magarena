@@ -3,7 +3,11 @@ package magic.model;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Properties;
 
 import org.junit.Before;
 import org.junit.BeforeClass;
@@ -23,6 +27,7 @@ import magic.model.trigger.MagicTrigger;
 import magic.model.trigger.MagicTriggerType;
 import magic.model.trigger.OtherEntersBattlefieldTrigger;
 import magic.test.TestGameBuilder;
+import magic.utility.FileIO;
 
 /** Text that names what "other" or "it" is about, and that a card is not loaded if it has to but does not. */
 public class ExplicitMeaningTest {
@@ -150,109 +155,6 @@ public class ExplicitMeaningTest {
         assertFalse(before.hasAbility(MagicAbility.CannotAttack));
     }
 
-    @Test
-    public void refusesOtherIfCardIsNotOneOfThem() {
-        final String others = "is read as other than SN";
-        assertRefused("Enchantment", "Aura", "Other creatures you control get -1/-1.", others);
-        assertRefused("Enchantment", "Aura", "Enchanted creature gets +1/+1 for each other creature you control.", others);
-        assertRefused("Creature", "Treefolk", "Other Forests you control have indestructible.", others);
-        assertRefused("Land", "", "Whenever a Mountain enters the battlefield under your control, " +
-            "if you control five or more other Mountains, you gain 1 life.", others);
-        try {
-            CardProperty.LOAD_EFFECT.setProperty(
-                card("Instant", ""), "SN deals 3 damage to target creature.~Other creatures you control get +1/+1 until end of turn."
-            );
-            fail("is not refused");
-        } catch (final ScriptParseException ex) {
-            assertTrue(ex.getMessage(), ex.getMessage().contains(others));
-        }
-
-        assertLoaded("Creature", "Treefolk", "Other Treefolk and Forests you control have indestructible.");
-        assertLoaded("Creature", "Elf", "Other creatures you control get +1/+1.");
-        assertLoaded("Enchantment", "Aura", "Creatures you control other than enchanted creature get -1/-1.");
-        assertLoaded("Enchantment", "Aura", "Enchanted creature gets +2/+2 for each other enchantment on the battlefield.");
-        // is about what has the ability
-        assertLoaded("Enchantment", "Aura",
-            "Enchanted creature has \"Whenever SN attacks, other creatures you control get +1/+1 until end of turn.\"");
-    }
-
-    @Test
-    public void refusesToMoveDeadPermanentFromBattlefield() {
-        final String dead = "SN is not on the battlefield";
-        assertRefused("Creature", "Elf", "When SN dies, exile SN.", dead);
-        assertRefused("Creature", "Elf", "When SN dies, return SN to its owner's hand.", dead);
-        assertRefused("Creature", "Elf", "When SN dies, draw a card.~Exile SN.", dead);
-        assertLoaded("Creature", "Elf", "When SN dies, exile SN from the graveyard.");
-        assertLoaded("Creature", "Elf", "When SN enters the battlefield, exile SN.");
-        assertLoaded("Creature", "Elf", "Whenever another creature dies, exile SN.");
-    }
-
-    @Test
-    public void refusesToGiveStaticAbility() {
-        assertRefused("Creature", "Sliver", "All Slivers have \"SN gets +1/+1 as long as you control a Swamp.\"", "static ability");
-        assertLoaded("Creature", "Sliver", "All Slivers have \"{B}: Regenerate this permanent.\"");
-
-        final String bonus = "\"SN gets +1/+1 as long as you control a Swamp.\"";
-        for (final String effect : new String[]{
-            "target creature gains " + bonus + " until end of turn.",
-            "until end of turn, target creature gains " + bonus,
-            "target creature gets +1/+1 and gains " + bonus + " until end of turn.",
-            "SN becomes a 1/1 Elf creature with " + bonus + " until end of turn."
-        }) {
-            assertRefused("Creature", "Elf", "{T}: " + effect, "static ability");
-            assertLoaded("Creature", "Elf", "{T}: " + effect.replace(bonus, "\"{B}: Regenerate this permanent.\""));
-        }
-        // an emblem can have it
-        assertLoaded("Creature", "Elf", "{T}: You get an emblem with \"Creatures you control get +1/+1.\"");
-    }
-
-    @Test
-    public void refusesItIfEventIsAboutSomethingElse() {
-        final String self = "is read as SN";
-        assertRefused("Creature", "Dwarf", "Whenever a land with a mine counter on it becomes tapped, destroy it.", self);
-        assertRefused("Enchantment", "Aura", "When enchanted creature is turned face up, destroy it. It can't be regenerated.", self);
-        assertRefused("Creature", "Vampire", "Whenever you cast a Vampire creature spell, it gains bloodthirst 3.", self);
-        assertRefused("Enchantment", "", "Whenever a creature enters the battlefield under your control, " +
-            "that creature deals damage equal to its power to target creature or player.", self);
-
-        assertLoaded("Creature", "Dwarf", "Whenever a land with a mine counter on it becomes tapped, destroy that land.");
-        assertLoaded("Enchantment", "Aura", "When enchanted creature is turned face up, destroy that creature. It can't be regenerated.");
-        assertLoaded("Creature", "Elf", "When SN becomes blocked, it gets +1/+1 until end of turn.");
-        assertLoaded("Creature", "Elf", "At the beginning of your upkeep, sacrifice it.");
-    }
-
-    @Test
-    public void refusesReferenceThatTriggerDoesNotKnow() {
-        assertRefused("Creature", "Horror", "When SN leaves the battlefield, that player gains 3 life.", "RN has to be a player");
-        assertRefused("Enchantment", "", "Whenever you cast a noncreature spell, counter that spell.", "RN has to be a spell");
-        assertRefused("Creature", "Elf", "Whenever an opponent casts a spell, destroy that creature.", "RN has to be a permanent");
-
-        assertLoaded("Creature", "Elf", "Whenever an opponent casts a spell, that player loses 1 life.");
-        assertLoaded("Creature", "Elf", "Whenever another creature dies, that creature's controller loses 1 life.");
-        assertLoaded("Creature", "Elf", "Whenever SN deals combat damage to a player, that player discards a card.");
-        assertLoaded("Creature", "Elf", "Whenever SN deals combat damage to a creature, destroy that creature.");
-    }
-
-    @Test
-    public void refusesXThatTriggerDoesNotKnow() {
-        final String unknown = "X is not known";
-        assertRefused("Creature", "Insect", "When SN is turned face up, all creatures get -X/-X until end of turn.", unknown);
-        assertRefused("Creature", "Goblin", "When SN is turned face up, create X 1/1 red Goblin creature tokens.", unknown);
-        assertRefused("Creature", "Human", "Whenever you cast a spell that targets SN, you may pay {X}. If you do, put X +1/+1 counters on SN.", unknown);
-        assertRefused("Creature", "Devil", "When SN enters the battlefield, you may pay {X}. If you do, " +
-            "target creature gets +X/+0 until end of turn.", "not as this payment");
-
-        assertLoaded("Creature", "Elf", "When SN enters the battlefield, draw X cards.");
-        assertLoaded("Creature", "Elf", "Whenever SN attacks, you gain X life, where X is the number of creatures you control.");
-    }
-
-    @Test
-    public void refusesCountersOfCardInGivenAbility() {
-        assertRefused("Enchantment", "Aura", "Enchanted creature has \"{T}: This creature deals X damage to target creature, " +
-            "where X is the number of arrow counters on SN.\"", "counters on SN");
-        assertLoaded("Enchantment", "Aura", "Enchanted creature has \"Whenever this creature is dealt damage, put a +1/+1 counter on SN.\"");
-    }
-
     /** These were read as the card itself. */
     @Test
     public void actsOnWhatCausedTrigger() {
@@ -278,28 +180,54 @@ public class ExplicitMeaningTest {
         throw new AssertionError("no trigger");
     }
 
-    private static MagicCardDefinition card(final String type, final String subType) {
-        final MagicCardDefinition card = new MagicCardDefinition();
-        card.setName("Card");
-        card.setDistinctName("Card");
-        CardProperty.TYPE.setProperty(card, type);
-        if (!subType.isEmpty()) {
-            CardProperty.SUBTYPE.setProperty(card, subType);
+    /** The oracle text of these would be read as something else, so their scripts have to name what is meant. */
+    @Test
+    public void refusesOracleTextThatHasToBeExplicit() {
+        for (final String[] refused : new String[][]{
+            {"Bravado", "is read as other than SN"},
+            {"Vampirism", "is read as other than SN"},
+            {"Valakut, the Molten Pinnacle", "is read as other than SN"},
+            {"Shivan Phoenix", "SN is not on the battlefield"},
+            {"Launch", "SN is not on the battlefield"},
+            {"Dwindle", "is read as SN"},
+            {"Angelic Chorus", "is read as SN"},
+            {"Massacre Wurm", "RN has to be a player"},
+            {"Soul Scourge", "RN has to be a player"},
+            {"Diffusion Sliver", "RN has to be a spell"},
+            {"Nantuko Mentor", "has to be in a rider"},
+            {"Assembled Alphas", "has to be the target"},
+            {"Bane of the Living", "X is not known"},
+            {"Vigil for the Lost", "X is not known"},
+            {"Rise of the Hobgoblins", "not as this payment"},
+            {"Archery Training", "counters on SN"},
+            {"Sedge Sliver", "static ability"},
+            {"Veiled Serpent", "static ability"}
+        }) {
+            final List<String> reasons = getRefusals(refused[0]);
+            assertTrue(refused[0] + " " + reasons, reasons.stream().anyMatch(reason -> reason.contains(refused[1])));
         }
-        return card;
     }
 
-    private static void assertLoaded(final String type, final String subType, final String ability) {
-        CardProperty.LOAD_ABILITY.setProperty(card(type, subType), ability);
-    }
-
-    private static void assertRefused(final String type, final String subType, final String ability, final String reason) {
-        try {
-            assertLoaded(type, subType, ability);
-        } catch (final ScriptParseException ex) {
-            assertTrue(ex.getMessage(), ex.getMessage().contains(reason));
-            return;
+    /** Why the abilities in the oracle text of a card, which may not be in the game yet, are not loaded. */
+    private static List<String> getRefusals(final String name) {
+        final String file = CardDefinitions.getCanonicalName(name) + ".txt";
+        final File script = new File("release/Magarena/scripts", file);
+        final Properties properties = FileIO.toProp(script.exists() ? script : new File("release/Magarena/scripts_missing", file));
+        final List<String> reasons = new ArrayList<>();
+        for (final String line : properties.getProperty("oracle").split("\\\\n|\n")) {
+            final MagicCardDefinition card = new MagicCardDefinition();
+            card.setName(name);
+            card.setDistinctName(name);
+            CardProperty.TYPE.setProperty(card, properties.getProperty("type"));
+            if (properties.getProperty("subtype") != null) {
+                CardProperty.SUBTYPE.setProperty(card, properties.getProperty("subtype"));
+            }
+            try {
+                CardProperty.LOAD_ABILITY.setProperty(card, line.replaceAll("\\([^)]*\\)", "").replace(name, "SN").trim());
+            } catch (final ScriptParseException ex) {
+                reasons.add(ex.getMessage());
+            }
         }
-        fail("is not refused: " + ability);
+        return reasons;
     }
 }

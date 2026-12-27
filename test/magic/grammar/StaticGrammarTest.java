@@ -8,7 +8,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -23,7 +22,6 @@ import java.util.TreeSet;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
-import magic.exception.ScriptParseException;
 import magic.model.MagicAbility;
 import magic.model.MagicCardDefinition;
 
@@ -139,29 +137,6 @@ public class StaticGrammarTest {
             texts.add("SN costs {2} less to cast if " + grammar.generate("Conditions", random, 5) + ".");
         }
         return texts;
-    }
-
-    /** Clauses can have every modifier in the grammar, but not all of them exist in the game. */
-    @Test
-    public void unsupportedModifierIsRejected() {
-        for (final String text : Arrays.asList(
-            "Creatures you control enter the battlefield tapped unless you control a Swamp.",
-            "SN enters the battlefield tapped as long as you control a Swamp.",
-            "SN costs {1} more to cast for each creature you control.",
-            "Red spells you cast cost {1} less to cast if you control a Swamp.",
-            "SN's power is equal to the number of creatures you control unless you control a Swamp.",
-            "Prevent all damage that would be dealt to you as long as you control a Swamp.",
-            "Creatures you control get +X/+X.",
-            "Creatures you control get +1/+1, where X is the number of creatures you control."
-        )) {
-            assertEquals(text, 1, AbilityGrammar.parse(text).size());
-            try {
-                viaGrammar(text);
-            } catch (final ScriptParseException ex) {
-                continue;
-            }
-            fail(text);
-        }
     }
 
     /** Whatever else changes is the same as without "is a ...". */

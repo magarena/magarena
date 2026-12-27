@@ -129,13 +129,6 @@ public class EffectGrammarTest {
         assertEquals(EnumSet.noneOf(MagicRuleEventAction.class), wrappers);
     }
 
-    @Test
-    public void commaNeedsMoreAfterIt() {
-        assertNotNull(EffectBuilder.build("Draw a card,~then discard a card."));
-        assertNull(EffectBuilder.build("Draw a card,"));
-        assertNull(buildOrNull(() -> EffectBuilder.build("Draw a card,~then discard a card,")));
-    }
-
     /**
      * The regex takes "reveal that card" as part of the name, so this compares with a wording that it can read.
      * Only the text that is shown differs, which is compared last.

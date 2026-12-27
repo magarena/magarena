@@ -18,8 +18,7 @@ import magic.model.event.MagicRuleEventAction;
  * Finds out what "this creature", "that creature" and "that player" refer to, after the text is parsed.
  * <p>
  * "This" is always SN. "That" is either a target that is mentioned before it, or RN, which is what caused the trigger.
- * Only one target or RN can be of the kind that the text says, otherwise the script has to name it, as RN or in a rider as
- * "*that creature*". The result is what would be parsed if the text already had SN and RN.
+ * A target of the kind that the text says comes first. The result is what would be parsed if the text already had SN and RN.
  */
 final class ReferenceResolver {
 
@@ -54,10 +53,6 @@ final class ReferenceResolver {
     /** what RN can be, null if it is not known */
     private Set<Reference> known;
     private final Set<Reference> targeted = EnumSet.noneOf(Reference.class);
-    /** for which there is more than one target */
-    private final Set<Reference> targetedAgain = EnumSet.noneOf(Reference.class);
-    // "*that creature*" is parsed as a target, but is the one before it
-    private boolean isSameTarget;
     private final Map<ParseTree, Resolved> resolved = new IdentityHashMap<>();
     private final Map<ParseTree, List<ParseTree>> riders = new IdentityHashMap<>();
     // for the text that is visited
@@ -99,11 +94,7 @@ final class ReferenceResolver {
             known = EnumSet.noneOf(Reference.class);
         }
         if (isEffect && tree.getSymbol().equals("target")) {
-            for (final Reference target : targets) {
-                if (!targeted.add(target) && !isSameTarget) {
-                    targetedAgain.add(target);
-                }
-            }
+            targeted.addAll(targets);
         }
         final Set<Reference> inside = TARGETS.getOrDefault(tree.getSymbol(), targets);
         final ParseTree event = tree.child("event");
@@ -146,14 +137,6 @@ final class ReferenceResolver {
             }
             return Resolved.Trigger;
         }
-        if (known != null && known.contains(reference)) {
-            throw new ScriptParseException(
-                "\"" + tree.getText() + "\" can be the target or what caused the trigger, so it has to be RN or *" + tree.getText() + "*"
-            );
-        }
-        if (targetedAgain.contains(reference)) {
-            throw new ScriptParseException("\"" + tree.getText() + "\" can be more than one of the targets");
-        }
         return Resolved.Target;
     }
 
@@ -167,12 +150,10 @@ final class ReferenceResolver {
         for (int i = 0; i < trees.size(); i++) {
             final ParseTree rider = trees.get(i);
             replacements = new HashMap<>();
-            isSameTarget = MagicRuleEventAction.TARGET_REFERENCE.matcher(parts.get(i)).find();
             visit(rider, OTHER_TARGET, true);
             rebuilt.add(rebuild(rider, rider.getTokens().replace(replacements)));
             texts.add(replaceInPart(parts.get(i), rider));
         }
-        isSameTarget = false;
         replacements = outer;
         replacements.put(rest.getFrom(), new Tokens.Replacement(rest.getTo(), String.join(EffectBuilder.SEPARATOR, texts)));
         riders.put(effect, rebuilt);
