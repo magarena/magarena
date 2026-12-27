@@ -96,7 +96,7 @@ public class ConditionGrammarTest {
         final Set<MagicConditionParser> unusedRegex = EnumSet.allOf(MagicConditionParser.class);
         conditions.forEach(text -> unusedRegex.remove(regexRule(text)));
         GrammarTesting.assertGeneratedHaveOneParse(
-            ConditionGrammar.getGrammar(), "Clause", ConditionGrammar::parse, text -> unusedRegex.remove(regexRule(text))
+            ConditionGrammar.getGrammar(), "Clause", ConditionGrammar::parseUnresolved, text -> unusedRegex.remove(regexRule(text))
         );
         assertTrue("regex that the grammar does not cover: " + unusedRegex, unusedRegex.isEmpty());
     }
@@ -108,7 +108,7 @@ public class ConditionGrammarTest {
         final Map<String, String> different = new TreeMap<>();
         int compared = 0;
         for (int i = 0; i < 8000; i++) {
-            final String text = ConditionGrammar.getGrammar().generate("Clause", random);
+            final String text = GrammarTesting.rename(ConditionGrammar.getGrammar().generate("Clause", random));
             final List<?> viaRegex = viaRegex(text);
             // the grammar may accept more than the regex
             if (viaRegex == null || GrammarTesting.hasMisreadName(text)) {
@@ -184,7 +184,7 @@ public class ConditionGrammarTest {
     /** null if the regex does not support it */
     private static List<?> viaRegex(final String text) {
         // generated text is in lower case, and effects are given to the regex with "that player" renamed
-        final String cased = text.replaceFirst("^with ai ", "with AI ").replaceAll("\\bthat player\\b", "RN");
+        final String cased = text.replaceFirst("^with ai ", "with AI ").replaceAll("\\bthat (player|opponent)\\b", "RN");
         return GrammarTesting.<List<?>>buildOrNull(() -> RESTRICTION.matcher(cased).lookingAt() ?
             new ArrayList<>(RulesText.REGEX.restrictions(cased)) :
             new ArrayList<>(Arrays.asList(new RegexParser().composedCondition(cased)))

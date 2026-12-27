@@ -88,8 +88,8 @@ public class TriggerGrammarTest {
         final Map<String, String> different = new TreeMap<>();
         int compared = 0;
         for (int i = 0; i < 8000; i++) {
-            final String text = AbilityGrammar.getGrammar().generate("Trigger", random);
-            if (!GrammarTesting.isRenamed(text)) {
+            final String text = GrammarTesting.rename(AbilityGrammar.getGrammar().generate("Trigger", random));
+            if (GrammarTesting.isUnclear(AbilityGrammar.parseUnresolved(text))) {
                 continue;
             }
             final List<TriggerBuilder.Part> parts = parts(text);
@@ -148,7 +148,7 @@ public class TriggerGrammarTest {
         for (int i = 0; i < 200; i++) {
             final String effect = AbilityGrammar.getGrammar().generate(TriggerGrammar.ABILITY_EFFECT, random, 2);
             final MagicAbility ability = (MagicAbility)parser.parse(effect).get(0).getLabel();
-            final String text = events.get(ability) + effect;
+            final String text = GrammarTesting.rename(events.get(ability) + effect);
             assertEquals(text, ability, MagicAbility.getAbility(text));
             assertEquals(text, ability, parts(text).get(0).getAbility());
             final MagicAbilityList viaRegex = buildOrNull(() -> viaRegex(text));

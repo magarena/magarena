@@ -80,8 +80,8 @@ public class StatementGrammarTest {
         final Set<MagicAbility> compared = EnumSet.noneOf(MagicAbility.class);
         for (int i = 0; i < 4000; i++) {
             // some of the regex need the final period
-            final String text = AbilityGrammar.getGrammar().generate("Statement", random, 5)
-                .replace("sn can't be countered", "this spell can't be countered") + (i % 2 == 0 ? "" : ".");
+            final String text = GrammarTesting.rename(AbilityGrammar.getGrammar().generate("Statement", random, 5))
+                .replaceFirst("(?i)^sn can't be countered", "this spell can't be countered") + (i % 2 == 0 ? "" : ".");
             final MagicCardDefinition viaRegex = buildOrNull(() -> viaRegex(text));
             // the grammar may accept more than the regex
             if (viaRegex == null || GrammarTesting.hasMisreadName(text)) {

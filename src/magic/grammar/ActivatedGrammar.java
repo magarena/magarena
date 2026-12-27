@@ -38,8 +38,8 @@ final class ActivatedGrammar {
             "<OneMana>", "<OneMana> or <OneMana>", "<OneMana> , <OneMana> , or <OneMana>", "one mana of any color"
         );
         // mana abilities do not use the stack, so these happen together with paying the costs
-        g.labelled("SideEffect", MagicCostEvent.DamageYou, "sn deals <number:Number> damage to you");
-        g.labelled("SideEffect", MagicCostEvent.DoesntUntap, "sn doesn't untap during your next untap step");
-        g.labelled("SideEffect", MagicCostEvent.AddCounterSelf, "put <amount:An> " + CommonRules.COUNTER + " on sn");
+        g.labelled("SideEffect", MagicCostEvent.DamageYou, "<SN> deals <number:Number> damage to you");
+        g.labelled("SideEffect", MagicCostEvent.DoesntUntap, "<SN> doesn't untap during your next untap step");
+        g.labelled("SideEffect", MagicCostEvent.AddCounterSelf, "put <amount:An> " + CommonRules.COUNTER + " on <SN>");
     }
 }

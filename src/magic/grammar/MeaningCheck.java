@@ -3,10 +3,7 @@ package magic.grammar;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.EnumMap;
-import java.util.EnumSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -41,52 +38,6 @@ final class MeaningCheck {
         MagicRuleEventAction.ExilePermOrSpell, MagicRuleEventAction.ReturnPermOrSpell
     );
 
-    /** What RN can be. */
-    private enum Reference {
-        Player,
-        Permanent,
-        Spell,
-        PayedCost
-    }
-
-    /** What RN is for the triggers of an ability, not present if it is not known here. */
-    private static final Map<MagicAbility, Set<Reference>> KNOWN = new EnumMap<>(MagicAbility.class);
-    static {
-        known(EnumSet.of(Reference.Player),
-            MagicAbility.EachUpkeepEffect, MagicAbility.OppUpkeepEffect,
-            MagicAbility.EachDrawStepEffect, MagicAbility.YourDrawStepEffect, MagicAbility.OppDrawStepEffect,
-            MagicAbility.EndStepEffect,
-            MagicAbility.YouCastSpellEffect, MagicAbility.OpponentCastSpellEffect, MagicAbility.PlayerCastSpellEffect,
-            MagicAbility.WhenDrawCard, MagicAbility.WhenOppDrawCard, MagicAbility.WhenPlayerDrawCard,
-            MagicAbility.WheneverOpponentDiscard, MagicAbility.WheneverPlayerDiscard, MagicAbility.WheneverYouCycleOrDiscard
-        );
-        known(EnumSet.of(Reference.Permanent),
-            MagicAbility.OtherEntersEffect, MagicAbility.SelfOrAnotherEntersEffect,
-            MagicAbility.OtherYouControlEntersEffect, MagicAbility.SelfOrAnotherYouControlEntersEffect,
-            MagicAbility.OtherOppControlEntersEffect,
-            MagicAbility.LeavesEffect, MagicAbility.SelfOrAnotherLeavesEffect,
-            MagicAbility.OtherDiesEffect, MagicAbility.SelfOrAnotherDiesEffect,
-            MagicAbility.AnyAttacksEffect, MagicAbility.AnyAttacksAloneEffect, MagicAbility.AnyAttacksYouEffect,
-            MagicAbility.AnyAttacksNotBlockedEffect,
-            MagicAbility.CreatureBlocksEffect, MagicAbility.BlocksCreatureEffect,
-            MagicAbility.BecomesBlockedEffect, MagicAbility.BecomesBlockedByEffect,
-            MagicAbility.DamageToAny, MagicAbility.DamageToYou, MagicAbility.DealtDamage,
-            MagicAbility.AnyTappedEffect, MagicAbility.UntappedEffect, MagicAbility.WhenTargeted, MagicAbility.WhenOtherFaceUpEffect,
-            MagicAbility.YouSacrificeEffect, MagicAbility.PlayerSacrificeEffect
-        );
-        // depends on what is dealt damage
-        known(EnumSet.of(Reference.Player, Reference.Permanent), MagicAbility.DamageToTarget);
-        known(EnumSet.of(Reference.Spell), MagicAbility.WhenSNTargeted, MagicAbility.WhenYouTargeted);
-        known(EnumSet.of(Reference.PayedCost),
-            MagicAbility.EntersEffect, MagicAbility.EntersKickedEffect, MagicAbility.EntersSurgeEffect, MagicAbility.EntersSpectacleEffect
-        );
-        known(EnumSet.noneOf(Reference.class),
-            MagicAbility.YourUpkeepEffect, MagicAbility.YourEndStepEffect, MagicAbility.BeginCombatEffect, MagicAbility.EndCombatEffect,
-            MagicAbility.HeroicEffect, MagicAbility.BattalionEffect, MagicAbility.WhenGainLife, MagicAbility.CycleEffect,
-            MagicAbility.CycleOtherEffect, MagicAbility.Chapter, MagicAbility.YouCastSN
-        );
-    }
-
     /** The rules for who or what is affected, with what RN has to be. */
     private static final List<String> PLAYERS = Arrays.asList("<AffectedPlayers>", "<OnePlayers>");
     private static final List<String> PERMANENTS = Arrays.asList(
@@ -108,12 +59,6 @@ final class MeaningCheck {
 
     private MeaningCheck(final MagicCardDefinition aCard) {
         card = aCard;
-    }
-
-    private static void known(final Set<Reference> references, final MagicAbility... abilities) {
-        for (final MagicAbility ability : abilities) {
-            KNOWN.put(ability, references);
-        }
     }
 
     /** Throws ScriptParseException if the ability or effect can not mean on this card what it would be read as. */
@@ -223,7 +168,7 @@ final class MeaningCheck {
             checkIt(effect, false);
         }
         for (final TriggerBuilder.Part part : TriggerBuilder.parts(trigger)) {
-            final Set<Reference> known = KNOWN.get(part.getAbility());
+            final Set<Reference> known = TriggerReferences.get(part.getAbility());
             if (known != null) {
                 checkReferences(effect, known);
                 checkX(effect, known);
@@ -264,25 +209,16 @@ final class MeaningCheck {
         final Object label = tree.getLabel();
         if (label == EffectBuilder.Target.RN) {
             if (PLAYERS.contains(tree.getSymbol())) {
-                require(Reference.Player, known, tree);
+                TriggerReferences.require(Reference.Player, known, tree.getText());
             } else if (PERMANENTS.contains(tree.getSymbol())) {
-                require(Reference.Permanent, known, tree);
+                TriggerReferences.require(Reference.Permanent, known, tree.getText());
             } else if (SPELLS.contains(tree.getSymbol())) {
-                require(Reference.Spell, known, tree);
+                TriggerReferences.require(Reference.Spell, known, tree.getText());
             }
         } else if (label == MagicAmountFactory.RN_Power) {
-            require(Reference.Permanent, known, tree);
+            TriggerReferences.require(Reference.Permanent, known, tree.getText());
         }
         withRiders(tree).forEach(part -> checkReferences(part, known));
-    }
-
-    private static void require(final Reference reference, final Set<Reference> known, final ParseTree tree) {
-        if (!known.contains(reference)) {
-            throw new ScriptParseException(
-                "RN has to be a " + reference.name().toLowerCase() + " here, but for this trigger it is " +
-                (known.isEmpty() ? "nothing" : known.toString()) + " in \"" + tree.getText() + "\""
-            );
-        }
     }
 
     private static void checkX(final ParseTree effect, final Set<Reference> known) {

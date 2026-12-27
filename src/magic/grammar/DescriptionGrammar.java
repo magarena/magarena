@@ -80,9 +80,9 @@ final class DescriptionGrammar {
             "<size:SizeWord> <is:PermanentCores> <who:Control>"
         );
         g.labelled("DescribedPermanents", Quality.EITHER, "<is:PermanentCores> and/or <or:PermanentCores>");
-        g.labelled("QualifierOfSeveral", Quality.BLOCKING_SOURCE, "blocking sn");
+        g.labelled("QualifierOfSeveral", Quality.BLOCKING_SOURCE, "blocking <SN>");
         g.labelled("QualifierOfSeveral", Quality.BLOCKING_SOURCE, "blocking it");
-        g.labelled("QualifierOfSeveral", Quality.BLOCKED_BY_SOURCE, "blocked by sn");
+        g.labelled("QualifierOfSeveral", Quality.BLOCKED_BY_SOURCE, "blocked by <SN>");
         g.labelled("QualifierOfSeveral", Quality.YOU_OWN, "you own");
         g.labelled("SharedColor", Quality.SHARES_COLOR, "that each share a color with it");
     }
@@ -127,14 +127,12 @@ final class DescriptionGrammar {
         g.labelled("DescribedPermanent", Quality.EITHER, "<is:BarePermanent> or <An> <or:BarePermanent>");
         g.labelled("ToSacrifice", Quality.YOU_CONTROL, "to sacrifice");
         g.terminal("Tapping", CommonRules.words("tapped", "untapped"));
-        g.labelled("SourceItself", Quality.SOURCE, "sn");
+        g.labelled("SourceItself", Quality.SOURCE, "<SN>");
         g.labelled("SourceItself", Quality.SOURCE, "it");
-        g.labelled("SourceItself", Quality.SOURCE, "this creature");
-        g.labelled("SourceItself", Quality.SOURCE, "this permanent");
-        g.labelled("DescribedQualifier", Quality.BLOCKED_BY_SOURCE, "blocked by sn");
+        g.labelled("DescribedQualifier", Quality.BLOCKED_BY_SOURCE, "blocked by <SN>");
         g.labelled("DescribedQualifier", Quality.BLOCKED_BY_SOURCE, "blocked by it");
         g.labelled("DescribedQualifier", Quality.BLOCKING_OR_BLOCKED_BY_SOURCE, "blocking or blocked by it");
-        g.labelled("DescribedQualifier", Quality.MORE_POWER, "with power greater than sn's power");
+        g.labelled("DescribedQualifier", Quality.MORE_POWER, "with power greater than <SNs> power");
         g.labelled("DescribedQualifier", Quality.SHARES_COLOR, "that share a color with it");
         g.labelled("DescribedQualifier", Quality.EQUIPPED, "that is equipped");
         g.labelled("DescribedQualifier", Quality.ANOTHER_AURA, "with another aura attached to it");

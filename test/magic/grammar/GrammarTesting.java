@@ -89,6 +89,7 @@ final class GrammarTesting {
     private static final List<String> LOCATIONS = Arrays.asList(" from your graveyard", " from your library", " from your hand");
 
     private static final Pattern QUOTED = Pattern.compile("\"([^\"]+)\"");
+    private static final Pattern ABILITY_IN_QUOTES = Pattern.compile("\"[^\"]+\"|\u2018.*?\\.'");
 
     private GrammarTesting() {}
 
@@ -132,9 +133,32 @@ final class GrammarTesting {
         return text.matches("(?i).*\\bnamed [^.\"]* (or an?|blocking|defending|that player|target player|other than) .*");
     }
 
-    /** The grammar can generate "that creature" where it has to be RN. */
-    static boolean isRenamed(final String text) {
-        return MagicRuleEventAction.renameThisThat(text).equals(text);
+    /**
+     * With SN and RN for "this creature" and "that creature", as the regex only knows those. The grammar has {@link ReferenceResolver}.
+     * An ability in quotes is a text of its own, which is left out as nothing in front of it would be renamed.
+     */
+    static String rename(final String text) {
+        final List<String> abilities = new ArrayList<>();
+        final StringBuffer outside = new StringBuffer();
+        final Matcher ability = ABILITY_IN_QUOTES.matcher(text);
+        while (ability.find()) {
+            ability.appendReplacement(outside, "@" + abilities.size() + "@");
+            abilities.add(ability.group());
+        }
+        ability.appendTail(outside);
+        // there is no card with "that enchantment", which is not renamed
+        String renamed = MagicRuleEventAction.renameThisThat(
+            MagicAbility.renameThis(outside.toString().replace("that enchantment", "that permanent"))
+        );
+        for (int i = 0; i < abilities.size(); i++) {
+            renamed = renamed.replace("@" + i + "@", abilities.get(i));
+        }
+        return renamed;
+    }
+
+    /** True if the text is a sentence, but it is not clear what it refers to. The regex does not notice that. */
+    static boolean isUnclear(final List<ParseTree> trees) {
+        return trees.size() == 1 && buildOrNull(() -> ReferenceResolver.resolve(trees)) == null;
     }
 
     /** Every distinct ability of a card script, without those that are {@link OnlyInGrammar}. */
@@ -158,7 +182,7 @@ final class GrammarTesting {
         for (final String other : testedElsewhere) {
             parts.removeAll(AbilityGrammar.getGrammar().getReachable(other));
         }
-        assertGeneratedHaveOneParse(AbilityGrammar.getGrammar(), start, parts, AbilityGrammar::parseRenamed, text -> {});
+        assertGeneratedHaveOneParse(AbilityGrammar.getGrammar(), start, parts, AbilityGrammar::parseUnresolved, text -> {});
     }
 
     static void assertGeneratedHaveOneParse(

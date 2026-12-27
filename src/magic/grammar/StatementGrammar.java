@@ -25,11 +25,11 @@ final class StatementGrammar {
     }
 
     private static void casting(final Grammar g) {
-        statement(g, MagicAbility.CannotBeCountered, "sn can't be countered");
-        statement(g, MagicAbility.CastRestriction, "cast sn <restricted:Restricted>");
+        statement(g, MagicAbility.CannotBeCountered, "<SN> can't be countered");
+        statement(g, MagicAbility.CastRestriction, "cast <SN> <restricted:Restricted>");
         g.rule("Restricted", "<restrictions:Restrictions>");
         g.labelled("Restricted", ConditionBuilder.ARTIFICIAL_ONLY, "with ai <restrictions:Restrictions>");
-        statement(g, MagicAbility.AdditionalCost, "as an additional cost to cast sn , <cost:Cost>");
+        statement(g, MagicAbility.AdditionalCost, "as an additional cost to cast <SN> , <cost:Cost>");
 
         // not rules text, but how a script writes an ability of another kind that comes down to this
         g.terminal("CostName", Terminal.tail(s -> true, "Pay 2 life", "Pay 4R"));
@@ -41,33 +41,33 @@ final class StatementGrammar {
     }
 
     private static void entering(final Grammar g) {
-        statement(g, MagicAbility.EntersChooseOpponent, "as sn enters the battlefield , choose an opponent");
-        statement(g, MagicAbility.EntersChoosePlayer, "as sn enters the battlefield , choose a player");
-        statement(g, MagicAbility.EntersAsCopy, "you may have sn enter the battlefield as a copy of any <wordrun:Copied>");
+        statement(g, MagicAbility.EntersChooseOpponent, "as <SN> enters the battlefield , choose an opponent");
+        statement(g, MagicAbility.EntersChoosePlayer, "as <SN> enters the battlefield , choose a player");
+        statement(g, MagicAbility.EntersAsCopy, "you may have <SN> enter the battlefield as a copy of any <wordrun:Copied>");
         g.rule("Copied", "<BarePermanent> on the battlefield", "<EitherPermanent> <Control>", "<Card> in a graveyard");
         statement(g, MagicAbility.ShockLand,
-            "as sn enters the battlefield , you may <cost:Cost> . if you don't , sn enters the battlefield tapped"
+            "as <SN> enters the battlefield , you may <cost:Cost> . if you don't , <SN> enters the battlefield tapped"
         );
 
         statement(g, MagicAbility.LibraryInsteadOfGraveyard,
-            "if sn would be put into a graveyard from anywhere , reveal sn and shuffle it into its owner's library instead"
+            "if <SN> would be put into a graveyard from anywhere , reveal <SN> and shuffle it into its owner's library instead"
         );
         statement(g, MagicAbility.OpponentDiscardOntoBattlefield,
-            "if a spell or ability an opponent controls causes you to discard sn , " +
+            "if a spell or ability an opponent controls causes you to discard <SN> , " +
             "put it onto the battlefield instead of putting it into your graveyard"
         );
     }
 
     private static void others(final Grammar g) {
-        statement(g, MagicAbility.ChooseNotUntap, "you may choose not to untap sn during your untap step");
+        statement(g, MagicAbility.ChooseNotUntap, "you may choose not to untap <SN> during your untap step");
         statement(g, MagicAbility.CannotBeTheTargetOfNonGreen,
-            "sn can't be the target of nongreen spells or abilities from nongreen sources"
+            "<SN> can't be the target of nongreen spells or abilities from nongreen sources"
         );
         statement(g, MagicAbility.CannotBeTheTargetOfBlackOrRedOpponentSpell,
-            "sn can't be the target of black or red spells your opponents control"
+            "<SN> can't be the target of black or red spells your opponents control"
         );
-        statement(g, MagicAbility.ExertWhenAttack, "you may exert sn as it attacks");
+        statement(g, MagicAbility.ExertWhenAttack, "you may exert <SN> as it attacks");
         // the trigger is part of the choice, it cannot stand by itself, and its effect has a period of its own
-        g.labelled("WithTrigger", MagicAbility.ExertTrigger, "you may exert sn as it attacks . when you do , <effect:Effects>");
+        g.labelled("WithTrigger", MagicAbility.ExertTrigger, "you may exert <SN> as it attacks . when you do , <effect:Effects>");
     }
 }

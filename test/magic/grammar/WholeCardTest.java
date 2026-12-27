@@ -109,7 +109,7 @@ public class WholeCardTest {
         for (int i = 0; i < 5000; i++) {
             for (final String form : Arrays.asList("Trigger", "Sentence", "Activated", "Keywords", "Statement", "Ability")) {
                 final String text = AbilityGrammar.getGrammar().generate(form, random);
-                if (AbilityGrammar.parseRenamed(text).size() != 1) {
+                if (AbilityGrammar.parseUnresolved(text).size() != 1) {
                     failures.add(text);
                 }
             }

@@ -9,16 +9,46 @@ import java.util.Set;
 final class ParseTree implements GrammarMatch {
     private final String symbol;
     private final Production production;
+    private final Tokens tokens;
+    private final int from;
+    private final int to;
     private final String text;
     private final List<ParseTree> children;
     // parsed when they are needed, as their text is not that of a part of this
     private List<ParseTree> riders;
 
-    ParseTree(final String aSymbol, final Production aProduction, final String aText, final List<ParseTree> aChildren) {
+    ParseTree(
+        final String aSymbol, final Production aProduction, final Tokens aTokens, final int aFrom, final int aTo, final List<ParseTree> aChildren
+    ) {
         symbol = aSymbol;
         production = aProduction;
-        text = aText;
+        tokens = aTokens;
+        from = aFrom;
+        to = aTo;
+        text = tokens.text(from, to);
         children = aChildren;
+    }
+
+    /** The same part of a text of which some tokens are replaced. */
+    ParseTree with(final Tokens aTokens, final Object label, final List<ParseTree> aChildren, final List<ParseTree> aRiders) {
+        final Production labelled = label == getLabel() ? production : production.withLabel(label);
+        final ParseTree tree = new ParseTree(symbol, labelled, aTokens, from, to, aChildren);
+        tree.riders = aRiders;
+        return tree;
+    }
+
+    Tokens getTokens() {
+        return tokens;
+    }
+
+    /** the position of its first token */
+    int getFrom() {
+        return from;
+    }
+
+    /** the position after its last token */
+    int getTo() {
+        return to;
     }
 
     /** the name of the rule or terminal in angle brackets, or the word itself */

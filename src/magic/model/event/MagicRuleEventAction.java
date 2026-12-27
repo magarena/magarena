@@ -3655,7 +3655,7 @@ public enum MagicRuleEventAction {
         return RuleMatch.of(matcher);
     }
 
-    static final Pattern TARGET_REFERENCE = Pattern.compile("\\*([^*]+)\\*");
+    public static final Pattern TARGET_REFERENCE = Pattern.compile("\\*([^*]+)\\*");
 
     /** The effect of a part after the first, in which whatever is between asterisks is the target of the first part. */
     public static String getRider(final String part) {

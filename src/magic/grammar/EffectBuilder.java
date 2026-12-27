@@ -23,7 +23,7 @@ final class EffectBuilder {
     private static final EarleyParser CONTINUED = new EarleyParser(AbilityGrammar.getGrammar(), EffectGrammar.CONTINUED);
 
     /** between an effect and its riders */
-    private static final String SEPARATOR = "~";
+    static final String SEPARATOR = "~";
 
     /** captures that do not have a value of their own, but consist of others */
     private static final List<String> PARTS = Arrays.asList("what", "times", "into", "drained", "drawn");
@@ -41,25 +41,30 @@ final class EffectBuilder {
         }
     }
 
-    /** The text may still have "that creature" for RN. Throws ScriptParseException if there is no such effect. */
+    /** The effect may be that of a trigger. Throws ScriptParseException if there is no such effect. */
     static MagicSourceEvent buildOrThrow(final String text) {
-        return buildOrThrow(text, effect -> {});
+        return build(ReferenceResolver.resolve(matchOrThrow(text)));
     }
 
-    /** The check can throw an exception for what was parsed, before the effect is built. */
+    /** The effect of a spell. The check can throw an exception for what was parsed, before the effect is built. */
     static MagicSourceEvent buildOrThrow(final String text, final Consumer<ParseTree> check) {
-        final ParseTree effect = match(MagicRuleEventAction.renameThisThat(text), PARSER);
+        final ParseTree effect = ReferenceResolver.resolveWithoutTrigger(matchOrThrow(text));
+        check.accept(effect);
+        return build(effect);
+    }
+
+    private static ParseTree matchOrThrow(final String text) {
+        final ParseTree effect = match(text, PARSER);
         if (effect == null) {
             throw new ScriptParseException("unknown effect \"" + text + "\"");
         }
-        check.accept(effect);
-        return build(effect);
+        return effect;
     }
 
     /** Returns null if the grammar does not cover the text, and throws ScriptParseException if it is ambiguous. */
     static MagicSourceEvent build(final String text) {
         final ParseTree effect = match(text, PARSER);
-        return effect == null ? null : build(effect);
+        return effect == null ? null : build(ReferenceResolver.resolve(effect));
     }
 
     /** Throws ScriptParseException if there is no such rider. */
@@ -74,7 +79,7 @@ final class EffectBuilder {
         return build(effect.child("first"), parts.toArray(new String[0]), riders);
     }
 
-    private static List<String> riders(final ParseTree effect) {
+    static List<String> riders(final ParseTree effect) {
         final String riders = effect.capture("riders");
         return riders == null ? Collections.emptyList() : Arrays.asList(riders.split(SEPARATOR));
     }

@@ -30,7 +30,7 @@ final class StaticGrammar {
         g.labelled("Sentence", StaticBuilder.Modifier.If, "if <condition:Conditions> , <clause:Clause>");
         g.labelled("Sentence", StaticBuilder.Modifier.ForEach, "<clause:Clause> for each <amount:Counted>");
         g.labelled("Sentence", StaticBuilder.Modifier.WhereX, "<clause:Clause> , where x is <amount:Amounts>");
-        g.labelled("Sentence", StaticBuilder.Modifier.Paired, "as long as sn is paired with another creature , <Pair> <effect:Change>");
+        g.labelled("Sentence", StaticBuilder.Modifier.Paired, "as long as <SN> is paired with another creature , <Pair> <effect:Change>");
         g.rule("Pair", "both creatures", "each of those creatures");
 
         affected(g);
@@ -43,7 +43,7 @@ final class StaticGrammar {
     }
 
     private static void entering(final Grammar g) {
-        g.rule("Itself", "sn");
+        g.rule("Itself", "<SN>");
         for (final String enters : new String[]{"<affected:Itself> enters", "<affected:Group> <Enter>"}) {
             g.labelled("Clause", StaticBuilder.Clause.EntersTapped, enters + " the battlefield tapped");
             for (final String with : CommonRules.counters(enters + " the battlefield with", "AmountOrX", CommonRules.COUNTER, "on it")) {
@@ -57,7 +57,7 @@ final class StaticGrammar {
         g.terminal("CostOrCosts", CommonRules.words("cost", "costs"));
         g.labelled("Clause", StaticBuilder.Clause.CostsLess, "<spells:SpellsWithCost> <CostOrCosts> <manacost:Mana> less to cast");
         g.labelled("Clause", StaticBuilder.Clause.CostsMore, "<spells:SpellsWithCost> <CostOrCosts> <manacost:Mana> more to cast");
-        g.labelled("SpellsWithCost", StaticBuilder.Caster.Self, "sn");
+        g.labelled("SpellsWithCost", StaticBuilder.Caster.Self, "<SN>");
         g.labelled("SpellsWithCost", StaticBuilder.Caster.You, "<wordrun:Spells> you cast");
         g.labelled("SpellsWithCost", StaticBuilder.Caster.You, "<wordrun:SpellsCore> you cast <has:QualifierOfCard>");
         g.labelled("SpellsWithCost", StaticBuilder.Caster.Anyone, "<wordrun:Spells>");
@@ -65,7 +65,7 @@ final class StaticGrammar {
         g.rule("Spells", "<SpellsCore>", "<SpellsCore> <QualifierOfCard>");
         g.rule("SpellsCore", "spells", "<AdjectivesOfCards> spells");
 
-        g.labelled("Clause", StaticBuilder.Clause.HasAlternativeCost, "you may <costs:OneOrTwoCosts> rather than pay sn's mana cost");
+        g.labelled("Clause", StaticBuilder.Clause.HasAlternativeCost, "you may <costs:OneOrTwoCosts> rather than pay <SNs> mana cost");
         g.rule("OneOrTwoCosts", "<last:Cost>", "<costs:OneCost> and <last:Cost>");
         g.rule("OneCost", "<last:Cost>");
     }
@@ -75,9 +75,9 @@ final class StaticGrammar {
         g.labelled("Clause", StaticBuilder.Clause.HasCharacteristic,
             "<characteristic:OwnPT> equal to <number:Number> plus <any:Amounts>"
         );
-        g.labelled("OwnPT", MagicAbility.CDAPT, "sn's power and toughness are each");
-        g.labelled("OwnPT", MagicAbility.CDAPower, "sn's power is");
-        g.labelled("OwnPT", MagicAbility.CDAToughness, "sn's toughness is");
+        g.labelled("OwnPT", MagicAbility.CDAPT, "<SNs> power and toughness are each");
+        g.labelled("OwnPT", MagicAbility.CDAPower, "<SNs> power is");
+        g.labelled("OwnPT", MagicAbility.CDAToughness, "<SNs> toughness is");
     }
 
     private static void damage(final Grammar g) {
@@ -87,7 +87,7 @@ final class StaticGrammar {
         g.labelled("Damage", MagicAbility.PreventDamageDealtTo, "damage");
         g.labelled("Damage", MagicAbility.PreventCombatDamageDealtTo, "combat damage");
         g.labelled("Damage", MagicAbility.PreventNonCombatDamageDealtTo, "noncombat damage");
-        g.rule("Protected", "you", "sn", "<Attached>", "<Group>");
+        g.rule("Protected", "you", "<SN>", "<Attached>", "<Group>");
     }
 
     private static void others(final Grammar g) {
@@ -97,7 +97,7 @@ final class StaticGrammar {
     }
 
     private static void affected(final Grammar g) {
-        g.rule("Affected", "sn", "it", "<Attached>", "<Group>");
+        g.rule("Affected", "<SN>", "it", "<Attached>", "<Group>");
 
         g.rule("Group", "<SeveralInGroup>", "<EachInGroup>");
         g.rule("SeveralInGroup", "<SomeOfGroup>", "all <SomeOfGroup>", "other <SomeOfGroup>", "<SomeOfGroup> other than <Excepted>");
@@ -112,9 +112,9 @@ final class StaticGrammar {
         g.labelled("GroupNouns", Quality.EITHER, "<is:PermanentCores> and <or:PermanentCores>");
         g.rule("GroupQualifier", "<is:PermanentQualifiers>");
         g.labelled("GroupQualifier", Quality.POWER_OR_TOUGHNESS, "with power or toughness <number:Number> <bound:Bound>");
-        g.labelled("GroupQualifier", Quality.LESS_POWER, "with power less than sn's power");
-        g.labelled("GroupQualifier", Quality.MORE_POWER, "with power greater than sn's power");
-        g.labelled("GroupQualifier", Quality.BLOCKING_OR_BLOCKED_BY_SOURCE, "blocking or blocked by sn");
+        g.labelled("GroupQualifier", Quality.LESS_POWER, "with power less than <SNs> power");
+        g.labelled("GroupQualifier", Quality.MORE_POWER, "with power greater than <SNs> power");
+        g.labelled("GroupQualifier", Quality.BLOCKING_OR_BLOCKED_BY_SOURCE, "blocking or blocked by <SN>");
         g.rule("EachOfGroup", "<Permanent>", "<EitherPermanent> <ThatIs>", "<EitherPermanent> <Control> <ThatIs>");
         g.rule("ThatIs",
             "that's <An> <SubType>",
@@ -251,7 +251,7 @@ final class StaticGrammar {
         g.labelled("CombatLimitation", MagicAbility.CannotBlockWithoutFlying, "can block only creatures with flying");
         g.labelled("CombatLimitation", MagicAbility.CanAttackWithDefender, "can attack as though <ItOrThey> didn't have defender");
         g.labelled("CombatLimitation", MagicAbility.CanBlockShadow, "can block creatures with shadow as though they didn't have shadow");
-        g.labelled("CombatLimitation", MagicAbility.CanBlockShadow, "can block creatures with shadow as though sn had shadow");
+        g.labelled("CombatLimitation", MagicAbility.CanBlockShadow, "can block creatures with shadow as though <SN> had shadow");
         g.labelled("CombatLimitation", MagicAbility.AttacksEachTurnIfAble, "attack each combat if able");
         g.labelled("CombatLimitation", MagicAbility.AttacksEachTurnIfAble, "attacks each combat if able");
         g.labelled("CombatLimitation", MagicAbility.CantActivateAbilities, "can't activate abilities");

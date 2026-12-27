@@ -92,7 +92,8 @@ public class StaticGrammarTest {
         final Map<String, String> different = new TreeMap<>();
         final Set<MagicAbility> rules = EnumSet.noneOf(MagicAbility.class);
         int compared = 0;
-        for (final String text : generate(random)) {
+        for (final String generated : generate(random)) {
+            final String text = GrammarTesting.rename(generated);
             final MagicCardDefinition viaRegex = buildOrNull(() -> viaRegex(text));
             // the grammar may accept more than the regex, which has no "[condition] and [condition]" here
             if (viaRegex == null || hasTwoConditions(text) || isMisreadByRegex(text) || GrammarTesting.hasMisreadName(text)) {

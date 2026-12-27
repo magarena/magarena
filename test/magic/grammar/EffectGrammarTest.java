@@ -105,13 +105,13 @@ public class EffectGrammarTest {
             }
         }
         for (final String sentence : generated) {
-            final String text = MagicRuleEventAction.renameThisThat(sentence
+            final String text = GrammarTesting.rename(sentence
                 .replace("\u2014(1)", " \u2014 (1)")
                 // the regex for choices ignores case, but the names of the arguments in it are only found in capitals
                 .replaceAll("\\bsn\\b", "SN").replaceAll("\\brn\\b", "RN").replaceAll("\\bpn\\b", "PN"));
             final MagicSourceEvent viaRegex = buildOrNull(() -> RulesText.REGEX.effect(text));
             // the grammar may accept more than the regex
-            if (viaRegex == null || isMisreadByRegex(text) || GrammarTesting.hasMisreadName(text)) {
+            if (viaRegex == null || isMisreadByRegex(text) || GrammarTesting.hasMisreadName(text) || GrammarTesting.isUnclear(EffectBuilder.parse(text))) {
                 continue;
             }
             compared++;

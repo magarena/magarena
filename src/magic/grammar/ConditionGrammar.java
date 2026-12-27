@@ -5,7 +5,6 @@ import java.util.List;
 
 import magic.exception.ScriptParseException;
 import magic.model.condition.MagicCondition;
-import magic.model.event.MagicRuleEventAction;
 
 /**
  * Grammar for conditions, such as "you control a creature", and for restrictions on
@@ -39,7 +38,12 @@ public final class ConditionGrammar {
     }
 
     static List<ParseTree> parse(final String text) {
-        return PARSER.parse(MagicRuleEventAction.renameThisThat(text));
+        return ReferenceResolver.resolve(parseUnresolved(text));
+    }
+
+    /** Without finding out what "that player" refers to. */
+    static List<ParseTree> parseUnresolved(final String text) {
+        return PARSER.parse(text);
     }
 
     static Grammar getGrammar() {
@@ -99,7 +103,7 @@ public final class ConditionGrammar {
         g.labelled("YouControl", ConditionBuilder.Kind.YouControlAtLeast, "you control <amount:Amount> or more <wordrun:SomePermanents>");
         g.labelled("YouControl", ConditionBuilder.Kind.YouControlAtLeast, "you control at least <amount:Amount> <wordrun:SomePermanents>");
         g.labelled("YouControl", ConditionBuilder.Kind.YouControlAtLeastBesidesThat,
-            "you control <amount:Amount> or more <wordrun:BarePermanents> other than rn"
+            "you control <amount:Amount> or more <wordrun:BarePermanents> other than <ThatPermanent>"
         );
         g.labelled("YouControl", ConditionBuilder.Kind.YouControlAtMost, "you control <amount:Amount> or fewer <wordrun:SomePermanents>");
         g.labelled("YouControl", ConditionBuilder.Kind.YouControlNone, "you control no <wordrun:SomePermanents>");
@@ -122,7 +126,7 @@ public final class ConditionGrammar {
         condition(g, MagicCondition.OPP_MORE_CREATURES, "an opponent controls more creatures than you");
         condition(g, MagicCondition.FORMIDABLE, "creatures you control have total power 8 or greater");
         condition(g, MagicCondition.CONTROL_SINCE_LAST_TURN,
-            "you've controlled sn continuously since the beginning of your most recent turn"
+            "you've controlled <SN> continuously since the beginning of your most recent turn"
         );
     }
 
@@ -146,11 +150,11 @@ public final class ConditionGrammar {
 
         condition(g, ConditionBuilder.Kind.YourHandAtLeast, "you have <amount:Amount> or more cards in hand");
         condition(g, ConditionBuilder.Kind.YourHandAtMost, "you have <amount:Amount> or fewer cards in hand");
-        condition(g, ConditionBuilder.Kind.ThatHandAtLeast, "rn has <amount:Amount> or more cards in hand");
-        condition(g, ConditionBuilder.Kind.ThatHandAtMost, "rn has <amount:Amount> or fewer cards in hand");
+        condition(g, ConditionBuilder.Kind.ThatHandAtLeast, "<ThatPlayer> has <amount:Amount> or more cards in hand");
+        condition(g, ConditionBuilder.Kind.ThatHandAtMost, "<ThatPlayer> has <amount:Amount> or fewer cards in hand");
         condition(g, MagicCondition.EXACTLY_SEVEN_CARDS_IN_HAND_CONDITION, "you have exactly seven cards in hand");
         condition(g, MagicCondition.HELLBENT, "you have no cards in hand");
-        condition(g, MagicCondition.THAT_HELLBENT, "rn has no cards in hand");
+        condition(g, MagicCondition.THAT_HELLBENT, "<ThatPlayer> has no cards in hand");
         condition(g, MagicCondition.OPPONENT_HELLBENT, "an opponent has no cards in hand");
         condition(g, MagicCondition.ANY_HELLBENT, "a player has no cards in hand");
         condition(g, MagicCondition.MOST_CARDS_IN_HAND_CONDITION, "you have more cards in hand than each opponent");
@@ -159,8 +163,8 @@ public final class ConditionGrammar {
     }
 
     private static void self(final Grammar g) {
-        g.rule("Self", "sn", "it");
-        g.rule("SelfIs", "sn is", "it's");
+        g.rule("Self", "<SN>", "it");
+        g.rule("SelfIs", "<SN> is", "it's");
         condition(g, ConditionBuilder.Kind.SelfIs, "<SelfIs> <An> <wordrun:SomePermanent>");
         condition(g, MagicCondition.IS_NOT_ENCHANTMENT, "<SelfIs> not an enchantment");
         condition(g, MagicCondition.IS_EQUIPPED, "<SelfIs> equipped");
@@ -172,24 +176,24 @@ public final class ConditionGrammar {
         condition(g, MagicCondition.IS_BLOCKED_CONDITION, "<SelfIs> blocked");
         condition(g, MagicCondition.IS_ATTACKING_CONDITION, "<SelfIs> attacking");
         condition(g, MagicCondition.IS_ATTACKING_ALONE_CONDITION, "<SelfIs> attacking alone");
-        condition(g, MagicCondition.HAS_EQUIPPED_CREATURE, "sn is being equipped");
-        condition(g, MagicCondition.EMINENCE, "sn is in the command zone or on the battlefield");
-        condition(g, MagicCondition.WAS_KICKED, "sn was kicked", "sn's surge cost was paid");
+        condition(g, MagicCondition.HAS_EQUIPPED_CREATURE, "<SN> is being equipped");
+        condition(g, MagicCondition.EMINENCE, "<SN> is in the command zone or on the battlefield");
+        condition(g, MagicCondition.WAS_KICKED, "<SN> was kicked", "<SNs> surge cost was paid");
         condition(g, MagicCondition.CAST_FROM_HAND, "you cast it from your hand");
-        condition(g, MagicCondition.ADDENDUM, "you cast sn during your main phase");
+        condition(g, MagicCondition.ADDENDUM, "you cast <SN> during your main phase");
         condition(g, ConditionBuilder.Kind.HasKeyword, "<Self> has <keyword:Keyword>");
 
         condition(g, ConditionBuilder.Kind.CountersAtLeast, CommonRules.countersAtLeast("<Self> has", "on <Pronoun>"));
-        condition(g, ConditionBuilder.Kind.CountersAtLeast, "there are <amount:Amount> or more " + CommonRules.COUNTERS + " on sn");
+        condition(g, ConditionBuilder.Kind.CountersAtLeast, "there are <amount:Amount> or more " + CommonRules.COUNTERS + " on <SN>");
         condition(g, ConditionBuilder.Kind.CountersAtMost, "<Self> has <amount:Amount> or fewer " + CommonRules.COUNTERS + " on <Pronoun>");
         condition(g, ConditionBuilder.Kind.CountersEqual,
-            "there is exactly <amount:Amount> " + CommonRules.COUNTER + " on sn",
-            "there are exactly <amount:Amount> " + CommonRules.COUNTERS + " on sn"
+            "there is exactly <amount:Amount> " + CommonRules.COUNTER + " on <SN>",
+            "there are exactly <amount:Amount> " + CommonRules.COUNTERS + " on <SN>"
         );
         condition(g, ConditionBuilder.Kind.NoCounters,
             "<Self> has no " + CommonRules.COUNTERS + " on <Pronoun>",
             "<Self> had no " + CommonRules.COUNTERS + " on <Pronoun>",
-            "there are no " + CommonRules.COUNTERS + " on sn"
+            "there are no " + CommonRules.COUNTERS + " on <SN>"
         );
     }
 

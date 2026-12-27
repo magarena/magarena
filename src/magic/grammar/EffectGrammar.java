@@ -14,7 +14,7 @@ import magic.model.event.MagicRuleEventAction;
  * <p>
  * It is part of the abilities in {@link AbilityGrammar}, but also stands by itself on instants and sorceries.
  * <p>
- * The text is that of MagicRuleEventAction.renameThisThat, in which RN stands for "that creature" or "that player".
+ * It can refer to something as "that creature" or "that player", see {@link ReferenceResolver}.
  */
 final class EffectGrammar {
 
@@ -34,7 +34,7 @@ final class EffectGrammar {
         g.rule("UnendedEffect", "<action:Effect>");
         g.rule("Penalty", "<effect:UnendedEffect>");
         g.labelled("Penalty", MagicRuleEventAction.OptionalEffect, "you may <effect:UnendedEffect>");
-        g.rule("Payer", "rn", "rn's controller", "he or she");
+        g.rule("Payer", "<ThatPayer>", "<ThatThings> controller", "he or she");
         // another player is asked, so not together with a condition, a rider or as a mode
         for (final String end : new String[]{"", " ."}) {
             g.labelled("UnlessPaid", MagicRuleEventAction.UnlessTheyPay, "<wordrun:Penalty> unless <payer:Payer> pays <manacost:Mana>" + end);
@@ -217,8 +217,8 @@ final class EffectGrammar {
     }
 
     private static void sacrifice(final Grammar g) {
-        effect(g, MagicRuleEventAction.SacrificeSelf, "sacrifice sn");
-        effect(g, MagicRuleEventAction.SacrificeSelf, "its controller sacrifices sn");
+        effect(g, MagicRuleEventAction.SacrificeSelf, "sacrifice <SN>");
+        effect(g, MagicRuleEventAction.SacrificeSelf, "its controller sacrifices <SN>");
         effect(g, MagicRuleEventAction.SacrificeChosen, "sacrifice <what:OnlyIt>");
         g.rule("OnlyIt", "<wordrun:JustIt>");
         g.rule("JustIt", "it");
@@ -332,7 +332,7 @@ final class EffectGrammar {
         effect(g, MagicRuleEventAction.BecomesMonarch, "you become the monarch");
         effect(g, MagicRuleEventAction.Surveil1, "surveil 1");
         effect(g, MagicRuleEventAction.Surveil1, "pn surveil 1");
-        effect(g, MagicRuleEventAction.Explore, "sn explores");
+        effect(g, MagicRuleEventAction.Explore, "<SN> explores");
         effect(g, MagicRuleEventAction.Monstrosity, "monstrosity <amount:AmountOrX>");
         effect(g, MagicRuleEventAction.Adapt, "adapt <number:Number>");
         effect(g, MagicRuleEventAction.Ascend, "ascend");
@@ -352,7 +352,7 @@ final class EffectGrammar {
         effect(g, MagicRuleEventAction.Regenerate, "regenerate <permanents:AffectedPermanents>");
         effect(g, MagicRuleEventAction.TapOrUntapChosen, "tap or untap <choice:TargetPermanent>");
 
-        for (final String it : new String[]{"and it", ". it", ". rn", ". those creatures", ". that <Thing>"}) {
+        for (final String it : new String[]{"and it", ". it", ". those creatures", ". <SameThing>"}) {
             effect(g, MagicRuleEventAction.TapParalyze,
                 "tap <permanents:AffectedPermanents> " + it + " <DoesNot> untap during <ControllersNextUntapStep>"
             );
@@ -367,17 +367,17 @@ final class EffectGrammar {
 
         effect(g, MagicRuleEventAction.Paralyze, "<permanents:AffectedPermanents> doesn't untap during its controller's next untap step");
         effect(g, MagicRuleEventAction.Exert, "<permanents:AffectedPermanents> <DoesNot> untap during your next untap step");
-        for (final String it : new String[]{"it", "that <Thing>"}) {
+        for (final String it : new String[]{"it", "<SameThing>"}) {
             effect(g, MagicRuleEventAction.TapRemains,
                 "tap <permanents:AffectedPermanents> . " + it
-                    + " doesn't untap during its controller's untap step for as long as sn remains tapped"
+                    + " doesn't untap during its controller's untap step for as long as <SN> remains tapped"
             );
         }
     }
 
     private static void leaveBattlefield(final Grammar g) {
         effect(g, MagicRuleEventAction.Bounce, "return <permanents:OtherPermanents> to <Hand>");
-        effect(g, MagicRuleEventAction.ReturnPermOrSpell, "return sn to its owner's hand");
+        effect(g, MagicRuleEventAction.ReturnPermOrSpell, "return <SN> to its owner's hand");
         g.rule("Hand", "<Owner> hand", "their owners' hands", "your hand");
         g.rule("Owner", "its owner's", "their owner's");
         g.rule("Owners", "<Owner>", "their owners'");
@@ -387,16 +387,16 @@ final class EffectGrammar {
         }
         g.rule("OwnersLibrary", "<ItsOwners> library", "their owners' libraries");
 
-        effect(g, MagicRuleEventAction.ExilePermOrSpell, "exile sn");
+        effect(g, MagicRuleEventAction.ExilePermOrSpell, "exile <SN>");
         effect(g, MagicRuleEventAction.ExilePermanents, "exile <permanents:OtherPermanents>");
-        effect(g, MagicRuleEventAction.ExilePermanentsUntilLeaves, "exile <permanents:OtherPermanents> until sn leaves the battlefield");
+        effect(g, MagicRuleEventAction.ExilePermanentsUntilLeaves, "exile <permanents:OtherPermanents> until <SN> leaves the battlefield");
         for (final String then : new String[]{" . ", " . if you do , "}) {
             effect(g, MagicRuleEventAction.FlickerEndStep,
                 "exile <permanents:AffectedPermanents>" + then
                     + "return <ExiledBefore> to the battlefield under <Owners> control <AtNextEndStep>"
             );
         }
-        g.rule("ExiledBefore", "that card", "those cards", "the exiled card", "the exiled cards", "it", "sn");
+        g.rule("ExiledBefore", "that card", "those cards", "the exiled card", "the exiled cards", "it", "<SN>");
 
         effect(g, MagicRuleEventAction.FlickerOwner,
             "exile <permanents:AffectedPermanents> , then return <ItOrThatCard> to the battlefield under its owner's control"
@@ -407,7 +407,7 @@ final class EffectGrammar {
         effect(g, MagicRuleEventAction.FlickerYour,
             "exile <permanents:AffectedPermanents> , then return <ItOrThatCard> to the battlefield under your control"
         );
-        effect(g, MagicRuleEventAction.ExileSpellWithTimeCounters, "exile sn with three time counters on it");
+        effect(g, MagicRuleEventAction.ExileSpellWithTimeCounters, "exile <SN> with three time counters on it");
 
         effect(g, MagicRuleEventAction.BounceEndOfCombat, "return <permanents:AffectedPermanents> to <Hand> <AtEndOfCombat>");
         effect(g, MagicRuleEventAction.BounceEndOfTurn, "return <permanents:AffectedPermanents> to <Hand> <AtNextEndStep>");
@@ -415,8 +415,8 @@ final class EffectGrammar {
             effect(g, MagicRuleEventAction.BounceLibBottom, "put " + permanents + " on the bottom of <OwnersLibrary>");
             effect(g, MagicRuleEventAction.BounceLibBottom, "put " + permanents + " on the bottom of your library");
         }
-        effect(g, MagicRuleEventAction.ShuffleSelf, "shuffle sn into <ItsOwners> library");
-        effect(g, MagicRuleEventAction.ShuffleSelf, "sn's owner shuffles it into <ItsOwners> library");
+        effect(g, MagicRuleEventAction.ShuffleSelf, "shuffle <SN> into <ItsOwners> library");
+        effect(g, MagicRuleEventAction.ShuffleSelf, "<SNs> owner shuffles it into <ItsOwners> library");
         g.rule("ItsOwners", "its owner's", "his or her");
     }
 
@@ -476,14 +476,14 @@ final class EffectGrammar {
         effect(g, MagicRuleEventAction.GainProtection,
             "<permanents:AffectedPermanents> <Gain> protection from the color of your choice <UntilEndOfTurn>"
         );
-        effect(g, MagicRuleEventAction.GainAbilityCantBlockSN, "<permanents:AffectedPermanents> can't block sn this turn");
+        effect(g, MagicRuleEventAction.GainAbilityCantBlockSN, "<permanents:AffectedPermanents> can't block <SN> this turn");
 
-        effect(g, MagicRuleEventAction.GainControlControl, "gain control of <permanents:AffectedPermanents> for as long as you control sn");
+        effect(g, MagicRuleEventAction.GainControlControl, "gain control of <permanents:AffectedPermanents> for as long as you control <SN>");
         effect(g, MagicRuleEventAction.GainControlRemainsTapped,
-            "gain control of <permanents:AffectedPermanents> for as long as you control sn and sn remains tapped"
+            "gain control of <permanents:AffectedPermanents> for as long as you control <SN> and <SN> remains tapped"
         );
         effect(g, MagicRuleEventAction.GainControlRemainsOnBattlefield,
-            "gain control of <permanents:AffectedPermanents> for as long as sn remains on the battlefield"
+            "gain control of <permanents:AffectedPermanents> for as long as <SN> remains on the battlefield"
         );
     }
 
@@ -496,7 +496,7 @@ final class EffectGrammar {
         );
         effect(g, MagicRuleEventAction.RemoveAllCounter, "remove all <word1:CounterType> <Counters> from <permanents:AffectedPermanents>");
         g.terminal("Counters", CommonRules.words("counter", "counters"));
-        effect(g, MagicRuleEventAction.CounterFromSelfClockwork, "remove a +1/+1 counter from sn <AtEndOfCombat>");
+        effect(g, MagicRuleEventAction.CounterFromSelfClockwork, "remove a +1/+1 counter from <SN> <AtEndOfCombat>");
         effect(g, MagicRuleEventAction.CounterFromSelfClockwork, "remove a +1/+1 counter from it <AtEndOfCombat>");
     }
 
@@ -550,7 +550,7 @@ final class EffectGrammar {
         );
         effect(g, MagicRuleEventAction.TurnFaceDown, "turn <permanents:AffectedPermanents> face down");
         effect(g, MagicRuleEventAction.TurnFaceUp, "turn <permanents:AffectedPermanents> face up");
-        effect(g, MagicRuleEventAction.FlipSelf, "flip sn");
+        effect(g, MagicRuleEventAction.FlipSelf, "flip <SN>");
     }
 
     private static void combat(final Grammar g) {
@@ -561,7 +561,7 @@ final class EffectGrammar {
         effect(g, MagicRuleEventAction.NoCombatDamage, "<it:SelfOrThat> assigns no combat damage this turn");
         effect(g, MagicRuleEventAction.Goad, "goad <permanents:AffectedPermanents>");
         effect(g, MagicRuleEventAction.Detain, "detain <permanents:AffectedPermanents>");
-        effect(g, MagicRuleEventAction.AttachSelf, "attach sn to <permanents:OtherPermanents>");
+        effect(g, MagicRuleEventAction.AttachSelf, "attach <SN> to <permanents:OtherPermanents>");
     }
 
     private static void describedCards(final Grammar g) {
@@ -580,13 +580,13 @@ final class EffectGrammar {
     private static void graveyardAndHand(final Grammar g) {
         effect(g, MagicRuleEventAction.ExileCards, "exile <cards:ExiledCards>");
 
-        effect(g, MagicRuleEventAction.RecoverSelf, "return sn from the graveyard to its owner's hand");
-        effect(g, MagicRuleEventAction.RecoverSelfAtEndOfTurn, "return sn from the graveyard to its owner's hand <AtNextEndStep>");
-        effect(g, MagicRuleEventAction.ReclaimSelf, "put sn from the graveyard on top of its owner's library");
-        effect(g, MagicRuleEventAction.ExileSelfFromGraveyard, "exile sn from the graveyard");
-        effect(g, MagicRuleEventAction.RecoverCardSelf, "return sn from your graveyard to your hand");
+        effect(g, MagicRuleEventAction.RecoverSelf, "return <SN> from the graveyard to its owner's hand");
+        effect(g, MagicRuleEventAction.RecoverSelfAtEndOfTurn, "return <SN> from the graveyard to its owner's hand <AtNextEndStep>");
+        effect(g, MagicRuleEventAction.ReclaimSelf, "put <SN> from the graveyard on top of its owner's library");
+        effect(g, MagicRuleEventAction.ExileSelfFromGraveyard, "exile <SN> from the graveyard");
+        effect(g, MagicRuleEventAction.RecoverCardSelf, "return <SN> from your graveyard to your hand");
         effect(g, MagicRuleEventAction.RecoverCards, "return <cards:GraveyardCards> to <Hand>");
-        ontoBattlefield(g, MagicRuleEventAction.ReanimateCardSelf, "return sn from your graveyard to the battlefield");
+        ontoBattlefield(g, MagicRuleEventAction.ReanimateCardSelf, "return <SN> from your graveyard to the battlefield");
         ontoBattlefield(g, MagicRuleEventAction.Reanimate, "return <cards:GraveyardCards> to the battlefield");
 
         ontoBattlefield(g, MagicRuleEventAction.FromHandToBattlefield, "put <card:CardFromHand> onto the battlefield");
@@ -752,8 +752,8 @@ final class EffectGrammar {
     }
 
     private static void counterSpell(final Grammar g) {
-        g.labelled("Countered", EffectBuilder.Target.RN, "rn");
-        g.labelled("Countered", EffectBuilder.Target.SN, "sn");
+        g.labelled("Countered", EffectBuilder.Target.RN, "<ThatSpell>");
+        g.labelled("Countered", EffectBuilder.Target.SN, "<SN>");
         for (final String item : new String[]{"<Spell>", "<ControlledSpell>", "<SpellOrAbility>"}) {
             g.labelled("Countered", EffectBuilder.Target.CHOICE, "target " + item);
         }

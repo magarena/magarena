@@ -16,6 +16,10 @@ final class Production {
         label = aLabel;
     }
 
+    Production withLabel(final Object aLabel) {
+        return new Production(lhs, rhs, captures, aLabel);
+    }
+
     String getLhs() {
         return lhs;
     }

@@ -39,7 +39,7 @@ final class CostBuilder {
     }
 
     private static ParseTree match(final String text) {
-        final List<ParseTree> trees = PARSER.parse(text);
+        final List<ParseTree> trees = ReferenceResolver.resolve(PARSER.parse(text));
         if (trees.size() != 1) {
             throw new ScriptParseException((trees.isEmpty() ? "unknown" : "ambiguous") + " cost \"" + text + "\"");
         }

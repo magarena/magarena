@@ -89,11 +89,11 @@ public class ActivatedGrammarTest {
         int compared = 0;
         for (int i = 0; i < 4000; i++) {
             // simple text, as the regex does not support most of the longer descriptions
-            final String text = AbilityGrammar.getGrammar().generate("Activated", random, 5)
+            final String text = GrammarTesting.rename(AbilityGrammar.getGrammar().generate("Activated", random, 5))
                 // the regex only looks for these with a capital
                 .replace("activate this ability", "Activate this ability")
                 .replaceAll("\\bsn\\b", "SN");
-            if (!GrammarTesting.isRenamed(text) || GrammarTesting.hasMisreadName(text) || isMisreadByRegex(AbilityGrammar.match(text).child("ability"))) {
+            if (GrammarTesting.hasMisreadName(text) || isMisreadByRegex(AbilityGrammar.match(text).child("ability"))) {
                 continue;
             }
             final MagicCardDefinition viaRegex = buildOrNull(() -> viaRegex(text));

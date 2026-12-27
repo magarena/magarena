@@ -69,10 +69,10 @@ final class AmountGrammar {
         g.labelled("Amounts", MagicAmountFactory.HighestCMCPermanentsYouControl,
             "the highest converted mana cost among permanents you control"
         );
-        g.rule("ItsOrSelfs", "its", "sn's");
+        g.rule("ItsOrSelfs", "its", "<SNs>");
         g.labelled("Amounts", MagicAmountFactory.SN_Power, "<ItsOrSelfs> power");
         g.labelled("Amounts", MagicAmountFactory.SN_Toughness, "<ItsOrSelfs> toughness");
-        g.labelled("Amounts", MagicAmountFactory.RN_Power, "rn's power");
+        g.labelled("Amounts", MagicAmountFactory.RN_Power, "<ThatPermanents> power");
         g.labelled("Amounts", AmountBuilder.Kind.Devotion, "your devotion to <color:Color>");
         g.labelled("Amounts", MagicAmountFactory.LifeTotal, "your life total");
         g.rule("CountedGroup",

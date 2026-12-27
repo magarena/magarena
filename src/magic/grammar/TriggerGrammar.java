@@ -42,13 +42,13 @@ final class TriggerGrammar {
     private static void effects(final Grammar g) {
         g.labelled(ABILITY_EFFECT, MagicAbility.LeavesReturnExile, "return <ExiledWithIt> to the battlefield under <Owners> control .");
         g.labelled(ABILITY_EFFECT, MagicAbility.LeavesReturnExile,
-            "each player returns to the battlefield all cards he or she owns exiled with sn ."
+            "each player returns to the battlefield all cards he or she owns exiled with <SN> ."
         );
-        g.rule("ExiledWithIt", "the exiled card", "the exiled cards", "all cards exiled with it", "all cards exiled with sn");
+        g.rule("ExiledWithIt", "the exiled card", "the exiled cards", "all cards exiled with it", "all cards exiled with <SN>");
         g.labelled(ABILITY_EFFECT, MagicAbility.RecoverGraveyard, "its owner shuffles his or her graveyard into his or her library .");
         g.labelled(ABILITY_EFFECT, MagicAbility.GraveyardToLibrary, "shuffle it into its owner's library .");
         g.labelled(ABILITY_EFFECT, MagicAbility.Kinship,
-            "you may look at the top card of your library . if it shares a creature type with sn , you may reveal it . if you do , <effect:Effects>"
+            "you may look at the top card of your library . if it shares a creature type with <SN> , you may reveal it . if you do , <effect:Effects>"
         );
     }
 
@@ -58,8 +58,8 @@ final class TriggerGrammar {
     }
 
     private static void events(final Grammar g) {
-        g.labelled("Subject", TriggerBuilder.Subject.Self, "sn");
-        g.labelled("Subject", TriggerBuilder.Subject.SelfOrAnother, "sn or another <another:Permanent>");
+        g.labelled("Subject", TriggerBuilder.Subject.Self, "<SN>");
+        g.labelled("Subject", TriggerBuilder.Subject.SelfOrAnother, "<SN> or another <another:Permanent>");
         g.labelled("Subject", TriggerBuilder.Subject.Other, "<OtherPermanent>");
         g.rule("Event", "<subject:Subject> <verb:Verb>", "<subject:Subject> <verb:Verb> or <verb2:Verb>");
         g.labelled("Event", TriggerBuilder.Player.You, "you <action:YouDo>");
@@ -69,10 +69,10 @@ final class TriggerGrammar {
 
         g.labelled("Event", MagicAbility.WhenACounterIsPutOnPermanent, "a " + CommonRules.COUNTER + " is put on <wordrun:SinglePermanent>");
         g.labelled("Event", MagicAbility.WhenOneOrMoreCountersArePutOnPermanent, "one or more " + CommonRules.COUNTERS + " are put on <wordrun:SinglePermanent>");
-        g.labelled("Event", MagicAbility.BattalionEffect, "sn and at least two other creatures attack");
-        g.labelled("Event", MagicAbility.WhenTransform, "sn transforms into sn");
-        g.labelled("Event", MagicAbility.HauntAbility, "sn enters the battlefield or the creature it haunts dies");
-        g.labelled("Event", MagicAbility.HauntSpell, "the creature sn haunts dies");
+        g.labelled("Event", MagicAbility.BattalionEffect, "<SN> and at least two other creatures attack");
+        g.labelled("Event", MagicAbility.WhenTransform, "<SN> transforms into <SN>");
+        g.labelled("Event", MagicAbility.HauntAbility, "<SN> enters the battlefield or the creature it haunts dies");
+        g.labelled("Event", MagicAbility.HauntSpell, "the creature <SN> haunts dies");
     }
 
     private static void times(final Grammar g) {
@@ -143,13 +143,13 @@ final class TriggerGrammar {
     }
 
     private static void actions(final Grammar g) {
-        action(g, TriggerBuilder.Action.CastsSelf, "cast", "casts", "sn");
-        action(g, TriggerBuilder.Action.CastsSpellThatTargetsSelf, "cast", "casts", "a spell that targets sn");
+        action(g, TriggerBuilder.Action.CastsSelf, "cast", "casts", "<SN>");
+        action(g, TriggerBuilder.Action.CastsSpellThatTargetsSelf, "cast", "casts", "a spell that targets <SN>");
         action(g, TriggerBuilder.Action.CastsSpell, "cast", "casts", "<An> <wordrun:CastSpell>");
         action(g, TriggerBuilder.Action.Sacrifices, "sacrifice", "sacrifices", "<wordrun:SinglePermanent>");
         action(g, TriggerBuilder.Action.GainsLife, "gain", "gains", "life");
         action(g, TriggerBuilder.Action.Draws, "draw", "draws", "a card");
-        action(g, TriggerBuilder.Action.CyclesSelf, "cycle", "cycles", "sn");
+        action(g, TriggerBuilder.Action.CyclesSelf, "cycle", "cycles", "<SN>");
         action(g, TriggerBuilder.Action.Cycles, "cycle", "cycles", "a card");
         action(g, TriggerBuilder.Action.Discards, "discard", "discards", "a card");
         action(g, TriggerBuilder.Action.CyclesOrDiscards, "cycle or discard", "cycles or discards", "a card", "another card");

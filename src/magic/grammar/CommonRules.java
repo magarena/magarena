@@ -31,6 +31,7 @@ final class CommonRules {
         verbs(g);
         powerAndToughness(g);
         keywords(g);
+        references(g);
         permanents(g);
         cards(g);
     }
@@ -153,7 +154,11 @@ final class CommonRules {
         g.terminal("NonPermanentType", Terminal.words(prefixed("non", types)));
         g.terminal("SpellType", words("instant", "sorcery"));
         // what "that creature" and "that creature's" can be about
-        final List<String> things = Arrays.asList("creature", "permanent", "artifact", "land", "enchantment", "spell");
+        final List<String> permanents = Arrays.asList("creature", "permanent", "artifact", "land", "enchantment");
+        g.terminal("PermanentThing", Terminal.words(permanents));
+        g.terminal("PermanentThingsOwn", Terminal.words(suffixed(permanents, "'s")));
+        final List<String> things = new ArrayList<>(permanents);
+        things.add("spell");
         g.terminal("Thing", Terminal.words(things));
         g.terminal("ThingsOwn", Terminal.words(suffixed(things, "'s")));
         g.terminal("Quality", words("legendary", "snow", "multicolored", "colorless"));
@@ -203,12 +208,59 @@ final class CommonRules {
         g.labelled("KeywordQualifier", Quality.WITHOUT, "without <not:HasKeywords>");
     }
 
+    /**
+     * What is mentioned before, for which {@link ReferenceResolver} finds out what it is. Text can also name it as SN or RN,
+     * which do not have a label as there is nothing to find out.
+     */
+    private static void references(final Grammar g) {
+        g.rule("SN", "sn");
+        g.labelled("SN", Reference.Source, "this <Thing>");
+        g.rule("SNs", "sn's");
+        g.labelled("SNs", Reference.Source, "this <ThingsOwn>");
+
+        g.rule("ThatPlayer", "rn");
+        thatPlayer(g, "ThatPlayer");
+        g.rule("ThatPermanent", "rn");
+        g.labelled("ThatPermanent", Reference.Permanent, "that <PermanentThing>");
+        g.rule("ThatPlayerOrPermanent", "rn");
+        thatPlayer(g, "ThatPlayerOrPermanent");
+        g.labelled("ThatPlayerOrPermanent", Reference.Permanent, "that <PermanentThing>");
+        g.rule("ThatSpell", "rn");
+        g.labelled("ThatSpell", Reference.Spell, "that spell");
+        g.labelled("ThatSpell", Reference.Spell, "that ability");
+        g.labelled("ThatSpell", Reference.Spell, "that spell or ability");
+
+        g.rule("ThatPermanents", "rn's");
+        g.labelled("ThatPermanents", Reference.Permanent, "that <PermanentThingsOwn>");
+        // what has a controller
+        g.rule("ThatThings", "rn's");
+        thatThings(g, "ThatThings");
+        thatThings(g, "ThatTargets");
+        g.rule("ThatPayer", "rn");
+        g.labelled("ThatPayer", Reference.Payer, "that player");
+        // in a sentence that is about it from the start
+        g.rule("SameThing", "rn");
+        g.labelled("SameThing", Reference.Same, "that <Thing>");
+    }
+
+    private static void thatPlayer(final Grammar g, final String name) {
+        g.labelled(name, Reference.Player, "that player");
+        g.labelled(name, Reference.Player, "that opponent");
+    }
+
+    private static void thatThings(final Grammar g, final String name) {
+        g.labelled(name, Reference.Permanent, "that <PermanentThingsOwn>");
+        g.labelled(name, Reference.Spell, "that spell's");
+        g.labelled(name, Reference.Spell, "that ability's");
+        g.labelled(name, Reference.Spell, "that spell or ability's");
+    }
+
     private static void permanents(final Grammar g) {
         g.rule("OtherPermanent", "<Attached>", "<APermanent>");
-        g.rule("SinglePermanent", "sn", "<OtherPermanent>");
+        g.rule("SinglePermanent", "<SN>", "<OtherPermanent>");
         g.rule("Attached", "equipped creature", "enchanted <PermanentNoun>", "enchanted wall", "enchanted mountain");
         // "other" by itself is always other than SN
-        g.rule("Excepted", "sn", "<Attached>");
+        g.rule("Excepted", "<SN>", "<Attached>");
         g.rule("APermanent", "<An> <Permanent>", "another <Permanent>");
         described(g, "");
         described(g, "s");

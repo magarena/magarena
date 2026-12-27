@@ -21,17 +21,17 @@ final class TargetGrammar {
 
     /** Labelled with the argument that stands for this kind of player. */
     private static void players(final Grammar g) {
-        g.labelled("AffectedPlayers", EffectBuilder.Target.RN, "rn");
+        g.labelled("AffectedPlayers", EffectBuilder.Target.RN, "<ThatPlayer>");
         g.labelled("AffectedPlayers", EffectBuilder.Target.PN, "you");
         g.labelled("AffectedPlayers", EffectBuilder.Target.PN, "pn");
-        g.labelled("AffectedPlayers", EffectBuilder.Target.RNC, "rn's controller");
+        g.labelled("AffectedPlayers", EffectBuilder.Target.RNC, "<ThatThings> controller");
         g.labelled("AffectedPlayers", EffectBuilder.Target.TNC, "<TargetsController>");
         g.labelled("AffectedPlayers", EffectBuilder.Target.CHOICE, "<TargetPlayer>");
         // a rider that refers to the target, see MagicRuleEventAction.getRider
         g.labelled("AffectedPlayers", EffectBuilder.Target.CHOICE, "target permanent");
         g.labelled("AffectedPlayers", EffectBuilder.Target.GROUP, "<EachPlayer>");
         g.rule("TargetsController",
-            "its controller", "that <ThingsOwn> controller", "its controller or that player", "that <ThingsOwn> controller or that player"
+            "its controller", "its controller or that player", "that <ThingsOwn> controller or that player"
         );
         g.rule("TargetPlayer", "target player", "target opponent", "target player who lost life this turn");
         g.rule("EachPlayer", "each player", "each opponent", "each other player", "defending player", "your opponents");
@@ -47,16 +47,16 @@ final class TargetGrammar {
 
     private static void permanents(final Grammar g) {
         otherPermanents(g, "AffectedPermanents");
-        g.labelled("AffectedPermanents", EffectBuilder.Target.SN, "sn");
+        g.labelled("AffectedPermanents", EffectBuilder.Target.SN, "<SN>");
         // returning or exiling itself is an action of its own, as it may still be a spell
         otherPermanents(g, "OtherPermanents");
         g.labelled("OtherPermanents", EffectBuilder.Target.CHOICE, "<APermanent>");
         otherPermanents(g, "CounteredPermanents");
-        g.labelled("CounteredPermanents", EffectBuilder.Target.SN, "sn");
+        g.labelled("CounteredPermanents", EffectBuilder.Target.SN, "<SN>");
         g.labelled("CounteredPermanents", EffectBuilder.Target.CHOICE, "<APermanent>");
-        g.labelled("ItselfOnly", EffectBuilder.Target.SN, "sn");
-        g.labelled("PermanentsOwn", EffectBuilder.Target.RN, "rn's");
-        g.labelled("PermanentsOwn", EffectBuilder.Target.SN, "sn's");
+        g.labelled("ItselfOnly", EffectBuilder.Target.SN, "<SN>");
+        g.labelled("PermanentsOwn", EffectBuilder.Target.RN, "<ThatPermanents>");
+        g.labelled("PermanentsOwn", EffectBuilder.Target.SN, "<SNs>");
         g.labelled("PermanentsOwn", EffectBuilder.Target.CHOICE, "target <ThingsOwn>");
         g.labelled("PermanentsOwn", EffectBuilder.Target.GROUP, "each <ThingsOwn>");
         g.rule("TargetWho", "target player", "target opponent");
@@ -86,9 +86,9 @@ final class TargetGrammar {
         g.terminal("NonBlocking", CommonRules.words("nonblocking"));
         g.labelled("SizeWord", Quality.SIZE, "<size:BasePT>");
         g.labelled("DefendingControl", Quality.DEFENDING_PLAYER_CONTROLS, "defending player controls");
-        g.labelled("TargetQualifier", Quality.BLOCKING_SOURCE, "blocking sn");
+        g.labelled("TargetQualifier", Quality.BLOCKING_SOURCE, "blocking <SN>");
         g.labelled("TargetQualifier", Quality.BLOCKING_SOURCE, "blocking it");
-        g.labelled("TargetQualifier", Quality.BLOCKING_OR_BLOCKED_BY_SOURCE, "blocking or blocked by sn");
+        g.labelled("TargetQualifier", Quality.BLOCKING_OR_BLOCKED_BY_SOURCE, "blocking or blocked by <SN>");
         g.labelled("TargetQualifier", Quality.ATTACKING_OR_BLOCKING, "that's attacking or blocking");
         g.labelled("TargetQualifier", Quality.ATTACHED_TO_CREATURE, "attached to a creature");
         g.labelled("TargetQualifier", Quality.DAMAGED, "that was dealt damage this turn");
@@ -97,8 +97,8 @@ final class TargetGrammar {
         g.labelled("TargetQualifier", Quality.COLORED, "that's one or more colors");
         g.labelled("TargetQualifier", Quality.ANY_COUNTER, "with a counter on it");
         g.labelled("TargetQualifier", Quality.MORPH, "with a morph ability");
-        g.labelled("TargetQualifier", Quality.LESS_POWER, "with power less than sn's power");
-        g.labelled("TargetQualifier", Quality.NOT_MORE_POWER, "with power less than or equal to sn's power");
+        g.labelled("TargetQualifier", Quality.LESS_POWER, "with power less than <SNs> power");
+        g.labelled("TargetQualifier", Quality.NOT_MORE_POWER, "with power less than or equal to <SNs> power");
         g.labelled("TargetQualifier", Quality.YOU_OWN, "you own");
         g.labelled("TargetQualifier", Quality.YOU_OWN_OR_CONTROL, "you own or control");
         g.labelled("TargetQualifier", Quality.YOU_OWN_AND_CONTROL, "you both own and control");
@@ -108,13 +108,13 @@ final class TargetGrammar {
         g.rule("OtherGroup",
             "it",
             "<Attached>",
-            "all <EitherPermanents> blocked by sn",
-            "all <EitherPermanents> blocking sn",
+            "all <EitherPermanents> blocked by <SN>",
+            "all <EitherPermanents> blocking <SN>",
             "all <EitherPermanents> you own",
             "<Every> defending player controls",
             "<BarePermanents> defending player controls",
             "<Every> on the battlefield",
-            "each <BarePermanent> blocking or blocked by sn",
+            "each <BarePermanent> blocking or blocked by <SN>",
             "each <SizeWord> <EitherPermanent> <Control>",
             "<Every> blocking it",
             "each <EitherPermanent> that isn't enchanted"
@@ -123,7 +123,7 @@ final class TargetGrammar {
     }
 
     private static void otherPermanents(final Grammar g, final String name) {
-        g.labelled(name, EffectBuilder.Target.RN, "rn");
+        g.labelled(name, EffectBuilder.Target.RN, "<ThatPermanent>");
         g.labelled(name, EffectBuilder.Target.CHOICE, "<TargetPermanent>");
         g.labelled(name, EffectBuilder.Target.GROUP, "<AllPermanents>");
         g.labelled(name, EffectBuilder.Target.TPGROUP, "<BarePermanents> <tpchoice:TargetWho> controls");
@@ -132,8 +132,8 @@ final class TargetGrammar {
     }
 
     private static void targets(final Grammar g) {
-        g.labelled("SelfOrThat", EffectBuilder.Target.SN, "sn");
-        g.labelled("SelfOrThat", EffectBuilder.Target.RN, "rn");
+        g.labelled("SelfOrThat", EffectBuilder.Target.SN, "<SN>");
+        g.labelled("SelfOrThat", EffectBuilder.Target.RN, "<ThatPermanent>");
 
         damaged(g, "Damaged");
         // damage to one group and another is an action of its own
@@ -145,10 +145,11 @@ final class TargetGrammar {
         g.labelled("DamagedOrBoth", EffectBuilder.Target.GROUP1, "each creature and each player");
         g.labelled("DamagedOrBoth", EffectBuilder.Target.GROUP1, "players");
 
-        g.labelled("AlsoDamaged", EffectBuilder.Target.RN2, "rn");
-        g.labelled("AlsoDamaged", EffectBuilder.Target.SN2, "sn");
+        g.labelled("AlsoDamaged", EffectBuilder.Target.RN2, "<ThatPlayerOrPermanent>");
+        g.labelled("AlsoDamaged", EffectBuilder.Target.SN2, "<SN>");
         g.labelled("AlsoDamaged", EffectBuilder.Target.PN2, "you");
         g.labelled("AlsoDamaged", EffectBuilder.Target.TNC2, "<TargetsController>");
+        g.labelled("AlsoDamaged", EffectBuilder.Target.TNC2, "<ThatTargets> controller");
         g.labelled("AlsoDamaged", EffectBuilder.Target.GROUP2, "<EachPlayer>");
         g.labelled("AlsoDamaged", EffectBuilder.Target.GROUP2, "each <EachOfGroup>");
         g.labelled("AlsoDamaged", EffectBuilder.Target.GROUP2, "each other <EachOfGroup>");
@@ -163,10 +164,10 @@ final class TargetGrammar {
 
     /** The same arguments as for players and permanents, but with other names. */
     private static void damaged(final Grammar g, final String name) {
-        g.labelled(name, EffectBuilder.Target.RN1, "rn");
-        g.labelled(name, EffectBuilder.Target.SN1, "sn");
+        g.labelled(name, EffectBuilder.Target.RN1, "<ThatPlayerOrPermanent>");
+        g.labelled(name, EffectBuilder.Target.SN1, "<SN>");
         g.labelled(name, EffectBuilder.Target.PN1, "you");
-        g.labelled(name, EffectBuilder.Target.RNC1, "rn's controller");
+        g.labelled(name, EffectBuilder.Target.RNC1, "<ThatThings> controller");
         g.labelled(name, EffectBuilder.Target.TNC1, "<TargetsController>");
         g.labelled(name, EffectBuilder.Target.CHOICE, "<TargetPlayer>");
         g.labelled(name, EffectBuilder.Target.CHOICE, "<TargetPermanent>");

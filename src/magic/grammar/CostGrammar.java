@@ -35,7 +35,7 @@ final class CostGrammar {
         cost(g, MagicCostEvent.PayEnergy, "pay <energy:Energy>");
         cost(g, MagicCostEvent.TapSelf, "{t}");
         cost(g, MagicCostEvent.UntapSelf, "{q}");
-        cost(g, MagicCostEvent.ExertSelf, "exert sn");
+        cost(g, MagicCostEvent.ExertSelf, "exert <SN>");
 
         g.rule("Another", "another");
         permanents(g);
@@ -58,7 +58,7 @@ final class CostGrammar {
     }
 
     private static void permanents(final Grammar g) {
-        cost(g, MagicCostEvent.SacrificeSelf, "sacrifice sn");
+        cost(g, MagicCostEvent.SacrificeSelf, "sacrifice <SN>");
         cost(g, MagicCostEvent.SacrificeMultiple,
             "sacrifice <any:Attached>",
             "sacrifice <amount:An> <any:BarePermanent>",
@@ -68,7 +68,7 @@ final class CostGrammar {
         );
 
         g.rule("PermanentsYouHave", "<ControlledPermanents>", "<EitherPermanents> <Control> that each share a color with it");
-        cost(g, MagicCostEvent.BounceSelf, "return sn to its owner's hand");
+        cost(g, MagicCostEvent.BounceSelf, "return <SN> to its owner's hand");
         cost(g, MagicCostEvent.BounceMultiple,
             "return <amount:An> <any:Permanent> to its owner's hand",
             "return <another:Another> <any:Permanent> to its owner's hand",
@@ -76,13 +76,13 @@ final class CostGrammar {
         );
         tapOrUntap(g, MagicCostEvent.TapMultiple, "tap", "untapped");
         tapOrUntap(g, MagicCostEvent.UntapMultiple, "untap", "tapped");
-        cost(g, MagicCostEvent.ExileSelf, "exile sn");
+        cost(g, MagicCostEvent.ExileSelf, "exile <SN>");
         cost(g, MagicCostEvent.ExileMultiple,
             "exile <amount:An> <any:Permanent>",
             "exile <another:Another> <any:Permanent>",
             "exile <amount:Amount> <any:PermanentsYouHave>"
         );
-        cost(g, MagicCostEvent.PutSelfOnBottomLibrary, "put sn on the bottom of its owner's library");
+        cost(g, MagicCostEvent.PutSelfOnBottomLibrary, "put <SN> on the bottom of its owner's library");
     }
 
     private static void tapOrUntap(final Grammar g, final MagicCostEvent event, final String verb, final String status) {
@@ -97,14 +97,14 @@ final class CostGrammar {
 
     private static void cards(final Grammar g) {
         cost(g, MagicCostEvent.DiscardAll, "discard your hand", "discard all the cards in your hand");
-        cost(g, MagicCostEvent.DiscardSelf, "discard sn");
+        cost(g, MagicCostEvent.DiscardSelf, "discard <SN>");
         cost(g, MagicCostEvent.DiscardCards, "discard <amount:An> card", "discard <amount:Amount> cards");
         cost(g, MagicCostEvent.DiscardCardsRandom, "discard <amount:An> card at random", "discard <amount:Amount> cards at random");
         // any card at all is not a choice between cards with some quality
         cost(g, MagicCostEvent.DiscardChosen, "discard <any:ChosenCard>");
         g.rule("ChosenCard", "<An> <CertainCard>");
 
-        cost(g, MagicCostEvent.ExileCardSelf, "exile sn from your graveyard");
+        cost(g, MagicCostEvent.ExileCardSelf, "exile <SN> from your graveyard");
         cost(g, MagicCostEvent.ExileTopNCardsLibrary,
             "exile the top card of your library", "exile the top <amount:Amount> cards of your library"
         );
@@ -125,9 +125,9 @@ final class CostGrammar {
     }
 
     private static void counters(final Grammar g) {
-        cost(g, MagicCostEvent.RemoveCounterSelf, CommonRules.counters("remove", "Amount", CommonRules.COUNTER, "from sn"));
+        cost(g, MagicCostEvent.RemoveCounterSelf, CommonRules.counters("remove", "Amount", CommonRules.COUNTER, "from <SN>"));
         cost(g, MagicCostEvent.RemoveCounterChosen, "remove a " + CommonRules.COUNTER + " from a creature you control");
-        cost(g, MagicCostEvent.AddCounterSelf, CommonRules.counters("put", "Amount", CommonRules.COUNTER, "on sn"));
+        cost(g, MagicCostEvent.AddCounterSelf, CommonRules.counters("put", "Amount", CommonRules.COUNTER, "on <SN>"));
         cost(g, MagicCostEvent.AddCounterChosen, "put a " + CommonRules.COUNTER + " on a creature you control");
     }
 }

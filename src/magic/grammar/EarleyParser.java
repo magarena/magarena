@@ -177,7 +177,7 @@ final class EarleyParser {
                 trees = new ArrayList<>(1);
                 final Symbol symbol = symbols.get(id);
                 if (symbol.rules.isEmpty()) {
-                    trees.add(new ParseTree(symbol.name, null, tokens.text(from, to), Collections.emptyList()));
+                    trees.add(new ParseTree(symbol.name, null, tokens, from, to, Collections.emptyList()));
                 }
                 for (final Rule rule : symbol.rules) {
                     if (seen.get(to).contains(getKey(rule, rule.rhs.length, from))) {
@@ -195,7 +195,7 @@ final class EarleyParser {
             final int remaining = rule.rhs.length - children.size();
             if (remaining == 0) {
                 if (trees.size() < LIMIT) {
-                    trees.add(new ParseTree(symbols.get(rule.lhs).name, rule.production, tokens.text(from, to), new ArrayList<>(children)));
+                    trees.add(new ParseTree(symbols.get(rule.lhs).name, rule.production, tokens, from, to, new ArrayList<>(children)));
                 }
                 return;
             }

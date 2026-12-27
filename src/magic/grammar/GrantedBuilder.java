@@ -36,7 +36,7 @@ final class GrantedBuilder {
     }
 
     static List<ParseTree> parse(final String text) {
-        return PARSER.parse(text);
+        return ReferenceResolver.resolve(PARSER.parse(text));
     }
 
     /** The abilities that permanents have, in the same order as in the text. */
@@ -69,7 +69,7 @@ final class GrantedBuilder {
             }
         } else if (given.child("quoted") != null) {
             final String quoted = given.capture("quoted");
-            add(MagicAbility.renameThis(quoted.substring(1, quoted.length() - 1).trim()), store);
+            add(quoted.substring(1, quoted.length() - 1).trim(), store);
         } else {
             // a limitation without "have" is not wrapped in an ability
             addLimitation(given.child("limitation") != null ? given.child("limitation") : given, store);

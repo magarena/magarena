@@ -41,7 +41,7 @@ final class AmountBuilder {
         if (text == null || text.isEmpty()) {
             return MagicAmountFactory.One;
         }
-        final List<ParseTree> trees = parse(text);
+        final List<ParseTree> trees = ReferenceResolver.resolve(parse(text));
         if (trees.size() != 1) {
             throw new ScriptParseException((trees.isEmpty() ? "unknown" : "ambiguous") + " amount \"" + text + "\"");
         }
