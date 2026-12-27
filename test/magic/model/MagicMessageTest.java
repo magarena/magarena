@@ -2,6 +2,7 @@ package magic.model;
 
 import static org.junit.Assert.assertEquals;
 
+import org.junit.BeforeClass;
 import org.junit.Test;
 
 import magic.ai.MagicAIImpl;
@@ -13,6 +14,12 @@ public class MagicMessageTest {
     private DuelPlayerConfig cfg = new DuelPlayerConfig(HumanProfile.create("myself"), new MagicDeckProfile("r"));
     private MagicPlayer player = new MagicPlayer(20, cfg, 0);
     private MagicPlayer playerAi = new MagicPlayer(20, cfgAi, 0);
+
+    /** The profiles of the players are in it. */
+    @BeforeClass
+    public static void setUp() {
+        System.setProperty("magarena.dir", "release");
+    }
 
     @Test
     public void testNameReplacement() {
