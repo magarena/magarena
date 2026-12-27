@@ -222,8 +222,8 @@ public final class Build {
             return;
         }
         downloadLibrary(
-            "junit/junit/4.12/junit-4.12.jar",
-            "59721f0805e223d84b90677887d9ff567dc534d7c502ca903c0c2b17f05c116a", testLib
+            "junit/junit/4.13.2/junit-4.13.2.jar",
+            "8e495b634469d64fb8acfa3495a065cbacc8a0fff55ce1e31007be4c16dc57d3", testLib
         );
         downloadLibrary(
             "org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar",
@@ -244,16 +244,16 @@ public final class Build {
             "7731416056d350b54ed5a5209d9a8728b5400080ccbd1f62b5b0d54d0d8435dd", lib
         );
         downloadLibrary(
-            "commons-io/commons-io/2.4/commons-io-2.4.jar",
-            "cc6a41dc3eaacc9e440a6bd0d2890b20d36b4ee408fe2d67122f328bb6e01581", lib
+            "commons-io/commons-io/2.22.0/commons-io-2.22.0.jar",
+            "2b9a7b1f726fb86216dbd2c8321eabe0221dbd5b1be81c18e1cb53811b104758", lib
         );
         downloadLibrary(
             "org/pushingpixels/trident/1.3/trident-1.3.jar",
             "d1732cfc2fa203b259164268546d1d9e920bd6a3335d1e29b40446efff1a71ca", lib
         );
         downloadLibrary(
-            "org/json/json/20140107/json-20140107.jar",
-            "8e5aa0a368bee60347b5a4ad861d9f68c7793f60deeea89efd449eb70d5ae622", lib
+            "org/json/json/20261213/json-20261213.jar",
+            "a7c05b8479650a14f0cd84efc117682b942d911306960c078f4c4d2cfec31a5c", lib
         );
         downloadLibrary(
             "com/h2database/h2/1.4.193/h2-1.4.193.jar",
@@ -706,8 +706,8 @@ public final class Build {
         main.putValue("Created-By", System.getProperty("java.runtime.version") + " (" + System.getProperty("java.vm.vendor") + ")");
         attributes.forEach(main::putValue);
         main.putValue("Class-Path", Stream.of(
-            "groovy-all-" + groovyVersion, "miglayout-core-4.2", "miglayout-swing-4.2", "commons-io-2.4", "trident-1.3",
-            "json-20140107", "h2-1.4.193"
+            "groovy-all-" + groovyVersion, "miglayout-core-4.2", "miglayout-swing-4.2", "commons-io-2.22.0", "trident-1.3",
+            "json-20261213", "h2-1.4.193"
         ).map(name -> "lib/" + name + ".jar").collect(Collectors.joining(" ")));
 
         // make does not take it for the finished jar if this is interrupted

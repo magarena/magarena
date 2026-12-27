@@ -212,7 +212,7 @@ public class ImportWorker extends SwingWorker<Boolean, Void> {
         };
         final IOFileFilter cubesFilter = new NameFileFilter(excludedCubes, IOCase.INSENSITIVE);
         final IOFileFilter excludeCubes = FileFilterUtils.notFileFilter(cubesFilter);
-        final IOFileFilter excludeThemes = FileFilterUtils.notFileFilter(new WildcardFileFilter("*_theme*"));
+        final IOFileFilter excludeThemes = FileFilterUtils.notFileFilter(WildcardFileFilter.builder().setWildcards("*_theme*").get());
         return FileFilterUtils.and(excludeCubes, excludeThemes);
     }
 
