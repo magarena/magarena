@@ -1,5 +1,6 @@
 # Creates the packages with Build.java and starts each on the system it is for. The packages and pictures of the window are
-# kept as artifacts of the run.
+# kept as artifacts of the run. For a tag, which has to be the version, it also makes a draft of a release with the packages. That
+# is only seen by others when it is published on GitHub.
 name: packages
 
 on:
@@ -23,6 +24,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+      - name: Check that the tag is the version
+        if: github.ref_type == 'tag'
+        run: |
+          grep -F "String VERSION = \"$GITHUB_REF_NAME\";" src/magic/utility/MagicSystem.java
+          grep -m 1 '^Release ' release/README.txt | grep -F "Release $GITHUB_REF_NAME ("
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -152,3 +158,25 @@ jobs:
           path: window.png
           if-no-files-found: warn
           retention-days: 14
+
+  release:
+    needs: test
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: packages
+      # the notes are what the README has about this version
+      - name: Create a draft of the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk '/^Release /{n++; next} n == 1 && !/^=+\r?$/' release/README.txt > notes.txt
+          gh release create "$GITHUB_REF_NAME" packages/* --draft --verify-tag \
+            --title "$GITHUB_REF_NAME: $(date '+%B %Y')" --notes-file notes.txt
