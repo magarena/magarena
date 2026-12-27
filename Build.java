@@ -48,6 +48,8 @@ import javax.tools.ToolProvider;
 public final class Build {
 
     private static final String MAVEN = "https://repo1.maven.org/maven2/";
+    private static final String GROOVY_VERSION = "2.4.21";
+    private static final String GROOVY_SHA256 = "cc8b9ebddf7194240ebed0ef484515eacfd79cd7427baa8ae7759f3961b01d09";
     private static final String JRE = "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/";
     /** The version of Java that the classes are for, the same as in the packages. */
     private static final String JAVA_VERSION = "25";
@@ -107,7 +109,7 @@ public final class Build {
         testLib = Paths.get(get("testlib", "test/lib"));
         srcDir = Paths.get(get("srcdir", "src"));
         testDir = Paths.get(get("testdir", "test"));
-        groovyVersion = get("groovy-version", "2.4.12");
+        groovyVersion = get("groovy-version", GROOVY_VERSION);
 
         add("jar", "Create release/Magarena.jar (default)", this::jar, "build");
         add("core", "Create release/Magarena-core.jar, without the user interface", this::core, "build");
@@ -219,19 +221,48 @@ public final class Build {
         if (properties.containsKey("skip.download")) {
             return;
         }
-        downloadLibrary("junit/junit/4.12/junit-4.12.jar", testLib);
-        downloadLibrary("org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar", testLib);
+        downloadLibrary(
+            "junit/junit/4.12/junit-4.12.jar",
+            "59721f0805e223d84b90677887d9ff567dc534d7c502ca903c0c2b17f05c116a", testLib
+        );
+        downloadLibrary(
+            "org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar",
+            "66fdef91e9739348df7a096aa384a5685f4e875584cce89386a7a47251c4d8e9", testLib
+        );
         downloadLibraryAs(
             "org/codehaus/groovy/groovy-all/" + groovyVersion + "/groovy-all-" + groovyVersion + "-indy.jar",
+            // the checksum of another version is not known
+            groovyVersion.equals(GROOVY_VERSION) ? GROOVY_SHA256 : "",
             lib.resolve("groovy-all-" + groovyVersion + ".jar")
         );
-        downloadLibrary("com/miglayout/miglayout-core/4.2/miglayout-core-4.2.jar", lib);
-        downloadLibrary("com/miglayout/miglayout-swing/4.2/miglayout-swing-4.2.jar", lib);
-        downloadLibrary("commons-io/commons-io/2.4/commons-io-2.4.jar", lib);
-        downloadLibrary("org/pushingpixels/trident/1.3/trident-1.3.jar", lib);
-        downloadLibrary("org/json/json/20140107/json-20140107.jar", lib);
-        downloadLibrary("com/h2database/h2/1.4.193/h2-1.4.193.jar", lib);
-        downloadLibrary("jakarta/activation/jakarta.activation-api/1.2.1/jakarta.activation-api-1.2.1.jar", lib);
+        downloadLibrary(
+            "com/miglayout/miglayout-core/4.2/miglayout-core-4.2.jar",
+            "bf69005361e7c282ac7508ce9e5b6caad46d7ada9946cd9b317ddbd3ebf9b2a2", lib
+        );
+        downloadLibrary(
+            "com/miglayout/miglayout-swing/4.2/miglayout-swing-4.2.jar",
+            "7731416056d350b54ed5a5209d9a8728b5400080ccbd1f62b5b0d54d0d8435dd", lib
+        );
+        downloadLibrary(
+            "commons-io/commons-io/2.4/commons-io-2.4.jar",
+            "cc6a41dc3eaacc9e440a6bd0d2890b20d36b4ee408fe2d67122f328bb6e01581", lib
+        );
+        downloadLibrary(
+            "org/pushingpixels/trident/1.3/trident-1.3.jar",
+            "d1732cfc2fa203b259164268546d1d9e920bd6a3335d1e29b40446efff1a71ca", lib
+        );
+        downloadLibrary(
+            "org/json/json/20140107/json-20140107.jar",
+            "8e5aa0a368bee60347b5a4ad861d9f68c7793f60deeea89efd449eb70d5ae622", lib
+        );
+        downloadLibrary(
+            "com/h2database/h2/1.4.193/h2-1.4.193.jar",
+            "b1cf34c64871014aa73580281cc464dfa72450d8860cc0752fc175e87edd6544", lib
+        );
+        downloadLibrary(
+            "jakarta/activation/jakarta.activation-api/1.2.1/jakarta.activation-api-1.2.1.jar",
+            "8b0a0f52fa8b05c5431921a063ed866efaa41dadf2e3a7ee3e1961f2b0d9645b", lib
+        );
     }
 
     private void build() throws Exception {
@@ -496,13 +527,13 @@ public final class Build {
 
     // tasks
 
-    private static void downloadLibrary(final String path, final Path dir) throws IOException, BuildFailed {
-        downloadLibraryAs(path, dir.resolve(path.substring(path.lastIndexOf('/') + 1)));
+    private static void downloadLibrary(final String path, final String sha256, final Path dir) throws IOException, BuildFailed {
+        downloadLibraryAs(path, sha256, dir.resolve(path.substring(path.lastIndexOf('/') + 1)));
     }
 
-    private static void downloadLibraryAs(final String path, final Path dest) throws IOException, BuildFailed {
+    private static void downloadLibraryAs(final String path, final String sha256, final Path dest) throws IOException, BuildFailed {
         if (!Files.exists(dest)) {
-            download(MAVEN + path, dest, "");
+            download(MAVEN + path, dest, sha256);
         }
     }
 

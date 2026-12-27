@@ -2,7 +2,7 @@
     new MagicSpellCardEvent() {
         @Override
         public MagicEvent getEvent(final MagicCardOnStack cardOnStack,final MagicPayedCost payedCost) {
-            final int amount = 0;
+            int amount = 0;
             WOLF_OR_WEREWOLF_YOU_CONTROL.filter(cardOnStack.getController()) each {
                 amount += it.getPower();
             };

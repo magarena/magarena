@@ -36,7 +36,7 @@ def action = {
 
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            event.processTargetItemOnStack(game, {
+            event.processTargetCardOnStack(game, {
                 final MagicCardOnStack card ->
                 game.addEvent(new MagicEvent(
                     event.getSource(),

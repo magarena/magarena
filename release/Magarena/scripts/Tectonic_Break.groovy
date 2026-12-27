@@ -12,7 +12,7 @@
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             final int amount = event.getCardOnStack().getX();
             for (final MagicPlayer player : game.getAPNAP()) {
-                for (final int count = 1; count <= amount; count++) {
+                for (int count = 1; count <= amount; count++) {
                     game.addEvent(new MagicSacrificePermanentEvent(event.getSource(),player,SACRIFICE_LAND));
                 }
             }

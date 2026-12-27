@@ -18,12 +18,12 @@
                 game.addEvent(new MagicDiscardEvent(event.getSource(),player,amount));
             }
             for (final MagicPlayer player : game.getAPNAP()) {
-                for (final int count = 1; count <= amount; count++) {
+                for (int count = 1; count <= amount; count++) {
                     game.addEvent(new MagicSacrificePermanentEvent(event.getSource(),player,SACRIFICE_CREATURE));
                 }
             }
             for (final MagicPlayer player : game.getAPNAP()) {
-                for (final int count = 1; count <= amount; count++) {
+                for (int count = 1; count <= amount; count++) {
                     game.addEvent(new MagicSacrificePermanentEvent(event.getSource(),player,SACRIFICE_LAND));
                 }
             }

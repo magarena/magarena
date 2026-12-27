@@ -55,7 +55,7 @@ def DrawUpTo = {
 
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            event.processTargetItemOnStack(game, {
+            event.processTargetCardOnStack(game, {
                 final MagicCardOnStack spell ->
                 game.doAction(new CounterItemOnStackAction(spell));
                 game.doAction(new AddTriggerAction(

@@ -205,12 +205,12 @@ final class ObjectGraphPrinter {
             }
             // the reader only knows versions until this one, but line numbers are the same in later ones
             code[7] = (byte)Math.min(code[7], CLASS_VERSION);
-            new ClassReader(code, 0, size).accept(new ClassVisitor(Opcodes.ASM5) {
+            new ClassReader(code, 0, size).accept(new ClassVisitor(Opcodes.ASM7) {
                 @Override
                 public MethodVisitor visitMethod(
                     final int access, final String name, final String desc, final String signature, final String[] exceptions
                 ) {
-                    return new MethodVisitor(Opcodes.ASM5) {
+                    return new MethodVisitor(Opcodes.ASM7) {
                         @Override
                         public void visitLineNumber(final int line, final Label start) {
                             lines.putIfAbsent(name, line);
