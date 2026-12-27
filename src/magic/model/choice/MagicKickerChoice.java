@@ -52,7 +52,7 @@ public class MagicKickerChoice extends MagicChoice {
 
     @Override
     public MagicTargetChoice getTargetChoice() {
-        return (otherChoice instanceof MagicTargetChoice) ? (MagicTargetChoice)otherChoice : MagicTargetChoice.NONE;
+        return otherChoice instanceof MagicTargetChoice targetChoice ? targetChoice : MagicTargetChoice.NONE;
     }
 
     @Override

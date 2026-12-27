@@ -31,10 +31,9 @@ public class GameCardState {
     public boolean equals(Object obj) {
         if (obj == this) {
             return true;
-        } else if (!(obj instanceof GameCardState)) {
+        } else if (!(obj instanceof GameCardState other)) {
             return false;
         } else {
-            final GameCardState other = (GameCardState)obj;
             return other.cardName.equals(getCardName()) &&
                    other.isTapped() == isTapped();
         }

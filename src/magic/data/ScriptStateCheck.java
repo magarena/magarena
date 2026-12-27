@@ -119,9 +119,9 @@ class ScriptStateCheck extends CompilationCustomizer {
         // also for declarations
         @Override
         public void visitBinaryExpression(final BinaryExpression expression) {
-            if (expression.getOperation().isA(Types.ASSIGNMENT_OPERATOR) && expression.getLeftExpression() instanceof VariableExpression) {
+            if (expression.getOperation().isA(Types.ASSIGNMENT_OPERATOR) && expression.getLeftExpression() instanceof VariableExpression variable) {
                 assigned.computeIfAbsent(
-                    ((VariableExpression)expression.getLeftExpression()).getAccessedVariable(),
+                    variable.getAccessedVariable(),
                     key -> new ArrayList<>()
                 ).add(expression.getRightExpression());
             }
@@ -141,8 +141,8 @@ class ScriptStateCheck extends CompilationCustomizer {
         }
 
         private void addChanged(final Expression expression) {
-            if (expression instanceof VariableExpression) {
-                changed.add(((VariableExpression)expression).getAccessedVariable());
+            if (expression instanceof VariableExpression variable) {
+                changed.add(variable.getAccessedVariable());
             }
         }
 
@@ -212,12 +212,12 @@ class ScriptStateCheck extends CompilationCustomizer {
             // closures that are given to a method, such as findAll, are used at once
             @Override
             public void visitMethodCallExpression(final MethodCallExpression call) {
-                if (call.getObjectExpression() instanceof VariableExpression) {
-                    final Variable variable = ((VariableExpression)call.getObjectExpression()).getAccessedVariable();
+                if (call.getObjectExpression() instanceof VariableExpression object) {
+                    final Variable variable = object.getAccessedVariable();
                     if (variable != null && "call".equals(call.getMethodAsString()) && followed.add(variable)) {
                         for (final Expression value : assigned.getOrDefault(variable, Collections.emptyList())) {
-                            if (value instanceof ClosureExpression) {
-                                visitReturned(((ClosureExpression)value).getCode());
+                            if (value instanceof ClosureExpression closure) {
+                                visitReturned(closure.getCode());
                             }
                         }
                     }
@@ -240,11 +240,11 @@ class ScriptStateCheck extends CompilationCustomizer {
                         // has its own return
                     }
                 });
-                if (code instanceof BlockStatement && !((BlockStatement)code).isEmpty()) {
-                    final List<Statement> statements = ((BlockStatement)code).getStatements();
+                if (code instanceof BlockStatement block && !block.isEmpty()) {
+                    final List<Statement> statements = block.getStatements();
                     final Statement last = statements.get(statements.size() - 1);
-                    if (last instanceof ExpressionStatement) {
-                        ((ExpressionStatement)last).getExpression().visit(this);
+                    if (last instanceof ExpressionStatement statement) {
+                        statement.getExpression().visit(this);
                     }
                 }
             }

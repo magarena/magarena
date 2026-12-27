@@ -18,8 +18,8 @@ public class MagicBounceTargetPicker extends MagicTargetPicker<MagicTarget> {
 
     @Override
     protected int getTargetScore(final MagicGame game,final MagicPlayer player,final MagicTarget target) {
-        if (target.isPermanent()) {
-            return MagicBouncePermanentPicker.create().getTargetScore(game, player, (MagicPermanent)target);
+        if (target instanceof MagicPermanent permanent) {
+            return MagicBouncePermanentPicker.create().getTargetScore(game, player, permanent);
         } else {
             //target is MagicCardOnStack
             final MagicCardOnStack cardOnStack=(MagicCardOnStack)target;

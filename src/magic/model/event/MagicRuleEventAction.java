@@ -809,8 +809,7 @@ public enum MagicRuleEventAction {
                 for (final MagicTarget it : targets.apply(event)) {
                     final MagicDamage damage = new MagicDamage(getSource.apply(event), it, amount);
                     game.doAction(new DealDamageAction(damage));
-                    if (it.isPermanent()) {
-                        final MagicPermanent perm = (MagicPermanent)it;
+                    if (it instanceof MagicPermanent perm) {
                         if (cannotRegenerate) {
                             game.doAction(ChangeStateAction.Set(
                                 perm,
@@ -955,9 +954,9 @@ public enum MagicRuleEventAction {
             final Function<MagicEvent, List<? extends MagicTarget>> targets = ARG.targets(matcher);
             return (game, event) -> {
                 for (final MagicTarget it : targets.apply(event)) {
-                    if (it.isPermanent()) {
+                    if (it instanceof MagicPermanent perm) {
                         game.doAction(new AddTurnTriggerAction(
-                            (MagicPermanent)it,
+                            perm,
                             PreventDamageTrigger.PreventCombatDamageDealtTo
                         ));
                     } else {
@@ -1010,9 +1009,9 @@ public enum MagicRuleEventAction {
             final Function<MagicEvent, List<? extends MagicTarget>> targets = ARG.targets(matcher);
             return (game, event) -> {
                 for (final MagicTarget it : targets.apply(event)) {
-                    if (it.isPermanent()) {
+                    if (it instanceof MagicPermanent perm) {
                         game.doAction(new AddTurnTriggerAction(
-                            (MagicPermanent)it,
+                            perm,
                             PreventDamageTrigger.PreventDamageDealtTo
                         ));
                     } else {
@@ -3666,7 +3665,7 @@ public enum MagicRuleEventAction {
         final String pnMayPay = capitalize(text).replaceFirst("\\.$", "");
         return (source, player, ref) -> {
             final MagicChoice payment = cost.getEvent(source).getChoice();
-            final MagicManaCost mana = payment instanceof MagicPayManaCostChoice ? ((MagicPayManaCostChoice)payment).getCost() : null;
+            final MagicManaCost mana = payment instanceof MagicPayManaCostChoice manaChoice ? manaChoice.getCost() : null;
             return new MagicMayChoice(
                 MagicMessage.replaceName((mana != null ? "Pay " + mana.getText() : pnMayPay) + then, source, player, ref),
                 new MagicMayChoice.Cost() {
@@ -3771,8 +3770,8 @@ public enum MagicRuleEventAction {
                 return;
             }
 
-            final MagicEvent asked = optional && event.getChoice() instanceof MagicMayChoice ?
-                ((MagicMayChoice)event.getChoice()).getCostEvent(event.getSource(), event.getPlayer()) :
+            final MagicEvent asked = optional && event.getChoice() instanceof MagicMayChoice mayChoice ?
+                mayChoice.getCostEvent(event.getSource(), event.getPlayer()) :
                 MagicEvent.NONE;
             final MagicEvent costEvent = asked != MagicEvent.NONE ? asked : matchedCost.getEvent(event.getSource());
 

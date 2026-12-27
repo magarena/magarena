@@ -93,8 +93,8 @@ class DownloadDialogPanel extends TexturedPanel implements PropertyChangeListene
     private void doSetStyle(JPanel panel) {
         synchronized (panel.getTreeLock()) {
             for (Component c : panel.getComponents()) {
-                if (c instanceof JPanel) {
-                    doSetStyle((JPanel) c);
+                if (c instanceof JPanel childPanel) {
+                    doSetStyle(childPanel);
                 }
                 c.setFocusable(false);
             }

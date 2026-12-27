@@ -41,8 +41,8 @@ public abstract class MScreen {
     }
 
     private void doEscapeKeyAction() {
-        if (this instanceof DuelGameScreen) {
-            ((DuelGameScreen)this).showOptionsMenuOverlay();
+        if (this instanceof DuelGameScreen gameScreen) {
+            gameScreen.showOptionsMenuOverlay();
         } else {
             ScreenController.closeActiveScreen(true);
         }

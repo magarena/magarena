@@ -249,8 +249,8 @@ public enum MagicCostEvent {
         public Function<MagicSource, MagicEvent> getEvent(final RuleMatch arg) {
             final MagicManaCost origCost = MagicManaCost.create(ARG.manacost(arg));
             final MagicManaCost cost = origCost == MagicManaCost.ZERO ? MagicManaCost.NONE : origCost;
-            return source -> (source instanceof MagicCard) ?
-                MagicPayManaCostEvent.Cast((MagicCard)source, cost) :
+            return source -> source instanceof MagicCard card ?
+                MagicPayManaCostEvent.Cast(card, cost) :
                 new MagicPayManaCostEvent(source, cost);
         }
     },
@@ -349,8 +349,8 @@ public enum MagicCostEvent {
     /** A card can't be used to pay its own cost. */
     private static Function<MagicSource, MagicTargetChoice> otherCard(final MagicTargetFilter<MagicCard> filter, final String description) {
         final MagicTargetChoice choice = new MagicTargetChoice(filter, description);
-        return source -> source instanceof MagicCard ?
-            new MagicTargetChoice(new MagicOtherCardTargetFilter(filter, (MagicCard)source), description) :
+        return source -> source instanceof MagicCard card ?
+            new MagicTargetChoice(new MagicOtherCardTargetFilter(filter, card), description) :
             choice;
     }
 

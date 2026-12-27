@@ -43,7 +43,7 @@ public abstract class MagicObjectImpl implements MagicObject {
 
     @Override
     public boolean isToken() {
-        return isPermanent() && ((MagicPermanent)this).isToken();
+        return this instanceof MagicPermanent permanent && permanent.isToken();
     }
 
     @Override
@@ -59,18 +59,18 @@ public abstract class MagicObjectImpl implements MagicObject {
     public static long getStateId(final Object obj) {
         if (obj == null) {
             return -1L;
-        } else if (obj instanceof MagicPlayer) {
-            return ((MagicPlayer)obj).getId();
-        } else if (obj instanceof MagicObject) {
-            return ((MagicObject)obj).getStateId();
-        } else if (obj instanceof MagicPayedCost) {
-            return ((MagicPayedCost)obj).getStateId();
-        } else if (obj instanceof MagicCardList) {
-            return ((MagicCardList)obj).getStateId();
-        } else if (obj instanceof MagicPermanentList) {
-            return ((MagicPermanentList)obj).getStateId();
-        } else if (obj instanceof MagicMappable) {
-            return ((MagicMappable)obj).getId();
+        } else if (obj instanceof MagicPlayer player) {
+            return player.getId();
+        } else if (obj instanceof MagicObject object) {
+            return object.getStateId();
+        } else if (obj instanceof MagicPayedCost cost) {
+            return cost.getStateId();
+        } else if (obj instanceof MagicCardList cards) {
+            return cards.getStateId();
+        } else if (obj instanceof MagicPermanentList permanents) {
+            return permanents.getStateId();
+        } else if (obj instanceof MagicMappable<?> mappable) {
+            return mappable.getId();
         } else {
             return obj.hashCode();
         }

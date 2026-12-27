@@ -182,8 +182,8 @@ final class EffectBuilder {
         final Arguments arguments = new Arguments(text);
         for (final Map.Entry<String, ParseTree> argument : effect.children().entrySet()) {
             final ParseTree value = argument.getValue();
-            if (value.getLabel() instanceof Target) {
-                arguments.with(((Target)value.getLabel()).getArgument(), withoutPossessive(value.getText()));
+            if (value.getLabel() instanceof Target target) {
+                arguments.with(target.getArgument(), withoutPossessive(value.getText()));
                 // the player in "all lands target player controls"
                 value.captures().forEach(arguments::with);
             } else if (PARTS.contains(argument.getKey())) {

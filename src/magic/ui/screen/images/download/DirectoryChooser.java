@@ -133,10 +133,10 @@ public class DirectoryChooser extends JPanel {
         }
         private void disableTextFields(Container c) {
             for (Component cmp : c.getComponents()) {
-                if (cmp instanceof JTextField) {
-                    ((JTextField) cmp).setEnabled(false);
-                } else if (cmp instanceof Container) {
-                    disableTextFields((Container) cmp);
+                if (cmp instanceof JTextField textField) {
+                    textField.setEnabled(false);
+                } else if (cmp instanceof Container container) {
+                    disableTextFields(container);
                 }
             }
         }

@@ -23,8 +23,7 @@ public class CounterItemOnStackAction extends MagicAction {
     public void doAction(final MagicGame game) {
         if (game.getStack().contains(itemOnStack) && itemOnStack.canBeCountered()) {
             game.doAction(new RemoveItemFromStackAction(itemOnStack));
-            if (itemOnStack.isSpell()) {
-                final MagicCardOnStack cardOnStack = (MagicCardOnStack)itemOnStack;
+            if (itemOnStack instanceof MagicCardOnStack cardOnStack) {
                 final MagicLocationType destination = (toLocation == MagicLocationType.Stack) ?
                     cardOnStack.getMoveLocation() :
                     toLocation;

@@ -21,7 +21,7 @@ public class MagicOtherTargetFilter extends MagicTargetFilterImpl {
     }
 
     private static boolean different(final MagicSource source, final MagicTarget target) {
-        final MagicSource sourceCard = source.isPermanent() ? ((MagicPermanent)source).getCard() : source;
+        final MagicSource sourceCard = source instanceof MagicPermanent permanent ? permanent.getCard() : source;
         return source != target && sourceCard != target;
     }
 

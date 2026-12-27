@@ -82,8 +82,8 @@ final class ReferenceResolver {
 
     /** Goes through the text in order. The target of an event is not one of the effect. */
     private void visit(final ParseTree tree, final Set<Reference> targets, final boolean isEffect) {
-        if (tree.getLabel() instanceof Reference) {
-            refer(tree, (Reference)tree.getLabel());
+        if (tree.getLabel() instanceof Reference reference) {
+            refer(tree, reference);
             return;
         }
         if (tree.getLabel() == AbilityGrammar.Form.Triggered) {

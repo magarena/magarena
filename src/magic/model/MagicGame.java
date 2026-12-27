@@ -1161,8 +1161,8 @@ public class MagicGame {
         final Object[] mappedData=new Object[length];
         for (int index=0;index<length;index++) {
             final Object obj=data[index];
-            if (obj != null && obj instanceof MagicMappable) {
-                mappedData[index]=((MagicMappable)obj).map(this);
+            if (obj instanceof MagicMappable<?> mappable) {
+                mappedData[index]=mappable.map(this);
             } else {
                 assert obj == null ||
                        obj instanceof Enum ||

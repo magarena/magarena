@@ -204,8 +204,8 @@ public class DeckEditorSplitScreen extends HeaderFooterScreen
      */
     @Override
     public boolean isScreenReadyToClose(MScreen nextScreen) {
-        if (screenContent.isDeckEditor() && !screenContent.isStandaloneDeckEditor() && nextScreen instanceof DuelDecksScreen) {
-            ((DuelDecksScreen)nextScreen).updateDecksAfterEdit();
+        if (screenContent.isDeckEditor() && !screenContent.isStandaloneDeckEditor() && nextScreen instanceof DuelDecksScreen decksScreen) {
+            decksScreen.updateDecksAfterEdit();
         }
         MagicSetDefinitions.clearLoadedSets();
         MagicLogs.clearLoadedLogs();

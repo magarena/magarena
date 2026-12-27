@@ -46,8 +46,8 @@ final class AmountBuilder {
             throw new ScriptParseException((trees.isEmpty() ? "unknown" : "ambiguous") + " amount \"" + text + "\"");
         }
         final ParseTree amount = trees.get(0).child("is");
-        return amount.getLabel() instanceof MagicAmount ?
-            (MagicAmount)amount.getLabel() :
+        return amount.getLabel() instanceof MagicAmount constant ?
+            constant :
             ((Kind)amount.getLabel()).builder.apply(amount);
     }
 

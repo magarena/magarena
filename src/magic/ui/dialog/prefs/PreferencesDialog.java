@@ -420,11 +420,10 @@ public class PreferencesDialog
 
     @Override
     public void mouseEntered(MouseEvent e) {
-        if (e.getSource() instanceof JComponent) {
-            final JComponent c = (JComponent) e.getSource();
+        if (e.getSource() instanceof JComponent c) {
             String caption = "";
-            if (c instanceof AbstractButton) {
-                caption = ((AbstractButton) c).getText();
+            if (c instanceof AbstractButton button) {
+                caption = button.getText();
             }
             hintLabel.setText(String.format("<html>%s</html>",
                     c.getToolTipText() == null ? caption : c.getToolTipText()));

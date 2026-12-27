@@ -371,8 +371,8 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
     }
 
     public void addAbility(final MagicTrigger<?> trig) {
-        if (trig instanceof EntersBattlefieldTrigger) {
-            etbTriggers.add((EntersBattlefieldTrigger) trig);
+        if (trig instanceof EntersBattlefieldTrigger etbTrigger) {
+            etbTriggers.add(etbTrigger);
         } else {
             cachedTriggers.add(trig);
         }
@@ -990,11 +990,9 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
             return true;
         }
 
-        if (!source.isPermanent()) {
+        if (!(source instanceof MagicPermanent permanent)) {
             return false;
         }
-
-        final MagicPermanent permanent = (MagicPermanent) source;
 
         for (MagicTrigger<?> trigger : cachedTriggers) {
             if (trigger.getType() == MagicTriggerType.Protection) {

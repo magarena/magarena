@@ -29,8 +29,8 @@ public class ExceptionReport {
         sb.append(MagicSystem.getRuntimeParameters());
         sb.append("\n\n");
 
-        final MagicGame game = (ex instanceof GameException) ?
-            ((GameException)ex).getGame() :
+        final MagicGame game = ex instanceof GameException gameException ?
+            gameException.getGame() :
             MagicGame.getInstance();
 
         try {

@@ -72,8 +72,7 @@ public class HintPanel extends JPanel {
     }
 
     private void showTooltipHint(Object source) {
-        if (source instanceof JComponent) {
-            final JComponent c = (JComponent) source;
+        if (source instanceof JComponent c) {
             lbl.setText(String.format("<html>%s</html>",
                 c.getToolTipText() == null ? getToolTipText() : c.getToolTipText()));
         }

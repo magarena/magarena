@@ -40,8 +40,8 @@ public final class AbilityGrammar {
         if (tree == null) {
             return false;
         }
-        if (store instanceof MagicCardDefinition) {
-            MeaningCheck.check(tree, (MagicCardDefinition)store);
+        if (store instanceof MagicCardDefinition cardDefinition) {
+            MeaningCheck.check(tree, cardDefinition);
         }
         build(tree, store);
         return true;

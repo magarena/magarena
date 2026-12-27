@@ -212,8 +212,8 @@ public abstract class DownloadPanel extends JPanel implements IScanListener, IDo
 
     protected String doFileDownloadAndGetName(final DownloadableFile file) throws IOException {
         file.doDownload();
-        if (file instanceof CardImageFile) {
-            return ((CardImageFile) file).getCardName();
+        if (file instanceof CardImageFile imageFile) {
+            return imageFile.getCardName();
         } else {
             return "";
         }

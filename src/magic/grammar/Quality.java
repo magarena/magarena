@@ -109,7 +109,7 @@ enum Quality {
         WORDS.put("card", Description.of(target -> true));
         WORDS.put("spell", Description.of(MagicTarget::isSpell));
         WORDS.put("permanent", Description.of(target ->
-            target instanceof MagicCard ? ((MagicCard)target).isPermanentCard() : target.isPermanent()
+            target instanceof MagicCard card ? card.isPermanentCard() : target.isPermanent()
         ));
         WORDS.put("token", Description.of(MagicTarget::isToken));
         WORDS.put("tapped", Description.ofPermanent(MagicPermanent::isTapped));
@@ -193,14 +193,14 @@ enum Quality {
     }
 
     private static int power(final Object object) {
-        return object instanceof MagicCard ? ((MagicCard)object).getPower() : ((MagicPermanent)object).getPower();
+        return object instanceof MagicCard card ? card.getPower() : ((MagicPermanent)object).getPower();
     }
 
     private static int manaCost(final MagicTarget target) {
-        if (target instanceof MagicItemOnStack) {
-            return ((MagicItemOnStack)target).getConvertedCost();
+        if (target instanceof MagicItemOnStack item) {
+            return item.getConvertedCost();
         }
-        return target instanceof MagicCard ? ((MagicCard)target).getConvertedCost() : ((MagicPermanent)target).getConvertedCost();
+        return target instanceof MagicCard card ? card.getConvertedCost() : ((MagicPermanent)target).getConvertedCost();
     }
 
     private static MagicTarget targetOf(final MagicTarget item) {
@@ -208,6 +208,6 @@ enum Quality {
     }
 
     private static MagicSource sourceOf(final MagicTarget target) {
-        return target instanceof MagicItemOnStack ? ((MagicItemOnStack)target).getSource() : (MagicSource)target;
+        return target instanceof MagicItemOnStack item ? item.getSource() : (MagicSource)target;
     }
 }

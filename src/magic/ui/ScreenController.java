@@ -94,10 +94,10 @@ public final class ScreenController {
         final MScreen nextScreen = screens.peek();
         if (activeScreen.isScreenReadyToClose(nextScreen)) {
             showScreen(screens.pop());
-            if (nextScreen instanceof DuelGameScreen) {
-                ((DuelGameScreen) nextScreen).updateView();
-            } else if (nextScreen instanceof MainMenuScreen) {
-                ((MainMenuScreen) nextScreen).updateMissingImagesNotification();
+            if (nextScreen instanceof DuelGameScreen gameScreen) {
+                gameScreen.updateView();
+            } else if (nextScreen instanceof MainMenuScreen menuScreen) {
+                menuScreen.updateMissingImagesNotification();
             }
         } else {
             screens.push(activeScreen);
@@ -277,8 +277,7 @@ public final class ScreenController {
     }
 
     public static void showMulliganScreen(final MulliganChoicePanel choicePanel, final MagicCardList hand) {
-        if (screens.peek() instanceof MulliganScreen) {
-            MulliganScreen screen = (MulliganScreen) screens.peek();
+        if (screens.peek() instanceof MulliganScreen screen) {
             screen.dealNewHand(choicePanel, hand);
         } else {
             showScreen(() -> new MulliganScreen(choicePanel, hand));

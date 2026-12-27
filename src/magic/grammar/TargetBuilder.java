@@ -93,8 +93,8 @@ final class TargetBuilder {
             throw new ScriptParseException((trees.isEmpty() ? "unknown" : "ambiguous") + " description \"" + text + "\"");
         }
         final ParseTree tree = trees.get(0);
-        if (tree.getLabel() instanceof MagicTargetFilter) {
-            return (MagicTargetFilter<?>)tree.getLabel();
+        if (tree.getLabel() instanceof MagicTargetFilter<?> filter) {
+            return filter;
         }
         return tree.getLabel() == Form.OtherThan ?
             otherThan(permanent(tree.child("is")), tree.child("except")) :
@@ -116,8 +116,8 @@ final class TargetBuilder {
     }
 
     private static MagicTargetFilter<?> build(final ParseTree described, final boolean isOther) {
-        if (described.getLabel() instanceof MagicTargetFilter) {
-            return other((MagicTargetFilter<?>)described.getLabel(), isOther);
+        if (described.getLabel() instanceof MagicTargetFilter<?> filter) {
+            return other(filter, isOther);
         }
         final ParseTree is = described.child("is");
         switch ((Kind)described.getLabel()) {

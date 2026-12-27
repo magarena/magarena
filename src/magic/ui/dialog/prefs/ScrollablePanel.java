@@ -250,8 +250,8 @@ public class ScrollablePanel extends JPanel
         }
 
         //  STRETCH sizing, use the greater of the panel or viewport width
-        if (getParent() instanceof JViewport) {
-            return (((JViewport) getParent()).getWidth() > getPreferredSize().width);
+        if (getParent() instanceof JViewport viewport) {
+            return (viewport.getWidth() > getPreferredSize().width);
         }
 
         return false;
@@ -268,8 +268,8 @@ public class ScrollablePanel extends JPanel
         }
 
         //  STRETCH sizing, use the greater of the panel or viewport height
-        if (getParent() instanceof JViewport) {
-            return (((JViewport) getParent()).getHeight() > getPreferredSize().height);
+        if (getParent() instanceof JViewport viewport) {
+            return (viewport.getHeight() > getPreferredSize().height);
         }
 
         return false;

@@ -135,8 +135,7 @@ public class MagicAnimations {
 
     public static void debugPrint(MagicAnimation animation) {
         if (animation != null) {
-            if (animation instanceof CardAnimation) {
-                final CardAnimation ca = (CardAnimation)animation;
+            if (animation instanceof CardAnimation ca) {
                 System.out.printf("\n%s %s %s\n",
                     ca.getPlayer().getName(),
                     ca instanceof DrawCardAnimation ? "draws" : "plays",

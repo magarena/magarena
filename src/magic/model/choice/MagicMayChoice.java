@@ -147,8 +147,8 @@ public class MagicMayChoice extends MagicChoice {
         int localTargetChoiceResultIndex = -1;
         for (int index=0;index<choices.length;index++) {
             final MagicChoice choice=choices[index];
-            if (choice instanceof MagicTargetChoice) {
-                localTargetChoice=(MagicTargetChoice)choice;
+            if (choice instanceof MagicTargetChoice choiceOfTarget) {
+                localTargetChoice=choiceOfTarget;
                 localTargetChoiceResultIndex=index+1;
             } else if (choice instanceof MagicPayManaCostChoice) {
                 localManaChoiceResultIndex=index+1;

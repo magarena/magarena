@@ -64,11 +64,11 @@ public class ChangeCountersAction extends MagicAction {
             return;
         }
 
-        final int oldScore = hasScore && obj.isPermanent() ? ((MagicPermanent)obj).getScore() : 0;
+        final int oldScore = hasScore && obj instanceof MagicPermanent permanent ? permanent.getScore() : 0;
 
         obj.changeCounters(counterType, amount);
-        if (hasScore && obj.isPermanent()) {
-            setScore(obj.getController(), ((MagicPermanent)obj).getScore() - oldScore);
+        if (hasScore && obj instanceof MagicPermanent permanent) {
+            setScore(obj.getController(), permanent.getScore() - oldScore);
         }
 
         final MagicCounterChangeTriggerData data = new MagicCounterChangeTriggerData(player, obj, counterType, amount);

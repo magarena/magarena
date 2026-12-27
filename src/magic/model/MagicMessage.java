@@ -125,8 +125,8 @@ public class MagicMessage {
     }
 
     private static String getXCost(final String sourceText, final Object obj) {
-        if (obj instanceof MagicPayedCost && !sourceText.contains("where X")) {
-            return "X (" + ((MagicPayedCost) obj).getX() + ")";
+        if (obj instanceof MagicPayedCost cost && !sourceText.contains("where X")) {
+            return "X (" + cost.getX() + ")";
         } else {
             return "X";
         }
@@ -143,23 +143,19 @@ public class MagicMessage {
             return "";
         }
 
-        if (obj instanceof MagicCard) {
-            final MagicCard card = (MagicCard) obj;
+        if (obj instanceof MagicCard card) {
             return "<" + card.getName() + CARD_ID_DELIMITER + card.getId() + ">";
         }
 
-        if (obj instanceof MagicPermanent) {
-            final MagicPermanent card = (MagicPermanent) obj;
+        if (obj instanceof MagicPermanent card) {
             return "<" + card.getName() + CARD_ID_DELIMITER + card.getCard().getId() + ">";
         }
 
-        if (obj instanceof MagicCardOnStack) {
-            final MagicCardOnStack card = (MagicCardOnStack) obj;
+        if (obj instanceof MagicCardOnStack card) {
             return "<" + card.getName() + CARD_ID_DELIMITER + card.getCard().getId() + ">";
         }
 
-        if (obj instanceof MagicCardChoiceResult) {
-            final MagicCardChoiceResult cards = (MagicCardChoiceResult) obj;
+        if (obj instanceof MagicCardChoiceResult cards) {
             return getTokenizedCardNames(cards);
         }
 

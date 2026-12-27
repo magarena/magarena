@@ -21,8 +21,8 @@ public class MagicCopyMap extends HashMap<MagicCopyable,MagicCopyable> {
     }
 
     private Object copyObject(final Object source) {
-        if (source != null && source instanceof MagicCopyable) {
-            return copy((MagicCopyable)source);
+        if (source instanceof MagicCopyable copyable) {
+            return copy(copyable);
         } else {
             assert source == null ||
                    source instanceof Enum ||

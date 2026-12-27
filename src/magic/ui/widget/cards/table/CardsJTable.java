@@ -340,8 +340,7 @@ public class CardsJTable extends JTable
         */
         final int ordinal = convertColumnIndexToModel(column);
         if (CardTableColumn.values()[ordinal] != CardTableColumn.Cost) {
-            if (cell instanceof JComponent) {
-                final JComponent jc = (JComponent) cell;
+            if (cell instanceof JComponent jc) {
                 jc.setBorder(isRowSelected ? SELECTED_BORDER : NO_FOCUS_BORDER);
                 jc.setOpaque(false);
             }

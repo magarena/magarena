@@ -122,8 +122,7 @@ public abstract class PlayerProfile {
     public boolean equals(Object obj) {
         if (this == obj) {
             return true;
-        } else if (obj instanceof PlayerProfile) {
-            final PlayerProfile profile = (PlayerProfile)obj;
+        } else if (obj instanceof PlayerProfile profile) {
             return (this.getId().equals(profile.getId()));
         } else {
             return false;

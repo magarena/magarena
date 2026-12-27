@@ -65,13 +65,12 @@ public final class MagicStyle {
 
     public static void refreshComponentStyle(final JComponent container) {
         for (Component component : container.getComponents()) {
-            if (component instanceof JComponent) {
-                final JComponent widget = (JComponent)component;
+            if (component instanceof JComponent widget) {
                 if (widget.getComponentCount() > 0) {
                     refreshComponentStyle(widget);
                 }
-                if (widget instanceof IThemeStyle) {
-                    ((IThemeStyle)widget).refreshStyle();
+                if (widget instanceof IThemeStyle themed) {
+                    themed.refreshStyle();
                 }
             }
         }

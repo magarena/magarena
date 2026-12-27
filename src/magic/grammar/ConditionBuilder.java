@@ -154,10 +154,10 @@ final class ConditionBuilder {
 
     /** Returns null if there is no condition for it. */
     static MagicCondition build(final ParseTree tree) {
-        if (tree.getLabel() instanceof MagicCondition) {
-            return (MagicCondition)tree.getLabel();
-        } else if (tree.getLabel() instanceof Kind) {
-            return ((Kind)tree.getLabel()).builder.apply(tree);
+        if (tree.getLabel() instanceof MagicCondition condition) {
+            return condition;
+        } else if (tree.getLabel() instanceof Kind kind) {
+            return kind.builder.apply(tree);
         } else {
             return build(tree.child("only"));
         }

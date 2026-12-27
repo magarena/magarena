@@ -56,7 +56,7 @@ public final class ValueHash {
         try {
             for (int i = 0; i < kept.length; i++) {
                 final Object value = kept[i].get(object);
-                keys[i + 1] = getHash(value instanceof Reference ? ((Reference<?>)value).get() : value);
+                keys[i + 1] = getHash(value instanceof Reference<?> reference ? reference.get() : value);
             }
         } catch (final IllegalAccessException ex) {
             throw new RuntimeException(ex);
@@ -66,6 +66,6 @@ public final class ValueHash {
 
     /** An array does not have a hash code of what is in it. */
     private static int getHash(final Object value) {
-        return value instanceof Object[] ? Arrays.hashCode((Object[])value) : Objects.hashCode(value);
+        return value instanceof Object[] values ? Arrays.hashCode(values) : Objects.hashCode(value);
     }
 }

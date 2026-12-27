@@ -53,8 +53,8 @@ public abstract class BecomesTargetTrigger extends MagicTrigger<MagicItemOnStack
             @Override
             public boolean accept(final MagicPermanent permanent, final MagicItemOnStack itemOnStack) {
                 final MagicTarget target = itemOnStack.getTarget();
-                return target.isPermanent() &&
-                       pfilter.accept(permanent, permanent.getController(), (MagicPermanent)target) &&
+                return target instanceof MagicPermanent targetPermanent &&
+                       pfilter.accept(permanent, permanent.getController(), targetPermanent) &&
                        ifilter.accept(permanent, permanent.getController(), itemOnStack);
             }
             @Override

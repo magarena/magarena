@@ -17,7 +17,7 @@ interface Description {
     }
 
     static Description ofPermanent(final Predicate<MagicPermanent> test) {
-        return (source, player, target) -> target.isPermanent() && test.test((MagicPermanent)target);
+        return (source, player, target) -> target instanceof MagicPermanent permanent && test.test(permanent);
     }
 
     default Description and(final Description other) {

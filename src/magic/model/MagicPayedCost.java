@@ -55,10 +55,10 @@ public class MagicPayedCost implements MagicCopyable {
     }
 
     void set(final Object choiceResult) {
-        if (choiceResult instanceof MagicTarget) {
-            setTarget((MagicTarget)choiceResult);
-        } else if (choiceResult instanceof MagicPayManaCostResult) {
-            setX(((MagicPayManaCostResult)choiceResult).getX());
+        if (choiceResult instanceof MagicTarget chosenTarget) {
+            setTarget(chosenTarget);
+        } else if (choiceResult instanceof MagicPayManaCostResult payment) {
+            setX(payment.getX());
         }
     }
 

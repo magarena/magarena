@@ -154,8 +154,8 @@ public abstract class ScreenOptionsOverlay extends TexturedPanel implements IThe
 
     public void hideAllMenuPanels() {
         for (final Component component : getComponents()) {
-            if (component instanceof MenuPanel) {
-                ((MenuPanel) component).setVisible(false);
+            if (component instanceof MenuPanel menuPanel) {
+                menuPanel.setVisible(false);
             }
         }
     }

@@ -30,8 +30,8 @@ public abstract class OneOrMoreCountersArePutTrigger extends MagicTrigger<MagicC
             @Override
             public boolean accept(final MagicPermanent permanent, final MagicCounterChangeTriggerData data) {
                 return super.accept(permanent, data) &&
-                    data.obj.isPermanent() &&
-                    filter.accept(permanent, permanent.getController(), (MagicPermanent)data.obj) &&
+                    data.obj instanceof MagicPermanent changed &&
+                    filter.accept(permanent, permanent.getController(), changed) &&
                     data.counterType == counterType;
             }
             @Override
@@ -47,8 +47,8 @@ public abstract class OneOrMoreCountersArePutTrigger extends MagicTrigger<MagicC
             public boolean accept(final MagicPermanent permanent, final MagicCounterChangeTriggerData data) {
                 return super.accept(permanent, data) &&
                     permanent.isController(data.player) &&
-                    data.obj.isPermanent() &&
-                    filter.accept(permanent, permanent.getController(), (MagicPermanent)data.obj) &&
+                    data.obj instanceof MagicPermanent changed &&
+                    filter.accept(permanent, permanent.getController(), changed) &&
                     data.counterType == counterType;
             }
             @Override

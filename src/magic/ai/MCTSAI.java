@@ -591,8 +591,8 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
     static String obj2String(final Object obj) {
         if (obj == null) {
             return "null";
-        } else if (obj instanceof MagicBuilderPayManaCostResult) {
-            return ((MagicBuilderPayManaCostResult)obj).getText();
+        } else if (obj instanceof MagicBuilderPayManaCostResult payment) {
+            return payment.getText();
         } else {
             return obj.toString();
         }

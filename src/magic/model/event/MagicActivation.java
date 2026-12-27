@@ -70,7 +70,7 @@ public abstract class MagicActivation<T extends MagicSource> implements MagicEve
             return false;
         }
 
-        if (source.isPermanent() && ((MagicPermanent)source).hasAbility(MagicAbility.CantActivateAbilities)) {
+        if (source instanceof MagicPermanent permanent && permanent.hasAbility(MagicAbility.CantActivateAbilities)) {
             return false;
         }
 

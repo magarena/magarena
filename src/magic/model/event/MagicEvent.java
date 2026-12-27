@@ -391,7 +391,7 @@ public class MagicEvent implements MagicCopyable {
     }
 
     public final MagicCard getSourceCard() {
-        return source.isPermanent() ? getPermanent().getCard() : getCard();
+        return source instanceof MagicPermanent permanent ? permanent.getCard() : getCard();
     }
 
     public final MagicCardOnStack getCardOnStack() {
@@ -403,8 +403,8 @@ public class MagicEvent implements MagicCopyable {
     }
 
     public final int getX() {
-        if (ref instanceof MagicPayedCost) {
-            return getRefPayedCost().getX();
+        if (ref instanceof MagicPayedCost cost) {
+            return cost.getX();
         } else {
             // occurs when event is MagicStackGetChoicesEvent
             return getRefItemOnStack().getEvent().getX();
@@ -487,8 +487,8 @@ public class MagicEvent implements MagicCopyable {
 
     public final MagicTarget getTarget() {
         for (final Object obj : chosen) {
-            if (obj instanceof MagicTarget) {
-                return (MagicTarget)obj;
+            if (obj instanceof MagicTarget target) {
+                return target;
             }
         }
         throw new RuntimeException("Unable to find target");
@@ -566,8 +566,8 @@ public class MagicEvent implements MagicCopyable {
 
     public MagicColor getChosenColor() {
         for (Object obj : chosen) {
-            if (obj instanceof MagicColor) {
-                return (MagicColor)obj;
+            if (obj instanceof MagicColor color) {
+                return color;
             }
         }
         throw new RuntimeException("Unable to find chosen color");
@@ -575,8 +575,8 @@ public class MagicEvent implements MagicCopyable {
 
     public MagicSubType getChosenSubType() {
         for (Object obj : chosen) {
-            if (obj instanceof MagicSubType) {
-                return (MagicSubType)obj;
+            if (obj instanceof MagicSubType subType) {
+                return subType;
             }
         }
         throw new RuntimeException("Unable to find chosen subType");
@@ -584,8 +584,8 @@ public class MagicEvent implements MagicCopyable {
 
     public MagicPayManaCostResult getPaidMana() {
         for (Object obj : chosen) {
-            if (obj instanceof MagicPayManaCostResult) {
-                return (MagicPayManaCostResult)obj;
+            if (obj instanceof MagicPayManaCostResult payment) {
+                return payment;
             }
         }
         throw new RuntimeException("Unable to find paid mana");
@@ -597,8 +597,8 @@ public class MagicEvent implements MagicCopyable {
 
     private MagicTarget getLegalTarget(final MagicGame game) {
         for (final Object obj : chosen) {
-            if (obj instanceof MagicTarget) {
-                return getLegalTarget(game, (MagicTarget)obj);
+            if (obj instanceof MagicTarget target) {
+                return getLegalTarget(game, target);
             }
         }
         return null;
@@ -666,8 +666,8 @@ public class MagicEvent implements MagicCopyable {
 
     public final boolean processTargetPermanent(final MagicGame game, final MagicPermanentAction effect) {
         final MagicTarget target = chosenTarget;
-        if (target.isPermanent()) {
-            effect.doAction((MagicPermanent)target);
+        if (target instanceof MagicPermanent permanent) {
+            effect.doAction(permanent);
             return true;
         } else {
             return false;
@@ -676,7 +676,7 @@ public class MagicEvent implements MagicCopyable {
 
     public final List<MagicPermanent> listTargetPermanent() {
         final MagicTarget target = chosenTarget;
-        return target.isPermanent() ? Collections.singletonList((MagicPermanent)target) : Collections.emptyList();
+        return target instanceof MagicPermanent permanent ? Collections.singletonList(permanent) : Collections.emptyList();
     }
 
     public final List<MagicPlayer> listTargetController() {
@@ -686,8 +686,9 @@ public class MagicEvent implements MagicCopyable {
 
     public final boolean processTargetCardOnStack(final MagicGame game, final MagicCardOnStackAction effect) {
         final MagicTarget target = chosenTarget;
-        if (target.isSpell()) {
-            effect.doAction((MagicCardOnStack)target);
+        assert !(target instanceof MagicCard) : this + " has a card that is not on the stack as target";
+        if (target instanceof MagicCardOnStack cardOnStack) {
+            effect.doAction(cardOnStack);
             return true;
         } else {
             return false;
@@ -696,8 +697,8 @@ public class MagicEvent implements MagicCopyable {
 
     public final boolean processTargetItemOnStack(final MagicGame game, final MagicItemOnStackAction effect) {
         final MagicTarget target = chosenTarget;
-        if (target instanceof MagicItemOnStack) {
-            effect.doAction((MagicItemOnStack)target);
+        if (target instanceof MagicItemOnStack item) {
+            effect.doAction(item);
             return true;
         } else {
             return false;
@@ -706,7 +707,7 @@ public class MagicEvent implements MagicCopyable {
 
     public final List<MagicItemOnStack> listTargetItem() {
         final MagicTarget target = chosenTarget;
-        return target instanceof MagicItemOnStack ? Collections.singletonList((MagicItemOnStack)target) : Collections.emptyList();
+        return target instanceof MagicItemOnStack item ? Collections.singletonList(item) : Collections.emptyList();
     }
 
     public final void processChosenCards(final MagicGame game, final MagicCardAction effect) {
@@ -717,8 +718,9 @@ public class MagicEvent implements MagicCopyable {
 
     public final boolean processTargetCard(final MagicGame game, final MagicCardAction effect) {
         final MagicTarget target = chosenTarget;
-        if (target.isSpell()) {
-            effect.doAction((MagicCard)target);
+        assert !(target instanceof MagicCardOnStack) : this + " has a card on the stack as target";
+        if (target instanceof MagicCard card) {
+            effect.doAction(card);
             return true;
         } else {
             return false;
@@ -727,13 +729,14 @@ public class MagicEvent implements MagicCopyable {
 
     public final List<MagicCard> listTargetCard() {
         final MagicTarget target = chosenTarget;
-        return target.isSpell() ? Collections.singletonList((MagicCard)target) : Collections.emptyList();
+        assert !(target instanceof MagicCardOnStack) : this + " has a card on the stack as target";
+        return target instanceof MagicCard card ? Collections.singletonList(card) : Collections.emptyList();
     }
 
     public final boolean processTargetPlayer(final MagicGame game, final MagicPlayerAction effect) {
         final MagicTarget target = chosenTarget;
-        if (target.isPlayer()) {
-            effect.doAction((MagicPlayer)target);
+        if (target instanceof MagicPlayer targetPlayer) {
+            effect.doAction(targetPlayer);
             return true;
         } else {
             return false;
@@ -742,7 +745,7 @@ public class MagicEvent implements MagicCopyable {
 
     public final List<MagicPlayer> listTargetPlayer() {
         final MagicTarget target = chosenTarget;
-        return target.isPlayer() ? Collections.singletonList((MagicPlayer)target) : Collections.emptyList();
+        return target instanceof MagicPlayer targetPlayer ? Collections.singletonList(targetPlayer) : Collections.emptyList();
     }
 
     private static final void payManaCost(final MagicGame game, final MagicPlayer player, final MagicPayManaCostResult result) {

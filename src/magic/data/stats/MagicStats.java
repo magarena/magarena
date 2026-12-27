@@ -45,8 +45,8 @@ public final class MagicStats {
     }
 
     private static boolean isDatabaseAlreadyOpenError(Exception ex) {
-        return ex instanceof SQLException
-            && ((SQLException) ex).getErrorCode() == ErrorCode.DATABASE_ALREADY_OPEN_1;
+        return ex instanceof SQLException sqlException
+            && sqlException.getErrorCode() == ErrorCode.DATABASE_ALREADY_OPEN_1;
     }
 
     private static void HandleErrorDisableStats(Exception ex) {

@@ -78,13 +78,11 @@ public class DealDamageAction extends MagicAction {
 
         final MagicSource source=damage.getSource();
 
-        if (target.isPlaneswalkerPermanent()) {
-            final MagicPermanent targetPermanent=(MagicPermanent)target;
+        if (target instanceof MagicPermanent targetPermanent && targetPermanent.isPlaneswalkerPermanent()) {
             game.doAction(new ChangeCountersAction(damage.getSource().getController(),targetPermanent,MagicCounterType.Loyalty,-dealtAmount));
         }
 
-        if (target.isCreaturePermanent()) {
-            final MagicPermanent targetPermanent=(MagicPermanent)target;
+        if (target instanceof MagicPermanent targetPermanent && targetPermanent.isCreaturePermanent()) {
             if (damage.hasNoRegeneration()) {
                 game.doAction(ChangeStateAction.Set(targetPermanent,MagicPermanentState.CannotBeRegenerated));
             }
@@ -100,8 +98,7 @@ public class DealDamageAction extends MagicAction {
             game.doAction(ChangeStateAction.Set(targetPermanent,MagicPermanentState.WasDealtDamage));
         }
 
-        if (target.isPlayer()) {
-            final MagicPlayer targetPlayer = (MagicPlayer)target;
+        if (target instanceof MagicPlayer targetPlayer) {
             if (source.hasAbility(MagicAbility.Infect)) {
                 game.doAction(new ChangeCountersAction(damage.getSource().getController(),targetPlayer, MagicCounterType.Poison, dealtAmount));
             } else {

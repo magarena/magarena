@@ -318,8 +318,8 @@ final public class ImageHelper {
                 colorImage.getSource(),
                 GRAYSCALE_FILTER
         );
-        if (colorImage instanceof BufferedImage) {
-            int t = ((BufferedImage) colorImage).getTransparency();
+        if (colorImage instanceof BufferedImage bufferedImage) {
+            int t = bufferedImage.getTransparency();
             Image gsImage = Toolkit.getDefaultToolkit().createImage(fis);
             return getOptimizedImage(gsImage, t);
         } else {

@@ -117,8 +117,8 @@ public abstract class MagicItemOnStack extends MagicObjectImpl implements MagicT
 
     public MagicTarget getTarget() {
         for (Object obj : choiceResults) {
-            if (obj instanceof MagicTarget) {
-                return (MagicTarget)obj;
+            if (obj instanceof MagicTarget target) {
+                return target;
             }
         }
         return MagicTargetNone.getInstance();

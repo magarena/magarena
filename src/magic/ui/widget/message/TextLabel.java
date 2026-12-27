@@ -157,8 +157,8 @@ public class TextLabel extends JPanel {
         clearActiveComponent();
 
         for (final TComponent c : components) {
-            if (c instanceof TextComponent && c.getBounds().contains(pt)) {
-                activeComponent = (TextComponent) c;
+            if (c instanceof TextComponent textComponent && c.getBounds().contains(pt)) {
+                activeComponent = textComponent;
                 if (activeComponent.isInteractive()) {
                     setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
                     controller.highlightCard(activeComponent.getCardId(), true);

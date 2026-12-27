@@ -133,8 +133,7 @@ public class MagicDeck extends ArrayList<MagicCardDefinition> {
     public boolean equals(final Object obj) {
         if (this == obj)
             return true;
-        if (obj != null && obj instanceof MagicDeck) {
-            final MagicDeck other = (MagicDeck) obj;
+        if (obj instanceof MagicDeck other) {
             if (!this.filename.equals(other.filename)) {
                 return false;
             }

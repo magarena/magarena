@@ -264,12 +264,12 @@ final class TriggerBuilder {
                 single((MagicAbility)paid.getLabel(), trigger, Collections.emptyMap()) :
                 Collections.emptyList();
         }
-        if (event.getLabel() instanceof MagicAbility) {
-            return single((MagicAbility)event.getLabel(), trigger, event.captures());
+        if (event.getLabel() instanceof MagicAbility ability) {
+            return single(ability, trigger, event.captures());
         }
-        if (event.getLabel() instanceof Player) {
+        if (event.getLabel() instanceof Player player) {
             final ParseTree action = event.child("action");
-            return single(((Action)action.getLabel()).getAbility((Player)event.getLabel()), trigger, action.captures());
+            return single(((Action)action.getLabel()).getAbility(player), trigger, action.captures());
         }
         return permanentDoes(trigger, event);
     }

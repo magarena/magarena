@@ -23,14 +23,14 @@ public class MagicAbilityList implements MagicAbilityStore {
 
     @Override
     public void add(final MagicChangeCardDefinition ccd) {
-        if (ccd instanceof MagicPermanentActivation) {
-            permActivations.add((MagicPermanentActivation)ccd);
-        } else if (ccd instanceof MagicManaActivation) {
-            manaActivations.add((MagicManaActivation)ccd);
-        } else if (ccd instanceof MagicTrigger<?>) {
-            triggers.add((MagicTrigger<?>)ccd);
-        } else if (ccd instanceof MagicStatic) {
-            statics.add((MagicStatic)ccd);
+        if (ccd instanceof MagicPermanentActivation activation) {
+            permActivations.add(activation);
+        } else if (ccd instanceof MagicManaActivation activation) {
+            manaActivations.add(activation);
+        } else if (ccd instanceof MagicTrigger<?> trigger) {
+            triggers.add(trigger);
+        } else if (ccd instanceof MagicStatic staticAbility) {
+            statics.add(staticAbility);
         } else {
             throw new RuntimeException("unknown given ability \"" + ccd + "\"");
         }

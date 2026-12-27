@@ -45,8 +45,7 @@ public class MagicDamageTargetPicker extends MagicTargetPicker<MagicTarget> {
     @Override
     protected int getTargetScore(final MagicGame game,final MagicPlayer player,final MagicTarget target) {
         // Player
-        if (target.isPlayer()) {
-            final MagicPlayer targetPlayer=(MagicPlayer)target;
+        if (target instanceof MagicPlayer targetPlayer) {
             final int actualAmount=amount-targetPlayer.getPreventDamage();
             if (actualAmount<=0) {
                 return 0;
@@ -59,9 +58,8 @@ public class MagicDamageTargetPicker extends MagicTargetPicker<MagicTarget> {
                 score=ArtificialScoringSystem.WIN_GAME_SCORE;
             }
             return targetPlayer==player?-score:score;
-        } else if (target.isPermanent()) {
+        } else if (target instanceof MagicPermanent permanent) {
             // Permanent
-            final MagicPermanent permanent=(MagicPermanent)target;
             if (permanent.hasAbility(MagicAbility.Indestructible)) {
                 return 0;
             }

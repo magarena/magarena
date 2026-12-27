@@ -243,8 +243,7 @@ public class AnnotatedCardPanel extends JPanel {
         //
         drawIcons(g2d);
 
-        if (MagicSystem.isDevMode() && magicObject != null && magicObject instanceof MagicPermanent) {
-            final MagicPermanent card = (MagicPermanent) magicObject;
+        if (MagicSystem.isDevMode() && magicObject instanceof MagicPermanent card) {
             g.setFont(FontsAndBorders.FONT1);
             ImageHelper.drawStringWithOutline(g, Long.toString(card.getCard().getId()), 2, 14);
         }
@@ -324,8 +323,7 @@ public class AnnotatedCardPanel extends JPanel {
     }
 
     private BufferedImage getCardImage(final MagicObject magicObject) {
-        if (magicObject instanceof MagicPermanent) {
-            final MagicPermanent perm = (MagicPermanent)magicObject;
+        if (magicObject instanceof MagicPermanent perm) {
             return canRevealTrueFace(perm) && perm.getCardDefinition() != perm.getRealCardDefinition() ?
                 getCardImage(perm.getRealCardDefinition()) :
                 MagicImages.getCardImage(perm);
@@ -343,8 +341,7 @@ public class AnnotatedCardPanel extends JPanel {
     }
 
     private String getModifiedPT(final MagicObject magicObject) {
-        if (magicObject instanceof MagicPermanent) {
-            final MagicPermanent permanent = (MagicPermanent)magicObject;
+        if (magicObject instanceof MagicPermanent permanent) {
             final String permanentPT = permanent.getPower() + "/" + permanent.getToughness();
             final String cardDefPT = permanent.getCardDefinition().getCardPower() + "/" + permanent.getCardDefinition().getCardToughness();
             if (!permanentPT.equals(cardDefPT)) {
