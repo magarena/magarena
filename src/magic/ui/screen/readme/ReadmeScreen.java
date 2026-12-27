@@ -1,9 +1,8 @@
 package magic.ui.screen.readme;
 
-import java.nio.file.Paths;
-
 import magic.ui.mwidgets.MTextFileViewer;
 import magic.ui.screen.HeaderFooterScreen;
+import magic.utility.MagicFileSystem;
 
 @SuppressWarnings("serial")
 public class ReadmeScreen extends HeaderFooterScreen {
@@ -17,7 +16,7 @@ public class ReadmeScreen extends HeaderFooterScreen {
     }
 
     private void setDefaultProperties() {
-        mainView.setTextFile(Paths.get("README.txt"));
+        mainView.setTextFile(MagicFileSystem.INSTALL_PATH.resolve("README.txt"));
         mainView.setFileLinkVisible(false);
     }
 }

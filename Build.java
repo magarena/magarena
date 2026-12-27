@@ -2,6 +2,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.math.BigInteger;
 import java.net.URI;
 import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
@@ -9,6 +10,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.security.DigestInputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -22,10 +26,12 @@ import java.util.function.Predicate;
 import java.util.jar.Attributes;
 import java.util.jar.JarOutputStream;
 import java.util.jar.Manifest;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 import javax.tools.Tool;
 import javax.tools.ToolProvider;
@@ -36,7 +42,8 @@ import javax.tools.ToolProvider;
  * java Build.java [-Dname=value ...] [target ...]                         from Java 11
  * mkdir -p bin; javac -d bin Build.java; java -cp bin Build [...]         from Java 8
  * </pre>
- * This is written in Java 8, as that is what the releases are built with. Differences from ant:
+ * This is written in Java 8, as that is what the releases are built with. The target package-linux is not in build.xml.
+ * Differences from ant:
  * <ul>
  * <li>Error Prone 2.0.19 only works on Java 8. Other versions use the javac of the JDK, without the checks of Error Prone.</li>
  * <li>"test" skips classes without tests, such as GrammarTesting, on which ant fails.</li>
@@ -45,6 +52,9 @@ import javax.tools.ToolProvider;
 public final class Build {
 
     private static final String MAVEN = "https://repo1.maven.org/maven2/";
+    private static final String JRE = "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/";
+    private static final String ROAST_VERSION = "v1.8.0";
+    private static final String ROAST = "https://github.com/fourlastor-alexandria/roast/";
     private static final String DEFAULT_TARGET = "jar";
     private static final boolean IS_JAVA_8 = System.getProperty("java.specification.version").startsWith("1.");
     private static final boolean IS_WINDOWS = File.separatorChar == '\\';
@@ -85,6 +95,7 @@ public final class Build {
 
     private final Path build = Paths.get("build");
     private final Path buildTest = Paths.get("buildtest");
+    private final Path dist = Paths.get("dist");
     private final Path lib;
     private final Path testLib;
     private final Path srcDir;
@@ -112,6 +123,7 @@ public final class Build {
         add("deps", "Download dependencies (not with -Dskip.download=true)", this::deps);
         add("init", "Create the directories that the build needs", this::init);
         add("clean", "Remove build and buildtest", this::clean);
+        add("package-linux", "Create a package for Linux with its own Java in dist (needs tar)", this::packageLinux, "jar");
         add("javadoc", "Generate Javadoc", this::javadoc);
     }
 
@@ -206,19 +218,8 @@ public final class Build {
     }
 
     private void clean() throws IOException {
-        for (final Path dir : Arrays.asList(build, buildTest)) {
-            if (Files.isDirectory(dir)) {
-                log("delete", "Deleting directory " + dir);
-                final List<Path> paths;
-                try (Stream<Path> walk = Files.walk(dir)) {
-                    paths = walk.collect(Collectors.toList());
-                }
-                Collections.reverse(paths);
-                for (final Path path : paths) {
-                    Files.delete(path);
-                }
-            }
-        }
+        delete(build);
+        delete(buildTest);
     }
 
     private void deps() throws IOException, BuildFailed {
@@ -318,6 +319,78 @@ public final class Build {
         }
     }
 
+    /** Has a launcher that starts Magarena.jar with the Java next to it, see https://github.com/fourlastor-alexandria/roast */
+    private void packageLinux() throws Exception {
+        final String name = "Magarena-" + getVersion() + "-linux-x64";
+        final Path dir = dist.resolve(name);
+        delete(dir);
+        copyGame(dir);
+
+        final Path jre = downloadForPackage(
+            JRE + "OpenJDK25U-jre_x64_linux_hotspot_25.0.5.1_2.tar.gz",
+            "2edef9e4f81ec5ee426d023336d4cfbd7b4644e99884e7a73a6a867b70b17acf"
+        );
+        final Path runtime = Files.createDirectories(dir.resolve("runtime"));
+        execute("tar", "-xzf", jre.toString(), "-C", runtime.toString(), "--strip-components=1");
+
+        // not "Magarena", as that is the directory with the data
+        final Path launcher = dir.resolve("magarena");
+        unzip(downloadForPackage(
+            ROAST + "releases/download/" + ROAST_VERSION + "/roast-linux-x86_64.zip",
+            "a7fd2942410e961b0129715f6c1d6d7c19f9c59caa241d6d378f74f09aeec56b"
+        ), "roast-linux-x86_64", launcher);
+        if (!launcher.toFile().setExecutable(true, false)) {
+            throw new BuildFailed("Can't make " + launcher + " executable");
+        }
+        // Roast looks for a file with the name of the launcher
+        final Path app = Files.createDirectories(dir.resolve("app"));
+        Files.write(app.resolve("magarena.json"), Arrays.asList(
+            "{",
+            "  \"classPath\": [\"Magarena.jar\"],",
+            "  \"mainClass\": \"magic.MagicMain\",",
+            "  \"vmArgs\": [\"-Xms256M\", \"-Xmx1G\"]",
+            "}"
+        ), StandardCharsets.UTF_8);
+        Files.copy(downloadForPackage(
+            "https://raw.githubusercontent.com/fourlastor-alexandria/roast/" + ROAST_VERSION + "/LICENSE",
+            "182eaf5be73ec3e7b8ca348da27a56f7738a6526d06c9863609bb7f685afa805"
+        ), app.resolve("LICENSE-roast.txt"));
+
+        final Path archive = dist.resolve(name + ".tar.gz");
+        execute("tar", "-czf", archive.toString(), "-C", dist.toString(), name);
+        log("package", "Created " + archive + ", " + Files.size(archive) / (1 << 20) + " MB");
+    }
+
+    /** What is the same in the packages for all systems. */
+    private void copyGame(final Path dir) throws IOException, BuildFailed {
+        final Path release = Paths.get("release");
+        final Path data = Paths.get("Magarena");
+        for (final String name : Arrays.asList("Magarena.jar", "README.txt", "gpl-3.0.html")) {
+            copyTree(release.resolve(name), dir.resolve(name));
+        }
+        copyTree(lib, dir.resolve("lib"));
+        for (final String name : Arrays.asList(
+            "avatars", "decks", "scripts", "scripts_missing", "translations", "mods/ubeefx_cube.txt"
+        )) {
+            copyTree(release.resolve(data).resolve(name), dir.resolve(data).resolve(name));
+        }
+        final Path themes = Files.createDirectories(dir.resolve(data).resolve("themes"));
+        Files.copy(downloadForPackage(
+            "https://github.com/magarena/magarena-themes/releases/download/1.0/felt_theme.zip",
+            "8fd377989b8a4a2fabd70362dd4dc841d1d1c91d15366e2acae65dfb3146687b"
+        ), themes.resolve("felt_theme.zip"));
+    }
+
+    private String getVersion() throws IOException, BuildFailed {
+        final Path source = srcDir.resolve(Paths.get("magic", "utility", "MagicSystem.java"));
+        final Matcher version = Pattern.compile("String VERSION = \"([^\"]+)\"")
+            .matcher(new String(Files.readAllBytes(source), StandardCharsets.UTF_8));
+        if (!version.find()) {
+            throw new BuildFailed("There is no VERSION in " + source);
+        }
+        return version.group(1);
+    }
+
     // tasks
 
     private static void download(final String path, final Path dir) throws IOException, BuildFailed {
@@ -325,23 +398,87 @@ public final class Build {
     }
 
     private static void download(final String path, final Path dest, final boolean isNeeded) throws IOException, BuildFailed {
-        if (!isNeeded || Files.exists(dest)) {
-            return;
+        if (isNeeded && !Files.exists(dest)) {
+            download(MAVEN + path, dest, "");
         }
-        log("get", "Getting " + MAVEN + path + " to " + dest);
+    }
+
+    /** @return the file, which is kept to not download it for every package */
+    private Path downloadForPackage(final String url, final String sha256) throws IOException, BuildFailed {
+        // the start of the checksum tells versions with the same file name apart
+        final Path file = dist.resolve("downloads").resolve(sha256.substring(0, 8) + "-" + url.substring(url.lastIndexOf('/') + 1));
+        if (!Files.exists(file)) {
+            download(url, file, sha256);
+        }
+        return file;
+    }
+
+    /** @param sha256 is not checked if it is empty */
+    private static void download(final String url, final Path dest, final String sha256) throws IOException, BuildFailed {
+        log("get", "Getting " + url + " to " + dest);
         Files.createDirectories(dest.toAbsolutePath().getParent());
         // not left half done if it is interrupted
         final Path part = Paths.get(dest + ".part");
-        final URLConnection connection = URI.create(MAVEN + path).toURL().openConnection();
+        final URLConnection connection = URI.create(url).toURL().openConnection();
         connection.setConnectTimeout(30_000);
         connection.setReadTimeout(60_000);
-        try (InputStream in = connection.getInputStream()) {
+        final MessageDigest digest = sha256();
+        try (InputStream in = new DigestInputStream(connection.getInputStream(), digest)) {
             Files.copy(in, part, StandardCopyOption.REPLACE_EXISTING);
         } catch (final IOException e) {
             Files.deleteIfExists(part);
-            throw new BuildFailed("Can't get " + MAVEN + path + ": " + e);
+            throw new BuildFailed("Can't get " + url + ": " + e);
+        }
+        final String actual = String.format("%064x", new BigInteger(1, digest.digest()));
+        if (!sha256.isEmpty() && !sha256.equals(actual)) {
+            Files.delete(part);
+            throw new BuildFailed("The checksum of " + url + " is " + actual + " and not " + sha256);
         }
         Files.move(part, dest, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    private static MessageDigest sha256() {
+        try {
+            return MessageDigest.getInstance("SHA-256");
+        } catch (final NoSuchAlgorithmException e) {
+            throw new IllegalStateException("Every Java has SHA-256", e);
+        }
+    }
+
+    private static void unzip(final Path zip, final String name, final Path dest) throws IOException, BuildFailed {
+        try (ZipFile file = new ZipFile(zip.toFile())) {
+            final ZipEntry entry = file.getEntry(name);
+            if (entry == null) {
+                throw new BuildFailed("There is no " + name + " in " + zip);
+            }
+            try (InputStream in = file.getInputStream(entry)) {
+                Files.copy(in, dest);
+            }
+        }
+    }
+
+    private static void delete(final Path dir) throws IOException {
+        if (Files.isDirectory(dir)) {
+            log("delete", "Deleting directory " + dir);
+            final List<Path> paths;
+            try (Stream<Path> walk = Files.walk(dir)) {
+                paths = walk.collect(Collectors.toList());
+            }
+            Collections.reverse(paths);
+            for (final Path path : paths) {
+                Files.delete(path);
+            }
+        }
+    }
+
+    /** Copies a file, or the files in a directory. */
+    private static void copyTree(final Path from, final Path to) throws IOException {
+        for (final Path file : files(from)) {
+            // resolve("") of a file would add a slash
+            final Path dest = file.equals(from) ? to : to.resolve(from.relativize(file));
+            Files.createDirectories(dest.getParent());
+            Files.copy(file, dest, StandardCopyOption.COPY_ATTRIBUTES);
+        }
     }
 
     /** As in ant, only compiles sources that are newer than their class. Use clean to compile what depends on them as well. */
@@ -494,6 +631,20 @@ public final class Build {
         final List<String> command = new ArrayList<>();
         command.add(Paths.get(System.getProperty("java.home"), "bin", IS_WINDOWS ? "java.exe" : "java").toString());
         command.addAll(Arrays.asList(args));
+        return start(command);
+    }
+
+    private static void execute(final String program, final String... args) throws Exception {
+        final List<String> command = new ArrayList<>();
+        command.add(program);
+        command.addAll(Arrays.asList(args));
+        if (start(command) != 0) {
+            throw new BuildFailed("Failed: " + String.join(" ", command));
+        }
+    }
+
+    /** @return the exit status */
+    private static int start(final List<String> command) throws IOException, InterruptedException {
         System.out.flush();
         return new ProcessBuilder(command).inheritIO().start().waitFor();
     }

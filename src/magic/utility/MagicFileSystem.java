@@ -7,6 +7,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.net.URISyntaxException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
@@ -58,17 +59,31 @@ public final class MagicFileSystem {
         }
     }
 
+    public static final String DATA_DIRECTORY_NAME = System.getProperty("data.dir", "Magarena");
+
     // Top level install directory containing exe, etc.
-    public static final Path INSTALL_PATH;
-    static {
-        if (System.getProperty("magarena.dir", "").isEmpty()) {
-            INSTALL_PATH = Paths.get(System.getProperty("user.dir"));
-        } else {
-            INSTALL_PATH = Paths.get(System.getProperty("magarena.dir"));
+    public static final Path INSTALL_PATH = getInstallPath();
+
+    /**
+     * The directory of the JAR if the data directory is next to it, so that it does not matter where the game is started from.
+     * Otherwise, such as when running from an IDE, it is the current directory.
+     */
+    private static Path getInstallPath() {
+        final String dir = System.getProperty("magarena.dir", "");
+        if (!dir.isEmpty()) {
+            return Paths.get(dir);
         }
+        try {
+            final Path jar = Paths.get(MagicFileSystem.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            if (Files.isRegularFile(jar) && Files.isDirectory(jar.resolveSibling(DATA_DIRECTORY_NAME))) {
+                return jar.getParent();
+            }
+        } catch (final URISyntaxException | RuntimeException ex) {
+            System.err.println("Unable to find the directory of the JAR, using the current directory : " + ex);
+        }
+        return Paths.get(System.getProperty("user.dir"));
     }
 
-    public static final String DATA_DIRECTORY_NAME = System.getProperty("data.dir", "Magarena");
     private static final Path DATA_PATH = INSTALL_PATH.resolve(DATA_DIRECTORY_NAME);
 
     public enum DataPath {
