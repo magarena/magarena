@@ -16,6 +16,14 @@ public class MagicCombatDamagePhase extends MagicPhase {
         isFirst = first;
     }
 
+    private static void appendPoison(final StringBuilder message, final String playerName, final int amount) {
+        // the caller puts the name in front of the first sentence
+        if (message.length() > 0) {
+            message.append(' ').append(playerName);
+        }
+        message.append(" gets ").append(amount == 1 ? "a poison counter." : amount + " poison counters.");
+    }
+
     @Override
     protected void executeBeginStep(final MagicGame game) {
         final MagicPlayer attackingPlayer = game.getTurnPlayer();
@@ -40,7 +48,7 @@ public class MagicCombatDamagePhase extends MagicPhase {
             defenderMessage.append(" loses ").append(defenderLifeBefore - defenderLifeAfter).append(" life.");
         }
         if (defenderPoisonAfter > defenderPoisonBefore) {
-            defenderMessage.append(" gets ").append(defenderPoisonAfter - defenderPoisonBefore).append(" poison counters.");
+            appendPoison(defenderMessage, defenderName, defenderPoisonAfter - defenderPoisonBefore);
         }
         if (defenderMessage.length() > 0) {
             game.logMessage(defendingPlayer, "{c}" + defenderName + defenderMessage);
@@ -56,7 +64,7 @@ public class MagicCombatDamagePhase extends MagicPhase {
             attackerMessage.append(" loses ").append(attackerLifeBefore - attackerLifeAfter).append(" life.");
         }
         if (attackerPoisonAfter > attackerPoisonBefore) {
-            attackerMessage.append(" gets ").append(attackerPoisonAfter - attackerPoisonBefore).append(" poison counters.");
+            appendPoison(attackerMessage, attackerName, attackerPoisonAfter - attackerPoisonBefore);
         }
         if (attackerMessage.length() > 0) {
             game.logMessage(attackingPlayer, "{c}" + attackerName + attackerMessage);

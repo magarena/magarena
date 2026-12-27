@@ -111,7 +111,7 @@ public abstract class MagicETBEvent implements MagicCardEvent,MagicEventAction,M
                     ));
                     game.logAppendMessage(
                         event.getPlayer(),
-                        "Put " + MagicMessage.getCardToken(event.getSource()) + " on the battlefield."
+                        "Put " + MagicMessage.getCardToken(event.getSource()) + " onto the battlefield."
                     );
                 } else {
                     game.doAction(new PlayCardFromStackAction(
@@ -120,7 +120,7 @@ public abstract class MagicETBEvent implements MagicCardEvent,MagicEventAction,M
                     ));
                     game.logAppendMessage(
                         event.getPlayer(),
-                        "Put " + MagicMessage.getCardToken(event.getSource()) + " on the battlefield tapped."
+                        "Put " + MagicMessage.getCardToken(event.getSource()) + " onto the battlefield tapped."
                     );
                 }
             }
