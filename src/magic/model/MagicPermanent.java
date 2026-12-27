@@ -696,6 +696,10 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
     }
 
     public int getCountersScore() {
+        // iterating an empty EnumMap still scans every counter type
+        if (counters.isEmpty()) {
+            return 0;
+        }
         int amount = 0;
         for (final Entry<MagicCounterType, Integer> entry : counters.entrySet()) {
             amount += entry.getKey().getScore() * entry.getValue();

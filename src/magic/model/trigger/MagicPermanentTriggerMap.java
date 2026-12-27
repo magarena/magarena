@@ -2,6 +2,7 @@ package magic.model.trigger;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Iterator;
 import java.util.List;
@@ -15,19 +16,16 @@ import magic.model.MurmurHash3;
 
 public class MagicPermanentTriggerMap {
 
+    // queues are created on demand as this map is rebuilt on every game update
     private final Map<MagicTriggerType,PriorityQueue<MagicPermanentTrigger>> effects =
             new EnumMap<>(MagicTriggerType.class);
-
-    // initializer block
-    {
-        for (final MagicTriggerType type : MagicTriggerType.values()) {
-            effects.put(type, new PriorityQueue<>());
-        }
-    }
 
     public MagicPermanentTriggerMap() {}
 
     public MagicPermanentTriggerMap(final MagicPermanentTriggerMap other) {
+        if (other.effects.isEmpty()) {
+            return;
+        }
         for (final Map.Entry<MagicTriggerType, PriorityQueue<MagicPermanentTrigger>> type : other.effects.entrySet()) {
             for (final MagicPermanentTrigger mptrigger : type.getValue()) {
                 add(mptrigger);
@@ -44,11 +42,12 @@ public class MagicPermanentTriggerMap {
     }
 
     public Collection<MagicPermanentTrigger> get(final MagicTriggerType type) {
-        return effects.get(type);
+        final Collection<MagicPermanentTrigger> triggers = effects.get(type);
+        return triggers == null ? Collections.emptyList() : triggers;
     }
 
     public void add(final MagicPermanentTrigger mptrigger) {
-        effects.get(mptrigger.getTrigger().getType()).add(mptrigger);
+        effects.computeIfAbsent(mptrigger.getTrigger().getType(), k -> new PriorityQueue<>()).add(mptrigger);
     }
 
     public List<MagicPermanentTrigger> removeTurn() {
@@ -97,13 +96,13 @@ public class MagicPermanentTriggerMap {
     }
 
     public void remove(final MagicPermanentTrigger mptrigger) {
-        effects.get(mptrigger.getTrigger().getType()).remove(mptrigger);
+        get(mptrigger.getTrigger().getType()).remove(mptrigger);
     }
 
     public long getStateId() {
         int size = 0;
-        for (final MagicTriggerType type : MagicTriggerType.values()) {
-            size += 2 * effects.get(type).size();
+        for (final Collection<MagicPermanentTrigger> triggers : effects.values()) {
+            size += 2 * triggers.size();
         }
         final long[] keys = new long[size];
         int idx = 0;
