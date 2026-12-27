@@ -174,17 +174,6 @@ log.clean:
 inf: $(MAG)
 	-while true; do make debug=true 0`date +%s`.t; done
 
-circleci:
-	make clean $(MAG)
-	make debug
-	$(eval MAG_ID := $(shell date +%s))
-	make games=50 ai1=MMABC ai2=MCTS ${MAG_ID}.t || (cat ${MAG_ID}.out && tail -20 ${MAG_ID}.log && false)
-	$(eval MAG_ID := $(shell date +%s))
-	make games=50 ai1=MMAB ai2=MCTSC ${MAG_ID}.t || (cat ${MAG_ID}.out && tail -20 ${MAG_ID}.log && false)
-	make zips
-	mkdir /tmp/artifacts
-	mv release/Magarena.jar dist/*.zip dist/*.tar.gz /tmp/artifacts
-
 test-self-play:
 	for i in `seq 1 5`; do \
 		tsp make games=100 ai1=MMABC ai2=MCTS flags=-ea `date +%N`.t; \
