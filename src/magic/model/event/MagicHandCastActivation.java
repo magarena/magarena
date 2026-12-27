@@ -55,9 +55,27 @@ public class MagicHandCastActivation extends MagicActivation<MagicCard> implemen
         return usesStack;
     }
 
+    /** Always has what the card needs no matter how it is cast, so that a subclass can only change its own cost. */
     @Override
-    public Iterable<? extends MagicEvent> getCostEvent(final MagicCard source) {
-        return source.getCostEvent();
+    public final Iterable<? extends MagicEvent> getCostEvent(final MagicCard source) {
+        final List<MagicEvent> costEvent = new ArrayList<>();
+        for (final MagicEvent event : getOwnCost(source)) {
+            costEvent.add(event);
+        }
+        if (hasAdditionalCost()) {
+            costEvent.addAll(source.getCardDefinition().getAdditionalCostEvent(source));
+        }
+        return costEvent;
+    }
+
+    /** The mana cost, or what is paid instead of it. */
+    public Iterable<? extends MagicEvent> getOwnCost(final MagicCard source) {
+        return source.getCardDefinition().getManaCostEvent(source);
+    }
+
+    /** False if the additional costs and restrictions of the card do not apply, as it is not cast as itself. */
+    boolean hasAdditionalCost() {
+        return true;
     }
 
     @Override
@@ -133,10 +151,8 @@ public class MagicHandCastActivation extends MagicActivation<MagicCard> implemen
 
         return new MagicHandCastActivation(conds, cardDef.getActivationHints(), name) {
             @Override
-            public Iterable<? extends MagicEvent> getCostEvent(final MagicCard source) {
-                final List<MagicEvent> costEvent = new ArrayList<>(MagicMatchedCostEvent.getCostEvent(matchedCostEvents, source));
-                costEvent.addAll(source.getCardDefinition().getAdditionalCostEvent(source));
-                return costEvent;
+            public Iterable<? extends MagicEvent> getOwnCost(final MagicCard source) {
+                return MagicMatchedCostEvent.getCostEvent(matchedCostEvents, source);
             }
         };
     }
@@ -144,7 +160,7 @@ public class MagicHandCastActivation extends MagicActivation<MagicCard> implemen
     public static final MagicHandCastActivation reduction(final MagicCardDefinition cardDef, final MagicAmount amount) {
         return new MagicHandCastActivation(CARD_CONDITION, cardDef.getActivationHints(), "Cast") {
             @Override
-            public Iterable<? extends MagicEvent> getCostEvent(final MagicCard source) {
+            public Iterable<? extends MagicEvent> getOwnCost(final MagicCard source) {
                 return Collections.<MagicEvent>singletonList(
                     new MagicPayManaCostEvent(
                         source,
@@ -164,7 +180,7 @@ public class MagicHandCastActivation extends MagicActivation<MagicCard> implemen
     public static final MagicHandCastActivation reduction(final MagicCardDefinition cardDef, final int amt, final MagicCondition cond) {
         return new MagicHandCastActivation(CARD_CONDITION, cardDef.getActivationHints(), "Cast") {
             @Override
-            public Iterable<? extends MagicEvent> getCostEvent(final MagicCard source) {
+            public Iterable<? extends MagicEvent> getOwnCost(final MagicCard source) {
                 final int n = cond.accept(source) ? amt : 0;
                 return Collections.<MagicEvent>singletonList(
                     new MagicPayManaCostEvent(
@@ -183,7 +199,7 @@ public class MagicHandCastActivation extends MagicActivation<MagicCard> implemen
     public static final MagicHandCastActivation affinity(final MagicCardDefinition cardDef, final MagicTargetFilter<MagicPermanent> filter) {
         return new MagicHandCastActivation(CARD_CONDITION, cardDef.getActivationHints(), "Cast") {
             @Override
-            public Iterable<? extends MagicEvent> getCostEvent(final MagicCard source) {
+            public Iterable<? extends MagicEvent> getOwnCost(final MagicCard source) {
                 return Collections.<MagicEvent>singletonList(
                     new MagicPayManaCostEvent(
                         source,
@@ -205,7 +221,7 @@ public class MagicHandCastActivation extends MagicActivation<MagicCard> implemen
 
         return new MagicHandCastActivation(CARD_CONDITION, cardDef.getActivationHints(), "Awaken") {
             @Override
-            public Iterable<? extends MagicEvent> getCostEvent(final MagicCard source) {
+            public Iterable<? extends MagicEvent> getOwnCost(final MagicCard source) {
                 return MagicMatchedCostEvent.getCostEvent(matchedCostEvents, source);
             }
             @Override
@@ -228,7 +244,7 @@ public class MagicHandCastActivation extends MagicActivation<MagicCard> implemen
     public static final MagicHandCastActivation emerge(final MagicCardDefinition cardDef, final MagicManaCost manaCost) {
         return new MagicHandCastActivation(CARD_CONDITION, cardDef.getActivationHints(), "Emerge") {
             @Override
-            public Iterable<? extends MagicEvent> getCostEvent(final MagicCard source) {
+            public Iterable<? extends MagicEvent> getOwnCost(final MagicCard source) {
                 return Collections.<MagicEvent>singletonList(
                     new MagicEmergeCostEvent(
                         source,

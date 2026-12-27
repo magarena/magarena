@@ -1,7 +1,6 @@
 package magic.model.event;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Collections;
 
 import magic.model.MagicCard;
 import magic.model.MagicManaCost;
@@ -21,10 +20,7 @@ public abstract class MagicOverloadActivation extends MagicHandCastActivation {
     }
 
     @Override
-    public Iterable<? extends MagicEvent> getCostEvent(final MagicCard source) {
-        final List<MagicEvent> costEvent = new ArrayList<>();
-        costEvent.add(MagicPayManaCostEvent.Cast(source, cost));
-        costEvent.addAll(source.getCardDefinition().getAdditionalCostEvent(source));
-        return costEvent;
+    public Iterable<? extends MagicEvent> getOwnCost(final MagicCard source) {
+        return Collections.singletonList(MagicPayManaCostEvent.Cast(source, cost));
     }
 }

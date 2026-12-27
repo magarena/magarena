@@ -5,10 +5,6 @@
         "Flash"
     ) {
         @Override
-        public Iterable<? extends MagicEvent> getCostEvent(final MagicCard source) {
-            return source.getCostEvent();
-        }
-        @Override
         public MagicEvent getEvent(final MagicCardOnStack cardOnStack,final MagicPayedCost payedCost) {
             final MagicCardDefinition cdef = cardOnStack.getCardDefinition();
             final MagicPlayAuraEvent auraEvent = (MagicPlayAuraEvent)cdef.getCardEvent();

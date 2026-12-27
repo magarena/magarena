@@ -7,7 +7,7 @@ def sac = new MagicRegularCostEvent("Sacrifice two creatures");
         "Cast"
     ) {
         @Override
-        public Iterable<? extends MagicEvent> getCostEvent(final MagicCard source) {
+        public Iterable<? extends MagicEvent> getOwnCost(final MagicCard source) {
             return [
                 new MagicPayManaCostEvent(source, "{B}{B}"),
                 sac.getEvent(source)

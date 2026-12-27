@@ -22,7 +22,7 @@ public class MagicEvokeActivation extends MagicHandCastActivation {
     }
 
     @Override
-    public Iterable<? extends MagicEvent> getCostEvent(final MagicCard source) {
+    public Iterable<? extends MagicEvent> getOwnCost(final MagicCard source) {
         return Arrays.asList(
             MagicPayManaCostEvent.Cast(
                 source,

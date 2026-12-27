@@ -38,7 +38,12 @@ public class MagicMorphCastActivation extends MagicHandCastActivation {
     }
 
     @Override
-    public Iterable<? extends MagicEvent> getCostEvent(final MagicCard source) {
+    boolean hasAdditionalCost() {
+        return false;
+    }
+
+    @Override
+    public Iterable<? extends MagicEvent> getOwnCost(final MagicCard source) {
         final MagicCardOnStack morphSpell = genMorphSpell(source);
         final MagicManaCost modCost = source.getGame().modCost(
             MagicCard.createTokenCard(morphSpell, morphSpell.getController()),

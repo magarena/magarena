@@ -17,7 +17,7 @@ public class MagicRetraceActivation extends MagicGraveyardCastActivation {
     }
 
     @Override
-    public Iterable<? extends MagicEvent> getCostEvent(final MagicCard source) {
+    public Iterable<? extends MagicEvent> getOwnCost(final MagicCard source) {
         return Arrays.asList(
             new MagicPayManaCostEvent(
                 source,

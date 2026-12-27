@@ -10,7 +10,7 @@
         }
 
         @Override
-        public Iterable<? extends MagicEvent> getCostEvent(final MagicCard source) {
+        public Iterable<? extends MagicEvent> getOwnCost(final MagicCard source) {
             final int n = CREATURE_CARD_FROM_ALL_GRAVEYARDS.filter(source).size() >= 10 ? 6 : 0;
             return [
                 new MagicPayManaCostEvent(source, source.getGameCost().reduce(n))

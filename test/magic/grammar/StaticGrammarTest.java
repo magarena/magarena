@@ -136,6 +136,10 @@ public class StaticGrammarTest {
             texts.add("SN costs {1} less to cast for each " + grammar.generate("Counted", random, 5) + ".");
             texts.add("SN costs {2} less to cast if " + grammar.generate("Conditions", random, 5) + ".");
         }
+        // the regex supports few of the groups that are generated
+        for (int i = 0; i < 300; i++) {
+            texts.add(grammar.generate("SomeOfGroup", random, 5) + " can't block it.");
+        }
         return texts;
     }
 

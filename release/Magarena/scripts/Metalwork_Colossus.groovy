@@ -15,7 +15,7 @@ def NONCREATURE_ARTIFACT_YOU_CONTROL = new MagicPermanentFilterImpl() {
         }
 
         @Override
-        public Iterable<? extends MagicEvent> getCostEvent(final MagicCard source) {
+        public Iterable<? extends MagicEvent> getOwnCost(final MagicCard source) {
             int n = 0;
             NONCREATURE_ARTIFACT_YOU_CONTROL.filter(source) each {
                 n += it.getConvertedCost();

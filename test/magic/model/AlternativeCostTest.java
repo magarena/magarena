@@ -13,7 +13,11 @@ import org.junit.Test;
 
 import magic.data.CardDefinitions;
 import magic.data.GeneralConfig;
+import magic.model.action.CastCardAction;
+import magic.model.action.StackResolveAction;
 import magic.model.event.MagicActivation;
+import magic.model.event.MagicEvent;
+import magic.model.event.MagicSourceActivation;
 import magic.model.phase.MagicDeclareAttackersPhase;
 import magic.model.phase.MagicDeclareBlockersPhase;
 import magic.model.phase.MagicMainPhase;
@@ -141,5 +145,166 @@ public class AlternativeCostTest {
         assertFalse("6 mana", canCast("Cyclonic Rift", false));
         TestGameBuilder.createPermanent(player, "Steam Vents");
         assertTrue("7 mana", canCast("Cyclonic Rift", false));
+    }
+
+    private MagicCard inGraveyard(final String name) {
+        final MagicCardDefinition definition = CardDefinitions.getCard(name);
+        definition.loadAbilities();
+        final MagicCard card = new MagicCard(definition, player, 100000);
+        player.getGraveyard().addToTop(card);
+        game.update();
+        return card;
+    }
+
+    private static MagicActivation<MagicCard> flashback(final MagicCard card) {
+        assertEquals(1, card.getCardDefinition().getGraveyardActivations().size());
+        return card.getCardDefinition().getGraveyardActivations().iterator().next();
+    }
+
+    private boolean canFlashback(final MagicCard card) {
+        return flashback(card).canPlay(game, player, card, false);
+    }
+
+    /** Pays the costs and puts it on the stack, as MagicPriorityEvent does. */
+    private void playFlashback(final MagicCard card) {
+        final MagicSourceActivation<MagicCard> activation = MagicSourceActivation.create(card, flashback(card));
+        game.resetPayedCost();
+        for (final MagicEvent cost : activation.getCostEvent()) {
+            if (!cost.hasChoice()) {
+                game.executeEvent(cost, MagicEvent.NO_CHOICE_RESULTS);
+            }
+        }
+        for (final MagicEvent cost : activation.getCostEvent()) {
+            if (cost.hasChoice()) {
+                game.addCostEvent(cost);
+            }
+        }
+        game.addEvent(activation.getEvent());
+        executeEvents();
+    }
+
+    private void executeEvents() {
+        while (game.hasNextEvent()) {
+            final MagicEvent event = game.getNextEvent();
+            game.executeNextEvent(event.hasChoice() ? event.getArtificialChoiceResults(game).get(0) : MagicEvent.NO_CHOICE_RESULTS);
+        }
+    }
+
+    private int tapped(final String name) {
+        int count = 0;
+        for (final MagicPermanent permanent : player.getPermanents()) {
+            if (permanent.isTapped() && permanent.getCardDefinition().getName().equals(name)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    @Test
+    public void flashbackNeedsAdditionalCost() {
+        final MagicCard card = inGraveyard("Gaze of Justice");
+        TestGameBuilder.createPermanent(opponent, "Grizzly Bears");
+        TestGameBuilder.createPermanent(player, "Plains", 6);
+        TestGameBuilder.createPermanent(player, "Savannah Lions", 2);
+        assertFalse("two white creatures", canFlashback(card));
+        TestGameBuilder.createPermanent(player, "Savannah Lions", 2);
+        assertTrue("four white creatures", canFlashback(card));
+        playFlashback(card);
+        assertEquals("on the stack", 1, game.getStack().size());
+        assertEquals("mana", 6, tapped("Plains"));
+        assertEquals("paid once", 3, tapped("Savannah Lions"));
+        game.doAction(new StackResolveAction());
+        executeEvents();
+        assertEquals("exiled", 1, player.getExile().size());
+        assertEquals("graveyard", 0, player.getGraveyard().size());
+    }
+
+    @Test
+    public void flashbackByAIOnlyIfOpponentHasCreature() {
+        final MagicCard card = inGraveyard("Chainer's Edict");
+        TestGameBuilder.createPermanent(player, "Swamp", 7);
+        game.setArtificial(true);
+        assertFalse("no creature", canFlashback(card));
+        TestGameBuilder.createPermanent(opponent, "Grizzly Bears");
+        assertTrue("creature of opponent", canFlashback(card));
+    }
+
+    @Test
+    public void flashbackPaysCostIncreaseOnce() {
+        final MagicCard card = inGraveyard("Chainer's Edict");
+        TestGameBuilder.createPermanent(opponent, "Thalia, Guardian of Thraben");
+        TestGameBuilder.createPermanent(player, "Swamp", 7);
+        game.update();
+        assertFalse("7 mana", canFlashback(card));
+        TestGameBuilder.createPermanent(player, "Swamp", 3);
+        assertTrue("10 mana", canFlashback(card));
+        playFlashback(card);
+        assertEquals("on the stack", 1, game.getStack().size());
+        assertEquals("mana", 8, tapped("Swamp"));
+    }
+
+    @Test
+    public void massacreForFreeByAIOnlyIfOpponentHasCreature() {
+        TestGameBuilder.createPermanent(player, "Swamp");
+        TestGameBuilder.createPermanent(opponent, "Plains");
+        game.setArtificial(true);
+        assertFalse("no creature", canCast("Massacre"));
+        TestGameBuilder.createPermanent(opponent, "Grizzly Bears");
+        assertTrue("creature of opponent", canCast("Massacre"));
+    }
+
+    @Test
+    public void routWithFlashByAIOnlyIfOpponentHasCreature() {
+        TestGameBuilder.createPermanent(player, "Plains", 7);
+        game.setArtificial(true);
+        assertFalse("no creature", canCast("Rout", false));
+        TestGameBuilder.createPermanent(opponent, "Grizzly Bears");
+        assertTrue("creature of opponent", canCast("Rout", false));
+    }
+
+    private int castWithoutManaCost(final String name) {
+        final MagicCardDefinition definition = CardDefinitions.getCard(name);
+        definition.loadAbilities();
+        final MagicCard card = new MagicCard(definition, player, 100000 + player.getHandSize());
+        player.addCardToHand(card);
+        game.doAction(CastCardAction.WithoutManaCost(player, card, MagicLocationType.OwnersHand, MagicLocationType.Graveyard));
+        executeEvents();
+        return game.getStack().size();
+    }
+
+    @Test
+    public void evenTheOddsForFreeOnlyWithFewerCreatures() {
+        assertEquals("same number", 0, castWithoutManaCost("Even the Odds"));
+        TestGameBuilder.createPermanent(opponent, "Grizzly Bears");
+        assertEquals("fewer", 1, castWithoutManaCost("Even the Odds"));
+    }
+
+    @Test
+    public void evenTheOddsForManaOnlyWithFewerCreatures() {
+        final MagicCardDefinition definition = CardDefinitions.getCard("Even the Odds");
+        definition.loadAbilities();
+        final MagicCard card = new MagicCard(definition, player, 100000);
+        player.addCardToHand(card);
+        TestGameBuilder.createPermanent(player, "Plains", 3);
+        final MagicActivation<MagicCard> activation = definition.getHandActivations().iterator().next();
+        assertFalse("same number", activation.canPlay(game, player, card, false));
+        TestGameBuilder.createPermanent(opponent, "Grizzly Bears");
+        assertTrue("fewer", activation.canPlay(game, player, card, false));
+    }
+
+    /** It is an ability, not a way to cast the card. */
+    @Test
+    public void cyclingIsNotRestricted() {
+        final MagicCardDefinition definition = CardDefinitions.getCard("Slice and Dice");
+        definition.loadAbilities();
+        final MagicCard card = new MagicCard(definition, player, 100000);
+        player.addCardToHand(card);
+        TestGameBuilder.createPermanent(player, "Steam Vents", 4);
+        TestGameBuilder.createPermanent(player, "Overgrown Tomb", 4);
+        TestGameBuilder.createPermanent(player, "Plains", 4);
+        game.setArtificial(true);
+        final List<MagicActivation<MagicCard>> activations = new ArrayList<>(definition.getHandActivations());
+        assertFalse("cast", activations.get(0).canPlay(game, player, card, false));
+        assertTrue("cycling", activations.get(1).canPlay(game, player, card, false));
     }
 }

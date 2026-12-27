@@ -10,7 +10,7 @@
         }
 
         @Override
-        public Iterable<? extends MagicEvent> getCostEvent(final MagicCard source) {
+        public Iterable<? extends MagicEvent> getOwnCost(final MagicCard source) {
             final int n = source.getController().getNrOfPermanents(GREEN_CREATURE);
             return [
                 new MagicPayManaCostEvent(

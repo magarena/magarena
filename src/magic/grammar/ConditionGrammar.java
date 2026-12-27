@@ -123,7 +123,10 @@ public final class ConditionGrammar {
         condition(g, MagicCondition.MORE_LANDS_THAN_DEFENDING, "you control more lands than defending player");
         condition(g, MagicCondition.MORE_LANDS_THAN_ATTACKING, "you control more lands than attacking player");
         condition(g, MagicCondition.OPP_MORE_LANDS, "an opponent controls more lands than you");
-        condition(g, MagicCondition.OPP_MORE_CREATURES, "an opponent controls more creatures than you");
+        condition(g, MagicCondition.OPP_MORE_CREATURES,
+            "an opponent controls more creatures than you",
+            "you control fewer creatures than each opponent"
+        );
         condition(g, MagicCondition.FORMIDABLE, "creatures you control have total power 8 or greater");
         condition(g, MagicCondition.CONTROL_SINCE_LAST_TURN,
             "you've controlled <SN> continuously since the beginning of your most recent turn"

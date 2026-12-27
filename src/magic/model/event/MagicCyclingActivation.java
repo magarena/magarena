@@ -32,7 +32,7 @@ public class MagicCyclingActivation extends MagicCardAbilityActivation {
     }
 
     @Override
-    public Iterable<? extends MagicEvent> getCostEvent(final MagicCard source) {
+    public Iterable<? extends MagicEvent> getOwnCost(final MagicCard source) {
         return Arrays.asList(
             matchedCost.getEvent(source),
             new MagicDiscardSelfEvent(source)

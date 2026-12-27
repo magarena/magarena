@@ -108,6 +108,7 @@ Zapeth
   * spell or ability that counters can target itself
   * restrictions on when a card can be cast are ignored when its alternative
     cost is paid
+  * flashback and jump-start pay increases of the cost twice
   * Body Snatcher is not exiled when it dies
   * Dwindle destroys itself instead of the enchanted creature
   * Electropotence uses its own power instead of that of the creature

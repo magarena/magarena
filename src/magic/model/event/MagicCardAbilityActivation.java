@@ -56,6 +56,11 @@ public abstract class MagicCardAbilityActivation extends MagicHandCastActivation
     }
 
     @Override
+    final boolean hasAdditionalCost() {
+        return false;
+    }
+
+    @Override
     final MagicChoice getChoice(final MagicCard source) {
         return getCardEvent(source, MagicPayedCost.NO_COST).getChoice();
     }
@@ -103,7 +108,7 @@ public abstract class MagicCardAbilityActivation extends MagicHandCastActivation
             sourceEvent.getName()
         ) {
             @Override
-            public Iterable<? extends MagicEvent> getCostEvent(final MagicCard source) {
+            public Iterable<? extends MagicEvent> getOwnCost(final MagicCard source) {
                 return MagicMatchedCostEvent.getCostEvent(matchedCostEvents, source);
             }
 

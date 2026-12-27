@@ -7,7 +7,7 @@ import magic.model.MagicCardDefinition;
 import magic.model.MagicGame;
 import magic.model.MagicLocationType;
 import magic.model.MagicSource;
-import magic.model.action.CastCardAction;
+import magic.model.action.MagicPlayMod;
 
 public class MagicJumpStartActivation extends MagicGraveyardCastActivation {
 
@@ -20,7 +20,7 @@ public class MagicJumpStartActivation extends MagicGraveyardCastActivation {
     }
 
     @Override
-    public Iterable<? extends MagicEvent> getCostEvent(final MagicCard source) {
+    public Iterable<? extends MagicEvent> getOwnCost(final MagicCard source) {
         return Arrays.asList(
             new MagicPayManaCostEvent(source, source.getGameCost()),
             new MagicDiscardEvent(source)
@@ -38,11 +38,13 @@ public class MagicJumpStartActivation extends MagicGraveyardCastActivation {
 
     @Override
     public void executeEvent(final MagicGame game, final MagicEvent event) {
-        game.doAction(CastCardAction.WithoutManaCost(
-            event.getPlayer(),
+        // all costs are paid already
+        game.addEvent(new MagicPutCardOnStackEvent(
             event.getCard(),
+            event.getPlayer(),
             MagicLocationType.Graveyard,
-            MagicLocationType.Exile
+            MagicLocationType.Exile,
+            MagicPlayMod.NONE
         ));
     }
 }

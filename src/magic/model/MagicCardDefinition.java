@@ -738,15 +738,20 @@ public class MagicCardDefinition implements MagicAbilityStore, IRenderableCard {
     }
 
     private List<MagicEvent> getCostEvent(final MagicCard source, final MagicManaCost manaCost) {
-        final List<MagicEvent> costEvent = new ArrayList<>();
-        if (manaCost != MagicManaCost.NONE) {
-            costEvent.add(MagicPayManaCostEvent.Cast(
-                source,
-                manaCost
-            ));
-        }
+        final List<MagicEvent> costEvent = new ArrayList<>(getManaCostEvent(source, manaCost));
         costEvent.addAll(getAdditionalCostEvent(source));
         return costEvent;
+    }
+
+    /** Only the mana cost, without what else is needed to cast the card. */
+    public List<MagicEvent> getManaCostEvent(final MagicCard source) {
+        return getManaCostEvent(source, cost);
+    }
+
+    private static List<MagicEvent> getManaCostEvent(final MagicCard source, final MagicManaCost manaCost) {
+        return manaCost == MagicManaCost.NONE ?
+            Collections.emptyList() :
+            Collections.singletonList(MagicPayManaCostEvent.Cast(source, manaCost));
     }
 
     /** What is needed no matter which cost is paid, such as "Cast SN only during combat." */

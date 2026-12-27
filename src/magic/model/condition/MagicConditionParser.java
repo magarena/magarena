@@ -664,7 +664,7 @@ public enum MagicConditionParser {
             return MagicCondition.OPP_MORE_LANDS;
         }
     },
-    OpponentMoreCreatures("an opponent controls more creatures than you") {
+    OpponentMoreCreatures("(an opponent controls more creatures than you|you control fewer creatures than each opponent)") {
         @Override
         public MagicCondition toCondition(final Matcher arg) {
             return MagicCondition.OPP_MORE_CREATURES;

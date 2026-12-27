@@ -10,7 +10,7 @@
         }
 
         @Override
-        public Iterable<? extends MagicEvent> getCostEvent(final MagicCard source) {
+        public Iterable<? extends MagicEvent> getOwnCost(final MagicCard source) {
             final int n = source.getOpponent().getNrOfPermanents(MagicType.Creature) >= source.getController().getNrOfPermanents(MagicType.Creature) + 4 ? 6 : 0;
             return [
                 new MagicPayManaCostEvent(source, source.getGameCost().reduce(n))
