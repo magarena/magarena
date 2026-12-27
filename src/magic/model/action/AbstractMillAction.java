@@ -1,5 +1,6 @@
 package magic.model.action;
 
+import java.util.Collections;
 import java.util.List;
 
 import magic.ai.ArtificialScoringSystem;
@@ -14,12 +15,19 @@ import magic.model.MagicPlayer;
  */
 public abstract class AbstractMillAction extends MagicAction {
     protected final MagicPlayer player;
+    private List<MagicCard> milledCards = Collections.emptyList();
 
     protected AbstractMillAction(final MagicPlayer player) {
         this.player = player;
     }
 
-    protected abstract List<MagicCard> getMilledCards();
+    /** @return the cards that would be milled now */
+    protected abstract List<MagicCard> getCardsToMill();
+
+    /** @return the cards that were milled when this action was done, also if they did not end up in the graveyard */
+    public List<MagicCard> getMilledCards() {
+        return milledCards;
+    }
 
     @Override
     public void undoAction(final MagicGame game) {
@@ -31,15 +39,15 @@ public abstract class AbstractMillAction extends MagicAction {
 
     @Override
     public void doAction(final MagicGame game) {
-        List<MagicCard> toMill = getMilledCards();
-        for (final MagicCard card : toMill) {
+        milledCards = getCardsToMill();
+        for (final MagicCard card : milledCards) {
             game.doAction(new ShiftCardAction(
                 card,
                 MagicLocationType.OwnersLibrary,
                 MagicLocationType.Graveyard
             ));
         }
-        final int count = toMill.size();
+        final int count = milledCards.size();
         if (count > 0) {
             setScore(player,ArtificialScoringSystem.getMillScore(count));
             game.logAppendMessage(
@@ -48,7 +56,7 @@ public abstract class AbstractMillAction extends MagicAction {
                     "%s puts the %s of his or her library into his or her graveyard. (%s)",
                     player,
                     getMillDescription(count),
-                    count > 5 ? "..." : MagicMessage.getTokenizedCardNames(getMilledCards())
+                    count > 5 ? "..." : MagicMessage.getTokenizedCardNames(milledCards)
                 )
             );
         }

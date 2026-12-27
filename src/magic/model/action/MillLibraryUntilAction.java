@@ -35,7 +35,7 @@ public class MillLibraryUntilAction extends AbstractMillAction {
     }
 
     @Override
-    protected List<MagicCard> getMilledCards() {
+    protected List<MagicCard> getCardsToMill() {
         final MagicCardList all = player.getLibrary().getCardsFromTop(Integer.MAX_VALUE);
         final MagicCardList milledCards = new MagicCardList();
         int seenTargets = 0;

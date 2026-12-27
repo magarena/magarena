@@ -5,7 +5,7 @@ def choiceAction = {
     if (event.isYes()) {
         game.doAction(new DrawAction(player, 3));
     } else {
-        final MagicAction millAction = new MillLibraryAction(player, 3);
+        final MillLibraryAction millAction = new MillLibraryAction(player, 3);
         game.doAction(millAction);
         final int amount = (int)millAction.getMilledCards()*.getConvertedCost().sum(0);
         game.doAction(new DealDamageAction(

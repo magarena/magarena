@@ -24,7 +24,7 @@ public class MillLibraryAction extends AbstractMillAction {
     }
 
     @Override
-    protected List<MagicCard> getMilledCards() {
+    protected List<MagicCard> getCardsToMill() {
         return player.getLibrary().getCardsFromTop(amount);
     }
 }
