@@ -9,8 +9,7 @@ LIBS=.:lib/annotations.jar:lib/jsr305.jar:release/lib/groovy-all-*.jar
 RUN=$(JAVA) -Dcom.sun.management.jmxremote -cp $(LIBS):$(MAG)
 SHELL=/bin/bash
 BUILD=build
-# in place of ant, "java Build.java" is the same but needs Java 11
-BUILD_TOOL=mkdir -p bin && javac -d bin Build.java && java -cp bin Build
+BUILD_TOOL=java Build.java
 SRC=$(shell find src -iname "*.java")
 NO_OUTPUT:=awk 'BEGIN{RS="\a"}{print; exit 1}'
 

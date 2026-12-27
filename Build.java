@@ -42,28 +42,23 @@ import javax.tools.Tool;
 import javax.tools.ToolProvider;
 
 /**
- * Does what build.xml does, without ant. It has the same targets, properties and output files. Run it in this directory:
- * <pre>
- * java Build.java [-Dname=value ...] [target ...]                         from Java 11
- * mkdir -p bin; javac -d bin Build.java; java -cp bin Build [...]         from Java 8
- * </pre>
- * This is written in Java 8, as that is what the releases are built with. The targets package* are not in build.xml.
- * Differences from ant:
- * <ul>
- * <li>Error Prone 2.0.19 only works on Java 8. Other versions use the javac of the JDK, without the checks of Error Prone.</li>
- * <li>"test" skips classes without tests, such as GrammarTesting, on which ant fails.</li>
- * </ul>
+ * Builds, tests and packages the game. Run it in this directory with "java Build.java [-Dname=value ...] [target ...]", which
+ * needs the JDK that is in the packages or a later one. The option -p lists the targets.
+ * <p>
+ * It replaces build.xml, with the same names of targets and output files. Unlike ant, "test" skips classes without tests, such
+ * as GrammarTesting.
  */
 public final class Build {
 
     private static final String MAVEN = "https://repo1.maven.org/maven2/";
     private static final String JRE = "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/";
+    /** The version of Java that the classes are for, the same as in the packages. */
+    private static final String JAVA_VERSION = "25";
     private static final String JRE_DIR = "jdk-25.0.5.1+2-jre";
     private static final String JRE_VERSION = "hotspot_25.0.5.1_2";
     private static final String ROAST_VERSION = "v1.8.0";
     private static final String ROAST = "https://github.com/fourlastor-alexandria/roast/";
     private static final String DEFAULT_TARGET = "jar";
-    private static final boolean IS_JAVA_8 = System.getProperty("java.specification.version").startsWith("1.");
     private static final boolean IS_WINDOWS = File.separatorChar == '\\';
 
     /** Names of files and directories that ant leaves out by default. */
@@ -108,8 +103,6 @@ public final class Build {
     private final Path srcDir;
     private final Path testDir;
     private final String groovyVersion;
-    private final String errorProneVersion;
-    private final Path errorProne;
 
     private Build(final Map<String, String> properties) {
         this.properties = properties;
@@ -118,8 +111,6 @@ public final class Build {
         srcDir = Paths.get(get("srcdir", "src"));
         testDir = Paths.get(get("testdir", "test"));
         groovyVersion = get("groovy-version", "2.4.12");
-        errorProneVersion = get("error-prone-version", "2.0.19");
-        errorProne = Paths.get("lib", "error_prone_ant-" + errorProneVersion + ".jar");
 
         add("jar", "Create release/Magarena.jar (default)", this::jar, "build");
         add("core", "Create release/Magarena-core.jar, without the user interface", this::core, "build");
@@ -237,23 +228,19 @@ public final class Build {
         if (properties.containsKey("skip.download")) {
             return;
         }
-        download("junit/junit/4.12/junit-4.12.jar", testLib);
-        download("org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar", testLib);
-        download(
+        downloadLibrary("junit/junit/4.12/junit-4.12.jar", testLib);
+        downloadLibrary("org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar", testLib);
+        downloadLibraryAs(
             "org/codehaus/groovy/groovy-all/" + groovyVersion + "/groovy-all-" + groovyVersion + "-indy.jar",
-            lib.resolve("groovy-all-" + groovyVersion + ".jar"), true
+            lib.resolve("groovy-all-" + groovyVersion + ".jar")
         );
-        download("com/miglayout/miglayout-core/4.2/miglayout-core-4.2.jar", lib);
-        download("com/miglayout/miglayout-swing/4.2/miglayout-swing-4.2.jar", lib);
-        download("commons-io/commons-io/2.4/commons-io-2.4.jar", lib);
-        download("org/pushingpixels/trident/1.3/trident-1.3.jar", lib);
-        download("org/json/json/20140107/json-20140107.jar", lib);
-        download("com/h2database/h2/1.4.193/h2-1.4.193.jar", lib);
-        // no other version of Java can use it
-        download(
-            "com/google/errorprone/error_prone_ant/" + errorProneVersion + "/" + errorProne.getFileName(), errorProne, IS_JAVA_8
-        );
-        download("jakarta/activation/jakarta.activation-api/1.2.1/jakarta.activation-api-1.2.1.jar", lib);
+        downloadLibrary("com/miglayout/miglayout-core/4.2/miglayout-core-4.2.jar", lib);
+        downloadLibrary("com/miglayout/miglayout-swing/4.2/miglayout-swing-4.2.jar", lib);
+        downloadLibrary("commons-io/commons-io/2.4/commons-io-2.4.jar", lib);
+        downloadLibrary("org/pushingpixels/trident/1.3/trident-1.3.jar", lib);
+        downloadLibrary("org/json/json/20140107/json-20140107.jar", lib);
+        downloadLibrary("com/h2database/h2/1.4.193/h2-1.4.193.jar", lib);
+        downloadLibrary("jakarta/activation/jakarta.activation-api/1.2.1/jakarta.activation-api-1.2.1.jar", lib);
     }
 
     private void build() throws Exception {
@@ -519,12 +506,12 @@ public final class Build {
 
     // tasks
 
-    private static void download(final String path, final Path dir) throws IOException, BuildFailed {
-        download(path, dir.resolve(path.substring(path.lastIndexOf('/') + 1)), true);
+    private static void downloadLibrary(final String path, final Path dir) throws IOException, BuildFailed {
+        downloadLibraryAs(path, dir.resolve(path.substring(path.lastIndexOf('/') + 1)));
     }
 
-    private static void download(final String path, final Path dest, final boolean isNeeded) throws IOException, BuildFailed {
-        if (isNeeded && !Files.exists(dest)) {
+    private static void downloadLibraryAs(final String path, final Path dest) throws IOException, BuildFailed {
+        if (!Files.exists(dest)) {
             download(MAVEN + path, dest, "");
         }
     }
@@ -658,57 +645,17 @@ public final class Build {
             "-sourcepath", from.toString(),
             "-encoding", "UTF-8",
             "-g:" + get("debuglevel", "source,lines,vars"),
-            getLint()
+            // this only matters to libraries
+            "-Xlint:all,-this-escape",
+            "--release", get("release", JAVA_VERSION)
         ));
-        final String source = get("source", "1.8");
-        final String target = get("target", "1.8");
-        if (!IS_JAVA_8 && source.equals(target)) {
-            // also checks that only what is in that version of Java is used
-            args.addAll(Arrays.asList("--release", source.replaceFirst("^1\\.", "")));
-        } else {
-            args.addAll(Arrays.asList("-source", source, "-target", target));
+        args.addAll(sources);
+        final Tool javac = ToolProvider.getSystemJavaCompiler();
+        if (javac == null) {
+            throw new BuildFailed("There is no javac, a JDK is needed");
         }
-        final int status;
-        if (IS_JAVA_8) {
-            args.addAll(Arrays.asList("-Xep:ImmutableEnumChecker:OFF", "-Xep:OperatorPrecedence:OFF"));
-            args.addAll(sources);
-            status = errorProne(args);
-        } else {
-            log("javac", "Without the checks of Error Prone " + errorProneVersion + ", as it needs Java 8");
-            args.addAll(sources);
-            final Tool javac = ToolProvider.getSystemJavaCompiler();
-            if (javac == null) {
-                throw new BuildFailed("There is no javac, a JDK is needed");
-            }
-            status = javac.run(null, null, null, args.toArray(new String[0]));
-        }
-        if (status != 0) {
+        if (javac.run(null, null, null, args.toArray(new String[0])) != 0) {
             throw new BuildFailed("Compile failed; see the compiler error output for details.");
-        }
-    }
-
-    /** Leaves out warnings that Java 8 does not have: that it is old, and "this-escape" from Java 21, which only matters to libraries. */
-    private static String getLint() {
-        if (IS_JAVA_8) {
-            return "-Xlint";
-        }
-        final int version = Integer.parseInt(System.getProperty("java.specification.version"));
-        return "-Xlint:all,-options" + (version >= 21 ? ",-this-escape" : "");
-    }
-
-    /** Has to replace classes of the JDK, so it needs its own process. */
-    private int errorProne(final List<String> args) throws Exception {
-        if (!Files.exists(errorProne)) {
-            throw new BuildFailed("There is no " + errorProne + ", run the target deps");
-        }
-        final Path argFile = Files.createTempFile("javac", ".args");
-        try {
-            Files.write(argFile, args.stream()
-                .map(arg -> '"' + arg.replace("\\", "\\\\") + '"')
-                .collect(Collectors.toList()), StandardCharsets.UTF_8);
-            return java("-Xbootclasspath/p:" + errorProne, "com.google.errorprone.ErrorProneCompiler", "@" + argFile);
-        } finally {
-            Files.delete(argFile);
         }
     }
 

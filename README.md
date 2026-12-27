@@ -10,7 +10,7 @@ Homepage: http://magarena.github.io
 
 Forum   : http://www.slightlymagic.net/forum/viewforum.php?f=82
 
-Requires Java 8 or greater (see [Getting Started](https://github.com/magarena/magarena/wiki/Getting-Started)).
+Requires Java 25 or greater, which the packages come with (see [Getting Started](https://github.com/magarena/magarena/wiki/Getting-Started)).
 
 ### Thanks to
   
