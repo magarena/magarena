@@ -1,5 +1,6 @@
 package magic.ui;
 
+import java.awt.Desktop;
 import java.awt.dnd.DropTarget;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
@@ -7,7 +8,6 @@ import java.awt.event.WindowEvent;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.Locale;
 
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
@@ -17,7 +17,6 @@ import org.apache.commons.io.FileUtils;
 
 import magic.data.CardDefinitions;
 import magic.data.GeneralConfig;
-import magic.data.OSXAdapter;
 import magic.data.settings.BooleanSetting;
 import magic.exception.DesktopNotSupportedException;
 import magic.game.state.GameLoader;
@@ -46,9 +45,6 @@ public class MagicFrame extends MagicStickyFrame implements IDragDropListener {
 
     private boolean confirmQuitToDesktop = true;
 
-    // Check if we are on Mac OS X.  This is crucial to loading and using the OSXAdapter class.
-    public static final boolean MAC_OS_X = System.getProperty("os.name").toLowerCase(Locale.ENGLISH).startsWith("mac os x");
-
     private final MagicFramePanel contentPanel;
 
     public MagicFrame(final String frameTitle) {
@@ -60,7 +56,7 @@ public class MagicFrame extends MagicStickyFrame implements IDragDropListener {
         this.setIconImage(MagicImages.APP_LOGO);
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         addWindowListeners();
-        registerForMacOSXEvents();
+        setQuitHandler();
 
         // Setup content container with a painted background based on theme.
         contentPanel = new MagicFramePanel();
@@ -103,25 +99,19 @@ public class MagicFrame extends MagicStickyFrame implements IDragDropListener {
     }
 
     /**
-     * Set up our application to respond to the Mac OS X application menu
+     * Handles quit from the application menu, the dock or Cmd+Q, which only macOS supports.
      */
-    private void registerForMacOSXEvents() {
-        if (MAC_OS_X) {
-            try {
-                // Generate and register the OSXAdapter, passing it a hash of all the methods we wish to
-                // use as delegates for various com.apple.eawt.ApplicationListener methods
-                OSXAdapter.setQuitHandler(this, getClass().getDeclaredMethod("onClose"));
-                //OSXAdapter.setAboutHandler(this, getClass().getDeclaredMethod("about", (Class[])null));
-                //OSXAdapter.setPreferencesHandler(this, getClass().getDeclaredMethod("preferences", (Class[])null));
-                //OSXAdapter.setFileHandler(this, getClass().getDeclaredMethod("loadImageFile", new Class[] { String.class }));
-            } catch (Exception e) {
-                System.err.println("Error while loading the OSXAdapter:");
-                e.printStackTrace();
-            }
+    private void setQuitHandler() {
+        if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_QUIT_HANDLER)) {
+            Desktop.getDesktop().setQuitHandler((event, response) -> {
+                onClose();
+                // still running, so the user chose not to quit.
+                response.cancelQuit();
+            });
         }
     }
 
-    public boolean onClose() {
+    private void onClose() {
         if (!confirmQuitToDesktop) {
             doShutdownMagarena();
         } else {
@@ -135,8 +125,6 @@ public class MagicFrame extends MagicStickyFrame implements IDragDropListener {
                 doShutdownMagarena();
             }
         }
-        // set the ApplicationEvent as handled (for OS X)
-        return false;
     }
 
     private void doShutdownMagarena() {
