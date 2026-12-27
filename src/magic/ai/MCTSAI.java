@@ -1,6 +1,7 @@
 package magic.ai;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedList;
@@ -13,7 +14,6 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 
 import magic.data.LRUCache;
-import magic.exception.GameException;
 import magic.model.MagicGame;
 import magic.model.MagicGameLog;
 import magic.model.MagicPlayer;
@@ -129,6 +129,10 @@ public class MCTSAI extends MagicAI {
         //root represents the start state
         final MCTSGameTree root = MCTSGameTree.getNode(CACHE, aiGame, RCHOICES);
 
+        if (!root.hasDetails()) {
+            root.setDetails(new MCTSNodeDetails(aiGame, RCHOICES));
+        }
+
         log("MCTS cached=" + root.getNumSim());
 
         sims = 0;
@@ -150,7 +154,10 @@ public class MCTSAI extends MagicAI {
 
         try {
             // wait for artificialLevel + 1 seconds for jobs to finish
-            executor.awaitTermination(aiLevel + 1, TimeUnit.SECONDS);
+            if (executor.awaitTermination(aiLevel + 1, TimeUnit.SECONDS)) {
+                // the results of the last simulations
+                runAll(queue);
+            }
         } catch (final InterruptedException ex) {
             throw new RuntimeException(ex);
         } finally {
@@ -178,30 +185,73 @@ public class MCTSAI extends MagicAI {
         return startGame.map(RCHOICES.get(bestC));
     }
 
-    private Runnable genSimulationTask(final MagicGame rootGame, final LinkedList<MCTSGameTree> path, final BlockingQueue<Runnable> queue) {
+    /**
+     * Everything that needs the game, which is nearly all of the work. Many of these run at the same time, so it only
+     * reads what is fixed in the nodes of the path. What it finds out about the tree is left in the queue.
+     */
+    private Runnable genSimulationTask(
+        final MagicGame aiGame,
+        final List<MCTSGameTree> path,
+        final BlockingQueue<Runnable> queue,
+        final List<Object[]> RCHOICES
+    ) {
+        final MCTSGameTree last = path.get(path.size() - 1);
+        final boolean needsDetails = !last.hasDetails();
         return () -> {
-            // propagate result of random play up the path
-            final double score = randomPlay(path.getLast(), rootGame);
-            queue.offer(genBackpropagationTask(score, path));
-        };
-    }
+            final MagicGame game = new MagicGame(aiGame, aiGame.getScorePlayer());
+            replay(game, path, RCHOICES);
 
-    private Runnable genBackpropagationTask(final double score, final LinkedList<MCTSGameTree> path) {
-        return () -> {
-            final Iterator<MCTSGameTree> iter = path.descendingIterator();
-            MCTSGameTree child = null;
-            MCTSGameTree parent = null;
-            while (iter.hasNext()) {
-                child = parent;
-                parent = iter.next();
-
-                parent.removeVirtualLoss();
-                parent.updateScore(child, score);
+            if (needsDetails) {
+                final List<Object[]> choices = getNextChoices(game, RCHOICES);
+                if (!choices.isEmpty()) {
+                    final MCTSNodeDetails details = new MCTSNodeDetails(game, choices);
+                    queue.offer(() -> last.setDetails(details));
+                }
             }
+
+            // propagate result of random play up the path
+            final boolean isFinished = game.isFinished();
+            final double score = randomPlay(game);
+            queue.offer(() -> {
+                if (isFinished) {
+                    last.setFinished(score);
+                }
+                backpropagate(score, path);
+            });
         };
     }
 
-    public void TreeUpdate(
+    /** Makes the choices of the path, which were picked without the game. */
+    private void replay(final MagicGame game, final List<MCTSGameTree> path, final List<Object[]> RCHOICES) {
+        for (int i = 1; i < path.size() && !Thread.currentThread().isInterrupted(); i++) {
+            final List<Object[]> choices = getNextChoices(game, RCHOICES);
+            assert path.get(i - 1).getDetails().check(choices) :
+                "ERROR! Inconsistent node found" + "\n" + game + " " + printPath(path) + " " + path.get(i - 1).getDetails().print(choices);
+            game.executeNextEvent(choices.get(path.get(i).getChoice()));
+        }
+    }
+
+    private static void backpropagate(final double score, final List<MCTSGameTree> path) {
+        MCTSGameTree child = null;
+        for (int i = path.size() - 1; i >= 0; i--) {
+            final MCTSGameTree parent = path.get(i);
+            parent.removeVirtualLoss();
+            parent.updateScore(child, score);
+            child = parent;
+        }
+    }
+
+    private static void runAll(final BlockingQueue<Runnable> queue) {
+        for (Runnable task = queue.poll(); task != null; task = queue.poll()) {
+            task.run();
+        }
+    }
+
+    /**
+     * The only task that uses the tree, there is one at a time. It adds the results so far to the tree and picks the
+     * next path without the game, then the simulation of that path is left to another task.
+     */
+    private void TreeUpdate(
         final Runnable updateTask,
         final MCTSGameTree root,
         final MagicGame aiGame,
@@ -212,36 +262,22 @@ public class MCTSAI extends MagicAI {
     ) {
 
         //prioritize backpropagation tasks
-        while (!queue.isEmpty()) {
-            try {
-                queue.take().run();
-            } catch (InterruptedException e) {
-                // occurs when shutdownNow is invoked
-                return;
-            }
-        }
+        runAll(queue);
 
         sims++;
 
-        //clone the MagicGame object for simulation
-        final MagicGame rootGame = new MagicGame(aiGame, aiGame.getScorePlayer());
-
-        //pass in a clone of the state,
-        //genNewTreeNode grows the tree by one node
+        //grows the tree by one node
         //and returns the path from the root to the new node
-        final LinkedList<MCTSGameTree> path = growTree(root, rootGame, RCHOICES);
+        final List<MCTSGameTree> path = growTree(root);
 
         assert path.size() >= 2 : "ERROR! length of MCTS path is " + path.size();
 
-        // play a simulated game to get score
-        // update all nodes along the path from root to new node
-
         final boolean running = System.currentTimeMillis() < END_TIME;
 
-        // submit random play to executor
+        // submit simulation to executor
         if (running) {
             try {
-                executor.execute(genSimulationTask(rootGame, path, queue));
+                executor.execute(genSimulationTask(aiGame, path, queue, RCHOICES));
             } catch (RejectedExecutionException e) {
                 // occurs when trying to submit to a execute that has shutdown
                 return;
@@ -249,12 +285,11 @@ public class MCTSAI extends MagicAI {
         }
 
         // virtual loss + game theoretic value propagation
-        final Iterator<MCTSGameTree> iter = path.descendingIterator();
         MCTSGameTree child = null;
         MCTSGameTree parent = null;
-        while (iter.hasNext()) {
+        for (int i = path.size() - 1; i >= 0; i--) {
             child = parent;
-            parent = iter.next();
+            parent = path.get(i);
 
             parent.recordVirtualLoss();
 
@@ -335,100 +370,56 @@ public class MCTSAI extends MagicAI {
         return out.toString().trim();
     }
 
-    private LinkedList<MCTSGameTree> growTree(final MCTSGameTree root, final MagicGame game, final List<Object[]> RCHOICES) {
-        final LinkedList<MCTSGameTree> path = new LinkedList<>();
+    /**
+     * Picks the path with only what is known in the tree. It ends early at a node without details, either the game is
+     * finished there or the first simulation from it is still running.
+     */
+    private List<MCTSGameTree> growTree(final MCTSGameTree root) {
+        final List<MCTSGameTree> path = new ArrayList<>();
         boolean found = false;
         MCTSGameTree curr = root;
         path.add(curr);
 
-        for (List<Object[]> choices = getNextChoices(game, RCHOICES);
-             !choices.isEmpty() && !Thread.currentThread().isInterrupted();
-             choices = getNextChoices(game, RCHOICES)) {
-
-            assert choices.size() > 0 : "ERROR! No choice at start of genNewTreeNode";
-
-            assert !curr.hasDetails() || MCTSGameTree.checkNode(curr, choices) :
-                "ERROR! Inconsistent node found" + "\n" +
-                game + " " +
-                printPath(path) + " " +
-                MCTSGameTree.printNode(curr, choices);
-
-            final MagicEvent event = game.getNextEvent();
-
-            //first time considering the choices available at this node,
-            //fill in additional details for curr
-            if (!curr.hasDetails()) {
-                curr.setIsAI(game.getScorePlayer() == event.getPlayer());
-                curr.setMaxChildren(choices.size());
-                assert curr.setChoicesStr(choices);
-            }
+        while (curr.hasDetails()) {
 
             //look for first non root AI node along this path and add it to cache
             if (!found && curr != root && curr.isAI()) {
                 found = true;
-                //assert curr.isCached() || printPath(path);
-                MCTSGameTree.addNode(CACHE, game, curr);
+                MCTSGameTree.addNode(CACHE, curr);
             }
 
             //there are unexplored children of node
             //assume we explore children of a node in increasing order of the choices
-            if (curr.size() < choices.size()) {
-                final int idx = curr.size();
-                final Object[] choice = choices.get(idx);
-                final String choiceStr = MCTSGameTree.obj2String(choice[0]);
-                game.executeNextEvent(choice);
-                final MCTSGameTree child = new MCTSGameTree(curr, idx, game.getScore());
-                assert (child.desc = choiceStr).equals(child.desc);
-                curr.addChild(child);
-                path.add(child);
+            if (curr.hasUnexplored()) {
+                path.add(curr.addChild());
                 return path;
+            }
 
             //all the children are in the tree, find the "best" child to explore
-            } else {
-
-                assert curr.size() == choices.size() : "ERROR! Different number of choices in node and game" +
-                    printPath(path) + MCTSGameTree.printNode(curr, choices);
-
-                MCTSGameTree next = null;
-                double bestS = Double.NEGATIVE_INFINITY ;
-                for (final MCTSGameTree child : curr) {
-                    final double raw = child.getUCT();
-                    final double S = child.modify(raw);
-                    if (S > bestS) {
-                        bestS = S;
-                        next = child;
-                    }
+            MCTSGameTree next = null;
+            double bestS = Double.NEGATIVE_INFINITY ;
+            for (final MCTSGameTree child : curr) {
+                final double raw = child.getUCT();
+                final double S = child.modify(raw);
+                if (S > bestS) {
+                    bestS = S;
+                    next = child;
                 }
-
-                //move down the tree
-                curr = next;
-
-                //update the game state and path
-                try {
-                    game.executeNextEvent(choices.get(curr.getChoice()));
-                } catch (final IndexOutOfBoundsException ex) {
-                    printPath(path);
-                    MCTSGameTree.printNode(curr, choices);
-                    throw new GameException(ex, game);
-                }
-                path.add(curr);
             }
+
+            //move down the tree
+            curr = next;
+            path.add(curr);
         }
 
         return path;
     }
 
     //returns a reward in the range [0, 1]
-    private double randomPlay(final MCTSGameTree node, final MagicGame game) {
+    private double randomPlay(final MagicGame game) {
         //terminal node, no need for random play
         if (game.isFinished()) {
-            if (game.getLosingPlayer() == game.getScorePlayer()) {
-                node.setAILose(0);
-                return 0.0;
-            } else {
-                node.setAIWin(0);
-                return 1.0;
-            }
+            return game.getLosingPlayer() == game.getScorePlayer() ? 0.0 : 1.0;
         }
 
         if (!CHEAT) {
@@ -562,9 +553,8 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
     private final MCTSGameTree parent;
     private final LinkedList<MCTSGameTree> children = new LinkedList<>();
     private final int choice;
-    private boolean isAI;
+    private MCTSNodeDetails details; // null until a simulation got to the choice of this node
     private boolean isCached;
-    private int maxChildren = -1;
     private int numLose;
     private int numSim;
     private int evalScore;
@@ -572,13 +562,11 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
     private double sum;
     private double variance;
     String desc;
-    private String[] choicesStr;
 
     //min sim for using robust max
     private int maxChildSim = MCTSAI.MIN_SIM;
 
-    MCTSGameTree(final MCTSGameTree parent, final int choice, final int evalScore) {
-        this.evalScore = evalScore;
+    private MCTSGameTree(final MCTSGameTree parent, final int choice) {
         this.choice = choice;
         this.parent = parent;
     }
@@ -598,14 +586,13 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
         }
     }
 
-    static void addNode(final LRUCache<Long, MCTSGameTree> cache, final MagicGame game, final MCTSGameTree node) {
+    static void addNode(final LRUCache<Long, MCTSGameTree> cache, final MCTSGameTree node) {
         if (node.isCached()) {
             return;
         }
-        final long gid = game.getStateId();
-        cache.put(gid, node);
+        cache.put(node.details.gameId, node);
         node.setCached();
-        assert log("ADDED: " + game.getIdString());
+        assert log("ADDED: " + node.details.gameId);
     }
 
     static MCTSGameTree getNode(final LRUCache<Long, MCTSGameTree> cache, final MagicGame game, final List<Object[]> choices) {
@@ -615,54 +602,15 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
         if (candidate != null) {
             assert log("CACHE HIT");
             assert log("HIT  : " + game.getIdString());
-            //assert printNode(candidate, choices);
             return candidate;
         } else {
             assert log("CACHE MISS");
             assert log("MISS : " + game.getIdString());
-            final MCTSGameTree root = new MCTSGameTree(null, -1, -1);
+            final MCTSGameTree root = new MCTSGameTree(null, -1);
             assert (root.desc = "root").equals(root.desc);
             return root;
         }
     }
-
-    static boolean checkNode(final MCTSGameTree curr, final List<Object[]> choices) {
-        if (curr.getMaxChildren() != choices.size()) {
-            return false;
-        }
-        for (int i = 0; i < choices.size(); i++) {
-            final String checkStr = obj2String(choices.get(i)[0]);
-            if (!curr.choicesStr[i].equals(checkStr)) {
-                return false;
-            }
-        }
-        for (final MCTSGameTree child : curr) {
-            final String checkStr = obj2String(choices.get(child.getChoice())[0]);
-            if (!child.desc.equals(checkStr)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-
-    static boolean printNode(final MCTSGameTree curr, final List<Object[]> choices) {
-        if (curr.choicesStr != null) {
-            for (final String str : curr.choicesStr) {
-                log("PAREN: " + str);
-            }
-        } else {
-            log("PAREN: not defined");
-        }
-        for (final MCTSGameTree child : curr) {
-            log("CHILD: " + child.desc);
-        }
-        for (final Object[] choice : choices) {
-            log("GAME : " + obj2String(choice[0]));
-        }
-        return true;
-    }
-
 
     boolean isCached() {
         return isCached;
@@ -673,35 +621,27 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
     }
 
     boolean hasDetails() {
-        return maxChildren != -1;
+        return details != null;
     }
 
-    boolean setChoicesStr(final List<Object[]> choices) {
-        choicesStr = new String[choices.size()];
-        for (int i = 0; i < choices.size(); i++) {
-            choicesStr[i] = obj2String(choices.get(i)[0]);
-        }
-        return true;
+    MCTSNodeDetails getDetails() {
+        return details;
     }
 
-    void setMaxChildren(final int mc) {
-        maxChildren = mc;
+    void setDetails(final MCTSNodeDetails aDetails) {
+        details = aDetails;
     }
 
-    private int getMaxChildren() {
-        return maxChildren;
+    boolean hasUnexplored() {
+        return children.size() < details.numChoices;
     }
 
     boolean isAI() {
-        return isAI;
+        return details.isAI;
     }
 
     boolean isOpp() {
-        return !isAI;
-    }
-
-    void setIsAI(final boolean ai) {
-        this.isAI = ai;
+        return !isAI();
     }
 
     boolean isSolved() {
@@ -759,8 +699,8 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
     void incLose(final int lsteps) {
         numLose++;
         steps = Math.max(steps, lsteps);
-        if (numLose == maxChildren) {
-            if (isAI) {
+        if (numLose == details.numChoices) {
+            if (isAI()) {
                 setAILose(steps);
             } else {
                 setAIWin(steps);
@@ -774,6 +714,14 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
 
     int getSteps() {
         return steps;
+    }
+
+    void setFinished(final double score) {
+        if (score > 0.5) {
+            setAIWin(0);
+        } else {
+            setAILose(0);
+        }
     }
 
     void setAIWin(final int aSteps) {
@@ -818,9 +766,11 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
         return getSum() / numSim;
     }
 
-    void addChild(final MCTSGameTree child) {
-        assert children.size() < maxChildren : "ERROR! Number of children nodes exceed maxChildren";
+    MCTSGameTree addChild() {
+        final MCTSGameTree child = new MCTSGameTree(this, children.size());
+        assert (child.desc = details.choicesStr[child.choice]).equals(child.desc);
         children.add(child);
+        return child;
     }
 
     MCTSGameTree first() {
@@ -837,3 +787,32 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
     }
 }
 
+/** What the tree has to know about the game at a node. It is made before the game goes on and never changes. */
+class MCTSNodeDetails {
+
+    final boolean isAI;
+    final int numChoices;
+    final long gameId; // 0 if not AI, those are not cached
+    String[] choicesStr; // null without assertions
+
+    MCTSNodeDetails(final MagicGame game, final List<Object[]> choices) {
+        isAI = game.getNextEvent().getPlayer() == game.getScorePlayer();
+        numChoices = choices.size();
+        gameId = isAI ? game.getStateId() : 0;
+        assert (choicesStr = toStrings(choices)) != null;
+    }
+
+    private static String[] toStrings(final List<Object[]> choices) {
+        return choices.stream().map(it -> MCTSGameTree.obj2String(it[0])).toArray(String[]::new);
+    }
+
+    boolean check(final List<Object[]> choices) {
+        return Arrays.equals(choicesStr, toStrings(choices));
+    }
+
+    boolean print(final List<Object[]> choices) {
+        MagicGameLog.log("NODE : " + Arrays.toString(choicesStr));
+        MagicGameLog.log("GAME : " + Arrays.toString(toStrings(choices)));
+        return true;
+    }
+}
