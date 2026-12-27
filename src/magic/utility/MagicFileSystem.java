@@ -7,6 +7,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.io.UncheckedIOException;
 import java.net.URISyntaxException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.FileVisitResult;
@@ -67,21 +68,40 @@ public final class MagicFileSystem {
     /**
      * The directory of the JAR if the data directory is next to it, so that it does not matter where the game is started from.
      * Otherwise, such as when running from an IDE, it is the current directory.
+     * <p>
+     * If magarena.home is set, it is that directory in the home directory of the user, with the data that comes with the JAR.
      */
     private static Path getInstallPath() {
         final String dir = System.getProperty("magarena.dir", "");
         if (!dir.isEmpty()) {
             return Paths.get(dir);
         }
-        try {
-            final Path jar = Paths.get(MagicFileSystem.class.getProtectionDomain().getCodeSource().getLocation().toURI());
-            if (Files.isRegularFile(jar) && Files.isDirectory(jar.resolveSibling(DATA_DIRECTORY_NAME))) {
-                return jar.getParent();
+        final Path jarPath = getJarPath();
+        final String home = System.getProperty("magarena.home", "");
+        if (jarPath != null && !home.isEmpty()) {
+            final Path path = Paths.get(System.getProperty("user.home"), home).toAbsolutePath().normalize();
+            try {
+                BundledData.install(jarPath.resolve(BundledData.ZIP_NAME), path, DATA_DIRECTORY_NAME);
+            } catch (final IOException ex) {
+                throw new UncheckedIOException("Unable to unpack the data to " + path, ex);
             }
-        } catch (final URISyntaxException | RuntimeException ex) {
-            System.err.println("Unable to find the directory of the JAR, using the current directory : " + ex);
+            return path;
+        }
+        if (jarPath != null && Files.isDirectory(jarPath.resolve(DATA_DIRECTORY_NAME))) {
+            return jarPath;
         }
         return Paths.get(System.getProperty("user.dir"));
+    }
+
+    /** @return the directory of the JAR, or null if there is no JAR */
+    private static Path getJarPath() {
+        try {
+            final Path jar = Paths.get(MagicFileSystem.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            return Files.isRegularFile(jar) ? jar.toAbsolutePath().normalize().getParent() : null;
+        } catch (final URISyntaxException | RuntimeException ex) {
+            System.err.println("Unable to find the directory of the JAR : " + ex);
+            return null;
+        }
     }
 
     private static final Path DATA_PATH = INSTALL_PATH.resolve(DATA_DIRECTORY_NAME);

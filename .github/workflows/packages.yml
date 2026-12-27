@@ -1,0 +1,154 @@
+# Creates the packages with Build.java and starts each on the system it is for. The packages and pictures of the window are
+# kept as artifacts of the run.
+name: packages
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['*']
+    branches: ['**']
+    paths:
+      - .github/workflows/packages.yml
+      - Build.java
+      - Magarena.app/**
+      - src/magic/utility/BundledData.java
+      - src/magic/utility/MagicFileSystem.java
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - run: java Build.java package
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux
+            os: ubuntu-24.04
+            launcher: ./magarena
+          - name: windows
+            os: windows-2025
+            launcher: ./Magarena.exe
+          - name: mac-arm
+            os: macos-15
+            launcher: Magarena.app/Contents/MacOS/Magarena
+          - name: mac-intel
+            os: macos-15-intel
+            launcher: Magarena.app/Contents/MacOS/Magarena
+    name: test ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      LAUNCHER: ${{ matrix.launcher }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: packages
+
+      # in a directory with a space, and without the Java of the runner
+      - name: Unpack
+        run: |
+          mkdir "with space"
+          case "$RUNNER_OS" in
+            Linux) tar -xzf packages/*-linux-x64.tar.gz -C "with space" ;;
+            Windows) 7z x -bd "-owith space" packages/*-windows-x64.zip ;;
+            macOS) tar -xzf packages/*-mac.tar.gz -C "with space" ;;
+          esac
+          dir=$(echo "$PWD/with space"/*)
+          # PowerShell does not know the paths of this shell
+          if [ "$RUNNER_OS" = Windows ]; then dir=$(cygpath -m "$dir"); fi
+          echo "GAME_DIR=$dir" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=" >> "$GITHUB_ENV"
+
+      - name: Check signature
+        if: runner.os == 'macOS'
+        run: codesign --verify --strict --verbose=2 "$GAME_DIR/Magarena.app"
+
+      # loads card scripts, and needs no window
+      - name: Play a game between two AIs
+        timeout-minutes: 5
+        run: |
+          cd "$GAME_DIR"
+          "$LAUNCHER" --headless --games 1 --duels 1 --life 5 --str1 1 --str2 1 > "$RUNNER_TEMP/game.log" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/game.log"
+          test "${status:-0}" = 0
+          grep -E '^1 +D[12] ' "$RUNNER_TEMP/game.log"
+
+      - name: Check that the application did not change
+        if: runner.os == 'macOS'
+        run: |
+          test -d "$HOME/Library/Application Support/Magarena/Magarena/scripts"
+          codesign --verify --strict --verbose=2 "$GAME_DIR/Magarena.app"
+
+      - name: Open the window on Linux
+        if: runner.os == 'Linux'
+        timeout-minutes: 5
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy xvfb x11-utils imagemagick
+          Xvfb :99 -screen 0 1280x800x24 &
+          export DISPLAY=:99
+          sleep 2
+          "$GAME_DIR/$LAUNCHER" &
+          sleep 25
+          import -window root window.png
+          xwininfo -root -tree | grep '"Magarena '
+
+      - name: Open the window on Windows
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $game = Start-Process -PassThru "$env:GAME_DIR/Magarena.exe"
+          Start-Sleep 40
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $picture = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
+          $picture.Save("$PWD/window.png")
+          $game.Refresh()
+          "Title: $($game.MainWindowTitle)"
+          if ($game.HasExited -or $game.MainWindowTitle -notlike 'Magarena*') { exit 1 }
+
+      # whether there is a window can only be seen in the picture
+      - name: Open the window on Mac
+        if: runner.os == 'macOS'
+        timeout-minutes: 5
+        run: |
+          open "$GAME_DIR/Magarena.app"
+          sleep 40
+          screencapture -x window.png
+          pgrep -x Magarena
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: window-${{ matrix.name }}
+          path: window.png
+          if-no-files-found: warn
+          retention-days: 14

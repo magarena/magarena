@@ -5,6 +5,8 @@ import java.io.OutputStream;
 import java.math.BigInteger;
 import java.net.URI;
 import java.net.URLConnection;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -22,6 +24,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.SortedMap;
+import java.util.TreeMap;
 import java.util.function.Predicate;
 import java.util.jar.Attributes;
 import java.util.jar.JarOutputStream;
@@ -32,6 +36,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
 
 import javax.tools.Tool;
 import javax.tools.ToolProvider;
@@ -42,7 +47,7 @@ import javax.tools.ToolProvider;
  * java Build.java [-Dname=value ...] [target ...]                         from Java 11
  * mkdir -p bin; javac -d bin Build.java; java -cp bin Build [...]         from Java 8
  * </pre>
- * This is written in Java 8, as that is what the releases are built with. The target package-linux is not in build.xml.
+ * This is written in Java 8, as that is what the releases are built with. The targets package* are not in build.xml.
  * Differences from ant:
  * <ul>
  * <li>Error Prone 2.0.19 only works on Java 8. Other versions use the javac of the JDK, without the checks of Error Prone.</li>
@@ -53,6 +58,8 @@ public final class Build {
 
     private static final String MAVEN = "https://repo1.maven.org/maven2/";
     private static final String JRE = "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/";
+    private static final String JRE_DIR = "jdk-25.0.5.1+2-jre";
+    private static final String JRE_VERSION = "hotspot_25.0.5.1_2";
     private static final String ROAST_VERSION = "v1.8.0";
     private static final String ROAST = "https://github.com/fourlastor-alexandria/roast/";
     private static final String DEFAULT_TARGET = "jar";
@@ -124,6 +131,9 @@ public final class Build {
         add("init", "Create the directories that the build needs", this::init);
         add("clean", "Remove build and buildtest", this::clean);
         add("package-linux", "Create a package for Linux with its own Java in dist (needs tar)", this::packageLinux, "jar");
+        add("package-windows", "Create a package for Windows with its own Java in dist", this::packageWindows, "jar");
+        add("package-mac", "Create a package for Mac with its own Java in dist (needs tar and Linux)", this::packageMac, "jar");
+        add("package", "Create the packages for all systems", () -> { }, "package-linux", "package-windows", "package-mac");
         add("javadoc", "Generate Javadoc", this::javadoc);
     }
 
@@ -177,7 +187,7 @@ public final class Build {
         }
         final Build build = new Build(properties);
         if (isHelp) {
-            build.targets.forEach((name, target) -> System.out.printf(" %-11s %s%n", name, target.description));
+            build.targets.forEach((name, target) -> System.out.printf(" %-15s %s%n", name, target.description));
             return;
         }
         for (final String name : names) {
@@ -319,66 +329,182 @@ public final class Build {
         }
     }
 
-    /** Has a launcher that starts Magarena.jar with the Java next to it, see https://github.com/fourlastor-alexandria/roast */
+    // The packages have a launcher that starts Magarena.jar with the Java next to it. It is Roast, see
+    // https://github.com/fourlastor-alexandria/roast, which needs app/NAME.json, with the name of the launcher, and runtime.
+
     private void packageLinux() throws Exception {
         final String name = "Magarena-" + getVersion() + "-linux-x64";
         final Path dir = dist.resolve(name);
         delete(dir);
         copyGame(dir);
-
-        final Path jre = downloadForPackage(
-            JRE + "OpenJDK25U-jre_x64_linux_hotspot_25.0.5.1_2.tar.gz",
-            "2edef9e4f81ec5ee426d023336d4cfbd7b4644e99884e7a73a6a867b70b17acf"
+        copyData(dir);
+        unpackJre(
+            "x64_linux", "2edef9e4f81ec5ee426d023336d4cfbd7b4644e99884e7a73a6a867b70b17acf", JRE_DIR, dir.resolve("runtime")
         );
-        final Path runtime = Files.createDirectories(dir.resolve("runtime"));
-        execute("tar", "-xzf", jre.toString(), "-C", runtime.toString(), "--strip-components=1");
-
         // not "Magarena", as that is the directory with the data
-        final Path launcher = dir.resolve("magarena");
-        unzip(downloadForPackage(
-            ROAST + "releases/download/" + ROAST_VERSION + "/roast-linux-x86_64.zip",
-            "a7fd2942410e961b0129715f6c1d6d7c19f9c59caa241d6d378f74f09aeec56b"
-        ), "roast-linux-x86_64", launcher);
+        addLauncher(
+            "linux-x86_64", "a7fd2942410e961b0129715f6c1d6d7c19f9c59caa241d6d378f74f09aeec56b", dir.resolve("magarena")
+        );
+        addLauncherConfig(dir.resolve("app"), "magarena", "Magarena.jar");
+        tar(name);
+    }
+
+    private void packageWindows() throws Exception {
+        final String name = "Magarena-" + getVersion() + "-windows-x64";
+        final Path dir = dist.resolve(name);
+        delete(dir);
+        copyGame(dir);
+        copyData(dir);
+        unzipTree(downloadForPackage(
+            JRE + "OpenJDK25U-jre_x64_windows_" + JRE_VERSION + ".zip",
+            "3260a1b9899f30ac80d737daafc053042c525249f52d066101fbf81d78d73f25"
+        ), JRE_DIR, dir.resolve("runtime"));
+        final Path launcher = dir.resolve("Magarena.exe");
+        addLauncher("win-no-gpu-x86_64.exe", "6a1a7b2e38720ca2e3860c85fa6083f357fc0827da6bebe062ea9e79be51ac48", launcher);
+        Files.write(launcher, WindowsIcon.add(
+            Files.readAllBytes(launcher), Files.readAllBytes(Paths.get("release", "magarena.ico"))
+        ));
+        addLauncherConfig(dir.resolve("app"), "Magarena", "Magarena.jar");
+        final Path archive = dist.resolve(name + ".zip");
+        zip(dir, name + "/", archive);
+        logPackage(archive);
+    }
+
+    /**
+     * One application for both kinds of Mac. Nothing in it may change, as it is signed. So it has the data in a zip file, which
+     * the game unpacks to the directory in magarena.home. The signature is not from Apple, but a Mac with an ARM processor says
+     * that an application without any is damaged.
+     */
+    private void packageMac() throws Exception {
+        final String version = getVersion();
+        final String name = "Magarena-" + version + "-mac";
+        final Path app = dist.resolve(name).resolve("Magarena.app");
+        delete(dist.resolve(name));
+        final Path contents = app.resolve("Contents");
+        final Path resources = contents.resolve("Resources");
+        final Path macOS = Files.createDirectories(contents.resolve("MacOS"));
+        copyGame(resources);
+
+        final Path data = dist.resolve(name + "-data");
+        delete(data);
+        copyData(data);
+        Files.move(resources.resolve("README.txt"), data.resolve("README.txt"));
+        zip(data, "", resources.resolve("data.zip"));
+        delete(data);
+
+        unpackJre(
+            "aarch64_mac", "70adbb3ce5cf924c8b60dd84272fdd5fba6d021014aa0c1f5cf66a198bd270c5",
+            JRE_DIR + "/Contents/Home", resources.resolve("runtime-aarch64")
+        );
+        unpackJre(
+            "x64_mac", "fac7e81bba96b45cfc3381dbc8bbca6ffd129e3e30aed70493245b61dde7d639",
+            JRE_DIR + "/Contents/Home", resources.resolve("runtime-x64")
+        );
+        addLauncher(
+            "macos-universal", "28274a88829f56c8306b3f0de6e6bbae9448d2d244b267d6b321f36867a1b73d", macOS.resolve("Magarena")
+        );
+        addLauncherConfig(
+            resources.resolve("app"), "Magarena", "../Resources/Magarena.jar",
+            "-Dapple.laf.useScreenMenuBar=true",
+            "-Dapple.awt.application.name=Magarena",
+            "-Dmagarena.home=Library/Application Support/Magarena"
+        );
+        // the launcher looks next to itself, but only programs may be in that directory
+        for (final String link : Arrays.asList("app", "runtime-aarch64", "runtime-x64")) {
+            Files.createSymbolicLink(macOS.resolve(link), Paths.get("..", "Resources", link));
+        }
+
+        final Path original = Paths.get("Magarena.app", "Contents");
+        Files.copy(original.resolve("PkgInfo"), contents.resolve("PkgInfo"));
+        Files.copy(original.resolve(Paths.get("Resources", "arena.icns")), resources.resolve("arena.icns"));
+        final String info = new String(Files.readAllBytes(original.resolve("Info.plist")), StandardCharsets.UTF_8)
+            .replace("MagarenaLauncher.sh", "Magarena")
+            .replaceFirst("(CFBundleShortVersionString</key>\\s*<string>)[^<]*", "$1" + version)
+            .replaceFirst("(CFBundleVersion</key>\\s*<string>)[^<]*", "$1" + version)
+            .replaceFirst("</dict>", "<key>NSHighResolutionCapable</key>\n<true/>\n</dict>");
+        Files.write(contents.resolve("Info.plist"), info.getBytes(StandardCharsets.UTF_8));
+
+        sign(app);
+        tar(name);
+    }
+
+    private void sign(final Path app) throws Exception {
+        final String name = "apple-codesign-0.29.0-x86_64-unknown-linux-musl";
+        final Path archive = downloadForPackage(
+            "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign/0.29.0/" + name + ".tar.gz",
+            "dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002"
+        );
+        execute("tar", "-xzf", archive.toString(), "-C", archive.getParent().toString(), name + "/rcodesign");
+        // shallow keeps the signatures that the files of Java already have
+        execute(archive.resolveSibling(name).resolve("rcodesign").toString(), "sign", "--shallow", app.toString());
+    }
+
+    private void unpackJre(final String system, final String sha256, final String dirInArchive, final Path dest) throws Exception {
+        final Path jre = downloadForPackage(JRE + "OpenJDK25U-jre_" + system + "_" + JRE_VERSION + ".tar.gz", sha256);
+        Files.createDirectories(dest);
+        execute(
+            "tar", "-xzf", jre.toString(), "-C", dest.toString(),
+            "--strip-components=" + dirInArchive.split("/").length, dirInArchive
+        );
+    }
+
+    private void addLauncher(final String system, final String sha256, final Path launcher) throws IOException, BuildFailed {
+        final String name = "roast-" + system;
+        unzip(downloadForPackage(ROAST + "releases/download/" + ROAST_VERSION + "/" + name + ".zip", sha256), name, launcher);
         if (!launcher.toFile().setExecutable(true, false)) {
             throw new BuildFailed("Can't make " + launcher + " executable");
         }
-        // Roast looks for a file with the name of the launcher
-        final Path app = Files.createDirectories(dir.resolve("app"));
-        Files.write(app.resolve("magarena.json"), Arrays.asList(
+    }
+
+    private void addLauncherConfig(final Path app, final String launcherName, final String jar, final String... options)
+        throws IOException, BuildFailed {
+        final String vmArgs = Stream.concat(Stream.of("-Xms256M", "-Xmx1G"), Stream.of(options))
+            .map(option -> '"' + option + '"')
+            .collect(Collectors.joining(", "));
+        Files.createDirectories(app);
+        Files.write(app.resolve(launcherName + ".json"), Arrays.asList(
             "{",
-            "  \"classPath\": [\"Magarena.jar\"],",
+            "  \"classPath\": [\"" + jar + "\"],",
             "  \"mainClass\": \"magic.MagicMain\",",
-            "  \"vmArgs\": [\"-Xms256M\", \"-Xmx1G\"]",
+            "  \"vmArgs\": [" + vmArgs + "]",
             "}"
         ), StandardCharsets.UTF_8);
         Files.copy(downloadForPackage(
             "https://raw.githubusercontent.com/fourlastor-alexandria/roast/" + ROAST_VERSION + "/LICENSE",
             "182eaf5be73ec3e7b8ca348da27a56f7738a6526d06c9863609bb7f685afa805"
         ), app.resolve("LICENSE-roast.txt"));
-
-        final Path archive = dist.resolve(name + ".tar.gz");
-        execute("tar", "-czf", archive.toString(), "-C", dist.toString(), name);
-        log("package", "Created " + archive + ", " + Files.size(archive) / (1 << 20) + " MB");
     }
 
-    /** What is the same in the packages for all systems. */
-    private void copyGame(final Path dir) throws IOException, BuildFailed {
-        final Path release = Paths.get("release");
-        final Path data = Paths.get("Magarena");
+    private void copyGame(final Path dir) throws IOException {
         for (final String name : Arrays.asList("Magarena.jar", "README.txt", "gpl-3.0.html")) {
-            copyTree(release.resolve(name), dir.resolve(name));
+            copyTree(Paths.get("release", name), dir.resolve(name));
         }
         copyTree(lib, dir.resolve("lib"));
+    }
+
+    private void copyData(final Path dir) throws IOException, BuildFailed {
+        final Path from = Paths.get("release", "Magarena");
+        final Path to = dir.resolve("Magarena");
         for (final String name : Arrays.asList(
             "avatars", "decks", "scripts", "scripts_missing", "translations", "mods/ubeefx_cube.txt"
         )) {
-            copyTree(release.resolve(data).resolve(name), dir.resolve(data).resolve(name));
+            copyTree(from.resolve(name), to.resolve(name));
         }
-        final Path themes = Files.createDirectories(dir.resolve(data).resolve("themes"));
+        final Path themes = Files.createDirectories(to.resolve("themes"));
         Files.copy(downloadForPackage(
             "https://github.com/magarena/magarena-themes/releases/download/1.0/felt_theme.zip",
             "8fd377989b8a4a2fabd70362dd4dc841d1d1c91d15366e2acae65dfb3146687b"
         ), themes.resolve("felt_theme.zip"));
+    }
+
+    private void tar(final String name) throws Exception {
+        final Path archive = dist.resolve(name + ".tar.gz");
+        execute("tar", "-czf", archive.toString(), "-C", dist.toString(), name);
+        logPackage(archive);
+    }
+
+    private static void logPackage(final Path archive) throws IOException {
+        log("package", "Created " + archive + ", " + Files.size(archive) / (1 << 20) + " MB");
     }
 
     private String getVersion() throws IOException, BuildFailed {
@@ -453,6 +579,34 @@ public final class Build {
             }
             try (InputStream in = file.getInputStream(entry)) {
                 Files.copy(in, dest);
+            }
+        }
+    }
+
+    /** Unpacks a directory in a zip file. */
+    private static void unzipTree(final Path zip, final String dir, final Path dest) throws IOException {
+        try (ZipFile file = new ZipFile(zip.toFile())) {
+            for (final ZipEntry entry : Collections.list(file.entries())) {
+                if (!entry.isDirectory() && entry.getName().startsWith(dir + "/")) {
+                    final Path to = dest.resolve(entry.getName().substring(dir.length() + 1));
+                    Files.createDirectories(to.getParent());
+                    try (InputStream in = file.getInputStream(entry)) {
+                        Files.copy(in, to);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Has the files in a directory, with something in front of their names. */
+    private static void zip(final Path dir, final String prefix, final Path dest) throws IOException {
+        try (OutputStream out = Files.newOutputStream(dest); ZipOutputStream zip = new ZipOutputStream(out)) {
+            for (final Path file : files(dir)) {
+                final ZipEntry entry = new ZipEntry(prefix + slashes(dir.relativize(file)));
+                entry.setTime(Files.getLastModifiedTime(file).toMillis());
+                zip.putNextEntry(entry);
+                Files.copy(file, zip);
+                zip.closeEntry();
             }
         }
     }
@@ -691,5 +845,212 @@ public final class Build {
 
     private static String withoutExtension(final String name) {
         return name.substring(0, name.lastIndexOf('.'));
+    }
+
+    /**
+     * Adds an icon to a 64-bit Windows program. The resources of a program are a tree of type, name and language. This writes it
+     * again with the icon in a new section at the end, so that nothing else has to move.
+     */
+    private static final class WindowsIcon {
+
+        private static final int ICON = 3;
+        private static final int ICON_GROUP = 14;
+        private static final int ENGLISH = 0x409;
+        private static final int SECTION_HEADER_SIZE = 40;
+        private static final int SUBDIRECTORY = 0x80000000;
+        private static final int READABLE_DATA = 0x40000040;
+
+        private WindowsIcon() {}
+
+        static byte[] add(final byte[] program, final byte[] icon) throws BuildFailed {
+            final ByteBuffer exe = ByteBuffer.wrap(program).order(ByteOrder.LITTLE_ENDIAN);
+            final int header = exe.getInt(0x3c);
+            final int optionalHeader = header + 24;
+            if (exe.getInt(header) != 0x4550 || exe.getShort(optionalHeader) != 0x20b) {
+                throw new BuildFailed("Not a 64-bit Windows program");
+            }
+            final int sectionCount = exe.getShort(header + 6);
+            final int sections = optionalHeader + exe.getShort(header + 20);
+            final int sectionAlignment = exe.getInt(optionalHeader + 32);
+            final int fileAlignment = exe.getInt(optionalHeader + 36);
+            final int imageSize = exe.getInt(optionalHeader + 56);
+            final int headersSize = exe.getInt(optionalHeader + 60);
+            final int resourceEntry = optionalHeader + 112 + 2 * 8;
+            final int newSection = sections + sectionCount * SECTION_HEADER_SIZE;
+            if (newSection + SECTION_HEADER_SIZE > headersSize) {
+                throw new BuildFailed("There is no space for another section");
+            }
+
+            // type, name, language
+            final SortedMap<Integer, SortedMap<Integer, SortedMap<Integer, byte[]>>> resources = new TreeMap<>();
+            final int oldAddress = exe.getInt(resourceEntry);
+            if (oldAddress != 0) {
+                read(exe, sections, sectionCount, oldAddress, resources);
+            }
+            addIcon(ByteBuffer.wrap(icon).order(ByteOrder.LITTLE_ENDIAN), resources);
+
+            final int address = align(imageSize, sectionAlignment);
+            final byte[] data = write(resources, address);
+            final int offset = align(program.length, fileAlignment);
+            final int size = align(data.length, fileAlignment);
+            final ByteBuffer result = ByteBuffer.allocate(offset + size).order(ByteOrder.LITTLE_ENDIAN);
+            result.put(program);
+            put(result, offset, data);
+            put(result, newSection, ".icon".getBytes(StandardCharsets.US_ASCII));
+            result.putInt(newSection + 8, data.length);
+            result.putInt(newSection + 12, address);
+            result.putInt(newSection + 16, size);
+            result.putInt(newSection + 20, offset);
+            result.putInt(newSection + 36, READABLE_DATA);
+            result.putShort(header + 6, (short) (sectionCount + 1));
+            result.putInt(optionalHeader + 56, align(address + data.length, sectionAlignment));
+            result.putInt(resourceEntry, address);
+            result.putInt(resourceEntry + 4, data.length);
+            return result.array();
+        }
+
+        private static void read(
+            final ByteBuffer exe, final int sections, final int sectionCount, final int address,
+            final SortedMap<Integer, SortedMap<Integer, SortedMap<Integer, byte[]>>> resources
+        ) throws BuildFailed {
+            final int start = getOffset(exe, sections, sectionCount, address);
+            for (final int[] type : readDirectory(exe, start, 0)) {
+                for (final int[] name : readDirectory(exe, start, type[1])) {
+                    for (final int[] language : readDirectory(exe, start, name[1])) {
+                        final int entry = start + language[1];
+                        final byte[] data = new byte[exe.getInt(entry + 4)];
+                        get(exe, getOffset(exe, sections, sectionCount, exe.getInt(entry)), data);
+                        put(resources, type[0], name[0], language[0], data);
+                    }
+                }
+            }
+        }
+
+        /** @return the number and position of the entries */
+        private static List<int[]> readDirectory(final ByteBuffer exe, final int start, final int position) throws BuildFailed {
+            final int directory = start + position;
+            if (exe.getShort(directory + 12) != 0) {
+                throw new BuildFailed("Can't read resources that have a text as name");
+            }
+            final List<int[]> entries = new ArrayList<>();
+            for (int i = 0; i < exe.getShort(directory + 14); i++) {
+                final int entry = directory + 16 + 8 * i;
+                entries.add(new int[]{exe.getInt(entry), exe.getInt(entry + 4) & ~SUBDIRECTORY});
+            }
+            return entries;
+        }
+
+        private static int getOffset(final ByteBuffer exe, final int sections, final int sectionCount, final int address)
+            throws BuildFailed {
+            for (int i = 0; i < sectionCount; i++) {
+                final int section = sections + i * SECTION_HEADER_SIZE;
+                final int distance = address - exe.getInt(section + 12);
+                if (distance >= 0 && distance < exe.getInt(section + 16)) {
+                    return exe.getInt(section + 20) + distance;
+                }
+            }
+            throw new BuildFailed("There is no section with the address " + address);
+        }
+
+        /** The file has a list of images. In a program each is a resource, and the list has their names in place of positions. */
+        private static void addIcon(
+            final ByteBuffer icon, final SortedMap<Integer, SortedMap<Integer, SortedMap<Integer, byte[]>>> resources
+        ) {
+            final int count = icon.getShort(4);
+            final ByteBuffer group = ByteBuffer.allocate(6 + 14 * count).order(ByteOrder.LITTLE_ENDIAN);
+            group.putShort((short) 0).putShort((short) 1).putShort((short) count);
+            for (int i = 0; i < count; i++) {
+                final int entry = 6 + 16 * i;
+                final byte[] description = new byte[12];
+                get(icon, entry, description);
+                group.put(description).putShort((short) (i + 1));
+                final byte[] image = new byte[icon.getInt(entry + 8)];
+                get(icon, icon.getInt(entry + 12), image);
+                put(resources, ICON, i + 1, ENGLISH, image);
+            }
+            put(resources, ICON_GROUP, 1, ENGLISH, group.array());
+        }
+
+        private static byte[] write(
+            final SortedMap<Integer, SortedMap<Integer, SortedMap<Integer, byte[]>>> resources, final int address
+        ) {
+            // the directories of a level are together, then the descriptions of the data, then the data
+            int names = 16 + 8 * resources.size();
+            int languages = names;
+            int entries = 0;
+            int size = 0;
+            for (final SortedMap<Integer, SortedMap<Integer, byte[]>> type : resources.values()) {
+                languages += 16 + 8 * type.size();
+                for (final SortedMap<Integer, byte[]> name : type.values()) {
+                    entries += 16 + 8 * name.size();
+                    for (final byte[] data : name.values()) {
+                        size += 16 + align(data.length, 8);
+                    }
+                }
+            }
+            entries += languages;
+            int content = entries;
+            for (final SortedMap<Integer, SortedMap<Integer, byte[]>> type : resources.values()) {
+                for (final SortedMap<Integer, byte[]> name : type.values()) {
+                    content += 16 * name.size();
+                }
+            }
+
+            final ByteBuffer out = ByteBuffer.allocate(entries + size).order(ByteOrder.LITTLE_ENDIAN);
+            int typeEntry = writeDirectory(out, 0, resources.size());
+            for (final Map.Entry<Integer, SortedMap<Integer, SortedMap<Integer, byte[]>>> type : resources.entrySet()) {
+                out.putInt(typeEntry, type.getKey()).putInt(typeEntry + 4, names | SUBDIRECTORY);
+                typeEntry += 8;
+                int nameEntry = writeDirectory(out, names, type.getValue().size());
+                names = nameEntry + 8 * type.getValue().size();
+                for (final Map.Entry<Integer, SortedMap<Integer, byte[]>> name : type.getValue().entrySet()) {
+                    out.putInt(nameEntry, name.getKey()).putInt(nameEntry + 4, languages | SUBDIRECTORY);
+                    nameEntry += 8;
+                    int languageEntry = writeDirectory(out, languages, name.getValue().size());
+                    languages = languageEntry + 8 * name.getValue().size();
+                    for (final Map.Entry<Integer, byte[]> language : name.getValue().entrySet()) {
+                        final byte[] data = language.getValue();
+                        out.putInt(languageEntry, language.getKey()).putInt(languageEntry + 4, entries);
+                        languageEntry += 8;
+                        out.putInt(entries, address + content).putInt(entries + 4, data.length);
+                        entries += 16;
+                        put(out, content, data);
+                        content += align(data.length, 8);
+                    }
+                }
+            }
+            return out.array();
+        }
+
+        /** @return the position of the first entry */
+        private static int writeDirectory(final ByteBuffer out, final int position, final int count) {
+            out.putShort(position + 14, (short) count);
+            return position + 16;
+        }
+
+        private static void put(
+            final SortedMap<Integer, SortedMap<Integer, SortedMap<Integer, byte[]>>> resources,
+            final int type, final int name, final int language, final byte[] data
+        ) {
+            resources.computeIfAbsent(type, key -> new TreeMap<>())
+                .computeIfAbsent(name, key -> new TreeMap<>())
+                .put(language, data);
+        }
+
+        private static void get(final ByteBuffer from, final int position, final byte[] to) {
+            for (int i = 0; i < to.length; i++) {
+                to[i] = from.get(position + i);
+            }
+        }
+
+        private static void put(final ByteBuffer to, final int position, final byte[] from) {
+            for (int i = 0; i < from.length; i++) {
+                to.put(position + i, from[i]);
+            }
+        }
+
+        private static int align(final int value, final int alignment) {
+            return (value + alignment - 1) / alignment * alignment;
+        }
     }
 }
