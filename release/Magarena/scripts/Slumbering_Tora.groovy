@@ -19,8 +19,8 @@ def PT = {
 
 def ST = new MagicStatic(MagicLayer.Type, MagicStatic.UntilEOT) {
     @Override
-    public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
-        flags.add(MagicSubType.Cat);
+    public void modSubTypeFlags(final MagicPermanent permanent) {
+        permanent.addSubType(MagicSubType.Cat);
     }
     @Override
     public int getTypeFlags(final MagicPermanent permanent,final int flags) {

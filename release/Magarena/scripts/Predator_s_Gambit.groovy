@@ -1,8 +1,8 @@
 [
     new MagicStatic(MagicLayer.Ability, CREATURE) {
         @Override
-        public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
-            permanent.addAbility(MagicAbility.Intimidate, flags);
+        public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent) {
+            permanent.addAbility(MagicAbility.Intimidate);
         }
         @Override
         public boolean condition(final MagicGame game, final MagicPermanent source, final MagicPermanent target) {

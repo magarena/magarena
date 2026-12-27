@@ -1,7 +1,7 @@
 def MUTANT = new MagicStatic(MagicLayer.Type) {
     @Override
-    public void modSubTypeFlags(final MagicPermanent permanent,final Set<MagicSubType> flags) {
-        flags.add(MagicSubType.Mutant);
+    public void modSubTypeFlags(final MagicPermanent permanent) {
+        permanent.addSubType(MagicSubType.Mutant);
     }
 };
 [

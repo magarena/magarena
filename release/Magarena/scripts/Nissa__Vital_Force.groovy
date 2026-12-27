@@ -7,8 +7,8 @@ final MagicStatic PT = new MagicStatic(MagicLayer.SetPT) {
 
 final MagicStatic ST = new MagicStatic(MagicLayer.Type) {
     @Override
-    public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
-        flags.add(MagicSubType.Elemental);
+    public void modSubTypeFlags(final MagicPermanent permanent) {
+        permanent.addSubType(MagicSubType.Elemental);
     }
     @Override
     public int getTypeFlags(final MagicPermanent permanent,final int flags) {
@@ -18,8 +18,8 @@ final MagicStatic ST = new MagicStatic(MagicLayer.Type) {
 
 final MagicStatic haste = new MagicStatic(MagicLayer.Ability) {
     @Override
-    public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
-        flags.add(MagicAbility.Haste);
+    public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent) {
+        permanent.addAbility(MagicAbility.Haste);
     }
 }
 

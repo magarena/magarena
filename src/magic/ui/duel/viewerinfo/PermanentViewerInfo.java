@@ -3,10 +3,10 @@ package magic.ui.duel.viewerinfo;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
 
+import magic.model.FixedSet;
 import magic.model.MagicAbility;
 import magic.model.MagicCardDefinition;
 import magic.model.MagicGame;
@@ -36,7 +36,7 @@ public class PermanentViewerInfo {
     public final String name;
     public final String blockedName;
     public final String powerToughness;
-    public final Set<MagicAbility> abilityFlags;
+    public final FixedSet<MagicAbility> abilityFlags;
     public final int damage;
     public final int shield;
     public final int position;

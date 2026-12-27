@@ -1,7 +1,7 @@
 package magic.model.mstatic;
 
-import java.util.Set;
 
+import magic.model.FixedSet;
 import magic.model.MagicAmount;
 import magic.model.MagicCardDefinition;
 import magic.model.MagicChangeCardDefinition;
@@ -27,8 +27,8 @@ public abstract class MagicCDA implements MagicChangeCardDefinition {
 
     public static final MagicCDA Changeling = new MagicCDA() {
         @Override
-        public void getSubTypeFlags(final MagicGame game, final MagicPlayer player, final Set<MagicSubType> flags) {
-            flags.addAll(MagicSubType.ALL_CREATURES);
+        public FixedSet<MagicSubType> getSubTypeFlags(final MagicGame game, final MagicPlayer player, final FixedSet<MagicSubType> flags) {
+            return flags.withAll(MagicSubType.ALL_CREATURES);
         }
     };
 
@@ -73,7 +73,9 @@ public abstract class MagicCDA implements MagicChangeCardDefinition {
         return flags;
     }
 
-    public void getSubTypeFlags(final MagicGame game, final MagicPlayer player, final Set<MagicSubType> flags) {}
+    public FixedSet<MagicSubType> getSubTypeFlags(final MagicGame game, final MagicPlayer player, final FixedSet<MagicSubType> flags) {
+        return flags;
+    }
 
     public void modPowerToughness(final MagicGame game, final MagicPlayer player, final MagicPermanent permanent, final MagicPowerToughness pt) {}
 

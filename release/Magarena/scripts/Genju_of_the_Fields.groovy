@@ -12,8 +12,8 @@ def LC = new MagicStatic(MagicLayer.Color, MagicStatic.UntilEOT) {
 };
 def ST = new MagicStatic(MagicLayer.Type, MagicStatic.UntilEOT) {
     @Override
-    public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
-        flags.add(MagicSubType.Spirit);
+    public void modSubTypeFlags(final MagicPermanent permanent) {
+        permanent.addSubType(MagicSubType.Spirit);
     }
     @Override
     public int getTypeFlags(final MagicPermanent permanent,final int flags) {
@@ -39,7 +39,7 @@ def LifeGainAbility = new DamageIsDealtTrigger() {
 }
 def AB = new MagicStatic(MagicLayer.Ability, MagicStatic.UntilEOT) {
     @Override
-    public void modAbilityFlags(final MagicPermanent source,final MagicPermanent permanent,final Set<MagicAbility> flags) {
+    public void modAbilityFlags(final MagicPermanent source,final MagicPermanent permanent) {
         permanent.addAbility(LifeGainAbility);
     }
 };

@@ -24,10 +24,10 @@
     },
     new MagicStatic(MagicLayer.Ability) {
         @Override
-        public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
+        public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent) {
             final int level = permanent.getCounters(MagicCounterType.Level);
             if (level >= 2) {
-                permanent.addAbility(MagicAbility.Flying, flags);
+                permanent.addAbility(MagicAbility.Flying);
             }
         }
     }

@@ -19,6 +19,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import groovy.lang.MetaClass;
+import magic.model.FixedSet;
 import magic.model.MagicCardDefinition;
 import magic.model.RuleMatch;
 import magic.model.event.MagicActivation;
@@ -146,7 +147,7 @@ final class ObjectGraph {
                 diffArray(((Collection<?>)a).toArray(), ((Collection<?>)b).toArray(), path) :
                 same(a, b, path);
         }
-        if (a instanceof Enum || a instanceof Class) {
+        if (a instanceof Enum || a instanceof Class || a instanceof FixedSet) {
             return same(a, b, path);
         }
         return diffFields(a, b, path);

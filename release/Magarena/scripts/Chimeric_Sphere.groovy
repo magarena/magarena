@@ -1,7 +1,7 @@
 def ST = new MagicStatic(MagicLayer.Type, MagicStatic.UntilEOT) {
     @Override
-    public void modSubTypeFlags(final MagicPermanent permanent,final Set<MagicSubType> flags) {
-        flags.add(MagicSubType.Construct);
+    public void modSubTypeFlags(final MagicPermanent permanent) {
+        permanent.addSubType(MagicSubType.Construct);
     }
     @Override
     public int getTypeFlags(final MagicPermanent permanent,final int flags) {
@@ -18,8 +18,8 @@ def PT = new MagicStatic(MagicLayer.SetPT, MagicStatic.UntilEOT) {
 
 def AB = new MagicStatic(MagicLayer.Ability, MagicStatic.UntilEOT) {
     @Override
-    public void modAbilityFlags(final MagicPermanent source,final MagicPermanent permanent,final Set<MagicAbility> flags) {
-        flags.remove(MagicAbility.Flying);
+    public void modAbilityFlags(final MagicPermanent source,final MagicPermanent permanent) {
+        permanent.removeAbility(MagicAbility.Flying);
     }
 };
 

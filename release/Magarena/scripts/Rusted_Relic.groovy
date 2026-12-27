@@ -11,8 +11,8 @@
     },
     new MagicStatic(MagicLayer.Type) {
         @Override
-        public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
-            flags.add(MagicSubType.Golem);
+        public void modSubTypeFlags(final MagicPermanent permanent) {
+            permanent.addSubType(MagicSubType.Golem);
         }
         @Override
         public int getTypeFlags(final MagicPermanent permanent,final int flags) {

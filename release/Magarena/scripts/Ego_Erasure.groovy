@@ -1,7 +1,7 @@
 def ST = new MagicStatic(MagicLayer.Type, MagicStatic.UntilEOT) {
     @Override
-    public void modSubTypeFlags(final MagicPermanent P, final Set<MagicSubType> flags) {
-        flags.removeAll(MagicSubType.ALL_CREATURES);
+    public void modSubTypeFlags(final MagicPermanent P) {
+        P.removeSubTypes(MagicSubType.ALL_CREATURES);
     }
 };
 

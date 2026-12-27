@@ -1,7 +1,7 @@
 def Spirit = new MagicStatic(MagicLayer.Type) {
     @Override
-    public void modSubTypeFlags(final MagicPermanent permanent,final Set<MagicSubType> flags) {
-        flags.add(MagicSubType.Spirit);
+    public void modSubTypeFlags(final MagicPermanent permanent) {
+        permanent.addSubType(MagicSubType.Spirit);
     }
 };
 [

@@ -1,7 +1,7 @@
 [
     new MagicStatic(MagicLayer.Ability, CREATURE) {
         @Override
-        public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
+        public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent) {
             final Collection<MagicPermanent> creatures = CREATURE.filter(source);
             int cmc = permanent.getConvertedCost();
             for (final MagicPermanent creature : creatures) {
@@ -11,7 +11,7 @@
                 }
             }
             if (permanent.getConvertedCost() == cmc) {
-                permanent.addAbility(MagicAbility.ProtectionFromAllColors, flags);
+                permanent.addAbility(MagicAbility.ProtectionFromAllColors);
             }
         }
     }

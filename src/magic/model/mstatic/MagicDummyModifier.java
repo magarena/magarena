@@ -1,15 +1,12 @@
 package magic.model.mstatic;
 
-import java.util.Set;
 
-import magic.model.MagicAbility;
 import magic.model.MagicCard;
 import magic.model.MagicGame;
 import magic.model.MagicManaCost;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
 import magic.model.MagicPowerToughness;
-import magic.model.MagicSubType;
 
 public class MagicDummyModifier implements MagicModifier {
 
@@ -24,12 +21,12 @@ public class MagicDummyModifier implements MagicModifier {
     }
 
     @Override
-    public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
+    public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent) {
         //leave abilities unchanged
     }
 
     @Override
-    public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
+    public void modSubTypeFlags(final MagicPermanent permanent) {
         //leave subtype unchanged
     }
 

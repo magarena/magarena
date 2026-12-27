@@ -9,7 +9,7 @@ import magic.model.event.MagicManaActivation;
 
 public interface IRenderableCard {
 
-    MagicImmutableList<MagicManaActivation> getManaActivations();
+    FixedList<MagicManaActivation> getManaActivations();
     Set<MagicSubType> getSubTypes();
     int getColorFlags();
     String getPowerToughnessText();

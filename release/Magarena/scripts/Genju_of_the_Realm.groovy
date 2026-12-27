@@ -12,14 +12,14 @@ def ST = new MagicStatic(MagicLayer.Type, MagicStatic.UntilEOT) {
                MagicType.Creature.getMask();
     }
     @Override
-    public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
-        flags.add(MagicSubType.Spirit);
+    public void modSubTypeFlags(final MagicPermanent permanent) {
+        permanent.addSubType(MagicSubType.Spirit);
     }
 };
 def AB = new MagicStatic(MagicLayer.Ability, MagicStatic.UntilEOT) {
     @Override
-    public void modAbilityFlags(final MagicPermanent source,final MagicPermanent permanent,final Set<MagicAbility> flags) {
-        permanent.addAbility(MagicAbility.Trample, flags);
+    public void modAbilityFlags(final MagicPermanent source,final MagicPermanent permanent) {
+        permanent.addAbility(MagicAbility.Trample);
     }
 };
 

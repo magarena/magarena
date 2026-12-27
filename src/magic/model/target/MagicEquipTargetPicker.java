@@ -1,8 +1,7 @@
 package magic.model.target;
 
-import java.util.Collections;
-import java.util.Set;
 
+import magic.model.FixedSet;
 import magic.model.MagicAbility;
 import magic.model.MagicGame;
 import magic.model.MagicPermanent;
@@ -12,17 +11,19 @@ import magic.model.mstatic.MagicStatic;
 
 public class MagicEquipTargetPicker extends MagicTargetPicker<MagicPermanent> {
 
-    private final Set<MagicAbility> givenAbilityFlags = MagicAbility.noneOf();
+    private final FixedSet<MagicAbility> givenAbilityFlags;
     private final int givenPower;
     private final int givenToughness;
 
     public MagicEquipTargetPicker(final MagicPermanent equipment) {
         final MagicPowerToughness givenPT = new MagicPowerToughness(0,0);
+        final MagicPermanent.AbilityRecorder recorder = new MagicPermanent.AbilityRecorder();
         // determine given ability and given pt of equipment from list of static abilities
         for (final MagicStatic mstatic : equipment.getStatics()) {
-            mstatic.modAbilityFlags(equipment, MagicPermanent.NONE, givenAbilityFlags);
+            mstatic.modAbilityFlags(equipment, recorder);
             mstatic.modPowerToughness(equipment, MagicPermanent.NONE, givenPT);
         }
+        givenAbilityFlags = recorder.getAbilityFlags();
         givenPower = givenPT.power();
         givenToughness = givenPT.toughness();
     }
@@ -33,7 +34,7 @@ public class MagicEquipTargetPicker extends MagicTargetPicker<MagicPermanent> {
         int penalty = permanent.isEquipped() ? 3 : 0;
 
         // penalty when there is an overlap between abilities
-        if (!Collections.disjoint(givenAbilityFlags, permanent.getAbilityFlags())) {
+        if (!givenAbilityFlags.isDisjoint(permanent.getAbilityFlags())) {
             penalty+=6;
         }
 

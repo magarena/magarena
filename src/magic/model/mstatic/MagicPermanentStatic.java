@@ -1,8 +1,6 @@
 package magic.model.mstatic;
 
-import java.util.Set;
 
-import magic.model.MagicAbility;
 import magic.model.MagicCopyMap;
 import magic.model.MagicCounterType;
 import magic.model.MagicPermanent;
@@ -47,7 +45,7 @@ public class MagicPermanentStatic implements Comparable<MagicPermanentStatic> {
         MagicPermanent.NONE,
         new MagicStatic(MagicLayer.Ability, MagicTargetFilterFactory.LAND) {
             @Override
-            public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
+            public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent) {
                 if (permanent.hasSubType(MagicSubType.Plains)) {
                     permanent.addAbility(MagicTapManaActivation.White);
                 }

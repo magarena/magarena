@@ -15,9 +15,9 @@ import java.util.stream.Collectors;
 
 import magic.cardBuilder.CardResource;
 import magic.cardBuilder.ResourceManager;
+import magic.model.FixedList;
 import magic.model.IRenderableCard;
 import magic.model.MagicColor;
-import magic.model.MagicImmutableList;
 import magic.model.MagicManaType;
 import magic.model.MagicSubType;
 import magic.model.MagicType;
@@ -389,7 +389,7 @@ public class Frame {
     }
 
     static Set<MagicColor> getLandColors(IRenderableCard cardDef) {
-        MagicImmutableList<MagicManaActivation> landActivations = cardDef.getManaActivations();
+        FixedList<MagicManaActivation> landActivations = cardDef.getManaActivations();
         Set<MagicColor> landColor = new HashSet<>();
         //Add mana activations
         if (!landActivations.isEmpty()) {

@@ -2091,7 +2091,7 @@ public enum MagicAbility {
         return score;
     }
 
-    public static int getScore(final Set<MagicAbility> flags) {
+    public static int getScore(final FixedSet<MagicAbility> flags) {
         int score=0;
         for (final MagicAbility ability : flags) {
             score+=ability.getScore();
@@ -2147,10 +2147,6 @@ public enum MagicAbility {
 
     public static Set<MagicAbility> of(final MagicAbility first, MagicAbility... rest) {
         return EnumSet.of(first, rest);
-    }
-
-    public static Set<MagicAbility> noneOf() {
-        return EnumSet.noneOf(MagicAbility.class);
     }
 
     public static MagicAbility CannotBeTheTarget(final MagicPlayer player) {

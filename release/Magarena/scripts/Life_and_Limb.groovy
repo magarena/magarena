@@ -22,9 +22,9 @@
 
     new MagicStatic(MagicLayer.Type,FOREST_OR_SAPROLING) {
         @Override
-        public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
-            flags.add(MagicSubType.Forest);
-            flags.add(MagicSubType.Saproling);
+        public void modSubTypeFlags(final MagicPermanent permanent) {
+            permanent.addSubType(MagicSubType.Forest);
+            permanent.addSubType(MagicSubType.Saproling);
         }
     },
 ]

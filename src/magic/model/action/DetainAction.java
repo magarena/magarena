@@ -1,6 +1,5 @@
 package magic.model.action;
 
-import java.util.Set;
 
 import magic.model.MagicAbility;
 import magic.model.MagicGame;
@@ -18,9 +17,9 @@ public class DetainAction extends MagicAction {
 
     private static final MagicStatic Detain = new MagicStatic(MagicLayer.Ability) {
         @Override
-        public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
-            flags.add(MagicAbility.CannotAttackOrBlock);
-            flags.add(MagicAbility.CantActivateAbilities);
+        public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent) {
+            permanent.addAbility(MagicAbility.CannotAttackOrBlock);
+            permanent.addAbility(MagicAbility.CantActivateAbilities);
         }
     };
 

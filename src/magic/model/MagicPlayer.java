@@ -78,7 +78,7 @@ public class MagicPlayer extends MagicObjectImpl implements MagicSource, MagicTa
     private MagicGame currGame;
     private MagicBuilderManaCost builderCost;
     private MagicActivationPriority activationPriority;
-    private Set<MagicAbility> cachedAbilityFlags;
+    private FixedSet<MagicAbility> cachedAbilityFlags;
 
     private long[] keys;
 
@@ -803,7 +803,7 @@ public class MagicPlayer extends MagicObjectImpl implements MagicSource, MagicTa
     }
 
     public void addAbility(final MagicAbility ability) {
-        cachedAbilityFlags.add(ability);
+        cachedAbilityFlags = cachedAbilityFlags.with(ability);
     }
 
     @Override
@@ -879,7 +879,7 @@ public class MagicPlayer extends MagicObjectImpl implements MagicSource, MagicTa
     public void apply(final MagicLayer layer) {
         switch (layer) {
             case Player:
-                cachedAbilityFlags = MagicAbility.noneOf();
+                cachedAbilityFlags = FixedSet.noneOf(MagicAbility.class);
                 stateFlags &= MagicPlayerState.TURN_MASK;
                 maxHandSize = 7;
                 break;

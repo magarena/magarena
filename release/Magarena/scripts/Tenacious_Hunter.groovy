@@ -1,8 +1,8 @@
 [
     new MagicStatic(MagicLayer.AbilityCond) {
         @Override
-        public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
-            flags.add(MagicAbility.Haste);
+        public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent) {
+            permanent.addAbility(MagicAbility.Haste);
         }
         @Override
         public boolean condition(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {

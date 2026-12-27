@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
-import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
@@ -43,6 +42,9 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
 
     public static final int NO_COLOR_FLAGS = -1;
 
+    private static final FixedSet<MagicSubType> ALL_CREATURES =
+        FixedSet.noneOf(MagicSubType.class).withAll(MagicSubType.ALL_CREATURES);
+
     private final long id;
     private final MagicCardDefinition cardDefinition;
     private final MagicCard card;
@@ -70,14 +72,14 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
     // also acts as last known information
     private MagicPlayer cachedController;
     private int cachedTypeFlags;
-    private Set<MagicSubType> cachedSubTypeFlags;
+    private FixedSet<MagicSubType> cachedSubTypeFlags;
     private int cachedColorFlags;
-    private Set<MagicAbility> cachedAbilityFlags;
+    private FixedSet<MagicAbility> cachedAbilityFlags;
     private MagicPowerToughness cachedPowerToughness;
-    private MagicImmutableList<MagicActivation<MagicPermanent>> cachedActivations;
-    private MagicImmutableList<MagicManaActivation> cachedManaActivations;
-    private MagicImmutableList<MagicTrigger<?>> cachedTriggers;
-    private MagicImmutableList<EntersBattlefieldTrigger> etbTriggers;
+    private FixedList<MagicActivation<MagicPermanent>> cachedActivations;
+    private FixedList<MagicManaActivation> cachedManaActivations;
+    private FixedList<MagicTrigger<?>> cachedTriggers;
+    private FixedList<EntersBattlefieldTrigger> etbTriggers;
     private Set<Map.Entry<MagicPermanent, MagicStatic>> appliedStatics;
     // statics of the card do not apply from this layer on, null if it has its abilities
     private MagicLayer abilitiesLostFrom;
@@ -104,14 +106,14 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
 
         cachedController = firstController;
         cachedTypeFlags = getCardDefinition().getTypeFlags();
-        cachedSubTypeFlags = getCardDefinition().genSubTypes();
+        cachedSubTypeFlags = getCardDefinition().getSubTypeFlags();
         cachedColorFlags = getCardDefinition().getColorFlags();
-        cachedAbilityFlags = getCardDefinition().genAbilityFlags();
+        cachedAbilityFlags = getCardDefinition().getAbilityFlags();
         cachedPowerToughness = getCardDefinition().genPowerToughness();
-        cachedActivations = MagicImmutableList.empty();
-        cachedManaActivations = MagicImmutableList.empty();
-        cachedTriggers = MagicImmutableList.empty();
-        etbTriggers = MagicImmutableList.empty();
+        cachedActivations = FixedList.empty();
+        cachedManaActivations = FixedList.empty();
+        cachedTriggers = FixedList.empty();
+        etbTriggers = FixedList.empty();
     }
 
     private MagicPermanent(final MagicCopyMap copyMap, final MagicPermanent sourcePermanent) {
@@ -342,27 +344,58 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
     }
 
     private void loseAllAbilities() {
-        cachedActivations = MagicImmutableList.empty();
-        cachedManaActivations = MagicImmutableList.empty();
-        cachedTriggers = MagicImmutableList.empty();
-        cachedAbilityFlags.clear();
-        etbTriggers = MagicImmutableList.empty();
-    }
-
-    public void addAbility(final MagicAbility ability, final Set<MagicAbility> flags) {
-        final MagicAbilityList abilityList = new MagicAbilityList();
-        ability.addAbility(abilityList);
-        abilityList.giveAbility(this, flags);
+        cachedActivations = FixedList.empty();
+        cachedManaActivations = FixedList.empty();
+        cachedTriggers = FixedList.empty();
+        cachedAbilityFlags = FixedSet.noneOf(MagicAbility.class);
+        etbTriggers = FixedList.empty();
     }
 
     public void addAbility(final MagicAbilityList abilityList) {
-        abilityList.giveAbility(this, cachedAbilityFlags);
+        abilityList.giveAbility(this);
     }
 
     public void addAbility(final MagicAbility ability) {
         final MagicAbilityList abilityList = new MagicAbilityList();
         ability.addAbility(abilityList);
-        abilityList.giveAbility(this, cachedAbilityFlags);
+        abilityList.giveAbility(this);
+    }
+
+    // only the flags, effects use addAbility which also adds the triggers and activations
+    void addAbilityFlags(final Collection<MagicAbility> abilities) {
+        cachedAbilityFlags = cachedAbilityFlags.withAll(abilities);
+    }
+
+    public void removeAbility(final MagicAbilityList abilityList) {
+        abilityList.loseAbility(this);
+    }
+
+    public final void removeAbility(final MagicAbility ability) {
+        removeAbilityFlags(Collections.singleton(ability));
+    }
+
+    void removeAbilityFlags(final Collection<MagicAbility> abilities) {
+        cachedAbilityFlags = cachedAbilityFlags.withoutAll(abilities);
+    }
+
+    public final void addSubType(final MagicSubType subType) {
+        addSubTypes(Collections.singleton(subType));
+    }
+
+    public void addSubTypes(final Collection<MagicSubType> subTypes) {
+        cachedSubTypeFlags = cachedSubTypeFlags.withAll(subTypes);
+    }
+
+    public final void removeSubType(final MagicSubType subType) {
+        removeSubTypes(Collections.singleton(subType));
+    }
+
+    public void removeSubTypes(final Collection<MagicSubType> subTypes) {
+        cachedSubTypeFlags = cachedSubTypeFlags.withoutAll(subTypes);
+    }
+
+    public void clearSubTypes() {
+        cachedSubTypeFlags = FixedSet.noneOf(MagicSubType.class);
     }
 
     public void addAbility(final MagicActivation<MagicPermanent> act) {
@@ -381,12 +414,12 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
         cachedManaActivations = cachedManaActivations.with(act);
     }
 
-    public MagicImmutableList<MagicActivation<MagicPermanent>> getActivations() {
+    public FixedList<MagicActivation<MagicPermanent>> getActivations() {
         return cachedActivations;
     }
 
     @Override
-    public MagicImmutableList<MagicManaActivation> getManaActivations() {
+    public FixedList<MagicManaActivation> getManaActivations() {
         return cachedManaActivations;
     }
 
@@ -394,11 +427,11 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
         return getCardDefinition().getStatics();
     }
 
-    public MagicImmutableList<MagicTrigger<?>> getTriggers() {
+    public FixedList<MagicTrigger<?>> getTriggers() {
         return cachedTriggers;
     }
 
-    public MagicImmutableList<EntersBattlefieldTrigger> getComeIntoPlayTriggers() {
+    public FixedList<EntersBattlefieldTrigger> getComeIntoPlayTriggers() {
         return etbTriggers;
     }
 
@@ -530,9 +563,9 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
             case Card:
                 cachedController = firstController;
                 cachedTypeFlags = getCardDefinition().getTypeFlags();
-                cachedSubTypeFlags = getCardDefinition().genSubTypes();
+                cachedSubTypeFlags = getCardDefinition().getSubTypeFlags();
                 cachedColorFlags = getCardDefinition().getColorFlags();
-                cachedAbilityFlags = getCardDefinition().genAbilityFlags();
+                cachedAbilityFlags = getCardDefinition().getAbilityFlags();
                 cachedPowerToughness = getCardDefinition().genPowerToughness();
                 cachedActivations = getCardDefinition().getActivations().withAll(cardDefinition.getMorphActivations());
                 cachedManaActivations = getCardDefinition().getManaActivations();
@@ -542,7 +575,7 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
                 abilitiesLostFrom = null;
                 break;
             case CDASubtype:
-                getCardDefinition().applyCDASubType(getGame(), getController(), cachedSubTypeFlags);
+                cachedSubTypeFlags = getCardDefinition().applyCDASubType(getGame(), getController(), cachedSubTypeFlags);
                 break;
             case CDAColor:
                 cachedColorFlags = getCardDefinition().applyCDAColor(getGame(), getController(), cachedColorFlags);
@@ -567,14 +600,14 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
                 break;
             case Type:
                 cachedTypeFlags = mstatic.getTypeFlags(this, cachedTypeFlags);
-                mstatic.modSubTypeFlags(this, cachedSubTypeFlags);
+                mstatic.modSubTypeFlags(this);
                 break;
             case Color:
                 cachedColorFlags = mstatic.getColorFlags(this, cachedColorFlags);
                 break;
             case Ability:
             case AbilityCond:
-                mstatic.modAbilityFlags(source, this, cachedAbilityFlags);
+                mstatic.modAbilityFlags(source, this);
                 break;
             case SetPT:
             case ModPT:
@@ -656,7 +689,7 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
     }
 
     public boolean hasAllCreatureTypes() {
-        return cachedSubTypeFlags.equals(MagicSubType.ALL_CREATURES);
+        return cachedSubTypeFlags.equals(ALL_CREATURES);
     }
 
     public MagicPowerToughness getPowerToughness() {
@@ -679,7 +712,7 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
         return getPowerToughness().toughness();
     }
 
-    public Set<MagicAbility> getAbilityFlags() {
+    public FixedSet<MagicAbility> getAbilityFlags() {
         return cachedAbilityFlags;
     }
 
@@ -1337,7 +1370,15 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
         return getController().controlsPermanent(this);
     }
 
-    public static final MagicPermanent NONE = new MagicPermanent(-1L, MagicCard.NONE, MagicPlayer.NONE) {
+    public static final MagicPermanent NONE = new NoPermanent();
+
+    /** Is not in a game and stays as it is, no matter what is done to it. */
+    private static class NoPermanent extends MagicPermanent {
+
+        NoPermanent() {
+            super(-1L, MagicCard.NONE, MagicPlayer.NONE);
+        }
+
         @Override
         public boolean isValid() {
             return false;
@@ -1389,8 +1430,8 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
         }
 
         @Override
-        public Set<MagicAbility> getAbilityFlags() {
-            return Collections.emptySet();
+        public FixedSet<MagicAbility> getAbilityFlags() {
+            return FixedSet.noneOf(MagicAbility.class);
         }
 
         @Override
@@ -1456,16 +1497,62 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
         public void removeExiledCard(final MagicCard card) {
             //do nothing
         }
-    };
+
+        @Override
+        void addAbilityFlags(final Collection<MagicAbility> abilities) {
+            //do nothing
+        }
+
+        @Override
+        void removeAbilityFlags(final Collection<MagicAbility> abilities) {
+            //do nothing
+        }
+
+        @Override
+        public void addSubTypes(final Collection<MagicSubType> subTypes) {
+            //do nothing
+        }
+
+        @Override
+        public void removeSubTypes(final Collection<MagicSubType> subTypes) {
+            //do nothing
+        }
+
+        @Override
+        public void clearSubTypes() {
+            //do nothing
+        }
+    }
+
+    /** Is like NONE, but remembers the abilities it was given. Used to find out what an effect gives. */
+    public static final class AbilityRecorder extends NoPermanent {
+
+        private FixedSet<MagicAbility> given = FixedSet.noneOf(MagicAbility.class);
+
+        @Override
+        void addAbilityFlags(final Collection<MagicAbility> abilities) {
+            given = given.withAll(abilities);
+        }
+
+        @Override
+        void removeAbilityFlags(final Collection<MagicAbility> abilities) {
+            given = given.withoutAll(abilities);
+        }
+
+        @Override
+        public FixedSet<MagicAbility> getAbilityFlags() {
+            return given;
+        }
+    }
 
     @Override
     public Set<MagicSubType> getSubTypes() {
-        return EnumSet.copyOf(cachedSubTypeFlags);
+        return cachedSubTypeFlags.toSet();
     }
 
     @Override
     public String getSubTypeText() {
-        if (cachedSubTypeFlags.containsAll(MagicSubType.ALL_CREATURES)) {
+        if (cachedSubTypeFlags.containsAll(ALL_CREATURES)) {
             return getCardDefinition().getSubTypeText();
         } else {
             StringBuilder subtypes = new StringBuilder();

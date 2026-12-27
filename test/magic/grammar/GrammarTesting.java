@@ -122,7 +122,7 @@ final class GrammarTesting {
         try {
             final Field flags = MagicCardDefinition.class.getDeclaredField("abilityFlags");
             flags.setAccessible(true);
-            ((Set<?>)flags.get(card)).removeAll(REPLACED);
+            flags.set(card, card.getAbilityFlags().withoutAll(REPLACED));
         } catch (final ReflectiveOperationException ex) {
             throw new AssertionError(ex);
         }

@@ -7,8 +7,8 @@ def PT = new MagicStatic(MagicLayer.SetPT, MagicStatic.UntilEOT) {
 
 def ST = new MagicStatic(MagicLayer.Type, MagicStatic.UntilEOT) {
     @Override
-    public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
-        flags.addAll(MagicSubType.ALL_CREATURES);
+    public void modSubTypeFlags(final MagicPermanent permanent) {
+        permanent.addSubTypes(MagicSubType.ALL_CREATURES);
     }
     @Override
     public int getTypeFlags(final MagicPermanent permanent,final int flags) {

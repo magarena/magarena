@@ -8,9 +8,9 @@ def PT = new MagicStatic(MagicLayer.SetPT, MagicStatic.UntilEOT) {
 
 def ST = new MagicStatic(MagicLayer.Type, MagicStatic.UntilEOT) {
     @Override
-    public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
-        flags.add(MagicSubType.Monk);
-        flags.add(MagicSubType.Avatar);
+    public void modSubTypeFlags(final MagicPermanent permanent) {
+        permanent.addSubType(MagicSubType.Monk);
+        permanent.addSubType(MagicSubType.Avatar);
     }
     @Override
     public int getTypeFlags(final MagicPermanent permanent,final int flags) {

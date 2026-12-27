@@ -1,9 +1,9 @@
 [
     new MagicStatic(MagicLayer.Ability) {
         @Override
-        public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
+        public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent) {
             if (permanent.hasAbility(MagicAbility.Defender)) {
-                permanent.addAbility(MagicAbility.CanAttackWithDefender, flags);
+                permanent.addAbility(MagicAbility.CanAttackWithDefender);
             }
         }
         @Override

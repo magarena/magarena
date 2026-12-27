@@ -1,8 +1,8 @@
 [
     new MagicCDA() {
         @Override
-        public void getSubTypeFlags(final MagicGame game, final MagicPlayer player, final Set<MagicSubType> flags) {
-            flags.addAll(MagicSubType.ALL_CREATURES);
+        public FixedSet<MagicSubType> getSubTypeFlags(final MagicGame game, final MagicPlayer player, final FixedSet<MagicSubType> flags) {
+            return flags.withAll(MagicSubType.ALL_CREATURES);
         }
     }
 ]

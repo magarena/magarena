@@ -52,8 +52,8 @@ public class GainAbilityAction extends MagicAction {
     private static MagicStatic give(final MagicAbilityList abilityList, final boolean duration) {
         return new MagicStatic(MagicLayer.Ability, duration) {
             @Override
-            public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
-                abilityList.giveAbility(permanent, flags);
+            public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent) {
+                permanent.addAbility(abilityList);
             }
         };
     }

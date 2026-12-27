@@ -195,9 +195,9 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
                 return true;
             }
             @Override
-            public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
+            public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent) {
                 if (abilityList != null) {
-                    abilityList.giveAbility(permanent, flags);
+                    permanent.addAbility(abilityList);
                 }
             }
         };
@@ -206,8 +206,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
     public static MagicStatic genABStatic(final MagicTargetFilter<MagicPermanent> filter, final MagicAbilityList abilityList) {
         return new MagicStatic(MagicLayer.Ability, filter) {
             @Override
-            public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
-                abilityList.giveAbility(permanent, flags);
+            public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent) {
+                permanent.addAbility(abilityList);
             }
         };
     }
@@ -215,8 +215,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
     public static MagicStatic genABStatic(final MagicCondition condition, final MagicTargetFilter<MagicPermanent> filter, final MagicAbilityList abilityList) {
         return new MagicStatic(MagicLayer.AbilityCond, filter) {
             @Override
-            public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
-                abilityList.giveAbility(permanent, flags);
+            public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent) {
+                permanent.addAbility(abilityList);
             }
             @Override
             public boolean condition(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {
@@ -228,8 +228,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
     public static MagicStatic genABStatic(final MagicCondition condition, final MagicAbilityList abilityList) {
         return new MagicStatic(MagicLayer.AbilityCond) {
             @Override
-            public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
-                abilityList.giveAbility(permanent, flags);
+            public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent) {
+                permanent.addAbility(abilityList);
             }
             @Override
             public boolean condition(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {
@@ -241,8 +241,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
     public static MagicStatic linkedABStatic(final MagicCondition condition, final MagicAbilityList abilityList) {
         return new MagicStatic(MagicLayer.Ability) {
             @Override
-            public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
-                abilityList.giveAbility(permanent, flags);
+            public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent) {
+                permanent.addAbility(abilityList);
             }
             @Override
             public boolean accept(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {
@@ -254,8 +254,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
     public static MagicStatic linkedABStatic(final MagicAbilityList abilityList) {
         return new MagicStatic(MagicLayer.Ability) {
             @Override
-            public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
-                abilityList.giveAbility(permanent, flags);
+            public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent) {
+                permanent.addAbility(abilityList);
             }
             @Override
             public boolean accept(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {
@@ -287,8 +287,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
     public static MagicStatic genSTStatic(final MagicTargetFilter<MagicPermanent> affected, final Set<MagicSubType> givenSubTypeFlags) {
         return new MagicStatic(MagicLayer.Type, affected) {
             @Override
-            public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
-                flags.addAll(givenSubTypeFlags);
+            public void modSubTypeFlags(final MagicPermanent permanent) {
+                permanent.addSubTypes(givenSubTypeFlags);
             }
         };
     }
@@ -305,9 +305,9 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
                 return types.isEmpty() ? flags : replaceCardTypes(flags, types);
             }
             @Override
-            public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
-                flags.removeAll(types.isEmpty() ? MagicSubType.ALL_CREATURES : EnumSet.allOf(MagicSubType.class));
-                flags.addAll(subTypes);
+            public void modSubTypeFlags(final MagicPermanent permanent) {
+                permanent.removeSubTypes(types.isEmpty() ? MagicSubType.ALL_CREATURES : EnumSet.allOf(MagicSubType.class));
+                permanent.addSubTypes(subTypes);
             }
         };
     }
@@ -346,12 +346,12 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
                 return isOnlyLand ? replaceCardTypes(flags, Collections.singleton(MagicType.Land)) : flags;
             }
             @Override
-            public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
+            public void modSubTypeFlags(final MagicPermanent permanent) {
                 if (isOnlyLand) {
-                    flags.clear();
+                    permanent.clearSubTypes();
                 }
-                flags.removeAll(MagicSubType.ALL_LANDS);
-                flags.addAll(basicLandTypes);
+                permanent.removeSubTypes(MagicSubType.ALL_LANDS);
+                permanent.addSubTypes(basicLandTypes);
             }
         };
     }
@@ -501,8 +501,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
 
     public static MagicStatic Unleash = new MagicStatic(MagicLayer.Ability) {
         @Override
-        public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
-            flags.add(MagicAbility.CannotBlock);
+        public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent) {
+            permanent.addAbility(MagicAbility.CannotBlock);
         }
         @Override
         public boolean condition(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {
@@ -519,8 +519,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
 
     public static MagicStatic Vampire = new MagicStatic(MagicLayer.Type) {
         @Override
-        public void modSubTypeFlags(final MagicPermanent permanent,final Set<MagicSubType> flags) {
-            flags.add(MagicSubType.Vampire);
+        public void modSubTypeFlags(final MagicPermanent permanent) {
+            permanent.addSubType(MagicSubType.Vampire);
         }
     };
 
@@ -547,8 +547,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
 
     public static MagicStatic AllCreatureTypesUntilEOT = new MagicStatic(MagicLayer.Type, UntilEOT) {
         @Override
-        public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
-            flags.addAll(MagicSubType.ALL_CREATURES);
+        public void modSubTypeFlags(final MagicPermanent permanent) {
+            permanent.addSubTypes(MagicSubType.ALL_CREATURES);
         }
     };
 
@@ -558,9 +558,9 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
             return flags & ~MagicType.Creature.getMask();
         }
         @Override
-        public void modSubTypeFlags(final MagicPermanent permanent,final Set<MagicSubType> flags) {
-            flags.removeAll(MagicSubType.ALL_CREATURES);
-            flags.add(MagicSubType.Aura);
+        public void modSubTypeFlags(final MagicPermanent permanent) {
+            permanent.removeSubTypes(MagicSubType.ALL_CREATURES);
+            permanent.addSubType(MagicSubType.Aura);
         }
         @Override
         public boolean condition(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {
@@ -607,8 +607,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
                 return target.getId() == id && condition(game, source, target);
             }
             @Override
-            public void modAbilityFlags(final MagicPermanent source,final MagicPermanent permanent,final Set<MagicAbility> flags) {
-                permanent.addAbility(ability, flags);
+            public void modAbilityFlags(final MagicPermanent source,final MagicPermanent permanent) {
+                permanent.addAbility(ability);
             }
             @Override
             public boolean condition(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {

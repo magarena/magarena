@@ -7,8 +7,8 @@ final MagicStatic PT = new MagicStatic(MagicLayer.SetPT) {
 
 final MagicStatic Lifelink = new MagicStatic(MagicLayer.Ability) {
     @Override
-    public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set flags) {
-        flags.add(MagicAbility.Lifelink);
+    public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent) {
+        permanent.addAbility(MagicAbility.Lifelink);
     }
 }
 

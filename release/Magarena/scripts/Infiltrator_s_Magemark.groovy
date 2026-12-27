@@ -2,7 +2,7 @@ def EXCEPT_BY_WALLS = MagicAbility.getAbilityList("can't be blocked except by cr
 [
     new MagicStatic(MagicLayer.Ability, CREATURE_YOU_CONTROL) {
         @Override
-        public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
+        public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent) {
             permanent.addAbility(EXCEPT_BY_WALLS);
         }
         @Override

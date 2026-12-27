@@ -16,10 +16,11 @@ import javax.swing.ImageIcon;
 
 import magic.data.MagicIcon;
 import magic.data.TextImages;
+import magic.model.FixedList;
+import magic.model.FixedSet;
 import magic.model.MagicAbility;
 import magic.model.MagicColor;
 import magic.model.MagicCounterType;
-import magic.model.MagicImmutableList;
 import magic.model.MagicManaCost;
 import magic.model.MagicManaType;
 import magic.model.MagicObject;
@@ -53,7 +54,7 @@ public class ImageDrawingUtils {
     public static int drawManaInfo(
         final Graphics g,
         final ImageObserver observer,
-        final MagicImmutableList<MagicManaActivation> acts,
+        final FixedList<MagicManaActivation> acts,
         final boolean isSnow,
         int ax,
         final int ay
@@ -91,7 +92,7 @@ public class ImageDrawingUtils {
     public static int drawAbilityInfo(
         final Graphics g,
         final ImageObserver observer,
-        final Set<MagicAbility> abilityFlags,
+        final FixedSet<MagicAbility> abilityFlags,
         int ax,
         final int ay
     ) {

@@ -33,7 +33,7 @@ def ability = new MagicPermanentActivation(
 [
     new MagicStatic(MagicLayer.Ability) {
         @Override
-        public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
+        public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent) {
             permanent.addAbility(ability);
         }
         @Override

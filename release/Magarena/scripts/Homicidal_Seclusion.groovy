@@ -9,9 +9,9 @@
     },
     new MagicStatic(MagicLayer.Ability, CREATURE_YOU_CONTROL) {
         @Override
-        public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
+        public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent) {
             if (permanent.getController().getNrOfPermanents(MagicType.Creature) == 1) {
-                permanent.addAbility(MagicAbility.Lifelink, flags);
+                permanent.addAbility(MagicAbility.Lifelink);
             }
         }
     }

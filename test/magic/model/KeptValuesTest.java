@@ -136,6 +136,8 @@ public class KeptValuesTest {
             return isOther ? Collections.singletonList(MagicAbility.Flying) : Collections.emptyList();
         } else if (type.isArray()) {
             return Array.newInstance(type.getComponentType(), isOther ? 1 : 0);
+        } else if (type == FixedSet.class) {
+            return FixedSet.noneOf(MagicAbility.class).with(isOther ? MagicAbility.Flying : MagicAbility.Haste);
         } else if (type == Set.class) {
             return Collections.singleton(isOther ? MagicSubType.Elf : MagicSubType.Goblin);
         } else if (type.isInterface()) {

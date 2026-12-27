@@ -100,11 +100,11 @@ public class BecomesAction extends MagicAction {
     private static MagicStatic setSubTypes(final Set<MagicSubType> subTypes, final boolean isAddition, final boolean duration) {
         return new MagicStatic(MagicLayer.Type, duration) {
             @Override
-            public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
+            public void modSubTypeFlags(final MagicPermanent permanent) {
                 if (!isAddition) {
-                    flags.clear();
+                    permanent.clearSubTypes();
                 }
-                flags.addAll(subTypes);
+                permanent.addSubTypes(subTypes);
             }
         };
     }

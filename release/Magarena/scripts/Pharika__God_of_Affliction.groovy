@@ -38,8 +38,8 @@ def choice = MagicTargetChoice.Positive("target creature card from a graveyard")
             return flags & ~MagicType.Creature.getMask();
         }
         @Override
-        public void modSubTypeFlags(final MagicPermanent permanent,final Set<MagicSubType> flags) {
-            flags.remove(MagicSubType.God);
+        public void modSubTypeFlags(final MagicPermanent permanent) {
+            permanent.removeSubType(MagicSubType.God);
         }
         @Override
         public boolean condition(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {

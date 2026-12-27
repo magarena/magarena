@@ -1,6 +1,5 @@
 package magic.model.event;
 
-import java.util.Set;
 
 import magic.model.MagicAbility;
 import magic.model.MagicCounterType;
@@ -28,8 +27,8 @@ public class MagicAwakenEvent extends MagicEvent {
     };
     final private static MagicStatic Type = new MagicStatic(MagicLayer.Type) {
         @Override
-        public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
-            flags.add(MagicSubType.Elemental);
+        public void modSubTypeFlags(final MagicPermanent permanent) {
+            permanent.addSubType(MagicSubType.Elemental);
         }
         @Override
         public int getTypeFlags(final MagicPermanent permanent,final int flags) {

@@ -12,39 +12,39 @@ import java.util.NoSuchElementException;
  * It is not a java.util.Collection on purpose: that has methods to modify it which could only fail when they are
  * called. Here there are none, what would add to the list returns another list.
  */
-public final class MagicImmutableList<E> implements Iterable<E> {
+public final class FixedList<E> implements Iterable<E> {
 
-    private static final MagicImmutableList<?> EMPTY = new MagicImmutableList<>(new Object[0]);
+    private static final FixedList<?> EMPTY = new FixedList<>(new Object[0]);
 
     // must not be modified or be visible outside of this class
     private final Object[] elements;
 
-    private MagicImmutableList(final Object[] aElements) {
+    private FixedList(final Object[] aElements) {
         elements = aElements;
     }
 
     @SuppressWarnings("unchecked")
-    public static <E> MagicImmutableList<E> empty() {
-        return (MagicImmutableList<E>)EMPTY;
+    public static <E> FixedList<E> empty() {
+        return (FixedList<E>)EMPTY;
     }
 
     /** @return a list of the elements of this and then the element */
-    public MagicImmutableList<E> with(final E element) {
+    public FixedList<E> with(final E element) {
         final Object[] result = Arrays.copyOf(elements, elements.length + 1);
         result[elements.length] = element;
-        return new MagicImmutableList<>(result);
+        return new FixedList<>(result);
     }
 
     /** @return a list of the element and then the elements of this */
-    public MagicImmutableList<E> withFirst(final E element) {
+    public FixedList<E> withFirst(final E element) {
         final Object[] result = new Object[elements.length + 1];
         result[0] = element;
         System.arraycopy(elements, 0, result, 1, elements.length);
-        return new MagicImmutableList<>(result);
+        return new FixedList<>(result);
     }
 
     /** @return a list of the elements of this and then those of the other */
-    public MagicImmutableList<E> withAll(final MagicImmutableList<E> other) {
+    public FixedList<E> withAll(final FixedList<E> other) {
         if (other.isEmpty()) {
             return this;
         }
@@ -53,7 +53,7 @@ public final class MagicImmutableList<E> implements Iterable<E> {
         }
         final Object[] result = Arrays.copyOf(elements, elements.length + other.elements.length);
         System.arraycopy(other.elements, 0, result, elements.length, other.elements.length);
-        return new MagicImmutableList<>(result);
+        return new FixedList<>(result);
     }
 
     public int size() {
@@ -93,7 +93,7 @@ public final class MagicImmutableList<E> implements Iterable<E> {
 
     @Override
     public boolean equals(final Object other) {
-        return other instanceof MagicImmutableList<?> list && Arrays.equals(elements, list.elements);
+        return other instanceof FixedList<?> list && Arrays.equals(elements, list.elements);
     }
 
     /** the same as that of a java.util.List with these elements */

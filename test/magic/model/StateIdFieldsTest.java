@@ -176,9 +176,9 @@ public class StateIdFieldsTest {
             game.getPlayer(0).setLife(3);
             return () -> game.getPlayer(0).setLife(20);
         } else if (field.getName().equals("cachedAbilityFlags")) {
-            changed = Collections.singleton(MagicAbility.Flying);
+            changed = FixedSet.noneOf(MagicAbility.class).with(MagicAbility.Flying);
         } else if (field.getName().equals("cachedSubTypeFlags")) {
-            changed = Collections.singleton(MagicSubType.Goblin);
+            changed = FixedSet.noneOf(MagicSubType.class).with(MagicSubType.Goblin);
         } else if (old instanceof Map && field.getName().equals("counters")) {
             ((Map)old).put(MagicCounterType.PlusOne, 5);
             return () -> ((Map)old).remove(MagicCounterType.PlusOne);
@@ -235,7 +235,7 @@ public class StateIdFieldsTest {
             default:
                 throw new AssertionError("no other value for " + field);
         }
-        if (old instanceof MagicImmutableList list) {
+        if (old instanceof FixedList list) {
             set(object, field.getName(), list.with(added));
             return () -> set(object, field.getName(), old);
         }

@@ -2,7 +2,6 @@ package magic.model;
 
 import java.util.LinkedList;
 import java.util.List;
-import java.util.Set;
 
 import magic.exception.ScriptParseException;
 import magic.model.action.AddStaticAction;
@@ -70,8 +69,8 @@ public class MagicAbilityList implements MagicAbilityStore {
         }
     }
 
-    public void giveAbility(final MagicPermanent permanent, final Set<MagicAbility> flags) {
-        flags.addAll(abilities);
+    void giveAbility(final MagicPermanent permanent) {
+        permanent.addAbilityFlags(abilities);
 
         for (final MagicActivation<MagicPermanent> permAct : permActivations) {
             permanent.addAbility(permAct);
@@ -84,8 +83,8 @@ public class MagicAbilityList implements MagicAbilityStore {
         }
     }
 
-    public void loseAbility(final MagicPermanent permanent, final Set<MagicAbility> flags) {
-        flags.removeAll(abilities);
+    void loseAbility(final MagicPermanent permanent) {
+        permanent.removeAbilityFlags(abilities);
     }
 
     /** The same for lists with the same abilities. */

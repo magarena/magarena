@@ -24,6 +24,7 @@ import groovyjarjarasm.asm.MethodVisitor;
 import groovyjarjarasm.asm.Opcodes;
 import magic.data.CardDefinitions;
 import magic.data.GeneralConfig;
+import magic.model.FixedSet;
 import magic.model.MagicCardDefinition;
 import magic.model.MagicManaCost;
 
@@ -97,6 +98,8 @@ final class ObjectGraphPrinter {
     private void addContents(final Object obj, final int depth) {
         if (obj instanceof Map) {
             ((Map<?, ?>)obj).forEach((key, value) -> add(String.valueOf(key), value, depth));
+        } else if (obj instanceof FixedSet) {
+            addElements(((FixedSet<?>)obj).toSet().toArray(), depth);
         } else if (obj instanceof Collection) {
             addElements(((Collection<?>)obj).toArray(), depth);
         } else if (obj.getClass().isArray()) {
@@ -132,6 +135,7 @@ final class ObjectGraphPrinter {
     private static boolean isUnset(final Object obj) {
         return obj == null || obj instanceof MetaClass || Boolean.FALSE.equals(obj)
             || obj instanceof Collection && ((Collection<?>)obj).isEmpty()
+            || obj instanceof FixedSet && ((FixedSet<?>)obj).isEmpty()
             || obj instanceof Map && ((Map<?, ?>)obj).isEmpty()
             || obj.getClass().isArray() && Array.getLength(obj) == 0;
     }

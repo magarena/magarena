@@ -12,9 +12,9 @@
     },
     new MagicStatic(MagicLayer.Ability) {
         @Override
-        public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
+        public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent) {
             if (permanent.getCounters(MagicCounterType.Level) >= 4) {
-                permanent.addAbility(MagicAbility.Trample, flags);
+                permanent.addAbility(MagicAbility.Trample);
             }
         }
     }

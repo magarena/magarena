@@ -415,7 +415,7 @@ public class MagicCard
     }
 
     public Set<MagicAbility> getAbilityFlags() {
-        return getCardDefinition().genAbilityFlags();
+        return getCardDefinition().getAbilityFlags().toSet();
     }
 
     @Override
@@ -521,7 +521,7 @@ public class MagicCard
     }
 
     @Override
-    public MagicImmutableList<MagicManaActivation> getManaActivations() {
+    public FixedList<MagicManaActivation> getManaActivations() {
         // Returning from CardDefinition - Cards technically don't, also no in-game changes
         return getCardDefinition().getManaActivations();
     }

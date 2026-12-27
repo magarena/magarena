@@ -5,8 +5,8 @@ def SAC_WHEN_TARGETED = BecomesTargetTrigger.createThis(
 
 def ST = new MagicStatic(MagicLayer.Type) {
     @Override
-    public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
-        flags.add(MagicSubType.Illusion);
+    public void modSubTypeFlags(final MagicPermanent permanent) {
+        permanent.addSubType(MagicSubType.Illusion);
     }
 };
 

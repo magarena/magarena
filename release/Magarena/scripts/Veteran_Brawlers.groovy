@@ -1,8 +1,8 @@
 [
     new MagicStatic(MagicLayer.Ability) {
         @Override
-        public void modAbilityFlags(final MagicPermanent source,final MagicPermanent permanent,final Set<MagicAbility> flags) {
-            permanent.addAbility(MagicAbility.CannotAttack, flags);
+        public void modAbilityFlags(final MagicPermanent source,final MagicPermanent permanent) {
+            permanent.addAbility(MagicAbility.CannotAttack);
         }
         @Override
         public boolean condition(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {
@@ -12,8 +12,8 @@
 
     new MagicStatic(MagicLayer.Ability) {
         @Override
-        public void modAbilityFlags(final MagicPermanent source,final MagicPermanent permanent,final Set<MagicAbility> flags) {
-            permanent.addAbility(MagicAbility.CannotBlock, flags);
+        public void modAbilityFlags(final MagicPermanent source,final MagicPermanent permanent) {
+            permanent.addAbility(MagicAbility.CannotBlock);
         }
         @Override
         public boolean condition(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {

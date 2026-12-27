@@ -1,10 +1,10 @@
 [
     new MagicStatic(MagicLayer.Type) {
         @Override
-        public void modSubTypeFlags(final MagicPermanent permanent,final Set<MagicSubType> flags) {
-            flags.clear();
-            flags.add(MagicSubType.Demon);
-            flags.add(MagicSubType.Spirit);
+        public void modSubTypeFlags(final MagicPermanent permanent) {
+            permanent.clearSubTypes();
+            permanent.addSubType(MagicSubType.Demon);
+            permanent.addSubType(MagicSubType.Spirit);
         }
         @Override
         public boolean accept(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {

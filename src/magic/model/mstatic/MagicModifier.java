@@ -1,15 +1,12 @@
 package magic.model.mstatic;
 
-import java.util.Set;
 
-import magic.model.MagicAbility;
 import magic.model.MagicCard;
 import magic.model.MagicGame;
 import magic.model.MagicManaCost;
 import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
 import magic.model.MagicPowerToughness;
-import magic.model.MagicSubType;
 
 // Determines variable power, toughness, abilities, sub types and colors for a single creature permanent.
 public interface MagicModifier {
@@ -18,9 +15,9 @@ public interface MagicModifier {
 
     void modPowerToughness(final MagicPermanent source, final MagicPermanent permanent, final MagicPowerToughness pt);
 
-    void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags);
+    void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent);
 
-    void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags);
+    void modSubTypeFlags(final MagicPermanent permanent);
 
     int getTypeFlags(final MagicPermanent permanent, final int flags);
 

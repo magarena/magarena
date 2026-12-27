@@ -1,8 +1,8 @@
 [
     new MagicStatic(MagicLayer.Ability) {
         @Override
-        public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
-            permanent.addAbility(MagicAbility.FirstStrike, flags);
+        public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent) {
+            permanent.addAbility(MagicAbility.FirstStrike);
         }
         @Override
         public boolean accept(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {

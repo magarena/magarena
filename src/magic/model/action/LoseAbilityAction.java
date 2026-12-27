@@ -52,8 +52,8 @@ public class LoseAbilityAction extends MagicAction {
     private static MagicStatic lose(final MagicAbilityList abilityList, final boolean duration) {
         return new MagicStatic(MagicLayer.Ability, duration) {
             @Override
-            public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent, final Set<MagicAbility> flags) {
-                abilityList.loseAbility(permanent, flags);
+            public void modAbilityFlags(final MagicPermanent source, final MagicPermanent permanent) {
+                permanent.removeAbility(abilityList);
             }
         };
     }

@@ -2,9 +2,9 @@ def choice = new MagicTargetChoice("a creature card from your graveyard");
 
 def ZombieStatic = new MagicStatic(MagicLayer.Type) {
     @Override
-    public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
-        flags.removeAll(MagicSubType.ALL_CREATURES);
-        flags.add(MagicSubType.Zombie);
+    public void modSubTypeFlags(final MagicPermanent permanent) {
+        permanent.removeSubTypes(MagicSubType.ALL_CREATURES);
+        permanent.addSubType(MagicSubType.Zombie);
     }
 }
 

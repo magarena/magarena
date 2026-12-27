@@ -12,9 +12,9 @@
     },
     new MagicStatic(MagicLayer.Type) {
         @Override
-        public void modSubTypeFlags(final MagicPermanent source, final Set<MagicSubType> flags) {
+        public void modSubTypeFlags(final MagicPermanent source) {
             final MagicCard card = source.getExiledCard();
-            flags.addAll(card.getSubTypes());
+            source.addSubTypes(card.getSubTypes());
         }
         @Override
         public boolean condition(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {

@@ -87,9 +87,9 @@ public class MagicCardDefinition implements MagicAbilityStore, IRenderableCard {
     private boolean excludeManaOrCombat;
     private int typeFlags;
     private EnumSet<MagicType> cardType = EnumSet.noneOf(MagicType.class);
-    private EnumSet<MagicSubType> subTypeFlags = EnumSet.noneOf(MagicSubType.class);
+    private FixedSet<MagicSubType> subTypeFlags = FixedSet.noneOf(MagicSubType.class);
     private String subTypeText ="";
-    private EnumSet<MagicAbility> abilityFlags = EnumSet.noneOf(MagicAbility.class);
+    private FixedSet<MagicAbility> abilityFlags = FixedSet.noneOf(MagicAbility.class);
     private int colorFlags = -1;
     private MagicManaCost cost = MagicManaCost.NONE;
     private String manaSourceText="";
@@ -102,19 +102,19 @@ public class MagicCardDefinition implements MagicAbilityStore, IRenderableCard {
     private MagicStaticType staticType=MagicStaticType.None;
     private MagicTiming timing=MagicTiming.None;
     private MagicCardEvent cardEvent=MagicPlayCardEvent.create();
-    private MagicImmutableList<MagicActivation<MagicPermanent>> permActivations = MagicImmutableList.empty();
-    private MagicImmutableList<MagicActivation<MagicPermanent>> morphActivations = MagicImmutableList.empty();
+    private FixedList<MagicActivation<MagicPermanent>> permActivations = FixedList.empty();
+    private FixedList<MagicActivation<MagicPermanent>> morphActivations = FixedList.empty();
     private final LinkedList<MagicActivation<MagicCard>> handActivations = new LinkedList<>();
     private final LinkedList<MagicActivation<MagicCard>> graveyardActivations = new LinkedList<>();
     private final Collection<MagicCDA> CDAs = new ArrayList<>();
-    private MagicImmutableList<MagicTrigger<?>> triggers = MagicImmutableList.empty();
+    private FixedList<MagicTrigger<?>> triggers = FixedList.empty();
     private final Collection<MagicStatic> statics= new ArrayList<>();
-    private MagicImmutableList<EntersBattlefieldTrigger> etbTriggers = MagicImmutableList.empty();
+    private FixedList<EntersBattlefieldTrigger> etbTriggers = FixedList.empty();
     private final Collection<ThisSpellIsCastTrigger> spellIsCastTriggers = new ArrayList<>();
     private final Collection<ThisCycleTrigger> cycleTriggers = new ArrayList<>();
     private final Collection<ThisDrawnTrigger> drawnTriggers = new ArrayList<>();
     private final Collection<ThisPutIntoGraveyardTrigger> putIntoGraveyardTriggers = new ArrayList<>();
-    private MagicImmutableList<MagicManaActivation> manaActivations = MagicImmutableList.empty();
+    private FixedList<MagicManaActivation> manaActivations = FixedList.empty();
     private final Collection<MagicEventSource> costEventSources= new ArrayList<>();
 
     private MagicCardDefinition flipCardDefinition;
@@ -145,7 +145,7 @@ public class MagicCardDefinition implements MagicAbilityStore, IRenderableCard {
         cdef.setPowerToughness(template.getCardPower(), template.getCardToughness());
         cdef.setPowerToughnessText(template.getPowerToughnessText());
         cdef.setColorFlags(template.getColorFlags());
-        cdef.setSubTypes(template.genSubTypes());
+        cdef.subTypeFlags = template.subTypeFlags;
         cdef.setSubTypeText(template.getSubTypeText());
         for (final MagicType t : template.getTypes()) {
             cdef.addType(t);
@@ -162,7 +162,7 @@ public class MagicCardDefinition implements MagicAbilityStore, IRenderableCard {
         cdef.setStartingLoyalty(template.getStartingLoyalty());
         cdef.setAbilityProperty(template.abilityProperty);
         cdef.setRequiresGroovy(template.requiresGroovy);
-        cdef.abilityFlags.addAll(template.abilityFlags);
+        cdef.abilityFlags = template.abilityFlags;
         cdef.permActivations = template.permActivations;
         cdef.morphActivations = template.morphActivations;
         cdef.CDAs.addAll(template.CDAs);
@@ -589,35 +589,32 @@ public class MagicCardDefinition implements MagicAbilityStore, IRenderableCard {
     }
 
     public void setSubTypes(final String[] subTypeNames) {
-        subTypeFlags = MagicSubType.getSubTypes(subTypeNames);
-    }
-
-    private void setSubTypes(final EnumSet<MagicSubType> stf) {
-        subTypeFlags = stf;
+        subTypeFlags = FixedSet.noneOf(MagicSubType.class).withAll(MagicSubType.getSubTypes(subTypeNames));
     }
 
     public void addSubType(final MagicSubType subType) {
-        subTypeFlags.add(subType);
+        subTypeFlags = subTypeFlags.with(subType);
     }
 
-    EnumSet<MagicSubType> genSubTypes() {
-        return subTypeFlags.clone();
+    /** Without those of a characteristic-defining ability. */
+    FixedSet<MagicSubType> getSubTypeFlags() {
+        return subTypeFlags;
     }
 
     @Override
     public EnumSet<MagicSubType> getSubTypes() {
-        final EnumSet<MagicSubType> subTypes = genSubTypes();
-        applyCDASubType(null, null, subTypes);
-        return subTypes;
+        return applyCDASubType(null, null, subTypeFlags).toSet();
     }
 
-    public void applyCDASubType(final MagicGame game, final MagicPlayer player, final Set<MagicSubType> flags) {
+    public FixedSet<MagicSubType> applyCDASubType(final MagicGame game, final MagicPlayer player, final FixedSet<MagicSubType> initFlags) {
         if (CDAs.isEmpty()) {
-            return;
+            return initFlags;
         }
+        FixedSet<MagicSubType> flags = initFlags;
         for (final MagicCDA lv : CDAs) {
-            lv.getSubTypeFlags(game, player, flags);
+            flags = lv.getSubTypeFlags(game, player, flags);
         }
+        return flags;
     }
 
     public String getSubTypeString() {
@@ -630,7 +627,7 @@ public class MagicCardDefinition implements MagicAbilityStore, IRenderableCard {
 
     @Override
     public boolean hasSubType(final MagicSubType subType) {
-        return getSubTypes().contains(subType);
+        return applyCDASubType(null, null, subTypeFlags).contains(subType);
     }
 
     private void setColorFlags(final int cf) {
@@ -832,11 +829,11 @@ public class MagicCardDefinition implements MagicAbilityStore, IRenderableCard {
 
     @Override
     public void addAbility(final MagicAbility ability) {
-        abilityFlags.add(ability);
+        abilityFlags = abilityFlags.with(ability);
     }
 
-    public Set<MagicAbility> genAbilityFlags() {
-        return abilityFlags.clone();
+    public FixedSet<MagicAbility> getAbilityFlags() {
+        return abilityFlags;
     }
 
     @Override
@@ -945,7 +942,7 @@ public class MagicCardDefinition implements MagicAbilityStore, IRenderableCard {
         statics.add(mstatic);
     }
 
-    public MagicImmutableList<MagicTrigger<?>> getTriggers() {
+    public FixedList<MagicTrigger<?>> getTriggers() {
         return triggers;
     }
 
@@ -961,7 +958,7 @@ public class MagicCardDefinition implements MagicAbilityStore, IRenderableCard {
         return cycleTriggers;
     }
 
-    public MagicImmutableList<EntersBattlefieldTrigger> getETBTriggers() {
+    public FixedList<EntersBattlefieldTrigger> getETBTriggers() {
         return etbTriggers;
     }
 
@@ -995,11 +992,11 @@ public class MagicCardDefinition implements MagicAbilityStore, IRenderableCard {
         handActivations.add(activation);
     }
 
-    public MagicImmutableList<MagicActivation<MagicPermanent>> getActivations() {
+    public FixedList<MagicActivation<MagicPermanent>> getActivations() {
         return permActivations;
     }
 
-    public MagicImmutableList<MagicActivation<MagicPermanent>> getMorphActivations() {
+    public FixedList<MagicActivation<MagicPermanent>> getMorphActivations() {
         return morphActivations;
     }
 
@@ -1008,7 +1005,7 @@ public class MagicCardDefinition implements MagicAbilityStore, IRenderableCard {
     }
 
     @Override
-    public MagicImmutableList<MagicManaActivation> getManaActivations() {
+    public FixedList<MagicManaActivation> getManaActivations() {
         return manaActivations;
     }
 

@@ -12,8 +12,8 @@
     },
     new MagicStatic(MagicLayer.Ability, PERMANENT_YOU_CONTROL) {
         @Override
-        public void modAbilityFlags(final MagicPermanent source,final MagicPermanent permanent,final Set<MagicAbility> flags) {
-            permanent.addAbility(MagicAbility.Deathtouch, flags);
+        public void modAbilityFlags(final MagicPermanent source,final MagicPermanent permanent) {
+            permanent.addAbility(MagicAbility.Deathtouch);
         }
         @Override
         public boolean condition(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {

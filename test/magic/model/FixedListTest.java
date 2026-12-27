@@ -12,9 +12,9 @@ import java.util.List;
 
 import org.junit.Test;
 
-public class MagicImmutableListTest {
+public class FixedListTest {
 
-    private final MagicImmutableList<String> ab = MagicImmutableList.<String>empty().with("a").with("b");
+    private final FixedList<String> ab = FixedList.<String>empty().with("a").with("b");
 
     @Test
     public void addingReturnsAnother() {
@@ -22,13 +22,13 @@ public class MagicImmutableListTest {
         assertEquals(Arrays.asList("c", "a", "b"), ab.withFirst("c").toList());
         assertEquals(Arrays.asList("a", "b", "a", "b"), ab.withAll(ab).toList());
         assertEquals(Arrays.asList("a", "b"), ab.toList());
-        assertTrue(MagicImmutableList.empty().isEmpty());
+        assertTrue(FixedList.empty().isEmpty());
     }
 
     @Test
     public void nothingToAddIsNotCopied() {
-        assertSame(ab, ab.withAll(MagicImmutableList.empty()));
-        assertSame(ab, MagicImmutableList.<String>empty().withAll(ab));
+        assertSame(ab, ab.withAll(FixedList.empty()));
+        assertSame(ab, FixedList.<String>empty().withAll(ab));
     }
 
     @Test
@@ -50,12 +50,12 @@ public class MagicImmutableListTest {
     @Test
     public void sameHashAsList() {
         assertEquals(ab.toList().hashCode(), ab.hashCode());
-        assertEquals(ab, MagicImmutableList.<String>empty().with("b").withFirst("a"));
+        assertEquals(ab, FixedList.<String>empty().with("b").withFirst("a"));
     }
 
     /** It would have the methods to modify it. */
     @Test
     public void isNotACollection() {
-        assertFalse(Collection.class.isAssignableFrom(MagicImmutableList.class));
+        assertFalse(Collection.class.isAssignableFrom(FixedList.class));
     }
 }

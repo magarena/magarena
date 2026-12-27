@@ -7,6 +7,7 @@ import java.util.SortedSet;
 import java.util.TreeSet;
 
 import magic.ai.ArtificialScoringSystem;
+import magic.model.FixedSet;
 import magic.model.MagicAbility;
 import magic.model.MagicGame;
 import magic.model.MagicPermanent;
@@ -21,7 +22,7 @@ public class MagicCombatCreature {
     public final boolean normalDamage;
     public MagicCombatCreature[] candidateBlockers = new MagicCombatCreature[0];
     int attackerScore;
-    private final Set<MagicAbility> flags;
+    private final FixedSet<MagicAbility> flags;
 
     MagicCombatCreature(final MagicPermanent permanent) {
         this.permanent = permanent;

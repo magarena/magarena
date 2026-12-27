@@ -11,8 +11,8 @@
     },
     new MagicStatic(MagicLayer.Type) {
         @Override
-        public void modSubTypeFlags(final MagicPermanent permanent, final Set<MagicSubType> flags) {
-            flags.add(MagicSubType.Gargoyle);
+        public void modSubTypeFlags(final MagicPermanent permanent) {
+            permanent.addSubType(MagicSubType.Gargoyle);
         }
         @Override
         public int getTypeFlags(final MagicPermanent permanent,final int flags) {
@@ -27,8 +27,8 @@
     },
     new MagicStatic(MagicLayer.Ability) {
         @Override
-        public void modAbilityFlags(final MagicPermanent source,final MagicPermanent permanent,final Set<MagicAbility> flags) {
-            permanent.addAbility(MagicAbility.Flying, flags);
+        public void modAbilityFlags(final MagicPermanent source,final MagicPermanent permanent) {
+            permanent.addAbility(MagicAbility.Flying);
         }
         @Override
         public boolean condition(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {

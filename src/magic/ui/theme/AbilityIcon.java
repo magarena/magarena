@@ -2,13 +2,13 @@ package magic.ui.theme;
 
 import java.awt.Image;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import javax.swing.ImageIcon;
 
 import magic.data.MagicIcon;
+import magic.model.FixedSet;
 import magic.model.MagicAbility;
 import magic.model.MagicCardDefinition;
 import magic.model.MagicObject;
@@ -128,7 +128,7 @@ public enum AbilityIcon {
      * Returns a list of small 16x16 ability icon images that are
      * drawn onto a card image displayed on the battlefield.
      */
-    public static  List<Image> getSmallAbilityIcons(final Set<MagicAbility> abilities) {
+    public static  List<Image> getSmallAbilityIcons(final FixedSet<MagicAbility> abilities) {
         return Stream.of(values())
             .filter(obj -> abilities.contains(obj.ability))
             .filter(AbilityIcon::hasSmallIcon)

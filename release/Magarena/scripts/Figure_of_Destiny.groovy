@@ -7,10 +7,10 @@ def PT1 = new MagicStatic(MagicLayer.SetPT) {
 };
 def ST1 = new MagicStatic(MagicLayer.Type) {
     @Override
-    public void modSubTypeFlags(final MagicPermanent permanent,final Set<MagicSubType> flags) {
-        flags.clear();
-        flags.add(MagicSubType.Kithkin);
-        flags.add(MagicSubType.Spirit);
+    public void modSubTypeFlags(final MagicPermanent permanent) {
+        permanent.clearSubTypes();
+        permanent.addSubType(MagicSubType.Kithkin);
+        permanent.addSubType(MagicSubType.Spirit);
     }
 };
 
@@ -23,11 +23,11 @@ def PT2 = new MagicStatic(MagicLayer.SetPT) {
 };
 def ST2 = new MagicStatic(MagicLayer.Type) {
     @Override
-    public void modSubTypeFlags(final MagicPermanent permanent,final Set<MagicSubType> flags) {
-        flags.clear();
-        flags.add(MagicSubType.Kithkin);
-        flags.add(MagicSubType.Spirit);
-        flags.add(MagicSubType.Warrior);
+    public void modSubTypeFlags(final MagicPermanent permanent) {
+        permanent.clearSubTypes();
+        permanent.addSubType(MagicSubType.Kithkin);
+        permanent.addSubType(MagicSubType.Spirit);
+        permanent.addSubType(MagicSubType.Warrior);
     }
 };
 
@@ -40,19 +40,19 @@ def PT3 = new MagicStatic(MagicLayer.SetPT) {
 };
 def ST3 = new MagicStatic(MagicLayer.Type) {
     @Override
-    public void modSubTypeFlags(final MagicPermanent permanent,final Set<MagicSubType> flags) {
-        flags.clear();
-        flags.add(MagicSubType.Kithkin);
-        flags.add(MagicSubType.Spirit);
-        flags.add(MagicSubType.Warrior);
-        flags.add(MagicSubType.Avatar);
+    public void modSubTypeFlags(final MagicPermanent permanent) {
+        permanent.clearSubTypes();
+        permanent.addSubType(MagicSubType.Kithkin);
+        permanent.addSubType(MagicSubType.Spirit);
+        permanent.addSubType(MagicSubType.Warrior);
+        permanent.addSubType(MagicSubType.Avatar);
     }
 };
 def AB3 = new MagicStatic(MagicLayer.Ability) {
     @Override
-    public void modAbilityFlags(final MagicPermanent source,final MagicPermanent permanent,final Set<MagicAbility> flags) {
-        permanent.addAbility(MagicAbility.Flying, flags);
-        permanent.addAbility(MagicAbility.FirstStrike, flags);
+    public void modAbilityFlags(final MagicPermanent source,final MagicPermanent permanent) {
+        permanent.addAbility(MagicAbility.Flying);
+        permanent.addAbility(MagicAbility.FirstStrike);
     }
 };
 
