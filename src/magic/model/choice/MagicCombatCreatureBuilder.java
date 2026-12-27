@@ -1,7 +1,7 @@
 package magic.model.choice;
 
 import java.util.Comparator;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
@@ -38,7 +38,7 @@ public class MagicCombatCreatureBuilder {
 
     /** Must be called before building attackers. */
     boolean buildBlockers() {
-        blockers= new HashSet<>();
+        blockers= new LinkedHashSet<>();
         for (final MagicPermanent permanent : defendingPlayer.getPermanents()) {
             if (permanent.canBlock()) {
                 blockers.add(new MagicCombatCreature(permanent));
@@ -85,7 +85,7 @@ public class MagicCombatCreatureBuilder {
     }
 
     Set<MagicPermanent> getCandidateBlockers() {
-        final Set<MagicPermanent> candidateBlockers= new HashSet<>();
+        final Set<MagicPermanent> candidateBlockers= new LinkedHashSet<>();
         for (final MagicCombatCreature attacker : attackers) {
             for (final MagicCombatCreature blocker : attacker.candidateBlockers) {
                 candidateBlockers.add(blocker.permanent);
@@ -95,7 +95,7 @@ public class MagicCombatCreatureBuilder {
     }
 
     Set<MagicPermanent> getBlockableAttackers(final MagicPermanent blocker) {
-        final Set<MagicPermanent> blockableAttackers= new HashSet<>();
+        final Set<MagicPermanent> blockableAttackers= new LinkedHashSet<>();
         for (final MagicCombatCreature attacker : attackers) {
             for (final MagicCombatCreature candidateBlocker : attacker.candidateBlockers) {
                 if (candidateBlocker.permanent==blocker) {

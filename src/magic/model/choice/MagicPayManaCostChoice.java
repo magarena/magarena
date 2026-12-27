@@ -96,11 +96,11 @@ public class MagicPayManaCostChoice extends MagicChoice {
     }
 
     @Override
-    public Object[] getSimulationChoiceResult(final MagicGame game, final MagicEvent event) {
+    public Object[] getSimulationChoiceResult(final MagicGame game, final MagicEvent event, final MagicRandom rng) {
         final MagicPlayer player = event.getPlayer();
         //in simulation use delayed pay mana cost
         final List<Object> choices = (List<Object>)buildDelayedPayManaCostResults(game,player);
-        return new Object[]{choices.get(MagicRandom.nextRNGInt(choices.size()))};
+        return new Object[]{choices.get(rng.nextInt(choices.size()))};
     }
 
     @Override

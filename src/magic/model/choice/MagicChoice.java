@@ -115,13 +115,13 @@ public abstract class MagicChoice {
     }
 
     /** Gets one choice results for simulation. */
-    public Object[] getSimulationChoiceResult(final MagicGame game, final MagicEvent event) {
+    public Object[] getSimulationChoiceResult(final MagicGame game, final MagicEvent event, final MagicRandom rng) {
         final List<Object[]> choices = getArtificialChoiceResults(game, event);
         final int size = choices.size();
         if (size == 0) {
             throw new GameException("no simulation choice result", game);
         }
-        return choices.get(MagicRandom.nextRNGInt(choices.size()));
+        return choices.get(rng.nextInt(choices.size()));
     }
 
     /** Gets the choice results of the player. */

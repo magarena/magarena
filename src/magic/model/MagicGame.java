@@ -560,9 +560,9 @@ public class MagicGame {
         }
     }
 
-    public void showRandomizedHiddenCards() {
-        getOpponent(scorePlayer).showRandomizedHandAndLibrary();
-        scorePlayer.getLibrary().shuffle(MagicRandom.nextRNGInt());
+    public void showRandomizedHiddenCards(final MagicRandom rng) {
+        getOpponent(scorePlayer).showRandomizedHandAndLibrary(rng);
+        scorePlayer.getLibrary().shuffle(rng.nextLong());
         scorePlayer.getLibrary().setAIKnown(true);
     }
 

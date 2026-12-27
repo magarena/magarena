@@ -21,6 +21,7 @@ import magic.model.MagicPayedCost;
 import magic.model.MagicPermanent;
 import magic.model.MagicPermanentList;
 import magic.model.MagicPlayer;
+import magic.model.MagicRandom;
 import magic.model.MagicSource;
 import magic.model.MagicSubType;
 import magic.model.MagicTuple;
@@ -471,9 +472,9 @@ public class MagicEvent implements MagicCopyable {
         return choices;
     }
 
-    public final Object[] getSimulationChoiceResult(final MagicGame game) {
+    public final Object[] getSimulationChoiceResult(final MagicGame game, final MagicRandom rng) {
         final long start = System.currentTimeMillis();
-        final Object[] res = choice.getSimulationChoiceResult(game,this);
+        final Object[] res = choice.getSimulationChoiceResult(game,this,rng);
         final long time = System.currentTimeMillis() - start;
         if (time > 1000) {
             System.err.println("WARNING. RCR:  " + choice.getDescription() + getDescription() + " time: " + time);

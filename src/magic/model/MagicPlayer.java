@@ -435,7 +435,7 @@ public class MagicPlayer extends MagicObjectImpl implements MagicSource, MagicTa
         hand.setAIKnown(false);
     }
 
-    void showRandomizedHandAndLibrary() {
+    void showRandomizedHandAndLibrary(final MagicRandom rng) {
         final MagicCardList unknownCards = new MagicCardList();
         // gather all unknown cards
         for (final MagicCard card : hand) {
@@ -449,7 +449,7 @@ public class MagicPlayer extends MagicObjectImpl implements MagicSource, MagicTa
             }
         }
 
-        unknownCards.shuffle(MagicRandom.nextRNGInt());
+        unknownCards.shuffle(rng.nextLong());
         unknownCards.setAIKnown(true);
 
         // fill in unknown cards

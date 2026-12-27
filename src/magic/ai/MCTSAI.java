@@ -17,6 +17,7 @@ import magic.data.LRUCache;
 import magic.model.MagicGame;
 import magic.model.MagicGameLog;
 import magic.model.MagicPlayer;
+import magic.model.MagicRandom;
 import magic.model.choice.MagicBuilderPayManaCostResult;
 import magic.model.event.MagicEvent;
 
@@ -138,6 +139,7 @@ public class MCTSAI extends MagicAI {
         sims = 0;
         final ExecutorService executor = Executors.newFixedThreadPool(getMaxThreads());
         final BlockingQueue<Runnable> queue = new LinkedBlockingQueue<>();
+        final MagicRandom seeds = new MagicRandom(MagicRandom.nextRNGInt());
 
         // ensure tree update runs at least once
         final int aiLevel = scorePlayer.getAiProfile().getAiLevel();
@@ -146,7 +148,7 @@ public class MCTSAI extends MagicAI {
         final Runnable updateTask = new Runnable() {
             @Override
             public void run() {
-                TreeUpdate(this, root, aiGame, executor, queue, END_TIME, RCHOICES);
+                TreeUpdate(this, root, aiGame, executor, queue, END_TIME, RCHOICES, seeds);
             }
         };
 
@@ -193,7 +195,8 @@ public class MCTSAI extends MagicAI {
         final MagicGame aiGame,
         final List<MCTSGameTree> path,
         final BlockingQueue<Runnable> queue,
-        final List<Object[]> RCHOICES
+        final List<Object[]> RCHOICES,
+        final MagicRandom rng
     ) {
         final MCTSGameTree last = path.get(path.size() - 1);
         final boolean needsDetails = !last.hasDetails();
@@ -211,7 +214,7 @@ public class MCTSAI extends MagicAI {
 
             // propagate result of random play up the path
             final boolean isFinished = game.isFinished();
-            final double score = randomPlay(game);
+            final double score = randomPlay(game, rng);
             queue.offer(() -> {
                 if (isFinished) {
                     last.setFinished(score);
@@ -258,7 +261,8 @@ public class MCTSAI extends MagicAI {
         final ExecutorService executor,
         final BlockingQueue<Runnable> queue,
         final long END_TIME,
-        final List<Object[]> RCHOICES
+        final List<Object[]> RCHOICES,
+        final MagicRandom seeds
     ) {
 
         //prioritize backpropagation tasks
@@ -277,7 +281,7 @@ public class MCTSAI extends MagicAI {
         // submit simulation to executor
         if (running) {
             try {
-                executor.execute(genSimulationTask(aiGame, path, queue, RCHOICES));
+                executor.execute(genSimulationTask(aiGame, path, queue, RCHOICES, new MagicRandom(seeds.nextLong())));
             } catch (RejectedExecutionException e) {
                 // occurs when trying to submit to a execute that has shutdown
                 return;
@@ -416,16 +420,16 @@ public class MCTSAI extends MagicAI {
     }
 
     //returns a reward in the range [0, 1]
-    private double randomPlay(final MagicGame game) {
+    private double randomPlay(final MagicGame game, final MagicRandom rng) {
         //terminal node, no need for random play
         if (game.isFinished()) {
             return game.getLosingPlayer() == game.getScorePlayer() ? 0.0 : 1.0;
         }
 
         if (!CHEAT) {
-            game.showRandomizedHiddenCards();
+            game.showRandomizedHiddenCards(rng);
         }
-        final int[] counts = runSimulation(game);
+        final int[] counts = runSimulation(game, rng);
 
         //System.err.println("COUNTS:\t" + counts[0] + "\t" + counts[1]);
 
@@ -440,7 +444,7 @@ public class MCTSAI extends MagicAI {
         }
     }
 
-    private int[] runSimulation(final MagicGame game) {
+    private int[] runSimulation(final MagicGame game, final MagicRandom rng) {
 
         int aiChoices = 0;
         int oppChoices = 0;
@@ -462,7 +466,7 @@ public class MCTSAI extends MagicAI {
             }
 
             //get simulation choice and execute
-            final Object[] choice = event.getSimulationChoiceResult(game);
+            final Object[] choice = event.getSimulationChoiceResult(game, rng);
             assert choice != null : "ERROR! No choice found during MCTS sim";
             game.executeNextEvent(choice);
 

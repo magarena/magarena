@@ -36,7 +36,7 @@ public class MagicDeclareAttackersChoice extends MagicChoice {
     }
 
     @Override
-    public Object[] getSimulationChoiceResult(final MagicGame game, final MagicEvent event) {
+    public Object[] getSimulationChoiceResult(final MagicGame game, final MagicEvent event, final MagicRandom rng) {
         final MagicPlayer player = event.getPlayer();
         final MagicDeclareAttackersResult result = new MagicDeclareAttackersResult();
         final MagicCombatCreatureBuilder builder = new MagicCombatCreatureBuilder(game,player,player.getOpponent());
@@ -45,7 +45,7 @@ public class MagicDeclareAttackersChoice extends MagicChoice {
         if (builder.buildAttackers()) {
             for (final MagicCombatCreature attacker : builder.getAttackers()) {
                 if (attacker.hasAbility(MagicAbility.AttacksEachTurnIfAble) ||
-                    MagicRandom.nextRNGInt(2) == 1) {
+                    rng.nextInt(2) == 1) {
                     //creatures must attack OR
                     //creature has 50% chance of attacking
                     result.add(attacker.permanent);

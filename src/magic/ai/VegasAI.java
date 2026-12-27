@@ -9,6 +9,7 @@ import java.util.concurrent.TimeUnit;
 import magic.model.MagicGame;
 import magic.model.MagicGameLog;
 import magic.model.MagicPlayer;
+import magic.model.MagicRandom;
 import magic.model.event.MagicEvent;
 
 public class VegasAI extends MagicAI {
@@ -60,7 +61,8 @@ public class VegasAI extends MagicAI {
                 CHEAT,
                 choiceGame,
                 score,
-                slice
+                slice,
+                new MagicRandom(MagicRandom.nextRNGInt())
             ));
         }
         executor.shutdown();

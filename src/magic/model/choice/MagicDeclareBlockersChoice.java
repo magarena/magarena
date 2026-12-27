@@ -127,7 +127,7 @@ public class MagicDeclareBlockersChoice extends MagicChoice {
     }
 
     @Override
-    public Object[] getSimulationChoiceResult(final MagicGame game, final MagicEvent event) {
+    public Object[] getSimulationChoiceResult(final MagicGame game, final MagicEvent event, final MagicRandom rng) {
         final MagicPlayer player = event.getPlayer();
 
         final MagicDeclareBlockersResult result=new MagicDeclareBlockersResult(0,0);
@@ -147,7 +147,7 @@ public class MagicDeclareBlockersChoice extends MagicChoice {
         for (final MagicPermanent blocker : blockers) {
             final MagicPermanent[] attackers = builder.getBlockableAttackers(blocker).toArray(new MagicPermanent[0]);
             //choose one of the attackers or don't block
-            final int idx = MagicRandom.nextRNGInt(attackers.length + 1);
+            final int idx = rng.nextInt(attackers.length + 1);
             if (idx < attackers.length) {
                 final MagicPermanent attacker = attackers[idx];
                 attacker.addBlockingCreature(blocker);

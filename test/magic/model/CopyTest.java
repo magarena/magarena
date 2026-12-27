@@ -331,6 +331,33 @@ public class CopyTest {
         assertSame(MagicCard.NONE, game.getCard(123456789));
     }
 
+    /** With many ways to attack and block, as a set of creatures without a fixed order gives another block. */
+    @Test
+    public void sameSeedGivesTheSamePlayout() {
+        for (final MagicPlayer each : game.getPlayers()) {
+            TestGameBuilder.addToLibrary(each, "Forest", 20);
+            TestGameBuilder.createPermanent(each, "Grizzly Bears", false, 4);
+            TestGameBuilder.createPermanent(each, "Hill Giant", false, 4);
+        }
+        game.update();
+        for (int seed = 1; seed <= 20; seed++) {
+            assertEquals("seed " + seed, playout(seed), playout(seed));
+        }
+    }
+
+    private List<Long> playout(final long seed) {
+        final MagicRandom rng = new MagicRandom(seed);
+        final MagicGame playout = copy(game);
+        playout.setFastChoices(true);
+        final List<Long> ids = new ArrayList<>();
+        while (ids.size() < 200 && playout.advanceToNextEventWithChoice()) {
+            ids.add(playout.getStateId());
+            playout.executeNextEvent(playout.getNextEvent().getSimulationChoiceResult(playout, rng));
+        }
+        ids.add(playout.getStateId());
+        return ids;
+    }
+
     /** At each choice the game is copied, and then both make the same choice. */
     private void play(final long seed, final String... names) {
         MagicRandom.setRNGState(seed);
@@ -348,13 +375,14 @@ public class CopyTest {
         }
         game.update();
         MagicGame original = copy(game);
+        final MagicRandom rng = new MagicRandom(seed);
         int choices = 0;
         while (choices < 60 && original.advanceToNextEventWithChoice()) {
             final MagicGame copied = copy(original);
             assertEquals("copy " + choices, original.getStateId(), copied.getStateId());
             final MagicGame chooser = copy(original);
             chooser.setFastChoices(true);
-            final Object[] choice = chooser.getNextEvent().getSimulationChoiceResult(chooser);
+            final Object[] choice = chooser.getNextEvent().getSimulationChoiceResult(chooser, rng);
             final String event = original.getNextEvent().toString();
             original.executeNextEvent(original.map(choice));
             copied.executeNextEvent(copied.map(choice));
