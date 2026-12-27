@@ -73,6 +73,69 @@ Thanks to
 
 Thank you for your support and have fun!
 
+Release 1.97 (December 31, 2026)
+============
+Leandro Doctors
+Lucien Pereira
+melvin
+Mike
+xin
+Zapeth
+
+- packages for Windows, Linux and Mac (Intel and Apple Silicon) that come with
+  their own Java, it is no longer necessary to install Java
+
+- read the rules text of cards with a grammar instead of regular expressions,
+  many cards no longer need Groovy code
+
+- AI recognizes more of the positions that it has already looked at
+
+- optional costs are only asked for if they can be paid, and are paid when the
+  spell or ability resolves
+
+- download card images from Scryfall instead of magiccards.info
+
+- improve French translation
+
+- add AiStrCal tool to compare the strength of AIs
+
+- fixed the following bugs:
+  * creature blocked by several creatures only counts the first one, so that
+    rampage has no effect
+  * permanent that loses its abilities still affects other permanents
+  * land that becomes a basic land keeps its other abilities
+  * spell or ability that counters can target itself
+  * Body Snatcher is not exiled when it dies
+  * Dwindle destroys itself instead of the enchanted creature
+  * Electropotence uses its own power instead of that of the creature
+  * Expel from Orazca checks for the city's blessing before ascend
+  * Gate to the Afterlife triggers when a permanent that is not a creature dies
+  * Greater Auramancy does not give shroud to enchanted creatures
+  * Isochron Scepter can not exile a card from hand
+  * Pious Kitsune does not find Eight-and-a-Half-Tails
+  * Rashmi, Eternities Crafter triggers on spells of the opponent
+  * Rishkar's Expertise fails if you control no creatures
+  * Song of the Dryads does not make the enchanted permanent colorless
+  * Temple Altisaur prevents damage to itself
+  * The Flame of Keld boosts red sources of both players
+  * Vraska's Scorn makes the opponent gain life instead of lose life
+  * Wasp of the Bitter End is sacrificed even if the player says no, and
+    triggers on spells of the opponent
+
+- added the following cards:
+Barbed-Back Wurm, Conclave Cavalier, Conclave Guildmage,
+Crystalline Nautilus, Dawn of Hope, Dub, Emmara, Soul of the Accord,
+Fatal Mutation, Forgotten Harvest, Gnarled Scarhide, Goblin Cratermaker,
+Goreclaw, Terror of Qal Sisma, Haazda Marshal, Halimar Tidecaller,
+Hidden Spider, Hunted Witness, Hypnotic Siren, Jhoira's Familiar,
+Kwende, Pride of Femeref, Lavinia of the Tenth, Mine Layer,
+Murmuring Mystic, Octopus Umbra, Orc General, Prismatic Omen, Radiant Purge,
+Reparations, Resplendent Angel, Retrofitter Foundry, Rolling Earthquake,
+Sanctum Spirit, Shield Mare, Sidar Kondo of Jamuraa,
+Sigiled Sword of Valeron, Spirit Mirror, Sworn Companions, Tanglesap,
+Tempest Djinn, The Eldest Reborn, Thran Temporal Gateway,
+Wellgabber Apothecary
+
 Release 1.96 (December 31, 2019)
 ============
 Ada Joule
