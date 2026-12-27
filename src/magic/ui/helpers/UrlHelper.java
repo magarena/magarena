@@ -13,6 +13,7 @@ import javax.swing.JOptionPane;
 
 import magic.data.DownloadableFile;
 import magic.ui.CardTextLanguage;
+import magic.utility.FileIO;
 
 public final class UrlHelper {
 
@@ -72,7 +73,7 @@ public final class UrlHelper {
         final String TARGET = BASE + "en/";
         final String s = aFile.getUrl().toExternalForm();
         return s.contains(TARGET)
-            ? new URL(s.replaceAll(TARGET, BASE + lang.getMagicCardsCode() + "/"))
+            ? FileIO.toUrl(s.replaceAll(TARGET, BASE + lang.getMagicCardsCode() + "/"))
             : null;
     }
 

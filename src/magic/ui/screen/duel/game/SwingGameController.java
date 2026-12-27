@@ -152,7 +152,7 @@ public class SwingGameController implements IUIGameController {
             .on(0, KeyEvent.VK_LEFT, KeyEvent.VK_BACK_SPACE, KeyEvent.VK_DELETE);
 
         KeyEventAction.doAction(gamePanel, this::passKeyPressed)
-            .on(InputEvent.SHIFT_MASK, KeyEvent.VK_RIGHT, KeyEvent.VK_SPACE);
+            .on(InputEvent.SHIFT_DOWN_MASK, KeyEvent.VK_RIGHT, KeyEvent.VK_SPACE);
 
         KeyEventAction.doAction(gamePanel, this::showLogScreen)
             .on(0, KeyEvent.VK_L);

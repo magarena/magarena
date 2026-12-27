@@ -14,6 +14,7 @@ import magic.exception.DownloadException;
 import magic.model.IRenderableCard;
 import magic.model.MagicCardDefinition;
 import magic.ui.helpers.UrlHelper;
+import magic.utility.FileIO;
 import magic.utility.MagicFileSystem;
 
 public abstract class ProxyCardImage {
@@ -36,7 +37,7 @@ public abstract class ProxyCardImage {
     public static boolean tryDownloadingCroppedImage(CardImageFile imageFile) throws MalformedURLException {
         MagicCardDefinition card = imageFile.getCard();
         if (card.getImageURL().contains("magiccards.info/scans/")) {
-            URL remote = new URL(card.getImageURL().replace("/scans/", "/crop/"));
+            URL remote = FileIO.toUrl(card.getImageURL().replace("/scans/", "/crop/"));
             if (UrlHelper.isUrlValid(remote)) {
                 File local = MagicFileSystem.getCroppedCardImage(imageFile.getCard());
                 return tryDownloadingFile(new DownloadableFile(local, remote));

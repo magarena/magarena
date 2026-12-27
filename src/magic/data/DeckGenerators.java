@@ -60,8 +60,8 @@ public class DeckGenerators {
     public RandomDeckGenerator getDeckGenerator(final String name) {
         if (generatorsClass.containsKey(name) && !generatorsMap.containsKey(name)) {
             try {
-                generatorsMap.put(name, generatorsClass.get(name).newInstance());
-            } catch (final InstantiationException | IllegalAccessException ex) {
+                generatorsMap.put(name, generatorsClass.get(name).getDeclaredConstructor().newInstance());
+            } catch (final ReflectiveOperationException ex) {
                 throw new RuntimeException(ex);
             }
         }

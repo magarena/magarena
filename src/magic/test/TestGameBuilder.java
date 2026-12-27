@@ -110,9 +110,9 @@ public abstract class TestGameBuilder {
     public static MagicGame buildGame(final String id) {
         MagicGame game = null;
         try { //load class by name
-            final TestGameBuilder gb = Class.forName("magic.test." + id).asSubclass(TestGameBuilder.class).newInstance();
+            final TestGameBuilder gb = Class.forName("magic.test." + id).asSubclass(TestGameBuilder.class).getDeclaredConstructor().newInstance();
             game = gb.getGame();
-        } catch (final ClassNotFoundException | InstantiationException | IllegalAccessException ex) {
+        } catch (final ReflectiveOperationException ex) {
             System.err.println("ERROR! Unable to build game " + id);
             throw new RuntimeException(ex);
         }

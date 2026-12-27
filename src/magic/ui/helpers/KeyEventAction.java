@@ -109,6 +109,6 @@ public final class KeyEventAction {
      * eg. {@literal CTRL-C} on Windows, {@literal Command-C} on MacOS.
      */
     public KeyEventAction onCopyShortcut() {
-        return on(Toolkit.getDefaultToolkit().getMenuShortcutKeyMask(), KeyEvent.VK_C);
+        return on(Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx(), KeyEvent.VK_C);
     }
 }

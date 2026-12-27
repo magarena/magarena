@@ -76,7 +76,8 @@ public final class DesktopHelper {
             if (MagicSystem.IS_WINDOWS_OS) {
                 // There is an issue in Windows where the open() method of getDesktop()
                 // fails silently. The recommended solution is to use getRuntime().
-                Runtime.getRuntime().exec("rundll32 url.dll,FileProtocolHandler " + file.toString());
+                // Split at spaces, as rundll32 takes the rest of the command as it is, without quotes around the file.
+                Runtime.getRuntime().exec(("rundll32 url.dll,FileProtocolHandler " + file).split(" "));
             } else {
                 tryOpen(file.getAbsoluteFile());
             }

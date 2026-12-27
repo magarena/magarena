@@ -30,6 +30,7 @@ import org.json.JSONObject;
 
 import magic.data.CardDefinitions;
 import magic.data.GeneralConfig;
+import magic.utility.FileIO;
 import magic.utility.MagicFileSystem;
 import magic.utility.MagicFileSystem.DataPath;
 
@@ -141,7 +142,7 @@ public class FiremindClient {
         System.out.println("Posting game result "+game_number);
         URL object;
         try {
-            object = new URL(url);
+            object = FileIO.toUrl(url);
             HttpURLConnection con = (HttpURLConnection) object.openConnection();
             con.setRequestProperty("Content-Type", "application/json");
             con.setRequestProperty("Accept", "application/json");
@@ -183,7 +184,7 @@ public class FiremindClient {
         String url = firemindHost + "/api/v1/duel_jobs/" + duel_id + "/post_failure";
         URL object;
         try {
-            object = new URL(url);
+            object = FileIO.toUrl(url);
             HttpURLConnection con = (HttpURLConnection) object.openConnection();
             con.setRequestProperty("Content-Type", "application/json");
             con.setRequestProperty("Accept", "application/json");
@@ -218,7 +219,7 @@ public class FiremindClient {
         String url = firemindHost + "/api/v1/duel_jobs/" + duel_id + "/post_success";
         URL object;
         try {
-            object = new URL(url);
+            object = FileIO.toUrl(url);
             HttpURLConnection con = (HttpURLConnection) object.openConnection();
             con.setRequestProperty("Content-Type", "application/json");
             con.setRequestProperty("Accept", "application/json");
@@ -243,7 +244,7 @@ public class FiremindClient {
 
     public static JSONObject readJsonFromUrl(String url) throws IOException,
             JSONException {
-        HttpURLConnection con = (HttpURLConnection) (new URL(url))
+        HttpURLConnection con = (HttpURLConnection) FileIO.toUrl(url)
                 .openConnection();
         con.setRequestProperty("Content-Type", "application/json");
         con.setRequestProperty("Accept", "application/json");
@@ -277,7 +278,7 @@ public class FiremindClient {
         String url = firemindHost + "/api/v1/status/client_info";
         HttpURLConnection con;
         try {
-            con = (HttpURLConnection) (new URL(url)).openConnection();
+            con = (HttpURLConnection) FileIO.toUrl(url).openConnection();
 
             con.setRequestProperty("Content-Type", "application/json");
             con.setRequestProperty("Accept", "application/json");

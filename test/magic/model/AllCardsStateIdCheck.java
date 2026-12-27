@@ -356,7 +356,7 @@ public class AllCardsStateIdCheck {
 
     private static int getNumberOfProcesses() {
         final long memoryInMb = ((com.sun.management.OperatingSystemMXBean)ManagementFactory.getOperatingSystemMXBean())
-            .getTotalPhysicalMemorySize() >> 20;
+            .getTotalMemorySize() >> 20;
         final long fitting = Math.min(Runtime.getRuntime().availableProcessors() * 3 / 4, memoryInMb / 2 / HEAP_IN_MB);
         return Integer.getInteger("processes", (int)Math.max(1, fitting));
     }
@@ -582,7 +582,7 @@ public class AllCardsStateIdCheck {
         if (!definition.isAura()) {
             return MagicPermanent.NONE;
         }
-        final MagicTargetFilter<MagicTarget> filter = (MagicTargetFilter<MagicTarget>)((MagicPlayAuraEvent)definition.getCardEvent())
+        final MagicTargetFilter<MagicTarget> filter = ((MagicPlayAuraEvent)definition.getCardEvent())
             .getTargetChoice().getTargetFilter();
         return Stream.concat(Stream.of(giant), player.getPermanents().stream())
             .filter(it -> filter.accept(card, player, it))
@@ -591,7 +591,7 @@ public class AllCardsStateIdCheck {
     }
 
     /** What the triggers of permanents are given. It is made each time, as a trigger can change it. */
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings({"unchecked", "rawtypes"})
     private Supplier<Object>[] getData(final MagicPermanent permanent) {
         final List<Supplier<Object>> all = new ArrayList<>();
         for (final MagicPlayer owner : new MagicPlayer[] {player, opponent}) {

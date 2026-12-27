@@ -6,14 +6,14 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.net.MalformedURLException;
-import java.net.URL;
 
 import magic.data.DownloadableFile;
+import magic.utility.FileIO;
 
 public class DownloadableJsonFile extends DownloadableFile {
 
     public DownloadableJsonFile(final String url, final File jsonFile) throws MalformedURLException {
-        super(jsonFile, new URL(url));
+        super(jsonFile, FileIO.toUrl(url));
     }
 
     public static String getJsonString(final File jsonFile) throws IOException {

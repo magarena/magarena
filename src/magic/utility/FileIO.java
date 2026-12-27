@@ -13,6 +13,10 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.io.Writer;
+import java.net.MalformedURLException;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.net.URL;
 import java.nio.channels.FileChannel;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
@@ -103,6 +107,20 @@ public class FileIO {
                 transfered += destination.transferFrom(source, 0, source.size());
                 destination.position(transfered);
             }
+        }
+    }
+
+    /** Also throws a MalformedURLException if the text is not a URI, unlike {@link URI#create}. */
+    public static URL toUrl(final String url) throws MalformedURLException {
+        if (url == null) {
+            throw new MalformedURLException("no URL");
+        }
+        try {
+            return new URI(url).toURL();
+        } catch (final URISyntaxException | IllegalArgumentException ex) {
+            final MalformedURLException malformed = new MalformedURLException(ex.getMessage());
+            malformed.initCause(ex);
+            throw malformed;
         }
     }
 }

@@ -9,7 +9,6 @@ import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.awt.event.InputEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
@@ -232,7 +231,7 @@ public class UserActionPanel extends JPanel implements ActionListener {
     public void actionPerformed(final ActionEvent event) {
         final Object source=event.getSource();
         if (source==actionButton) {
-            final boolean isShiftClick = (event.getModifiers() & InputEvent.SHIFT_MASK) != 0;
+            final boolean isShiftClick = (event.getModifiers() & ActionEvent.SHIFT_MASK) != 0;
             if (isShiftClick) {
                 controller.passKeyPressed();
             } else {

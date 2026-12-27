@@ -78,7 +78,7 @@ public class MMAB extends MagicAI {
 
             executor.execute(() -> {
                 final MMABWorker worker=new MMABWorker(
-                    Thread.currentThread().getId(),
+                    Thread.currentThread().threadId(),
                     workerGame,
                     scoreBoard,
                     CHEAT
