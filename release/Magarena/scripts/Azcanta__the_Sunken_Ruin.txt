@@ -3,9 +3,9 @@ image=https://cards.scryfall.io/border_crop/back/1/a/1a7e242e-bb48-4134-a1c2-603
 value=2.500
 rarity=R
 type=Legendary,Land
-ability={T}: Add {U}.
+ability={T}: Add {U}.;\
+        {2}{U}, {T}: Look at the top four cards of your library. You may reveal a noncreature, nonland card from among them and put it into your hand. Put the rest on the bottom of your library in any order.
 transform=Search for Azcanta
 hidden
 timing=land
-requires_groovy_code
 oracle={T}: Add {U}.\n{2}{U}, {T}: Look at the top four cards of your library. You may reveal a noncreature, nonland card from among them and put it into your hand. Put the rest on the bottom of your library in any order.

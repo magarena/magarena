@@ -6,5 +6,5 @@ type=Creature
 subtype=Cleric
 color=wb
 pt=1/1
-requires_groovy_code
+ability={3}{W}{B}{B}, {T}, Sacrifice SN: Return a card named Deathpact Angel from your graveyard to the battlefield.
 oracle={3}{W}{B}{B}, {T}, Sacrifice this creature: Return a card named Deathpact Angel from your graveyard to the battlefield.

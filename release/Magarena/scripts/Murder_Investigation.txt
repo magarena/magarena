@@ -6,8 +6,8 @@ rarity=U
 type=Enchantment
 subtype=Aura
 cost={1}{W}
-ability=Enchant creature you control
+ability=Enchant creature you control;\
+        When enchanted creature dies, create X 1/1 white Soldier creature tokens, where X is that creature's power.
 timing=aura
 enchant=power,creature you control
 oracle=Enchant creature you control\nWhen enchanted creature dies, create X 1/1 white Soldier creature tokens, where X is its power.
-requires_groovy_code

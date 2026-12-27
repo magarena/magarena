@@ -5,8 +5,8 @@ rarity=M
 type=Enchantment
 subtype=Aura
 cost={2}{W}{W}
-ability=Enchanted creature gets +4/+4, has flying and first strike, and is an Angel in addition to its other types.
+ability=Enchanted creature gets +4/+4, has flying and first strike, and is an Angel in addition to its other types.;\
+        When enchanted creature dies, return SN from the graveyard to its owner's hand.
 timing=aura
 enchant=pump,pos creature
-requires_groovy_code
 oracle=Enchant creature\nEnchanted creature gets +4/+4, has flying and first strike, and is an Angel in addition to its other types.\nWhen enchanted creature dies, return Angelic Destiny to its owner's hand.
