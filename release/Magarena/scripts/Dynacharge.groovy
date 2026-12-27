@@ -1,11 +1,5 @@
 [
-    new MagicOverloadActivation(MagicTiming.Pump) {
-        @Override
-        public Iterable<? extends MagicEvent> getCostEvent(final MagicCard source) {
-            return [
-                MagicPayManaCostEvent.Cast(source,"{2}{R}")
-            ];
-        }
+    new MagicOverloadActivation(MagicTiming.Pump, "{2}{R}") {
         @Override
         public MagicEvent getEvent(final MagicCardOnStack cardOnStack,final MagicPayedCost payedCost) {
             return new MagicEvent(

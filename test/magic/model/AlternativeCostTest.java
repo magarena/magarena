@@ -4,6 +4,9 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -18,6 +21,12 @@ import magic.test.TestGameBuilder;
 
 /** What restricts casting a card does so no matter which of its costs is paid. */
 public class AlternativeCostTest {
+
+    /** cards with overload that the AI casts only if there is something that they affect */
+    private static final String[] OVERLOAD = {
+        "Blustersquall", "Chemister's Trick", "Cyclonic Rift", "Downsize", "Dynacharge", "Electrickery", "Mizzium Mortars",
+        "Mizzium Skin", "Street Spasm", "Teleportal", "Vandalblast", "Weapon Surge"
+    };
 
     private MagicGame game;
     private MagicPlayer player;
@@ -40,23 +49,21 @@ public class AlternativeCostTest {
 
     /** There is no mana, so that only the alternative cost can be paid. */
     private boolean canCast(final String name) {
+        assertFalse("without mana", canCast(name, true));
+        return canCast(name, false);
+    }
+
+    private boolean canCast(final String name, final boolean forManaCost) {
         final MagicCardDefinition definition = CardDefinitions.getCard(name);
         definition.loadAbilities();
         final MagicCard card = new MagicCard(definition, player, 100000);
         player.addCardToHand(card);
         game.update();
-        assertEquals("ways to cast", 2, definition.getHandActivations().size());
-        boolean canCast = false;
-        for (final MagicActivation<MagicCard> activation : definition.getHandActivations()) {
-            final boolean canPlay = activation.canPlay(game, player, card, false);
-            if (activation == definition.getHandActivations().iterator().next()) {
-                assertFalse("without mana", canPlay);
-            } else {
-                canCast = canPlay;
-            }
-        }
+        final List<MagicActivation<MagicCard>> activations = new ArrayList<>(definition.getHandActivations());
+        assertEquals("ways to cast " + name, 2, activations.size());
+        final boolean canPlay = activations.get(forManaCost ? 0 : 1).canPlay(game, player, card, false);
         player.removeCardFromHand(card);
-        return canCast;
+        return canPlay;
     }
 
     @Test
@@ -107,5 +114,32 @@ public class AlternativeCostTest {
         TestGameBuilder.addToHand(player, "Peace of Mind", 2);
         game.setArtificial(false);
         assertTrue(canCast("Sunscour"));
+    }
+
+    @Test
+    public void overloadByAIOnlyIfItDoesSomething() {
+        TestGameBuilder.createPermanent(player, "Steam Vents", 8);
+        for (final String name : OVERLOAD) {
+            game.setArtificial(true);
+            assertFalse(name + " by AI", canCast(name, false));
+            game.setArtificial(false);
+            assertTrue(name + " by human", canCast(name, false));
+        }
+        // an artifact creature without flying is affected by all of them
+        TestGameBuilder.createPermanent(player, "Memnite");
+        TestGameBuilder.createPermanent(opponent, "Memnite");
+        game.setArtificial(true);
+        for (final String name : OVERLOAD) {
+            assertTrue(name + " by AI", canCast(name, false));
+        }
+    }
+
+    @Test
+    public void overloadNeedsItsCost() {
+        TestGameBuilder.createPermanent(opponent, "Memnite");
+        TestGameBuilder.createPermanent(player, "Steam Vents", 6);
+        assertFalse("6 mana", canCast("Cyclonic Rift", false));
+        TestGameBuilder.createPermanent(player, "Steam Vents");
+        assertTrue("7 mana", canCast("Cyclonic Rift", false));
     }
 }
