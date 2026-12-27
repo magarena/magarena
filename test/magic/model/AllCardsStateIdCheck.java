@@ -98,8 +98,9 @@ import magic.utility.MagicSystem;
  * Triggers are also given what they do not accept, so that more of them make an effect. An exception is then not a problem.
  * What has no effect, or only one that never ran to its end, is listed as not checked.
  * <p>
- * This is not one of the tests of "ant test" as it keeps most of the computer busy. Run it with "ant test-cards". It uses
- * several processes, as there is one game at a time in each. Set their number with -Dprocesses=N.
+ * This is not one of the tests of "java Build.java test" as it keeps most of the computer busy. Run it with
+ * "java Build.java test-cards". It uses several processes, as there is one game at a time in each. Set their number with
+ * -Dprocesses=N.
  */
 public class AllCardsStateIdCheck {
 

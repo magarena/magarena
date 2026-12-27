@@ -44,9 +44,6 @@ import javax.tools.ToolProvider;
 /**
  * Builds, tests and packages the game. Run it in this directory with "java Build.java [-Dname=value ...] [target ...]", which
  * needs the JDK that is in the packages or a later one. The option -p lists the targets.
- * <p>
- * It replaces build.xml, with the same names of targets and output files. Unlike ant, "test" skips classes without tests, such
- * as GrammarTesting.
  */
 public final class Build {
 
@@ -61,7 +58,7 @@ public final class Build {
     private static final String DEFAULT_TARGET = "jar";
     private static final boolean IS_WINDOWS = File.separatorChar == '\\';
 
-    /** Names of files and directories that ant leaves out by default. */
+    /** Names of files and directories of editors and version control, which are left out. */
     private static final Pattern DEFAULT_EXCLUDES = Pattern.compile(
         ".*~|#.*#|\\.#.*|%.*%|\\._.*|CVS|\\.cvsignore|SCCS|vssver\\.scc|\\.svn|\\.git|\\.gitattributes|\\.gitignore|\\.gitmodules"
         + "|\\.hg|\\.hgignore|\\.hgsub|\\.hgsubstate|\\.hgtags|\\.bzr|\\.bzrignore|\\.DS_Store"
@@ -158,16 +155,10 @@ public final class Build {
         final Map<String, String> properties = new HashMap<>();
         final List<String> names = new ArrayList<>();
         boolean isHelp = false;
-        for (int i = 0; i < args.length; i++) {
-            final String arg = args[i];
+        for (final String arg : args) {
             if (arg.startsWith("-D")) {
                 final String[] property = arg.substring(2).split("=", 2);
                 properties.put(property[0], property.length == 2 ? property[1] : "");
-            } else if (Arrays.asList("-f", "-file", "-buildfile").contains(arg)) {
-                i++;
-                if (i == args.length || !Paths.get(args[i]).normalize().equals(Paths.get("build.xml"))) {
-                    throw new BuildFailed("This only replaces build.xml, not another build file");
-                }
             } else if (Arrays.asList("-p", "-projecthelp", "-h", "-help").contains(arg)) {
                 isHelp = true;
             } else if (arg.startsWith("-")) {
@@ -189,7 +180,7 @@ public final class Build {
         if (!Files.isDirectory(build.srcDir)) {
             throw new BuildFailed("There is no " + build.srcDir + " in " + Paths.get("").toAbsolutePath());
         }
-        // as in ant, each of these runs what it depends on again, so that "jar clean jar" works
+        // each of these runs what it depends on again, so that "jar clean jar" works
         for (final String name : names.isEmpty() ? Collections.singletonList(DEFAULT_TARGET) : names) {
             build.run(name, new HashSet<>());
         }
@@ -224,7 +215,7 @@ public final class Build {
     }
 
     private void deps() throws IOException, BuildFailed {
-        // as in ant, the value makes no difference
+        // the value makes no difference
         if (properties.containsKey("skip.download")) {
             return;
         }
@@ -310,7 +301,7 @@ public final class Build {
         if (javadoc == null) {
             throw new BuildFailed("There is no javadoc, a JDK is needed");
         }
-        // as in ant, errors in the comments do not fail the build
+        // errors in the comments do not fail the build
         if (javadoc.run(null, null, null, args.toArray(new String[0])) != 0) {
             log("javadoc", "There were errors");
         }
@@ -622,7 +613,7 @@ public final class Build {
         }
     }
 
-    /** As in ant, only compiles sources that are newer than their class. Use clean to compile what depends on them as well. */
+    /** Only compiles sources that are newer than their class. Use clean to compile what depends on them as well. */
     private void compile(final Path from, final Path to, final List<Path> classpath) throws Exception {
         final List<String> sources = new ArrayList<>();
         for (final Path source : files(from)) {
@@ -675,7 +666,7 @@ public final class Build {
         }
     }
 
-    /** Has the files with a dot in their name, as in build.xml. */
+    /** Has the files with a dot in their name. */
     private void createJar(final Path dest, final Map<String, String> attributes, final Predicate<String> isIncluded)
         throws IOException {
         log("jar", "Building jar: " + dest);
