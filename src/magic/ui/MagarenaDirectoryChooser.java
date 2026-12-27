@@ -39,8 +39,7 @@ public class MagarenaDirectoryChooser extends JFileChooser {
     }
 
     private boolean verifyImportPath(final Path importPath) {
-        return importPath.resolve("Magarena.exe").toFile().exists()
-                && importPath.resolve("Magarena").toFile().exists()
+        return importPath.resolve("Magarena").resolve("scripts").toFile().isDirectory()
                 && !importPath.resolve("Magarena").equals(MagicFileSystem.getDataPath());
     }
 

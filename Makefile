@@ -1,7 +1,6 @@
 MIN_MEM=256M
 MAX_MEM=512M
 MAG:=release/Magarena.jar
-EXE:=release/Magarena.exe
 JAR:=release/Magarena.jar
 JAVA=java -Xms$(MIN_MEM) -Xmx$(MAX_MEM) -noverify 
 DEBUG=$(JAVA) -ea
@@ -13,10 +12,10 @@ BUILD_TOOL=java Build.java
 SRC=$(shell find src -iname "*.java")
 NO_OUTPUT:=awk 'BEGIN{RS="\a"}{print; exit 1}'
 
-all: tags $(MAG) $(EXE)
+all: tags $(MAG)
 
 zips:
-	make M`grep Release release/README.txt | head -1 | cut -d' ' -f2`
+	$(BUILD_TOOL) package
 
 cards_diff: $(MAG)
 	for i in `hg stat -q src/magic/card release/Magarena/scripts | cut -d' ' -f2 | sort -t'/' -k4`; do hg diff $$i; done | flip -u - > $@
@@ -146,51 +145,6 @@ cards/staples_unknown.txt: cards/staples.txt cards/unknown.txt
 %.out: $(MAG)
 	SGE_TASK_ID=$* exp/eval_mcts.sh
 	
-release/Magarena/themes/felt_theme.zip:
-	-mkdir release/Magarena/themes
-	wget https://github.com/magarena/magarena-themes/releases/download/1.0/felt_theme.zip -O $@
-
-M1.%: clean $(EXE) release/Magarena/themes/felt_theme.zip
-	grep "VERSION.*1.$*" -Ir src/
-	grep "Release.*1.$*" release/README.txt
-	grep 1.$* -Ir Magarena.app/
-	-rm -rf Magarena-1.$*
-	-rm -rf Magarena-1.$*.app
-	-rm Magarena-1.$*.zip
-	-rm Magarena-1.$*.app.zip
-	echo "preparing Lin/Win dist"
-	mkdir Magarena-1.$*
-	cp -r \
-			release/gpl-3.0.html \
-			release/Magarena.jar \
-			release/Magarena.exe \
-			release/Magarena.sh \
-			release/README.txt \
-			release/lib \
-			Magarena-1.$*
-	mkdir Magarena-1.$*/Magarena
-	cp -r \
-			release/Magarena/avatars \
-			release/Magarena/decks \
-			release/Magarena/scripts \
-			release/Magarena/scripts_missing \
-			release/Magarena/translations \
-			Magarena-1.$*/Magarena
-	mkdir Magarena-1.$*/Magarena/mods
-	cp \
-			release/Magarena/mods/*.txt \
-			Magarena-1.$*/Magarena/mods
-	mkdir Magarena-1.$*/Magarena/themes
-	cp \
-			release/Magarena/themes/felt_theme.zip \
-			Magarena-1.$*/Magarena/themes
-	-zip -r Magarena-1.$*.zip Magarena-1.$*
-	echo "preparing Mac dist"
-	cp -r Magarena.app Magarena-1.$*.app
-	cd Magarena-1.$*.app/Contents; ln -s ../../Magarena-1.$* Java
-	chmod a+x Magarena-1.$*.app/Contents/MacOS/MagarenaLauncher.sh
-	-zip -r Magarena-1.$*.app.zip Magarena-1.$*.app
-
 $(JAR): $(SRC)
 	$(BUILD_TOOL)
 
@@ -210,18 +164,9 @@ Test%.run: $(MAG)
 AllCardsTest.log: $(MAG)
 	$(DEBUG) -Dmagarena.dir=`pwd`/release -jar $^ --cardtest 2>&1 | tee $@
 
-$(EXE): $(MAG)
-	cd launch4j; ./launch4j ../release/magarena.xml
-
 clean:
 	-$(BUILD_TOOL) clean
 	-rm -f $(MAG)
-
-clean/%: Magarena-%.zip Magarena-%.app.zip 
-	-rm -rf Magarena-$*
-	-rm -rf Magarena-$*.app
-	-rm Magarena-$*.zip
-	-rm Magarena-$*.app.zip
 
 log.clean:
 	-rm -f *.log
@@ -238,7 +183,7 @@ circleci:
 	make games=50 ai1=MMAB ai2=MCTSC ${MAG_ID}.t || (cat ${MAG_ID}.out && tail -20 ${MAG_ID}.log && false)
 	make zips
 	mkdir /tmp/artifacts
-	mv release/Magarena.jar *.zip /tmp/artifacts
+	mv release/Magarena.jar dist/*.zip dist/*.tar.gz /tmp/artifacts
 
 test-self-play:
 	for i in `seq 1 5`; do \

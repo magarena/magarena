@@ -396,7 +396,6 @@ public final class Build {
         Files.copy(original.resolve("PkgInfo"), contents.resolve("PkgInfo"));
         Files.copy(original.resolve(Paths.get("Resources", "arena.icns")), resources.resolve("arena.icns"));
         final String info = new String(Files.readAllBytes(original.resolve("Info.plist")), StandardCharsets.UTF_8)
-            .replace("MagarenaLauncher.sh", "Magarena")
             .replaceFirst("(CFBundleShortVersionString</key>\\s*<string>)[^<]*", "$1" + version)
             .replaceFirst("(CFBundleVersion</key>\\s*<string>)[^<]*", "$1" + version)
             .replaceFirst("</dict>", "<key>NSHighResolutionCapable</key>\n<true/>\n</dict>");

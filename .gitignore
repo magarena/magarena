@@ -11,9 +11,6 @@
 .settings/
 .classpath
 .project
-launch4j/.settings/
-launch4j/.classpath
-launch4j/.project
 
 # Release-related files
 release/duels/
@@ -28,7 +25,6 @@ release/Magarena/snapshot.dat
 release/Magarena/firemind/
 release/lib
 release/Magarena.jar
-release/Magarena.exe
 
 doc/doxygen/
 doc/doxygen*.tmp

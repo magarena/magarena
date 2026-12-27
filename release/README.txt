@@ -3,12 +3,12 @@ Magarena
 Homepage: http://magarena.github.io
 Forum   : http://www.slightlymagic.net/forum/viewforum.php?f=82
 
-Requires: Java Runtime Environment 8 (http://java.com) or above must be installed on your computer
+The packages come with the Java that Magarena needs.
 
 Starting Magarena:
-  On Windows, double click on Magarena.exe
-  On Linux, execute ./Magarena.sh.
-  On Mac, double click the Magarena icon
+  On Windows, unpack the zip file and double click on Magarena.exe
+  On Linux, execute ./magarena
+  On Mac, double click the Magarena icon. If it is blocked, allow it in System Settings, Privacy & Security.
 
 Keyboard Controls
 =================

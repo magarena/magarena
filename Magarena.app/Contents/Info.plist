@@ -5,7 +5,7 @@
 <key>CFBundleDevelopmentRegion</key>
 <string>English</string>
 <key>CFBundleExecutable</key>
-<string>MagarenaLauncher.sh</string>
+<string>Magarena</string>
 <key>CFBundleIconFile</key>
 <string>arena.icns</string>
 <key>CFBundleIdentifier</key>
