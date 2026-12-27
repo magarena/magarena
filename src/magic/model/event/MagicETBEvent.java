@@ -51,7 +51,7 @@ public abstract class MagicETBEvent implements MagicCardEvent,MagicEventAction,M
                 if (event.isYes()) {
                     game.doAction(new EnterAsCopyAction(event.getCardOnStack(), event.getTarget()));
                 } else {
-                    game.logAppendMessage(event.getPlayer(), "Put ${event.getCardOnStack()} onto the battlefield.");
+                    game.logAppendMessage(event.getPlayer(), "Put " + MagicMessage.getCardToken(event.getCardOnStack()) + " onto the battlefield.");
                     game.doAction(new PlayCardFromStackAction(
                         event.getCardOnStack()
                     ));

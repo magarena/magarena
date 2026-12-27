@@ -24,9 +24,12 @@ public class MagicPlayCardEvent {
 
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            game.doAction(new PlayCardFromStackAction(
-                event.getCardOnStack()
-            ));
+            final PlayCardFromStackAction action = new PlayCardFromStackAction(event.getCardOnStack());
+            game.doAction(action);
+            // many effects can cause this, so look at the result
+            if (action.getPermanent().isTapped()) {
+                game.logAppendMessage(event.getPlayer(), "It enters tapped.");
+            }
         }
     };
 }

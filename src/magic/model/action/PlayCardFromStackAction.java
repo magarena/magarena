@@ -46,6 +46,11 @@ public class PlayCardFromStackAction extends MagicAction {
         enchantedPermanent = aEnchantedPermanent;
     }
 
+    /** Is the permanent that entered the battlefield, after this action is done. */
+    public MagicPermanent getPermanent() {
+        return permanent;
+    }
+
     protected MagicPermanent createPermanent(final MagicGame game) {
         cardOnStack.setMoveLocation(MagicLocationType.Battlefield);
         return game.createPermanent(cardOnStack.getCard(),cardDef,cardOnStack.getController());
