@@ -131,15 +131,14 @@ public class EffectGrammarTest {
 
     /**
      * The regex takes "reveal that card" as part of the name, so this compares with a wording that it can read.
-     * Only the text that is shown differs, which is compared last.
+     * That it is revealed at all is compared last.
      */
     @Test
     public void revealThatCardIsSameAsRevealIt() {
         for (final String card : Arrays.asList("a creature card", "a card named Forest")) {
             final String text = "Search your library for " + card + ", reveal it, then shuffle your library and put that card on top of it.";
             final MagicSourceEvent viaRegex = RulesText.REGEX.effect(text);
-            final String diff = ObjectGraph.diff(viaRegex, EffectBuilder.build(text.replace("reveal it", "reveal that card")));
-            assertTrue(diff, diff.startsWith(".text: "));
+            assertNull(ObjectGraph.diff(viaRegex, EffectBuilder.build(text.replace("reveal it", "reveal that card"))));
             final String hidden = ObjectGraph.diff(viaRegex, EffectBuilder.build(text.replace(", reveal it", "")));
             assertTrue(hidden, hidden.startsWith(".parsed.action"));
         }

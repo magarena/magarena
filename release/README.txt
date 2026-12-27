@@ -100,6 +100,7 @@ Zapeth
 - add AiStrCal tool to compare the strength of AIs
 
 - fixed the following bugs:
+  * wrong grammar in the messages of many cards, such as "may creates"
   * creature blocked by several creatures only counts the first one, so that
     rampage has no effect
   * permanent that loses its abilities still affects other permanents

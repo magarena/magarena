@@ -9,10 +9,8 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Matcher;
 
 import magic.exception.ScriptParseException;
-import magic.model.event.MagicRuleEventAction;
 
 /**
  * Finds out what "this creature", "that creature" and "that player" refer to, after the text is parsed.
@@ -101,7 +99,7 @@ final class ReferenceResolver {
         final ParseTree rest = tree.child("riders");
         for (final ParseTree child : tree.getChildren()) {
             if (child == rest) {
-                visitRiders(tree, rest);
+                visitRiders(tree);
             } else {
                 visit(child, inside, isEffect && child != event);
             }
@@ -141,55 +139,16 @@ final class ReferenceResolver {
     }
 
     /** Riders are sentences of their own, but can refer to what is mentioned before them. */
-    private void visitRiders(final ParseTree effect, final ParseTree rest) {
+    private void visitRiders(final ParseTree effect) {
         final Map<Integer, Tokens.Replacement> outer = replacements;
-        final List<ParseTree> trees = effect.getRiders();
-        final List<String> parts = EffectBuilder.riders(effect);
         final List<ParseTree> rebuilt = new ArrayList<>();
-        final List<String> texts = new ArrayList<>();
-        for (int i = 0; i < trees.size(); i++) {
-            final ParseTree rider = trees.get(i);
+        for (final ParseTree rider : effect.getRiders()) {
             replacements = new HashMap<>();
             visit(rider, OTHER_TARGET, true);
             rebuilt.add(rebuild(rider, rider.getTokens().replace(replacements)));
-            texts.add(replaceInPart(parts.get(i), rider));
         }
         replacements = outer;
-        replacements.put(rest.getFrom(), new Tokens.Replacement(rest.getTo(), String.join(EffectBuilder.SEPARATOR, texts)));
         riders.put(effect, rebuilt);
-    }
-
-    /** The part has other text than the rider that is parsed, see MagicRuleEventAction.getRider. */
-    private String replaceInPart(final String part, final ParseTree rider) {
-        final Tokens tokens = rider.getTokens();
-        final StringBuilder text = new StringBuilder(part);
-        replacements.keySet().stream().sorted(Collections.reverseOrder()).forEach(from -> {
-            final Tokens.Replacement replacement = replacements.get(from);
-            text.replace(
-                getPositionInPart(part, tokens.getStart(from)), getPositionInPart(part, tokens.getEnd(replacement.getEnd())), replacement.getText()
-            );
-        });
-        return text.toString();
-    }
-
-    private static int getPositionInPart(final String part, final int position) {
-        final String rider = MagicRuleEventAction.getRider(part);
-        final Matcher target = MagicRuleEventAction.TARGET_REFERENCE.matcher(part);
-        final int length = "target ".length() + (rider.contains("target player") ? "player" : "permanent").length();
-        final List<int[]> targets = new ArrayList<>();
-        int skipped = part.length() - rider.length();
-        while (target.find()) {
-            targets.add(new int[]{target.start(), target.group().length() - length});
-            skipped -= target.group().length() - length;
-        }
-        // the word in front of the rider
-        int inPart = position + skipped;
-        for (final int[] longer : targets) {
-            if (inPart > longer[0]) {
-                inPart += longer[1];
-            }
-        }
-        return inPart;
     }
 
     private ParseTree rebuild(final ParseTree tree, final Tokens tokens) {

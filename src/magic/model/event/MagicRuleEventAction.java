@@ -158,10 +158,6 @@ public enum MagicRuleEventAction {
             return true;
         }
         @Override
-        public String getEventDesc(final RuleMatch matcher, final String playerRule, final String contextRule) {
-            return "PN may$ " + mayTense(personalize(getCost(matcher))) + " If PN doesn't, " + contextRule + ".";
-        }
-        @Override
         public MagicChoiceFactory getChoiceFactory(final RuleMatch matcher, final MagicChoice choice, final MagicMatchedCostEvent cost) {
             // penalty effect cannot have a choice as MagicMayChoice only prompts for choice in "Yes" case
             if (choice.isValid()) {
@@ -189,10 +185,6 @@ public enum MagicRuleEventAction {
             return true;
         }
         @Override
-        public String getEventDesc(final RuleMatch matcher, final String playerRule, final String contextRule) {
-            return "PN may$ " + mayTense(personalize(getCost(matcher))) + ". If PN does, " + contextRule;
-        }
-        @Override
         public MagicChoiceFactory getChoiceFactory(final RuleMatch matcher, final MagicChoice choice, final MagicMatchedCostEvent cost) {
             return mayPay(getCost(matcher), cost, "? If you do, " + getEffect(matcher), choice);
         }
@@ -217,10 +209,6 @@ public enum MagicRuleEventAction {
             return true;
         }
         @Override
-        public String getEventDesc(final RuleMatch matcher, final String playerRule, final String contextRule) {
-            return "PN may$ " + mayTense(personalize(getCost(matcher))) + ". If PN doesn't, " + contextRule;
-        }
-        @Override
         public MagicChoiceFactory getChoiceFactory(final RuleMatch matcher, final MagicChoice choice, final MagicMatchedCostEvent cost) {
             // penalty effect cannot have a choice as MagicMayChoice only prompts for choice in "Yes" case
             if (choice.isValid()) {
@@ -239,10 +227,6 @@ public enum MagicRuleEventAction {
         @Override
         public boolean isOptional() {
             return true;
-        }
-        @Override
-        public String getEventDesc(final RuleMatch matcher, final String playerRule, final String contextRule) {
-            return "PN may$ " + mayTense(contextRule);
         }
         @Override
         public MagicChoiceFactory getChoiceFactory(final RuleMatch matcher, final MagicChoice choice, final MagicMatchedCostEvent cost) {
@@ -3629,10 +3613,6 @@ public enum MagicRuleEventAction {
         };
     }
 
-    public String getEventDesc(final RuleMatch matcher, final String playerRule, final String contextRule) {
-        return capitalize(playerRule);
-    }
-
     public static MagicRuleEventAction match(final String rule) {
         for (final MagicRuleEventAction ruleAction : MagicRuleEventAction.values()) {
             if (ruleAction.matches(rule)) {
@@ -3657,13 +3637,16 @@ public enum MagicRuleEventAction {
 
     public static final Pattern TARGET_REFERENCE = Pattern.compile("\\*([^*]+)\\*");
 
+    /** what can be in front of a rider */
+    public static final Pattern BEFORE_RIDER = Pattern.compile("^(and|then|Then|If you do,) ");
+
     /** The effect of a part after the first, in which whatever is between asterisks is the target of the first part. */
     public static String getRider(final String part) {
         final Matcher matcher = TARGET_REFERENCE.matcher(part);
         final String rider = matcher.find() && matcher.group().contains("player") ?
             matcher.replaceAll("target player") :
             matcher.replaceAll("target permanent");
-        return rider.replaceAll("^(and|then|Then|If you do,) ", "");
+        return BEFORE_RIDER.matcher(rider).replaceFirst("");
     }
 
     /** What happens if {@link #UnlessTheyPay} is not paid is an effect of its own. */
@@ -3697,7 +3680,6 @@ public enum MagicRuleEventAction {
         };
     }
 
-    /** Also removes the asterisks from the parts. */
     static MagicEventAction computeEventAction(final MagicEventAction main, final String[] part, final List<MagicSourceEvent> riders) {
         if (riders.isEmpty()) {
             return main;
@@ -3705,11 +3687,10 @@ public enum MagicRuleEventAction {
         final MagicEventAction[] acts = new MagicEventAction[part.length];
         acts[0] = main;
         for (int i = 1; i < part.length; i++) {
-            final Matcher matcher = TARGET_REFERENCE.matcher(part[i]);
             final MagicSourceEvent rider = riders.get(i - 1);
 
             //rider cannot have choices
-            if (!matcher.find() && rider.getChoice().isValid()) {
+            if (!TARGET_REFERENCE.matcher(part[i]).find() && rider.getChoice().isValid()) {
                 throw new RuntimeException("rider should not have choice: \"" + part[i] + "\"");
             }
             if (rider.getEventChoice() instanceof MagicMayChoice) {
@@ -3717,115 +3698,8 @@ public enum MagicRuleEventAction {
             }
 
             acts[i] = rider.getEventAction();
-            part[i] = matcher.replaceAll("$1");
         }
         return MagicEventActionFactory.compose(acts);
-    }
-
-    public static String personalizeWithChoice(final MagicChoice choice, final String text) {
-        return personalize(addChoiceIndicator(choice, text));
-    }
-
-    /** what follows "you", and what it is for PN */
-    private static final Map<String, String> AFTER_YOU = table(new String[][]{
-        {"discard ", "discards "},
-        {"draw ", "draws "},
-        {"put ", "puts "},
-        {"create ", "creates "},
-        {"Create ", "creates "},
-        {"don't", "doesn't"},
-        {"do", "does"},
-        {"win", "wins"},
-        {"have ", "has "},
-        {"cast ", "casts "},
-        {"gain ", "gains "},
-        {"lose ", "loses "},
-        {"become ", "becomes "},
-        {"own", "owns"},
-        {"control", "controls"},
-        {"both own and control", "both owns and controls"},
-        {"gained ", "gained "},
-        {"attacked ", "attacked "},
-        {"controlled", "controlled"},
-        {"may ", "may "},
-        {"get ", "gets "},
-        {"pay ", "pays "}
-    });
-
-    /** the other matches of PERSONAL in lower case, the space is the one after "choose one" */
-    private static final Map<String, String> OTHER_PERSONAL = table(new String[][]{
-        {"you", "PN"},
-        {"your ", "PN's "},
-        {"you're ", "PN is "},
-        {"discard ", "discards "},
-        {"reveal ", "reveals "},
-        {"draw ", "PN draws "},
-        {"put ", "PN puts "},
-        {"create ", "PN creates "},
-        {"sacrifice ", "PN sacrifices "},
-        {"search your ", "PN searches his or her "},
-        {"shuffle your ", "PN shuffles his or her "},
-        {" ", "$ "}
-    });
-
-    private static final Pattern PERSONAL = Pattern.compile(
-        "[Yy]ou (?<verb>" + AFTER_YOU.keySet().stream().map(verb -> verb.endsWith(" ") ? verb : verb + "\\b").collect(Collectors.joining("|")) + ")" +
-        "|[Yy]our |[Yy]ou're |(?<=to |than )you\\b" +
-        "|discard |(?<!may )(reveal |[Dd]raw |[Pp]ut )|[Cc]reate |[Ss]acrifice " +
-        "|[Ss]earch your |[Ss]huffle your |(?<=[Cc]hoose one) "
-    );
-
-    private static Map<String, String> table(final String[][] entries) {
-        final Map<String, String> table = new LinkedHashMap<>();
-        for (final String[] entry : entries) {
-            table.put(entry[0], entry[1]);
-        }
-        return table;
-    }
-
-    public static String personalize(final String text) {
-        final StringBuilder result = new StringBuilder();
-        final Matcher matcher = PERSONAL.matcher(text);
-        int done = 0;
-        while (matcher.find()) {
-            final String verb = matcher.group("verb");
-            result.append(text, done, matcher.start());
-            result.append(verb != null ? "PN " + AFTER_YOU.get(verb) : OTHER_PERSONAL.get(matcher.group().toLowerCase(Locale.ENGLISH)));
-            done = matcher.end();
-        }
-        return result.append(text, done, text.length()).toString();
-    }
-
-    public static String mayTense(final String text) {
-        return text
-            .replaceAll("PN's hand ", "his or her hand ")
-            .replaceAll("PN searches ", "search ")
-            .replaceAll("PN shuffles ", "shuffle ")
-            .replaceAll("PN draws ", "draw ")
-            .replaceAll("(D|d)iscards ", "$1iscard ")
-            .replaceAll("(D|d)raws ", "$1raw ")
-            .replaceAll("(S|s)acrifices ", "$1acrifice ")
-            .replaceAll("(G|g)ains ", "$1ain ")
-            .replaceAll("(L|l)oses ", "$1lose ")
-            .replaceAll("PN puts ", "put ")
-            .replaceAll("reveals ", "reveal ")
-            .replaceAll("you don't", "he or she doesn't")
-            .replaceFirst("^PN ", "")
-            ;
-    }
-
-    public static String addChoiceIndicator(final MagicChoice choice, final String text) {
-        final MagicTargetChoice tchoice = choice.getTargetChoice();
-        if (tchoice.isValid()) {
-            final Pattern p = Pattern.compile(Pattern.quote(tchoice.getTargetDescription()) + "('s)?", Pattern.CASE_INSENSITIVE);
-            final Matcher m = p.matcher(text);
-            return m.replaceFirst("$0\\$");
-        } else if (choice.isValid()) {
-            //replace final period with target indicator and period
-            return text.replaceAll("\\.$", "\\$.");
-        } else {
-            return text;
-        }
     }
 
     private static final Pattern THIS_THAT = Pattern.compile(
@@ -3859,14 +3733,6 @@ public enum MagicRuleEventAction {
         return result.append(text, done, text.length()).toString();
     }
 
-    private static String concat(final String part0, final String[] parts) {
-        final StringBuilder res = new StringBuilder(part0);
-        for (int i = 1; i < parts.length; i++) {
-            res.append(' ').append(parts[i]);
-        }
-        return res.toString();
-    }
-
     public static MagicSourceEvent create(final String text) {
         return RulesText.parser().effect(text);
     }
@@ -3877,6 +3743,7 @@ public enum MagicRuleEventAction {
      * @param part the text of the effect and of each rider
      * @param costRuleAction says if the effect is optional or has a cost, or is the same as ruleAction
      * @param matchedCost MagicRegularCostEvent.NONE if there is no cost
+     * @param message gives the text to show, for the choice that the effect has
      */
     public static MagicSourceEvent create(
         final String[] part,
@@ -3886,19 +3753,12 @@ public enum MagicRuleEventAction {
         final MagicMatchedCostEvent matchedCost,
         final MagicRuleEventAction ruleAction,
         final RuleMatch matcher,
-        final List<MagicSourceEvent> riders
+        final List<MagicSourceEvent> riders,
+        final Function<MagicChoice, String> message
     ) {
-        final String rule = part[0];
-        final String innerEffect = costRuleAction.getEffect(costMatcher);
-        final String ruleWithoutMay = innerEffect.isEmpty() ? costMatcher.group() : innerEffect;
-
         final MagicParsedEffect parsed = new MagicParsedEffect(ruleAction, matcher, part, riders);
         final MagicEventAction action = parsed.action;
         final MagicChoice choice = parsed.choice;
-
-        final String contextRule = personalize(addChoiceIndicator(choice, concat(ruleWithoutMay, part)));
-        final String playerRule = personalize(addChoiceIndicator(choice, concat(rule, part)));
-        final String eventDesc = costRuleAction.getEventDesc(costMatcher, playerRule, contextRule);
 
         final MagicChoiceFactory choiceFact = costRuleAction.getChoiceFactory(costMatcher, choice, matchedCost);
 
@@ -3931,6 +3791,6 @@ public enum MagicRuleEventAction {
             }
         };
 
-        return new MagicSourceEvent(parsed, ifCond, choiceFact, costAction, eventDesc);
+        return new MagicSourceEvent(parsed, ifCond, choiceFact, costAction, message.apply(choice));
     }
 }

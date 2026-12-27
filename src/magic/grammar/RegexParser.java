@@ -126,7 +126,8 @@ final class RegexParser implements RulesParser {
             riders.add(buildEffect(MagicRuleEventAction.getRider(part[i])));
         }
 
-        return MagicRuleEventAction.create(part, ifCond, costRuleAction, costMatcher, matchedCost, ruleAction, matcher, riders);
+        // only the grammar can write what is shown
+        return MagicRuleEventAction.create(part, ifCond, costRuleAction, costMatcher, matchedCost, ruleAction, matcher, riders, choice -> text);
     }
 
     @Override

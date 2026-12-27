@@ -22,13 +22,15 @@ import groovy.lang.MetaClass;
 import magic.model.MagicCardDefinition;
 import magic.model.RuleMatch;
 import magic.model.event.MagicActivation;
+import magic.model.event.MagicSourceEvent;
 import magic.model.target.MagicTargetFilter;
 
 /**
  * Compares objects by structure, including the values captured by lambdas. Two
  * lambdas are the same if they come from the same place in the code and captured
  * the same values, so both sides must be built by the same builder code. Only the
- * filters for a description are built differently, see {@link SameTargets}.
+ * filters for a description are built differently, see {@link SameTargets}. What is
+ * shown for an effect is left out, as only the grammar can write that.
  */
 final class ObjectGraph {
     private static final Map<Class<?>, List<Field>> FIELDS = new HashMap<>();
@@ -207,7 +209,8 @@ final class ObjectGraph {
                 for (final Field field : c.getDeclaredFields()) {
                     // the id of an activation is its identity hash code
                     final boolean isIdentity = c == MagicActivation.class && field.getName().equals("id");
-                    if (!Modifier.isStatic(field.getModifiers()) && !isIdentity) {
+                    final boolean isShown = c == MagicSourceEvent.class && field.getName().equals("text");
+                    if (!Modifier.isStatic(field.getModifiers()) && !isIdentity && !isShown) {
                         field.setAccessible(true);
                         fields.add(field);
                     }

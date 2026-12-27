@@ -98,7 +98,7 @@ public class ReferenceResolverTest {
         return description.substring(Math.max(0, from - 60), Math.min(description.length(), from + 80)).replace("\n", " / ");
     }
 
-    /** The symbols, labels and text of everything but the words. What is not renamed is about the target. */
+    /** The symbols, labels and text of everything but the words. What is not renamed is about the target. Riders are trees of their own. */
     private static String describe(final List<ParseTree> trees) {
         final StringBuilder sb = new StringBuilder();
         trees.forEach(tree -> describe(tree, sb));
@@ -110,11 +110,11 @@ public class ReferenceResolverTest {
             sb.append(tree.getSymbol()).append(' ').append(tree.getText()).append('\n');
             return;
         }
-        if (tree.getSymbol().startsWith("<")) {
+        if (tree.getSymbol().startsWith("<") && !tree.getSymbol().equals("<Riders>")) {
             final boolean isTarget = tree.getChildren().stream().anyMatch(child -> child.getLabel() instanceof Reference);
             final String label = String.valueOf(tree.getLabel());
             sb.append(tree.getSymbol()).append(' ').append(isTarget ? label.replaceFirst("^RNC", "TNC") : label)
-                .append(' ').append(tree.getText()).append('\n');
+                .append(' ').append(tree.getText().replaceFirst("(?s)~.*", "~")).append('\n');
         }
         tree.getChildren().forEach(child -> describe(child, sb));
         if (tree.child("riders") != null) {

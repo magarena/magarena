@@ -62,7 +62,8 @@ public class MagicSourceEvent implements MagicCopyable, MagicEventFactory {
         return parsed;
     }
 
-    String getText() {
+    /** what is shown, with PN, SN, RN and $ */
+    public String getText() {
         return text;
     }
 

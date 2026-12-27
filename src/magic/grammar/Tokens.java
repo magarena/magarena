@@ -65,13 +65,14 @@ final class Tokens {
         return text.append(source, done, ends.get(end - 1)).toString();
     }
 
-    /** where the tokens start (inclusive) to end (exclusive) are in the original text */
-    int getStart(final int start) {
-        return starts.get(start);
+    /** what is between the token at index and the one before it */
+    String getSpace(final int index) {
+        return source.substring(ends.get(index - 1), starts.get(index));
     }
 
-    int getEnd(final int end) {
-        return ends.get(end - 1);
+    /** the token at index, empty if there are no more */
+    String getNext(final int index) {
+        return index < size() ? lower(index) : "";
     }
 
     /** The text to read up to the token at end (exclusive). */
@@ -82,14 +83,6 @@ final class Tokens {
         Replacement(final int aEnd, final String aText) {
             end = aEnd;
             text = aText;
-        }
-
-        int getEnd() {
-            return end;
-        }
-
-        String getText() {
-            return text;
         }
     }
 }

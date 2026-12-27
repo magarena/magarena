@@ -115,17 +115,13 @@ public abstract class MagicSpellCardEvent implements MagicCardEvent,MagicEventAc
         if (!matcher.matches()) {
             throw new RuntimeException("unknown effect: \"" + rule + "\"");
         }
-        final String text1 = matcher.group("effect1");
-        final String text2 = matcher.group("effect2");
-        final MagicSourceEvent effect1 = toEffect.apply(text1);
-        final MagicSourceEvent effect2 = toEffect.apply(text2);
+        final MagicSourceEvent effect1 = toEffect.apply(matcher.group("effect1"));
+        final MagicSourceEvent effect2 = toEffect.apply(matcher.group("effect2"));
         final MagicChoice choice1 = effect1.getChoice();
         final MagicChoice choice2 = effect2.getChoice();
         if (choice1.isValid() && choice2.isValid()) {
             throw new RuntimeException("effect cannot have two valid choices: \"" + rule + "\"");
         }
-        final String desc1 = MagicRuleEventAction.personalizeWithChoice(choice1, text1);
-        final String desc2 = MagicRuleEventAction.personalizeWithChoice(choice2, text2);
 
         return new MagicSpellCardEvent() {
             @Override
@@ -141,8 +137,8 @@ public abstract class MagicSpellCardEvent implements MagicCardEvent,MagicEventAc
                     payedCost,
                     this,
                     payedCost.isKicked() ?
-                        desc1 + " " + desc2 :
-                        "Choose one$ — • " + desc1 +  " • " + desc2
+                        effect1.getText() + " " + effect2.getText() :
+                        "Choose one$ — • " + effect1.getText() + " • " + effect2.getText()
                 );
             }
             @Override

@@ -8,8 +8,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import magic.exception.ScriptParseException;
+import magic.model.choice.MagicChoice;
 import magic.model.condition.MagicCondition;
 import magic.model.event.MagicRegularCostEvent;
 import magic.model.event.MagicRuleEventAction;
@@ -74,9 +76,9 @@ final class EffectBuilder {
         final List<MagicSourceEvent> riders = new ArrayList<>();
         for (final ParseTree rider : effect.getRiders()) {
             final String text = MagicRuleEventAction.getRider(parts.get(riders.size() + 1));
-            riders.add(build(rider, new String[]{text}, Collections.emptyList()));
+            riders.add(build(rider, new String[]{text}, Collections.emptyList(), Collections.emptyList()));
         }
-        return build(effect.child("first"), parts.toArray(new String[0]), riders);
+        return build(effect.child("first"), parts.toArray(new String[0]), riders, effect.getRiders());
     }
 
     static List<String> riders(final ParseTree effect) {
@@ -121,7 +123,12 @@ final class EffectBuilder {
         return trees;
     }
 
-    private static MagicSourceEvent build(final ParseTree sentence, final String[] parts, final List<MagicSourceEvent> riders) {
+    private static MagicSourceEvent build(
+        final ParseTree sentence,
+        final String[] parts,
+        final List<MagicSourceEvent> riders,
+        final List<ParseTree> riderTrees
+    ) {
         final MagicCondition condition = sentence.child("condition") == null ?
             MagicCondition.NONE :
             ConditionBuilder.buildOrThrow(sentence.child("condition"));
@@ -130,17 +137,20 @@ final class EffectBuilder {
         if (main.getLabel() == MagicRuleEventAction.UnlessTheyPay) {
             final ParseTree penalty = main.child("wordrun");
             return MagicRuleEventAction.unlessTheyPay(
-                main, build(penalty, MagicCondition.NONE, new String[]{penalty.getText()}, Collections.emptyList())
+                main, build(
+                    penalty, MagicCondition.NONE, new String[]{penalty.getText()}, Collections.emptyList(), choice -> MessageBuilder.build(penalty, choice)
+                )
             );
         }
-        return build(main, condition, parts, riders);
+        return build(main, condition, parts, riders, choice -> MessageBuilder.build(sentence, choice, parts, riderTrees));
     }
 
     private static MagicSourceEvent build(
         final ParseTree main,
         final MagicCondition condition,
         final String[] parts,
-        final List<MagicSourceEvent> riders
+        final List<MagicSourceEvent> riders,
+        final Function<MagicChoice, String> message
     ) {
         final ParseTree inner = inner(main);
         final MagicRuleEventAction action = (MagicRuleEventAction)inner.child("action").getLabel();
@@ -157,7 +167,8 @@ final class EffectBuilder {
             cost == null ? MagicRegularCostEvent.NONE : CostBuilder.build(cost.child("cost") == null ? cost : cost.child("cost")),
             action,
             arguments,
-            riders
+            riders,
+            message
         );
     }
 

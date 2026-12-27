@@ -20,7 +20,7 @@ class MagicParsedEffect {
     final MagicTargetPicker<?> picker;
     final MagicEventAction action;
 
-    /** @param part the text of the effect and of each rider, references to the target are removed from the riders */
+    /** @param part the text of the effect and of each rider */
     MagicParsedEffect(
         final MagicRuleEventAction aRule,
         final RuleMatch matcher,
