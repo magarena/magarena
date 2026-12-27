@@ -1,7 +1,11 @@
-[![Magarena - a single player fantasy card game](https://raw.githubusercontent.com/wiki/magarena/magarena/screenshots/bw-logo.png)](https://magarena.github.io/)
+<a href="https://magarena.github.io/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/wiki/magarena/magarena/screenshots/white-logo.png">
+    <img alt="Magarena - a single player fantasy card game" src="https://raw.githubusercontent.com/wiki/magarena/magarena/screenshots/bw-logo.png">
+  </picture>
+</a>
 
 [![packages](https://github.com/magarena/magarena/actions/workflows/packages.yml/badge.svg?branch=master)](https://github.com/magarena/magarena/actions/workflows/packages.yml)
-[![Codacy](https://img.shields.io/codacy/grade/b6a4ee8930864225a7add5494af39a55.svg)](https://www.codacy.com/app/Magarena/magarena?utm_source=github.com&amp;utm_medium=referral&amp;utm_content=magarena/magarena&amp;utm_campaign=Badge_Grade)
 [![Latest version](https://img.shields.io/github/release/magarena/magarena.svg)](https://github.com/magarena/magarena/releases)
 [![Latest version total downloads](https://img.shields.io/github/downloads/magarena/magarena/latest/total.svg)](https://magarena.github.io/)
 [![All versions total downloads](https://img.shields.io/github/downloads/magarena/magarena/total.svg)](https://magarena.github.io/)
