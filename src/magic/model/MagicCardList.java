@@ -26,6 +26,12 @@ public class MagicCardList extends ArrayList<MagicCard> implements MagicCopyable
         return new MagicCardList(copyMap, this);
     }
 
+    /** What is at each place, for a zone. */
+    long getContentId() {
+        return MurmurHash3.hash(stream().mapToLong(MagicCard::getContentId).toArray());
+    }
+
+    /** For what points to these cards. */
     public long getStateId() {
         final long[] keys = new long[size()];
         int idx = 0;
@@ -65,7 +71,7 @@ public class MagicCardList extends ArrayList<MagicCard> implements MagicCopyable
     }
 
     public MagicCardList getRandomCards(final int amount) {
-        final MagicRandom rng = new MagicRandom(getStateId());
+        final MagicRandom rng = new MagicRandom(getContentId());
         final MagicCardList copy = new MagicCardList(this);
         final MagicCardList choiceList = new MagicCardList();
         final int actual = Math.min(amount, copy.size());
@@ -182,7 +188,7 @@ public class MagicCardList extends ArrayList<MagicCard> implements MagicCopyable
     }
 
     public void shuffle() {
-        shuffle(getStateId());
+        shuffle(getContentId());
     }
 
     public void shuffle(final long seed) {

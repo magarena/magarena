@@ -91,7 +91,7 @@ public class MagicFromCardFilterChoice extends MagicChoice {
         } else {
             final MagicCard first = cList.get(index);
             int cnt = 0;
-            for (int i = 0; index + i < cList.size() && cList.get(index + i).getStateId() == first.getStateId(); i++) {
+            for (int i = 0; index + i < cList.size() && cList.get(index + i).getContentId() == first.getContentId(); i++) {
                 cnt++;
             }
 

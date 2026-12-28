@@ -190,18 +190,20 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
     @Override
     public long getStateId() {
         final long place = getPlace();
-        return place > 0 ? place : getContentId();
+        return place > 0 ? place : getGoneId(getContentId());
+    }
+
+    /** Equal ones that are gone are told by the place of the card. */
+    private long getGoneId(final long id) {
+        return MurmurHash3.hash(new long[]{id, card.getStateId()});
     }
 
     /** 0 if it is not in play. */
     private long getPlace() {
-        for (final MagicPlayer player : getGame().getPlayers()) {
-            final int place = player.getPermanents().getPlace(this);
-            if (place > 0) {
-                return place * 2L + player.getIndex();
-            }
-        }
-        return 0;
+        final MagicPlayer controller = getController();
+        final long place = controller.getPlace(this);
+        // it only moves to a new controller after an update
+        return place > 0 ? place : controller.getOpponent().getPlace(this);
     }
 
     /** What it is, and the places of the permanents that it is connected with. */
@@ -224,7 +226,7 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
         }
         final long place = permanent.getPlace();
         // not its content, that has the permanents that it is connected with
-        return place > 0 ? place : permanent.getOwnStateId();
+        return place > 0 ? place : permanent.getGoneId(permanent.getOwnStateId());
     }
 
     /** These have no order. */
@@ -236,7 +238,7 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
     private long getOwnStateId() {
         return MurmurHash3.hash(new long[]{
             cardDefinition.getIndex(),
-            card.getStateId(),
+            card.getContentId(),
             stateFlags,
             damage,
             preventDamage,

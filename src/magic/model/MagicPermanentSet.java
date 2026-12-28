@@ -22,18 +22,6 @@ public class MagicPermanentSet extends TreeSet<MagicPermanent> {
         return MagicPermanent.NONE;
     }
 
-    /** From 1, or 0 if it is not one of these. */
-    int getPlace(final MagicPermanent permanent) {
-        int place = 0;
-        for (final MagicPermanent each : this) {
-            place++;
-            if (each == permanent) {
-                return place;
-            }
-        }
-        return 0;
-    }
-
     /** What is at each place. */
     long getStateId() {
         final long[] keys = new long[size()];

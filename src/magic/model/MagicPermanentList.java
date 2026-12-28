@@ -28,6 +28,12 @@ public class MagicPermanentList extends ArrayList<MagicPermanent> implements Mag
         return new MagicPermanentList(copyMap, this);
     }
 
+    /** What these are, such as for the seed of a random choice. */
+    public long getContentId() {
+        return MurmurHash3.hash(stream().mapToLong(MagicPermanent::getContentId).toArray());
+    }
+
+    /** For what points to these permanents. */
     public long getStateId() {
         final long[] keys = new long[size()];
         int idx = 0;

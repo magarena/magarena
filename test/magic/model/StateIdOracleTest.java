@@ -88,11 +88,6 @@ public class StateIdOracleTest {
         check(false, false, maker);
     }
 
-    /** The id is wrong. Once that is fixed this fails, then use checkSame or checkDifferent instead. */
-    private void checkKnownProblem(final boolean isSame, final Maker maker) {
-        check(isSame, !isSame, maker);
-    }
-
     private static MagicPermanent put(final String name, final MagicPlayer owner, final MagicPlayer controller) {
         final MagicCard card = new MagicCard(CardDefinitions.getCard(name), owner, nextId++);
         final MagicPermanent permanent = new MagicPermanent(nextId++, card, controller);
@@ -173,16 +168,45 @@ public class StateIdOracleTest {
         });
     }
 
-    /** As for permanents, but these are told by what they are and not by their place. */
     @Test
     public void twoTargetsOfTwoEqualCards() {
-        checkKnownProblem(false, isFirst -> {
+        checkDifferent(isFirst -> {
             TestGameBuilder.addToGraveyard(player, "Hill Giant", 2);
             final MagicCard giant = player.getGraveyard().get(0);
             final MagicCard equal = player.getGraveyard().get(1);
             cast("Raise Dead", giant);
             cast("Raise Dead", isFirst ? giant : equal);
         });
+    }
+
+    @Test
+    public void twoTargetsOfTwoEqualThatAreGone() {
+        checkDifferent(isFirst -> {
+            final MagicPermanent giant = put("Hill Giant");
+            final MagicPermanent equal = put("Hill Giant");
+            cast("Lightning Bolt", giant);
+            cast("Lightning Bolt", isFirst ? giant : equal);
+            game.doAction(new RemoveFromPlayAction(giant, MagicLocationType.Graveyard));
+            game.doAction(new RemoveFromPlayAction(equal, MagicLocationType.Graveyard));
+        });
+    }
+
+    /** The seed is made from the permanents, with only their places it is the same for each game with as many. */
+    @Test
+    public void scrambleverseDependsOnPermanents() {
+        final Set<String> controllers = new TreeSet<>();
+        for (int life = 1; life <= 20; life++) {
+            newGame();
+            for (int i = 0; i < 5; i++) {
+                put("Hill Giant").setDamage(i == 0 ? life : 0);
+            }
+            cast("Scrambleverse", MagicPermanent.NONE);
+            game.getStack().getFirst().resolve(game);
+            game.update();
+            game.update();
+            controllers.add(player.getPermanents().size() + " " + opponent.getPermanents().size());
+        }
+        assertTrue("always " + controllers, controllers.size() > 1);
     }
 
     /** It returns to the hand of its owner. */
@@ -309,7 +333,7 @@ public class StateIdOracleTest {
 
     /**
      * Plays at random, and now and then tries the options in all orders for some steps. So the same game is found after other
-     * steps, which other tests do not have. Games have to have the same id if and only if they are the same, but for the known problem.
+     * steps, which other tests do not have. Games have to have the same id if and only if they are the same.
      */
     @Test
     public void gamesOfDecks() {
@@ -393,8 +417,7 @@ public class StateIdOracleTest {
             }
         }
         final CanonicalGame sameId = gameOfId.putIfAbsent(found.getStateId(), canonical);
-        // the known one is twoTargetsOfTwoEqualCards
-        if (sameId != null && !sameId.equals(canonical) && sameId.getValueHash() != canonical.getValueHash()) {
+        if (sameId != null && !sameId.equals(canonical)) {
             problems.add("different but has the same id: " + sameId.getDifference(canonical));
         }
         final MagicGame same = seen.putIfAbsent(canonical, found);

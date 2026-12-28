@@ -105,7 +105,7 @@ public class StateIdFieldsTest {
 
     @Test
     public void card() {
-        check(bears.getCard(), MagicCard.class, () -> bears.getCard().getStateId());
+        check(bears.getCard(), MagicCard.class, () -> bears.getCard().getContentId());
     }
 
     private void check(final Object object, final Class<?> type, final LongSupplier id) {

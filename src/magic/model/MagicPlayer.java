@@ -1,6 +1,8 @@
 package magic.model;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -147,6 +149,26 @@ public class MagicPlayer extends MagicObjectImpl implements MagicSource, MagicTa
         return currGame;
     }
 
+    /**
+     * Numbers all permanents and cards that this player has in one row. The state id has what is at each place, so for what
+     * points to one of these the place is enough, and does not mix up equal ones.
+     *
+     * @return 0 if this player does not have it
+     */
+    long getPlace(final MagicObject object) {
+        int place = 0;
+        for (final Collection<? extends MagicObject> zone : Arrays.asList(permanents, hand, graveyard, exile, library)) {
+            for (final MagicObject each : zone) {
+                place++;
+                if (each == object) {
+                    // the other player has other numbers
+                    return place * 2L + index;
+                }
+            }
+        }
+        return 0;
+    }
+
     @Override
     public long getStateId() {
         keys = new long[] {
@@ -165,10 +187,10 @@ public class MagicPlayer extends MagicObjectImpl implements MagicSource, MagicTa
             nonCreatureSpellsCast,
             spellsCastLastTurn,
             creaturesAttackedThisTurn,
-            hand.getStateId(),
-            library.getStateId(),
-            graveyard.getStateId(),
-            exile.getStateId(),
+            hand.getContentId(),
+            library.getContentId(),
+            graveyard.getContentId(),
+            exile.getContentId(),
             permanents.getStateId(),
             builderCost.getMinimumAmount(),
             activationPriority.getPriority(),
@@ -197,8 +219,8 @@ public class MagicPlayer extends MagicObjectImpl implements MagicSource, MagicTa
         playerId=playerId*ID_FACTOR+energy;
         playerId=playerId*ID_FACTOR+builderCost.getMinimumAmount();
         playerId=playerId*ID_FACTOR+permanents.getStateId();
-        playerId=playerId*ID_FACTOR+hand.getStateId();
-        playerId=playerId*ID_FACTOR+graveyard.getStateId();
+        playerId=playerId*ID_FACTOR+hand.getContentId();
+        playerId=playerId*ID_FACTOR+graveyard.getContentId();
         return playerId;
     }
 

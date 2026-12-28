@@ -158,8 +158,18 @@ public class MagicCard
         return id;
     }
 
+    /**
+     * Is for what points to this, such as a spell that targets it. In a zone it is told by its place, so that equal ones are not
+     * mixed up. The player has what is at each place, see getContentId.
+     */
     @Override
     public long getStateId() {
+        final long place = owner.getPlace(this);
+        return place > 0 ? place : getContentId();
+    }
+
+    /** What it is, the same for equal cards. */
+    public long getContentId() {
         // has the owner, as the other player can control this card and it then still goes to the zones of its owner
         final int flags = (aiKnown ? 1 : 0) + (gameKnown ? 2 : 0) + (token ? 4 : 0) + (owner.getIndex() == 1 ? 8 : 0);
         return (getCardDefinition().getIndex() * 16L + flags) ^ counters.hashCode();

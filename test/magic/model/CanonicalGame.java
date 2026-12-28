@@ -169,7 +169,6 @@ final class CanonicalGame {
     private final List<Object> path = new ArrayList<>();
 
     private final List<Item> objects = new ArrayList<>();
-    private final long valueHash;
     private final int hash;
 
     /** Updates the game first, as many values are only up to date then. */
@@ -187,17 +186,6 @@ final class CanonicalGame {
                 all.add(byId.get(id));
             }
         }
-        for (final MagicPlayer player : game.getPlayers()) {
-            int place = 0;
-            for (final MagicPermanent permanent : player.getPermanents()) {
-                getNode(permanent).color = ++place * 2L + player.getIndex();
-            }
-        }
-        // from what each object has, and then also from what the ones that it points to have
-        updateColors();
-        updateColors();
-        valueHash = all.stream().mapToLong(node -> mix(4, node.color)).sum();
-
         order();
         number(root);
         hash = objects.hashCode();
@@ -216,14 +204,6 @@ final class CanonicalGame {
     @Override
     public int hashCode() {
         return hash;
-    }
-
-    /**
-     * Is also the same if two games only differ in which one of some equal cards others point to, but not if it is one of some
-     * permanents in play.
-     */
-    long getValueHash() {
-        return valueHash;
     }
 
     /** Has an effect that remembers a card or permanent by its internal id. */

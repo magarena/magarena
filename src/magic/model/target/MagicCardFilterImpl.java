@@ -84,9 +84,9 @@ public abstract class MagicCardFilterImpl implements MagicTargetFilter<MagicCard
             if (library) {
                 card.setGameKnown(true);
             }
-            if (card.isKnown() && accept(source,player,card) && (library == false || added.contains(card.getStateId()) == false)) {
+            if (card.isKnown() && accept(source,player,card) && (library == false || added.contains(card.getContentId()) == false)) {
                 targets.add(card);
-                added.add(card.getStateId());
+                added.add(card.getContentId());
             }
             if (library) {
                 card.setGameKnown(old);
