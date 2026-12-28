@@ -121,8 +121,6 @@ public abstract class MagicActivation<T extends MagicSource> implements MagicEve
         return Long.signum(id-other.id);
     }
 
-    abstract boolean usesStack();
-
     abstract Iterable<? extends MagicEvent> getCostEvent(final T source);
 
     public abstract MagicEvent getEvent(final MagicSource source);

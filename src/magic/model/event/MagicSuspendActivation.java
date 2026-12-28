@@ -31,11 +31,6 @@ public class MagicSuspendActivation extends MagicCardAbilityActivation {
     }
 
     @Override
-    boolean usesStack() {
-        return false;
-    }
-
-    @Override
     public Iterable<? extends MagicEvent> getOwnCost(final MagicCard source) {
         return Collections.singletonList(
             new MagicPayManaCostEvent(source, cost)

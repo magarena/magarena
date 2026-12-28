@@ -35,11 +35,6 @@ public abstract class MagicPermanentActivation extends MagicActivation<MagicPerm
     }
 
     @Override
-    public boolean usesStack() {
-        return true;
-    }
-
-    @Override
     public MagicEvent getEvent(final MagicSource source) {
         return new MagicEvent(
             source,

@@ -19,11 +19,10 @@ public class MagicPriorityEvent extends MagicEvent {
             if (playChoiceResult==MagicPlayChoiceResult.PASS) {
                 game.getPriorityPlayer().getActivationPriority().incActivationId();
             }
-            if (game.getPriorityPassed()) {
-                game.setPriorityPassed(false);
+            // both players have passed in succession
+            if (game.getPriorityPassedCount() == 2) {
                 game.resolve();
             } else {
-                game.setPriorityPassed(true);
                 switch (game.getStep()) {
                     case ActivePlayer:
                         game.setStep(MagicStep.OtherPlayer);
@@ -36,13 +35,10 @@ public class MagicPriorityEvent extends MagicEvent {
                 }
             }
         } else {
+            // even if it does not use the stack, the other player gets priority again
             game.setPriorityPassedCount(0);
 
-            // Clear priority passed only when stack is used.
             final MagicSourceActivation<? extends MagicSource> sourceActivation = playChoiceResult.sourceActivation;
-            if (sourceActivation.usesStack()) {
-                game.setPriorityPassed(false);
-            }
 
             // set activation/priority of controller
             sourceActivation.changeActivationPriority();

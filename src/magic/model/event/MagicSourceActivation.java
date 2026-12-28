@@ -34,10 +34,6 @@ public class MagicSourceActivation<T extends MagicSource & MagicMappable<T> & Co
         return activation.getEvent(source);
     }
 
-    public boolean usesStack() {
-        return activation.usesStack();
-    }
-
     public boolean isIndependent() {
         return activation.getActivationHints().isIndependent();
     }

@@ -17,7 +17,6 @@ public class MarkerAction extends MagicAction {
     private int oldScore;
     private int oldLandsPlayed;
     private boolean oldCreatureDiedThisTurn;
-    private boolean oldPriorityPassed;
     private int oldPriorityPassedCount;
     private boolean oldStateCheckRequired;
 
@@ -42,7 +41,6 @@ public class MarkerAction extends MagicAction {
         oldScore=game.getScore();
         oldLandsPlayed=game.getLandsPlayed();
         oldCreatureDiedThisTurn = game.getCreatureDiedThisTurn();
-        oldPriorityPassed=game.getPriorityPassed();
         oldPriorityPassedCount=game.getPriorityPassedCount();
         oldStateCheckRequired=game.getStateCheckRequired();
         oldPayedCost=game.getPayedCost();
@@ -70,7 +68,6 @@ public class MarkerAction extends MagicAction {
         game.setScore(oldScore);
         game.setLandsPlayed(oldLandsPlayed);
         game.setCreatureDiedThisTurn(oldCreatureDiedThisTurn);
-        game.setPriorityPassed(oldPriorityPassed);
         game.setPriorityPassedCount(oldPriorityPassedCount);
         game.setStateCheckRequired(oldStateCheckRequired);
         game.setPayedCost(oldPayedCost);

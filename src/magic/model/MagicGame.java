@@ -88,7 +88,6 @@ public class MagicGame {
     // number of passes since something else has happened
     private int priorityPassedCount;
     private boolean creatureDiedThisTurn;
-    private boolean priorityPassed;
     private MagicPhaseType skipTurnTill = MagicPhaseType.Mulligan;
     private boolean stateCheckRequired;
     private boolean artificial;
@@ -177,7 +176,6 @@ public class MagicGame {
         landsPlayed = game.landsPlayed;
         maxLands = game.maxLands;
         creatureDiedThisTurn = game.creatureDiedThisTurn;
-        priorityPassed = game.priorityPassed;
         priorityPassedCount = game.priorityPassedCount;
         stateCheckRequired = game.stateCheckRequired;
 
@@ -294,7 +292,6 @@ public class MagicGame {
             maxLands,
             priorityPassedCount,
             creatureDiedThisTurn ? 1L : -1L,
-            priorityPassed       ? 1L : -1L,
             stateCheckRequired   ? 1L : -1L,
             payedCost.getStateId(),
             stack.getStateId(),
@@ -320,7 +317,6 @@ public class MagicGame {
                "tp=" + turnPlayer.getIndex() + " " +
                "lp=" + landsPlayed + " " +
                "ppc=" + priorityPassedCount + " " +
-               "pp=" + priorityPassed + " " +
                "sc=" + stateCheckRequired + " " +
                "x=" + getPayedCost().getX() + " " +
                "e=" + events.size() + " " +
@@ -1070,14 +1066,6 @@ public class MagicGame {
 
     public boolean hasItem(final MagicSource source, final String desc) {
         return stack.hasItem(source, desc) || pendingStack.hasItem(source, desc);
-    }
-
-    public void setPriorityPassed(final boolean passed) {
-        priorityPassed=passed;
-    }
-
-    public boolean getPriorityPassed() {
-        return priorityPassed;
     }
 
     public void incrementPriorityPassedCount() {

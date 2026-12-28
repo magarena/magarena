@@ -68,11 +68,6 @@ public class MagicMorphActivation extends MagicPermanentActivation {
     }
 
     @Override
-    public boolean usesStack() {
-        return false;
-    }
-
-    @Override
     public MagicEvent getPermanentEvent(final MagicPermanent source,final MagicPayedCost payedCost) {
         return MagicEvent.NONE;
     }

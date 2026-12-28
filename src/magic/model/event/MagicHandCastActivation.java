@@ -50,11 +50,6 @@ public class MagicHandCastActivation extends MagicActivation<MagicCard> implemen
         usesStack = true;
     }
 
-    @Override
-    boolean usesStack() {
-        return usesStack;
-    }
-
     /** Always has what the card needs no matter how it is cast, so that a subclass can only change its own cost. */
     @Override
     public final Iterable<? extends MagicEvent> getCostEvent(final MagicCard source) {
