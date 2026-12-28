@@ -15,6 +15,8 @@ import magic.data.GeneralConfig;
 import magic.data.LRUCache;
 import magic.model.MagicGame;
 import magic.model.MagicPlayer;
+import magic.model.MagicRandom;
+import magic.model.action.DrawAction;
 import magic.model.phase.MagicMainPhase;
 import magic.test.TestGameBuilder;
 
@@ -67,6 +69,21 @@ public class MCTSAITest {
         assertTrue(child.getUCT() < other.getUCT());
         child.removeVirtualLoss();
         assertEquals(value, child.getV(), 1e-9);
+    }
+
+    @Test
+    public void cardsDrawnInTheTreeAreKnownInThePlayout() {
+        final MagicGame copy = new MagicGame(game, game.getPlayer(0));
+        copy.hideHiddenCards();
+        for (final MagicPlayer player : copy.getPlayers()) {
+            copy.doAction(new DrawAction(player));
+        }
+        copy.showRandomizedHiddenCards(new MagicRandom(1));
+        for (final MagicPlayer player : copy.getPlayers()) {
+            assertEquals(2, player.getPrivateHand().stream().filter(card -> card.getName().equals("Glory Seeker")).count());
+            assertEquals(1, player.getPrivateHand().stream().filter(card -> card.getName().equals("Plains")).count());
+            assertEquals(9, player.getLibrary().stream().filter(card -> card.getName().equals("Plains")).count());
+        }
     }
 
     @Test
