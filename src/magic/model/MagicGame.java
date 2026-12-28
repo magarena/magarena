@@ -590,7 +590,14 @@ public class MagicGame {
     }
 
     public void update() {
-        doDelayedActions();
+        do {
+            doDelayedActions();
+            updateAll();
+            // again if it has moved a permanent to its new controller, that changes the order of the triggers
+        } while (!delayedActions.isEmpty());
+    }
+
+    private void updateAll() {
         MagicPermanent.update(this);
 
         triggers = new MagicPermanentTriggerMap(additionalTriggers);
@@ -617,7 +624,6 @@ public class MagicGame {
 
         MagicPlayer.update(this);
         MagicGame.update(this);
-        doDelayedActions();
     }
 
     public MagicManaCost modCost(final MagicCard card, final MagicManaCost cost) {
@@ -1127,7 +1133,10 @@ public class MagicGame {
                 permanent.generateStateBasedActions();
             }}
 
-            update();
+            // the actions are done by the update, without any nothing has changed
+            if (!delayedActions.isEmpty()) {
+                update();
+            }
             // some action may set stateCheckRequired to true, if so loop again
         }
 

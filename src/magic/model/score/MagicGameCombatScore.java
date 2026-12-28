@@ -29,11 +29,13 @@ public class MagicGameCombatScore implements MagicCombatScore {
         game.doAction(new CombatDamageAction(attackingPlayer,defendingPlayer,true));
         game.doAction(new CombatDamageAction(attackingPlayer,defendingPlayer,false));
         // resolve triggers
+        game.update();
         game.checkStatePutTriggers();
         int resolved = 0;
         while (game.getStack().size() > 0 && resolved < 100 && !game.isFinished()) {
             resolved++;
             game.doAction(new StackResolveAction());
+            game.update();
             game.checkStatePutTriggers();
         }
         // Give extra points for extra blocked creatures.
