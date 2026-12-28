@@ -86,7 +86,6 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
 
     // remember order among blockers (blockedName + id + block order)
     private String blockedName;
-    private long stateId;
 
     public MagicPermanent(final long aId, final MagicCard aCard, final MagicPlayer aController) {
         this(aId, aCard, aCard.getCardDefinition(), aController);
@@ -140,7 +139,6 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
         preventDamage = sourcePermanent.preventDamage;
         fixedScore = sourcePermanent.fixedScore;
         score = sourcePermanent.score;
-        stateId = sourcePermanent.stateId;
 
         cachedController = copyMap.copy(sourcePermanent.cachedController);
         cachedTypeFlags = sourcePermanent.cachedTypeFlags;
@@ -185,14 +183,12 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
         return !isValid();
     }
 
+    /** Is not kept, as it would be old after a change, such as of the counters just before this leaves play. */
     @Override
     public long getStateId() {
-        if (stateId == 0) {
-            final long ownId = getOwnStateId();
-            // not its state id, as each is paired with the other
-            stateId = pairedCreature.isValid() ? MurmurHash3.hash(new long[]{ownId, pairedCreature.getOwnStateId()}) : ownId;
-        }
-        return stateId;
+        final long ownId = getOwnStateId();
+        // not its state id, as each is paired with the other
+        return pairedCreature.isValid() ? MurmurHash3.hash(new long[]{ownId, pairedCreature.getOwnStateId()}) : ownId;
     }
 
     /** without the creature that it is paired with */
@@ -731,7 +727,6 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
     }
 
     private void updateScore() {
-        stateId = 0;
         fixedScore = ArtificialScoringSystem.getFixedPermanentScore(this);
         score = fixedScore + ArtificialScoringSystem.getVariablePermanentScore(this);
     }

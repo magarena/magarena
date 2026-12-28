@@ -72,7 +72,7 @@ final class CanonicalGame {
         // the ids that are checked, and the internal ones
         not(MagicGame.class, "keys", "stateId", "time");
         not(MagicPlayer.class, "keys");
-        not(MagicPermanent.class, "id", "stateId");
+        not(MagicPermanent.class, "id");
         not(MagicCard.class, "id");
         not(MagicItemOnStack.class, "id");
         not(MagicPermanentStatic.class, "id");
@@ -178,7 +178,6 @@ final class CanonicalGame {
     private boolean isStateId;
 
     private final List<Item> objects = new ArrayList<>();
-    private final List<MagicPermanent> permanents = new ArrayList<>();
     private final long valueHash;
     private final int hash;
 
@@ -197,7 +196,6 @@ final class CanonicalGame {
                 all.add(byId.get(id));
             }
         }
-        nodes.keySet().stream().filter(MagicPermanent.class::isInstance).map(MagicPermanent.class::cast).forEach(permanents::add);
         // from what each object has, and then also from what the ones that it points to have
         isStateId = true;
         updateColors();
@@ -230,11 +228,6 @@ final class CanonicalGame {
      */
     long getValueHash() {
         return valueHash;
-    }
-
-    /** Also those that are no longer in play, which something still points to. */
-    List<MagicPermanent> getPermanents() {
-        return permanents;
     }
 
     /** Has an effect that remembers a card or permanent by its internal id. */

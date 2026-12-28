@@ -61,7 +61,7 @@ public class StateIdFieldsTest {
         not(MagicPlayer.class, "same for the whole game", "playerConfig", "index", "startingLife", "currGame");
         not(MagicPlayer.class, "is the id", "keys");
 
-        not(MagicPermanent.class, "is the id", "id", "stateId");
+        not(MagicPermanent.class, "is the id", "id");
         not(MagicPermanent.class, "is in the player that has it", "firstController");
         not(MagicPermanent.class, "is in the other one, that has this", "equippedCreature", "enchantedPermanent", "blockedCreature");
         not(MagicPermanent.class, "is how the AI searches", "score", "fixedScore");
@@ -103,10 +103,7 @@ public class StateIdFieldsTest {
 
     @Test
     public void permanent() {
-        check(bears, MagicPermanent.class, () -> {
-            set(bears, "stateId", 0L);
-            return bears.getStateId();
-        });
+        check(bears, MagicPermanent.class, () -> bears.getStateId());
     }
 
     @Test

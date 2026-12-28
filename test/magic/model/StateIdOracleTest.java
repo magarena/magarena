@@ -23,6 +23,7 @@ import org.junit.Test;
 import magic.data.CardDefinitions;
 import magic.data.GeneralConfig;
 import magic.model.action.AttachAction;
+import magic.model.action.ChangeCountersAction;
 import magic.model.action.PlayCardFromStackAction;
 import magic.model.action.RemoveFromPlayAction;
 import magic.model.event.MagicEvent;
@@ -202,16 +203,33 @@ public class StateIdOracleTest {
         });
     }
 
-    /** It keeps the id from before, but a trigger can still use its counters. */
+    /** Its id was already used before the counters changed. */
     @Test
     public void countersOfWhatIsGone() {
-        checkKnownProblem(false, isFirst -> {
+        checkDifferent(isFirst -> {
             final MagicPermanent gone = put("Hill Giant");
             gone.getStateId();
-            gone.changeCounters(MagicCounterType.PlusOne, isFirst ? 4 : 5);
+            game.doAction(new ChangeCountersAction(player, gone, MagicCounterType.PlusOne, isFirst ? 4 : 5));
             game.doAction(new RemoveFromPlayAction(gone, MagicLocationType.Exile));
             cast("Lightning Bolt", gone);
         });
+    }
+
+    /** What dies together has the power from before, the id has to be made of that power and not of a new one. */
+    @Test
+    public void powerOfWhatDiesTogether() {
+        newGame();
+        final MagicPermanent goyf = put("Tarmogoyf");
+        final MagicPermanent giant = put("Hill Giant");
+        assertEquals(0, goyf.getPower());
+        final long before = goyf.getStateId();
+        game.doAction(RemoveFromPlayAction.NoUpdate(giant, MagicLocationType.Graveyard));
+        assertEquals(0, goyf.getPower());
+        assertEquals(before, goyf.getStateId());
+        game.doAction(RemoveFromPlayAction.NoUpdate(goyf, MagicLocationType.Graveyard));
+        game.update();
+        assertEquals(0, goyf.getPower());
+        assertEquals(before, goyf.getStateId());
     }
 
     /** The id of the creature has what is attached to it, but that of the equipment does not have the creature. */
@@ -326,8 +344,6 @@ public class StateIdOracleTest {
                 problems.add("is not the same with other ids: " + difference);
             }
         }
-        // the known one is countersOfWhatIsGone
-        canonical.getPermanents().forEach(permanent -> set(MagicPermanent.class, permanent, "stateId", 0));
         final CanonicalGame sameId = gameOfId.putIfAbsent(found.getStateId(), canonical);
         // the known ones are twoTargetsOfTwoEqual, ownerOfCreature and targetIsAttached
         if (sameId != null && !sameId.equals(canonical) && sameId.getValueHash() != canonical.getValueHash()) {
