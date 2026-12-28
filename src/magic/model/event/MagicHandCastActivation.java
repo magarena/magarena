@@ -29,25 +29,20 @@ public class MagicHandCastActivation extends MagicActivation<MagicCard> implemen
         MagicCondition.CARD_CONDITION,
     };
 
-    final boolean usesStack;
-
     public MagicHandCastActivation(final MagicCardDefinition cdef) {
         super(
             CARD_CONDITION,
             cdef.getActivationHints(),
             "Cast"
         );
-        usesStack = cdef.usesStack();
     }
 
     protected MagicHandCastActivation(final MagicActivationHints hints, final String txt) {
         super(MagicActivation.NO_COND, hints, txt);
-        usesStack = true;
     }
 
     protected MagicHandCastActivation(final MagicCondition[] conditions, final MagicActivationHints hints, final String txt) {
         super(conditions, hints, txt);
-        usesStack = true;
     }
 
     /** Always has what the card needs no matter how it is cast, so that a subclass can only change its own cost. */
@@ -93,7 +88,7 @@ public class MagicHandCastActivation extends MagicActivation<MagicCard> implemen
 
             game.doAction(new RemoveCardAction(card, fromLocation));
 
-            if (usesStack) {
+            if (card.getCardDefinition().usesStack()) {
                 final MagicCardOnStack cardOnStack=new MagicCardOnStack(
                     card,
                     MagicHandCastActivation.this,
