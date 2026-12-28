@@ -1,0 +1,145 @@
+package magic.model;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertTrue;
+
+import java.util.List;
+import java.util.function.BiFunction;
+
+import org.junit.BeforeClass;
+import org.junit.Test;
+
+import magic.data.CardDefinitions;
+import magic.data.GeneralConfig;
+import magic.model.action.AttachAction;
+import magic.model.action.PlayCardFromStackAction;
+import magic.model.choice.MagicTargetChoice;
+import magic.model.event.MagicActivation;
+import magic.model.event.MagicEvent;
+import magic.model.event.MagicPermanentActivation;
+import magic.model.event.MagicSoulbondEvent;
+import magic.model.stack.MagicCardOnStack;
+import magic.model.target.MagicTarget;
+import magic.model.target.MagicTargetHint;
+import magic.model.trigger.ChampionTrigger;
+import magic.test.TestGameBuilder;
+
+/**
+ * The id of a permanent is not always the same in the same state, so an event that is about another permanent can not
+ * keep the id of the one that it is not about.
+ */
+public class EventWithoutIdsTest {
+
+    @BeforeClass
+    public static void setUp() {
+        System.setProperty("magarena.dir", "release");
+        GeneralConfig.getInstance().load();
+    }
+
+    // different for each permanent, also in the same board
+    private static long id = 1000;
+
+    /** Does not check the state, which removes an aura that is not attached yet. */
+    private static MagicPermanent put(final MagicPlayer player, final String name) {
+        final MagicGame game = player.getGame();
+        final MagicCard card = new MagicCard(CardDefinitions.getCard(name), player, id++);
+        final MagicPermanent permanent = new MagicPermanent(id++, card, player);
+        game.doAction(new PlayCardFromStackAction(new MagicCardOnStack(card, player, MagicPayedCost.NOT_SPELL)) {
+            @Override
+            protected MagicPermanent createPermanent(final MagicGame aGame) {
+                return permanent;
+            }
+        });
+        game.getEvents().clear();
+        game.update();
+        return permanent;
+    }
+
+    /**
+     * Makes the same board twice, where the permanents have other ids the second time.
+     *
+     * @param event of the source and a creature that is not a legal choice for it
+     */
+    private static void check(final String name, final boolean attached, final BiFunction<MagicPermanent, MagicPermanent, MagicEvent> event) {
+        final long[] games = new long[2];
+        final long[] events = new long[2];
+        final long[] ids = new long[2];
+        for (int i = 0; i < 2; i++) {
+            final MagicGame game = TestGameBuilder.createDuel().nextGame();
+            final MagicPlayer player = game.getPlayer(0);
+            final MagicPermanent creature = put(player, "Grizzly Bears");
+            final MagicPermanent other = put(player, "Gray Ogre");
+            final MagicPermanent source = put(player, name);
+            if (attached) {
+                game.doAction(new AttachAction(source, creature));
+            }
+            game.update();
+            assertEquals(name, attached, source.getEquippedCreature() == creature || source.getEnchantedPermanent() == creature);
+            final MagicPermanent excluded = attached ? creature : source;
+            final MagicEvent made = event.apply(source, excluded);
+            games[i] = game.getStateId();
+            events[i] = made.getStateId();
+            ids[i] = excluded.getId();
+
+            final MagicTargetChoice choice = made.getTargetChoice();
+            final List<MagicTarget> targets = game.getLegalTargets(player, source, choice, MagicTargetHint.None);
+            assertTrue(name, targets.contains(other));
+            assertFalse(name, targets.contains(excluded));
+            assertTrue(name, game.isLegalTarget(player, source, choice, other));
+            assertFalse(name, game.isLegalTarget(player, source, choice, excluded));
+        }
+        assertNotEquals(ids[0], ids[1]);
+        assertEquals(name, games[0], games[1]);
+        assertEquals(name, events[0], events[1]);
+    }
+
+    private static MagicPermanentActivation activation(final MagicPermanent source) {
+        for (final MagicActivation<MagicPermanent> activation : source.getActivations()) {
+            if (activation instanceof MagicPermanentActivation found) {
+                return found;
+            }
+        }
+        throw new IllegalStateException("no activation of " + source);
+    }
+
+    private static MagicEvent effect(final MagicPermanent source, final MagicPermanent excluded) {
+        return activation(source).getPermanentEvent(source, MagicPayedCost.NO_COST);
+    }
+
+    private static MagicEvent cost(final MagicPermanent source, final MagicPermanent excluded) {
+        for (final MagicEvent event : activation(source).getCostEvent(source)) {
+            if (event.getTargetChoice() != MagicTargetChoice.NONE) {
+                return event;
+            }
+        }
+        throw new IllegalStateException("no cost with a target");
+    }
+
+    @Test
+    public void equip() {
+        check("Golem-Skin Gauntlets", true, EventWithoutIdsTest::effect);
+    }
+
+    @Test
+    public void attach() {
+        check("Kjeldoran Pride", true, EventWithoutIdsTest::effect);
+    }
+
+    @Test
+    public void sacrificeAnother() {
+        check("Blood Bairn", false, EventWithoutIdsTest::cost);
+    }
+
+    @Test
+    public void soulbond() {
+        check("Wolfir Silverheart", false, (source, excluded) -> new MagicSoulbondEvent(source, true));
+    }
+
+    @Test
+    public void champion() {
+        check("Hill Giant", false, (source, excluded) ->
+            new ChampionTrigger("creature").executeTrigger(source.getGame(), source, MagicPayedCost.NO_COST));
+    }
+}

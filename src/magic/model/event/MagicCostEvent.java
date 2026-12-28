@@ -334,15 +334,10 @@ public enum MagicCostEvent {
         final MagicChainEventFactory factory
     ) {
         final int amt = ARG.amount(arg);
-        if (arg.group("another") != null) {
-            return source -> new MagicRepeatedCostEvent(
-                source,
-                new MagicTargetChoice(new MagicOtherPermanentTargetFilter(filter, (MagicPermanent)source), description),
-                amt,
-                factory
-            );
-        }
-        final MagicTargetChoice choice = new MagicTargetChoice(filter, description);
+        final MagicTargetChoice choice = new MagicTargetChoice(
+            arg.group("another") != null ? new MagicOtherPermanentTargetFilter(filter) : filter,
+            description
+        );
         return source -> new MagicRepeatedCostEvent(source, choice, amt, factory);
     }
 

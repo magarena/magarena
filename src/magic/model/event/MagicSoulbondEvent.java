@@ -20,10 +20,7 @@ public class MagicSoulbondEvent extends MagicEvent {
             new MagicMayChoice(
                 hasSoulbond ?
                     new MagicTargetChoice(
-                        new MagicOtherPermanentTargetFilter(
-                            MagicTargetFilterFactory.UNPAIRED_CREATURE_YOU_CONTROL,
-                            permanent
-                        ),
+                        new MagicOtherPermanentTargetFilter(MagicTargetFilterFactory.UNPAIRED_CREATURE_YOU_CONTROL),
                         MagicTargetHint.None,
                         "a creature other than " + permanent
                     ):

@@ -15,7 +15,7 @@
             return new MagicEvent(
                 source,
                 new MagicTargetChoice(
-                    new MagicOtherPermanentTargetFilter(CREATURE, source.getEnchantedPermanent()),
+                    new MagicNotAttachedTargetFilter(CREATURE),
                     MagicTargetHint.Positive,
                     "another target creature"
                 ),

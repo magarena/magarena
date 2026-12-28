@@ -52,7 +52,7 @@ public class ChampionTrigger extends EntersBattlefieldTrigger {
             };
 
         final MagicTargetChoice targetChoice = new MagicTargetChoice(
-            new MagicOtherPermanentTargetFilter(targetFilter, permanent),
+            new MagicOtherPermanentTargetFilter(targetFilter),
             MagicTargetHint.None,
             "another " + targets + " to exile"
         );
