@@ -69,7 +69,6 @@ public class StateIdFieldsTest {
         not(MagicPermanent.class, "only for the order on screen", "blockedName");
 
         not(MagicCard.class, "is the id", "id");
-        not(MagicCard.class, "is in the player that has it", "owner");
     }
 
     private MagicGame game;

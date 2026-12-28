@@ -175,7 +175,7 @@ public class StateIdOracleTest {
     /** It returns to the hand of its owner. */
     @Test
     public void ownerOfCreature() {
-        checkKnownProblem(false, isFirst -> put("Grizzly Bears", isFirst ? player : opponent, player));
+        checkDifferent(isFirst -> put("Grizzly Bears", isFirst ? player : opponent, player));
     }
 
     /** Sorting by state id is not enough to fix this, as the AI remembers an option by its position. */
@@ -345,7 +345,7 @@ public class StateIdOracleTest {
             }
         }
         final CanonicalGame sameId = gameOfId.putIfAbsent(found.getStateId(), canonical);
-        // the known ones are twoTargetsOfTwoEqual, ownerOfCreature and targetIsAttached
+        // the known ones are twoTargetsOfTwoEqual and targetIsAttached
         if (sameId != null && !sameId.equals(canonical) && sameId.getValueHash() != canonical.getValueHash()) {
             problems.add("different but has the same id: " + sameId.getDifference(canonical));
         }

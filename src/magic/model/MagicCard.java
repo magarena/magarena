@@ -160,7 +160,9 @@ public class MagicCard
 
     @Override
     public long getStateId() {
-        return (getCardDefinition().getIndex() * 10L + (aiKnown ? 1 : 0) + (gameKnown ? 2 : 0) + (token ? 4 : 0)) ^ counters.hashCode();
+        // has the owner, as the other player can control this card and it then still goes to the zones of its owner
+        final int flags = (aiKnown ? 1 : 0) + (gameKnown ? 2 : 0) + (token ? 4 : 0) + (owner.getIndex() == 1 ? 8 : 0);
+        return (getCardDefinition().getIndex() * 16L + flags) ^ counters.hashCode();
     }
 
     @Override
