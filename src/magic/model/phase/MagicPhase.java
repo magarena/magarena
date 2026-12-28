@@ -19,25 +19,33 @@ public abstract class MagicPhase {
         return type;
     }
 
+    /** Has to update the game if it changes something that update uses. */
     void executeEndOfPhase(final MagicGame game) {}
 
     public void executePhase(final MagicGame game) {
+        // a pass changes nothing, the update before the player got priority is still good
+        final boolean needsUpdate = game.getPriorityPassedCount() == 0;
         switch (game.getStep()) {
             case Begin:
                 executeBeginStep(game);
                 game.update();
                 break;
             case ActivePlayer:
-                game.update();
+                if (needsUpdate) {
+                    game.update();
+                }
                 game.checkStatePutTriggers();
                 game.addEvent(new MagicPriorityEvent(game.getTurnPlayer()));
                 break;
             case OtherPlayer:
-                game.update();
+                if (needsUpdate) {
+                    game.update();
+                }
                 game.checkStatePutTriggers();
                 game.addEvent(new MagicPriorityEvent(game.getTurnPlayer().getOpponent()));
                 break;
             case Resolve:
+                game.setPriorityPassedCount(0);
                 // Stack can be empty at this point, for instance by a counter unless event.
                 if (!game.getStack().isEmpty()) {
                     game.doAction(new StackResolveAction());
@@ -46,8 +54,10 @@ public abstract class MagicPhase {
                 game.setStep(MagicStep.ActivePlayer);
                 break;
             case NextPhase:
+                if (needsUpdate) {
+                    game.update();
+                }
                 executeEndOfPhase(game);
-                game.update();
                 game.nextPhase();
                 break;
         }

@@ -36,6 +36,8 @@ public class MagicPriorityEvent extends MagicEvent {
                 }
             }
         } else {
+            game.setPriorityPassedCount(0);
+
             // Clear priority passed only when stack is used.
             final MagicSourceActivation<? extends MagicSource> sourceActivation = playChoiceResult.sourceActivation;
             if (sourceActivation.usesStack()) {

@@ -85,6 +85,7 @@ public class MagicGame {
     private int mainPhaseCount=100000000;
     private int landsPlayed;
     private int maxLands;
+    // number of passes since something else has happened
     private int priorityPassedCount;
     private boolean creatureDiedThisTurn;
     private boolean priorityPassed;
