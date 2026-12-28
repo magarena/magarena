@@ -781,12 +781,12 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
     // this option is used because it is most common option seen in the literature
     // other options may be better but we need to verify that experimentally before switching
     double getDecision() {
-        //boost decision score of win nodes by BOOST
+        //boost decision score of win nodes by BOOST, lose nodes are only chosen if there is nothing else
         final int BOOST = 1000000;
         if (isAIWin()) {
             return BOOST + getNumSim();
         } else if (isAILose()) {
-            return getNumSim();
+            return getNumSim() - BOOST;
         } else {
             return getNumSim();
         }

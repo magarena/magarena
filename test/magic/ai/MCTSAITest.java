@@ -79,6 +79,26 @@ public class MCTSAITest {
         checkVirtualLoss(game.getNextEvent().getPlayer().getOpponent(), false);
     }
 
+    @Test
+    public void lostMoveIsOnlyChosenIfAllAreLost() {
+        final MagicGame copy = new MagicGame(game, game.getNextEvent().getPlayer());
+        final MCTSGameTree root = MCTSGameTree.getNode(new LRUCache<>(1), copy, CHOICES);
+        root.setDetails(new MCTSNodeDetails(copy, CHOICES));
+        final MCTSGameTree often = root.addChild();
+        final MCTSGameTree once = root.addChild();
+        for (int i = 0; i < 10; i++) {
+            addResult(root, often, 0.75);
+        }
+        addResult(root, once, 0.25);
+        assertTrue(often.getDecision() > once.getDecision());
+        often.setAILose(1);
+        assertTrue(often.getDecision() < once.getDecision());
+        once.setAILose(1);
+        assertTrue(often.getDecision() > once.getDecision());
+        once.setAIWin(1);
+        assertTrue(often.getDecision() < once.getDecision());
+    }
+
     private static Object get(final Class<?> type, final Object object, final String name) throws Exception {
         final Field field = type.getDeclaredField(name);
         field.setAccessible(true);
