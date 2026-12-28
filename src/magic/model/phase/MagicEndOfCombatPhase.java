@@ -29,17 +29,13 @@ public class MagicEndOfCombatPhase extends MagicPhase {
     @Override
     public void executeEndOfPhase(final MagicGame game) {
         // Remove permanents from combat
-        boolean isRemoved = false;
         for (final MagicPlayer player : game.getPlayers()) {
             for (final MagicPermanent permanent : player.getPermanents()) {
                 if (permanent.isAttacking()||permanent.isBlocking()) {
                     game.doAction(new RemoveFromCombatAction(permanent));
-                    isRemoved = true;
+                    game.setPriorityPassedCount(0);
                 }
             }
-        }
-        if (isRemoved) {
-            game.update();
         }
     }
 }

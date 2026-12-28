@@ -83,6 +83,6 @@ public class MagicCleanupPhase extends MagicPhase {
     @Override
     public void executeEndOfPhase(final MagicGame game) {
         nextTurn(game);
-        game.update();
+        game.setPriorityPassedCount(0);
     }
 }

@@ -19,7 +19,7 @@ public abstract class MagicPhase {
         return type;
     }
 
-    /** Has to update the game if it changes something that update uses. */
+    /** Has to set the number of passes to 0 if it changes something that update uses. */
     void executeEndOfPhase(final MagicGame game) {}
 
     public void executePhase(final MagicGame game) {
@@ -28,7 +28,10 @@ public abstract class MagicPhase {
         switch (game.getStep()) {
             case Begin:
                 executeBeginStep(game);
-                game.update();
+                // else the next step updates the game before anything else happens
+                if (game.hasNextEvent()) {
+                    game.update();
+                }
                 break;
             case ActivePlayer:
                 if (needsUpdate) {
@@ -54,10 +57,10 @@ public abstract class MagicPhase {
                 game.setStep(MagicStep.ActivePlayer);
                 break;
             case NextPhase:
-                if (needsUpdate) {
+                executeEndOfPhase(game);
+                if (game.getPriorityPassedCount() == 0) {
                     game.update();
                 }
-                executeEndOfPhase(game);
                 game.nextPhase();
                 break;
         }
