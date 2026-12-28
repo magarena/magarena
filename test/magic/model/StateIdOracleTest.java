@@ -28,6 +28,7 @@ import magic.model.action.PlayCardFromStackAction;
 import magic.model.action.RemoveFromPlayAction;
 import magic.model.event.MagicEvent;
 import magic.model.stack.MagicCardOnStack;
+import magic.model.target.MagicTarget;
 import magic.model.trigger.AtUpkeepTrigger;
 import magic.model.trigger.MagicPermanentTrigger;
 import magic.test.TestGameBuilder;
@@ -111,7 +112,7 @@ public class StateIdOracleTest {
         return put(name, player, player);
     }
 
-    private void cast(final String name, final MagicPermanent target) {
+    private void cast(final String name, final MagicTarget target) {
         final MagicCard card = new MagicCard(CardDefinitions.getCard(name), player, nextId++);
         final MagicCardOnStack spell = new MagicCardOnStack(card, player, MagicPayedCost.NO_COST);
         spell.setChoiceResults(new Object[] {target});
@@ -151,10 +152,10 @@ public class StateIdOracleTest {
         });
     }
 
-    /** It does not matter which one of two equal creatures it is. */
+    /** The same happens for both, but the AI remembers an option by its place, so it has to know which one it is. */
     @Test
     public void oneTargetOfTwoEqual() {
-        checkSame(isFirst -> {
+        checkDifferent(isFirst -> {
             final MagicPermanent giant = put("Hill Giant");
             final MagicPermanent equal = put("Hill Giant");
             cast("Lightning Bolt", isFirst ? giant : equal);
@@ -164,11 +165,23 @@ public class StateIdOracleTest {
     /** It matters if both have the same target. */
     @Test
     public void twoTargetsOfTwoEqual() {
-        checkKnownProblem(false, isFirst -> {
+        checkDifferent(isFirst -> {
             final MagicPermanent giant = put("Hill Giant");
             final MagicPermanent equal = put("Hill Giant");
             cast("Lightning Bolt", giant);
             cast("Lightning Bolt", isFirst ? giant : equal);
+        });
+    }
+
+    /** As for permanents, but these are told by what they are and not by their place. */
+    @Test
+    public void twoTargetsOfTwoEqualCards() {
+        checkKnownProblem(false, isFirst -> {
+            TestGameBuilder.addToGraveyard(player, "Hill Giant", 2);
+            final MagicCard giant = player.getGraveyard().get(0);
+            final MagicCard equal = player.getGraveyard().get(1);
+            cast("Raise Dead", giant);
+            cast("Raise Dead", isFirst ? giant : equal);
         });
     }
 
@@ -191,10 +204,10 @@ public class StateIdOracleTest {
         });
     }
 
-    /** Sorting by state id is not enough to fix this, as the AI remembers an option by its position. */
+    /** As for oneTargetOfTwoEqual. */
     @Test
     public void whichOfTwoEqualIsTapped() {
-        checkKnownProblem(true, isFirst -> {
+        checkDifferent(isFirst -> {
             final MagicPermanent first = put("Forest");
             final MagicPermanent second = put("Forest");
             (isFirst ? first : second).setState(MagicPermanentState.Tapped);
@@ -234,14 +247,14 @@ public class StateIdOracleTest {
         final MagicPermanent goyf = put("Tarmogoyf");
         final MagicPermanent giant = put("Hill Giant");
         assertEquals(0, goyf.getPower());
-        final long before = goyf.getStateId();
+        final long before = goyf.getContentId();
         game.doAction(RemoveFromPlayAction.NoUpdate(giant, MagicLocationType.Graveyard));
         assertEquals(0, goyf.getPower());
-        assertEquals(before, goyf.getStateId());
+        assertEquals(before, goyf.getContentId());
         game.doAction(RemoveFromPlayAction.NoUpdate(goyf, MagicLocationType.Graveyard));
         game.update();
         assertEquals(0, goyf.getPower());
-        assertEquals(before, goyf.getStateId());
+        assertEquals(before, goyf.getContentId());
     }
 
     @Test
@@ -296,7 +309,7 @@ public class StateIdOracleTest {
 
     /**
      * Plays at random, and now and then tries the options in all orders for some steps. So the same game is found after other
-     * steps, which other tests do not have. Only the known kinds of problems are allowed, that have their own tests here.
+     * steps, which other tests do not have. Games have to have the same id if and only if they are the same, but for the known problem.
      */
     @Test
     public void gamesOfDecks() {
@@ -380,7 +393,7 @@ public class StateIdOracleTest {
             }
         }
         final CanonicalGame sameId = gameOfId.putIfAbsent(found.getStateId(), canonical);
-        // the known one is twoTargetsOfTwoEqual
+        // the known one is twoTargetsOfTwoEqualCards
         if (sameId != null && !sameId.equals(canonical) && sameId.getValueHash() != canonical.getValueHash()) {
             problems.add("different but has the same id: " + sameId.getDifference(canonical));
         }
@@ -389,8 +402,7 @@ public class StateIdOracleTest {
             return true;
         }
         repeated++;
-        // the known one is whichOfTwoEqualIsTapped
-        if (same.getStateId() != found.getStateId() && !isOtherOrder(same, found)) {
+        if (same.getStateId() != found.getStateId()) {
             problems.add("same but has another id: " + same.getIdString() + " and " + found.getIdString());
         }
         final int before = same.isFinished() ? 0 : same.getNextEvent().getArtificialChoiceResults(same).size();
@@ -400,22 +412,7 @@ public class StateIdOracleTest {
         return false;
     }
 
-    private static boolean isOtherOrder(final MagicGame one, final MagicGame other) {
-        boolean isOther = false;
-        for (int i = 0; i < 2; i++) {
-            final long[] ids = one.getPlayer(i).getPermanents().stream().mapToLong(it -> it.getStateId()).toArray();
-            final long[] otherIds = other.getPlayer(i).getPermanents().stream().mapToLong(it -> it.getStateId()).toArray();
-            isOther |= !Arrays.equals(ids, otherIds);
-            Arrays.sort(ids);
-            Arrays.sort(otherIds);
-            if (!Arrays.equals(ids, otherIds)) {
-                return false;
-            }
-        }
-        return isOther;
-    }
-
-    /** A copy in which the ids of permanents and those of cards are given to other ones, also to equal ones in another order. */
+    /** A copy in which the ids of permanents and those of cards are given to other ones, those of the same card stay in order. */
     private static MagicGame withOtherIds(final MagicGame original, final Random random) {
         final MagicGame copy = new MagicGame(original, original.getScorePlayer());
         final List<MagicPermanent> permanents = new ArrayList<>();
@@ -430,8 +427,15 @@ public class StateIdOracleTest {
         permanents.stream().map(MagicPermanent::getCard).filter(card -> card.getId() >= 0).forEach(cards::add);
         final List<Long> ids = permanents.stream().map(MagicPermanent::getId).collect(Collectors.toList());
         Collections.shuffle(ids, random);
-        for (int i = 0; i < ids.size(); i++) {
-            set(MagicPermanent.class, permanents.get(i), "id", ids.get(i));
+        for (final MagicPlayer each : copy.getPlayers()) {
+            each.getPermanents().stream().collect(Collectors.groupingBy(MagicPermanent::getRealCardDefinition)).values().forEach(equal -> {
+                final List<Long> some = ids.subList(0, equal.size());
+                final List<Long> sorted = some.stream().sorted().collect(Collectors.toList());
+                some.clear();
+                for (int i = 0; i < equal.size(); i++) {
+                    set(MagicPermanent.class, equal.get(i), "id", sorted.get(i));
+                }
+            });
         }
         final List<Long> cardIds = cards.stream().map(MagicCard::getId).collect(Collectors.toList());
         Collections.shuffle(cardIds, random);

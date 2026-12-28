@@ -187,6 +187,12 @@ final class CanonicalGame {
                 all.add(byId.get(id));
             }
         }
+        for (final MagicPlayer player : game.getPlayers()) {
+            int place = 0;
+            for (final MagicPermanent permanent : player.getPermanents()) {
+                getNode(permanent).color = ++place * 2L + player.getIndex();
+            }
+        }
         // from what each object has, and then also from what the ones that it points to have
         updateColors();
         updateColors();
@@ -213,7 +219,8 @@ final class CanonicalGame {
     }
 
     /**
-     * Is also the same if two games only differ in which one of some equal objects others point to.
+     * Is also the same if two games only differ in which one of some equal cards others point to, but not if it is one of some
+     * permanents in play.
      */
     long getValueHash() {
         return valueHash;
@@ -310,7 +317,12 @@ final class CanonicalGame {
             }
             try {
                 final Object value = field.get(object);
-                members.add(new Member(field.getName(), isNumberOfActivation(field) ? value : getValue(value)));
+                members.add(new Member(field.getName(),
+                    isNumberOfActivation(field) ? value :
+                    // in order, as the AI remembers an option by its place
+                    object instanceof MagicPlayer && value instanceof MagicPermanentSet permanents ? getValues(permanents) :
+                    getValue(value)
+                ));
             } catch (final IllegalAccessException ex) {
                 throw new AssertionError(ex);
             }

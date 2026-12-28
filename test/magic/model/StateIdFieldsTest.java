@@ -100,7 +100,7 @@ public class StateIdFieldsTest {
 
     @Test
     public void permanent() {
-        check(bears, MagicPermanent.class, () -> bears.getStateId());
+        check(bears, MagicPermanent.class, () -> bears.getContentId());
     }
 
     @Test

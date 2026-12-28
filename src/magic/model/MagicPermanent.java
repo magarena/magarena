@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
-import java.util.function.ToLongFunction;
 
 import magic.ai.ArtificialScoringSystem;
 import magic.data.CardDefinitions;
@@ -184,37 +183,53 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
         return !isValid();
     }
 
-    /** Is not kept, as it would be old after a change, such as of the counters just before this leaves play. */
+    /**
+     * Is for what points to this, such as a spell that targets it. What is in play is told by its place, so that equal ones are
+     * not mixed up. The game has what is at each place, see getContentId.
+     */
     @Override
     public long getStateId() {
-        // not the state ids of the others, as these are connected with this one
-        return getStateIdWith(MagicPermanent::getNearStateId);
+        final long place = getPlace();
+        return place > 0 ? place : getContentId();
     }
 
-    /** has of the permanents it is connected with only what they are, not what these are connected with */
-    private long getNearStateId() {
-        return getStateIdWith(MagicPermanent::getOwnStateId);
+    /** 0 if it is not in play. */
+    private long getPlace() {
+        for (final MagicPlayer player : getGame().getPlayers()) {
+            final int place = player.getPermanents().getPlace(this);
+            if (place > 0) {
+                return place * 2L + player.getIndex();
+            }
+        }
+        return 0;
     }
 
-    private long getStateIdWith(final ToLongFunction<MagicPermanent> getId) {
+    /** What it is, and the places of the permanents that it is connected with. */
+    long getContentId() {
         return MurmurHash3.hash(new long[]{
             getOwnStateId(),
-            getStateIdOf(equippedCreature, getId),
-            getStateIdOf(equipmentPermanents, getId),
-            getStateIdOf(enchantedPermanent, getId),
-            getStateIdOf(auraPermanents, getId),
-            getStateIdOf(blockedCreature, getId),
-            getStateIdOf(blockingCreatures, getId),
-            getStateIdOf(pairedCreature, getId)
+            getConnectedId(equippedCreature),
+            getConnectedId(equipmentPermanents),
+            getConnectedId(enchantedPermanent),
+            getConnectedId(auraPermanents),
+            getConnectedId(blockedCreature),
+            MurmurHash3.hash(blockingCreatures.stream().mapToLong(MagicPermanent::getConnectedId).toArray()),
+            getConnectedId(pairedCreature)
         });
     }
 
-    private static long getStateIdOf(final MagicPermanent permanent, final ToLongFunction<MagicPermanent> getId) {
-        return permanent == NONE ? 0 : getId.applyAsLong(permanent);
+    private static long getConnectedId(final MagicPermanent permanent) {
+        if (permanent == NONE) {
+            return 0;
+        }
+        final long place = permanent.getPlace();
+        // not its content, that has the permanents that it is connected with
+        return place > 0 ? place : permanent.getOwnStateId();
     }
 
-    private static long getStateIdOf(final Collection<MagicPermanent> permanents, final ToLongFunction<MagicPermanent> getId) {
-        return permanents.isEmpty() ? 0 : MurmurHash3.hash(permanents.stream().mapToLong(getId).toArray());
+    /** These have no order. */
+    private static long getConnectedId(final MagicPermanentSet permanents) {
+        return MurmurHash3.hash(permanents.stream().mapToLong(MagicPermanent::getConnectedId).sorted().toArray());
     }
 
     /** without the permanents that it is connected with */
@@ -246,7 +261,7 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
 
     @Override
     public long getRenderKey() {
-        return getStateId();
+        return getContentId();
     }
 
     private long getCountersHash() {
