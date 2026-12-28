@@ -178,6 +178,19 @@ public class StateIdOracleTest {
         checkDifferent(isFirst -> put("Grizzly Bears", isFirst ? player : opponent, player));
     }
 
+    /** Player controls it with Confiscate, without that it returns to the one that controlled it first. */
+    @Test
+    public void firstControllerOfCreature() {
+        checkDifferent(isFirst -> {
+            final MagicPermanent bears = put("Grizzly Bears", opponent, isFirst ? opponent : player);
+            game.doAction(new AttachAction(put("Confiscate"), bears));
+            // the first update finds that the controller is another one, the second one moves it
+            game.update();
+            game.update();
+            assertTrue(player.getPermanents().contains(bears));
+        });
+    }
+
     /** Sorting by state id is not enough to fix this, as the AI remembers an option by its position. */
     @Test
     public void whichOfTwoEqualIsTapped() {

@@ -206,6 +206,7 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
             chosenPlayer.getId(),
             getCountersHash(),
             abilityPlayedThisTurn,
+            firstController.getId(),
             cachedController.getId(),
             cachedTypeFlags,
             cachedSubTypeFlags.hashCode(),

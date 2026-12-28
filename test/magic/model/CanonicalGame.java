@@ -88,7 +88,7 @@ final class CanonicalGame {
 
     /** Permanents or players that are not in the state id of what has them, which is wrong, see the cases of StateIdOracleTest. */
     private static final Set<String> NOT_IN_STATE_ID = new HashSet<>(Arrays.asList(
-        "firstController", "equippedCreature", "enchantedPermanent", "blockedCreature"
+        "equippedCreature", "enchantedPermanent", "blockedCreature"
     ));
 
     private static final Pattern IDS = (Pattern)getStatic(MagicMessage.class, "IDS");
