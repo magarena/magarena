@@ -361,6 +361,10 @@ public class MagicEvent implements MagicCopyable {
     }
 
     public final MagicPermanent getRefPermanent() {
+        if (ref instanceof MagicItemOnStack item) {
+            // occurs when event is MagicStackGetChoicesEvent
+            return item.getEvent().getRefPermanent();
+        }
         return (MagicPermanent)ref;
     }
 
