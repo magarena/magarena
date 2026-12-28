@@ -27,8 +27,11 @@ public class MagicFromCardListChoice extends MagicChoice {
     private static final String _S4 = "Choose %d cards";
 
     // the ids, as a choice is shared with copies of the game and the cards are not
-    private final List<Long> showIds;
-    private final List<Long> choiceIds;
+    private final transient List<Long> showIds;
+    private final transient List<Long> choiceIds;
+    // for the hash code, as the ids are not always the same in the same state
+    private final long showStateId;
+    private final long choiceStateId;
     private final int amount;
     private final boolean upTo;
 
@@ -68,6 +71,8 @@ public class MagicFromCardListChoice extends MagicChoice {
         super(genDescription(aAmount, description, aUpTo));
         choiceIds = getIds(aChoiceList);
         showIds = getIds(aShowList);
+        choiceStateId = new MagicCardList(aChoiceList).getStateId();
+        showStateId = new MagicCardList(aShowList).getStateId();
         amount = aAmount;
         upTo = aUpTo;
     }

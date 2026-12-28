@@ -13,6 +13,7 @@ import magic.exception.UndoClickedException;
 import magic.model.IUIGameController;
 import magic.model.MagicGame;
 import magic.model.MagicManaCost;
+import magic.model.MagicMessage;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
 import magic.model.ValueHash;
@@ -122,6 +123,10 @@ public class MagicMayChoice extends MagicChoice {
         this(null, description, aChoices);
     }
 
+    /**
+     * @param description can have PN, SN and RN, which are only filled in as it is shown. The text for these has the id of
+     *     a card, which must not be part of the state id.
+     */
     private MagicMayChoice(final Cost aCost, final String description, final MagicChoice... aChoices) {
         super(description);
         cost = aCost;
@@ -255,7 +260,7 @@ public class MagicMayChoice extends MagicChoice {
         }
 
         controller.disableActionButton(false);
-        final boolean chosen = controller.getMayChoice(source, getDescription());
+        final boolean chosen = controller.getMayChoice(source, MagicMessage.replaceName(getDescription(), source, player, event.getRef()));
         if (chosen) {
             // Yes is chosen.
             choiceResults[0]=YES_CHOICE;

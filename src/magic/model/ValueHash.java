@@ -41,7 +41,8 @@ public final class ValueHash {
     /**
      * For a class of a card script these are the values that are used from the code around it, which Groovy stores in
      * references, see ScriptStateCheck. For one in Java also what it is made in, as a filter made from another one uses
-     * that, but not what is transient, as this is worked out from the rest.
+     * that, but not what is transient, as this is worked out from the rest or has ids that another
+     * field has the state ids of.
      */
     private static boolean isKept(final Class<?> cls, final Field field) {
         return GroovyObject.class.isAssignableFrom(cls) ?
@@ -64,8 +65,10 @@ public final class ValueHash {
         return Long.hashCode(MurmurHash3.hash(keys));
     }
 
-    /** An array does not have a hash code of what is in it. */
+    /** An array does not have a hash code of what is in it, and a text can have the ids of cards. */
     private static int getHash(final Object value) {
-        return value instanceof Object[] values ? Arrays.hashCode(values) : Objects.hashCode(value);
+        return value instanceof Object[] values ? Arrays.hashCode(values) :
+            value instanceof String text ? MagicMessage.getHashCode(text) :
+            Objects.hashCode(value);
     }
 }

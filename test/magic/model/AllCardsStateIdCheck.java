@@ -42,6 +42,7 @@ import groovy.lang.Reference;
 import groovy.lang.Script;
 import magic.data.CardDefinitions;
 import magic.data.GeneralConfig;
+import magic.model.action.AddStaticAction;
 import magic.model.action.AttachAction;
 import magic.model.action.ChangeCountersAction;
 import magic.model.action.ChangeLifeAction;
@@ -59,6 +60,7 @@ import magic.model.action.StackResolveAction;
 import magic.model.choice.MagicChoice;
 import magic.model.choice.MagicMayChoice;
 import magic.model.choice.MagicFromCardListChoice;
+import magic.model.condition.MagicCondition;
 import magic.model.event.MagicActivation;
 import magic.model.event.MagicCardAbilityActivation;
 import magic.model.event.MagicEvent;
@@ -70,6 +72,9 @@ import magic.model.event.MagicPayManaCostEvent;
 import magic.model.event.MagicPermanentActivation;
 import magic.model.event.MagicPlayAuraEvent;
 import magic.model.event.MagicSuspendActivation;
+import magic.model.mstatic.MagicLayer;
+import magic.model.mstatic.MagicPermanentStatic;
+import magic.model.mstatic.MagicStatic;
 import magic.model.stack.MagicCardOnStack;
 import magic.model.stack.MagicItemOnStack;
 import magic.model.target.MagicTarget;
@@ -78,6 +83,8 @@ import magic.model.trigger.MagicCounterChangeTriggerData;
 import magic.model.trigger.MagicLifeChangeTriggerData;
 import magic.model.trigger.AtUpkeepTrigger;
 import magic.model.trigger.CantBlockTrigger;
+import magic.model.trigger.MagicPermanentTrigger;
+import magic.model.trigger.MagicPermanentTriggerMap;
 import magic.model.trigger.MagicTrigger;
 import magic.model.trigger.MagicTriggerType;
 import magic.test.TestGameBuilder;
@@ -86,8 +93,8 @@ import magic.utility.MagicSystem;
 /**
  * Makes the effects of all cards and runs them, to check that the AI can find states it has seen before by their id:
  * <ul>
- * <li>An effect has the same id if it is made again.</li>
- * <li>Two copies of a game have the same id after the same steps.</li>
+ * <li>An effect has the same id if it is made again, also if the cards and permanents have other internal ids.</li>
+ * <li>Two copies of a game have the same id after the same steps, of which one has other internal ids.</li>
  * <li>Effects of a card with the same id keep the same values, as otherwise the AI takes one for the other.</li>
  * <li>An effect does not keep an object of the game, as it is then not the one in the copy that the AI plays.</li>
  * <li>An effect does not throw an exception if it can happen in a game.</li>
@@ -110,6 +117,8 @@ public class AllCardsStateIdCheck {
     private static final int MAX_DEPTH = 9;
     private static final int BOARDS = 3;
     private static final long SEED = 77;
+    /** Is added to all internal ids, so that their order stays. No multiple of a round number, as a part of an id can be shown. */
+    private static final long OTHER_IDS = 1_000_000_007L;
 
     private static final String PROBLEM = "PROBLEM ";
     private static final String MADE = "MADE ";
@@ -123,6 +132,7 @@ public class AllCardsStateIdCheck {
     private static final List<String> OUTCOMES = Arrays.asList(NOT_MADE, STOPPED, STUBBED, DIRECT, MADE, ASKED);
     private static final String SEPARATOR = "|";
     private static final String DONE = "DONE ";
+    private static final String REMEMBERS = "REMEMBERS ";
 
     // counts that a process reports
     private static final int CARDS = 0;
@@ -144,6 +154,8 @@ public class AllCardsStateIdCheck {
     private final Set<String> problems = new TreeSet<>();
     private final Map<String, String> keptById = new HashMap<>();
     private final Map<String, String> outcomes = new TreeMap<>();
+    /** Have an effect that stays and is about one card or permanent, of which it needs the internal id. */
+    private final Set<String> remembering = new TreeSet<>();
     /** Conditions of the trigger that is checked are true. */
     private boolean isStubbed;
     private final Set<Long> ran = new HashSet<>();
@@ -156,6 +168,8 @@ public class AllCardsStateIdCheck {
     private MagicPermanent opponentsGiant;
     private MagicPayedCost payedCost;
     private long nextId;
+    /** Cards and spells that triggers are given, which are not always in the game. */
+    private final List<Object> given = new ArrayList<>();
 
     @Test
     public void allCards() throws Exception {
@@ -166,6 +180,7 @@ public class AllCardsStateIdCheck {
         final int[] sum = new int[3];
         final Map<String, Integer> tried = new HashMap<>();
         final Map<String, Set<String>> gaps = new TreeMap<>();
+        final Set<String> remembers = new TreeSet<>();
         try {
             for (int i = 0; i < processes; i++) {
                 final File output = File.createTempFile("cards", ".txt");
@@ -204,6 +219,7 @@ public class AllCardsStateIdCheck {
                         gaps.computeIfAbsent(parts[0], key -> new TreeSet<>()).add(parts[1]);
                     }
                 }
+                lines.stream().filter(it -> it.startsWith(REMEMBERS)).forEach(it -> remembers.add(it.substring(REMEMBERS.length())));
                 lines.stream().filter(it -> it.startsWith(PROBLEM)).forEach(it -> found.add(it.substring(PROBLEM.length())));
             }
         } finally {
@@ -217,6 +233,10 @@ public class AllCardsStateIdCheck {
             tried.getOrDefault(STOPPED, 0) + " of which it was only made or stopped as it was run:"
         );
         gaps.forEach((kind, names) -> System.out.println(kind + " (" + names.size() + "): " + String.join("; ", names)));
+        System.out.println(
+            "Remember a card or permanent by its internal id, so these are only compared with the same ids (" +
+            remembers.size() + "): " + String.join("; ", remembers)
+        );
         assertEquals("cards", sum[TOTAL], sum[CARDS]);
         assertTrue("too few effects: " + sum[EFFECTS], sum[EFFECTS] > 50 * sum[CARDS]);
         assertTrue(found.size() + " problems:\n" + String.join("\n", found), found.isEmpty());
@@ -244,7 +264,19 @@ public class AllCardsStateIdCheck {
         // a function is only made again if it captures something
         final int amount = player.getLife() / 2;
         check("function", "", () -> made(MagicChoice.NONE, (aGame, event) -> aGame.doAction(new ChangeLifeAction(event.getPlayer(), amount))));
-        assertProblems(" function: has another id if made again, by its action");
+        assertProblems(" function: has another id if made again, by its action\n" +
+            " function: has another id in a copy of the game after the same steps, by game.events");
+
+        check("internal id", "", () -> made(new MagicMayChoice("Sacrifice " + giant.getId() + "?"), nothing));
+        assertProblems(" internal id: has another id if made again, by its choice\n" +
+            " internal id: has another id in a copy of the game after the same steps, by game.events");
+
+        // an effect that stays can only be about one permanent by its id
+        check("remembering", "", () -> made(MagicChoice.NONE, (aGame, event) ->
+            aGame.doAction(new AddStaticAction(event.getPermanent(), MagicStatic.AsLongAsCond(event.getPermanent(), 1, 1, MagicCondition.NONE)))
+        ));
+        assertProblems("");
+        assertEquals(Collections.singleton(" remembering"), remembering);
 
         check("copy", "", () -> made(MagicChoice.NONE, (aGame, event) -> aGame.doAction(new ChangeLifeAction(event.getPlayer(), System.identityHashCode(aGame)))));
         assertProblems(" copy: has another id in a copy of the game after the same steps, by player.life, player.lifeGainThisTurn");
@@ -292,7 +324,7 @@ public class AllCardsStateIdCheck {
         assertEquals(MagicEvent.NONE, hiding.executeTrigger(game, giant, player));
 
         // it is not a problem if it can not happen in a game, but it is still not checked
-        check("impossible", "", () -> made(MagicChoice.NONE, stops), Collections.emptyList(), false);
+        check("impossible", "", () -> made(MagicChoice.NONE, stops), Collections::emptyList, false);
         assertProblems("");
         assertEquals(STOPPED, outcomes.get("impossible" + SEPARATOR));
     }
@@ -387,6 +419,7 @@ public class AllCardsStateIdCheck {
             check.counts[CARDS]++;
         }
         check.outcomes.forEach((name, outcome) -> System.out.println(outcome + name));
+        check.remembering.forEach(name -> System.out.println(REMEMBERS + name));
         for (final String problem : check.problems) {
             System.out.println(PROBLEM + problem.replace('\n', ' '));
         }
@@ -402,6 +435,7 @@ public class AllCardsStateIdCheck {
      */
     private void newBoard(final int board) {
         ran.clear();
+        given.clear();
         nextId = 5000;
         game = TestGameBuilder.createDuel().nextGame();
         player = game.getPlayer(0);
@@ -485,6 +519,12 @@ public class AllCardsStateIdCheck {
         return made;
     }
 
+    private MagicCard newCard(final MagicCardDefinition definition, final MagicPlayer owner) {
+        final MagicCard card = new MagicCard(definition, owner, nextId++);
+        given.add(card);
+        return card;
+    }
+
     private void settle() {
         game.update();
         game.getEvents().clear();
@@ -494,7 +534,7 @@ public class AllCardsStateIdCheck {
 
     private void checkCard(final MagicCardDefinition definition, final int board) {
         final String name = definition.getDistinctName();
-        final MagicCard card = new MagicCard(definition, player, nextId++);
+        final MagicCard card = newCard(definition, player);
         final MagicCardOnStack cardOnStack = getChosen(new MagicCardOnStack(card, player, payedCost));
         checkTriggers(name, definition.getSpellIsCastTriggers(), MagicPermanent.NONE, () -> cardOnStack);
         checkTriggers(name, definition.getCycleTriggers(), MagicPermanent.NONE, () -> card);
@@ -506,12 +546,12 @@ public class AllCardsStateIdCheck {
         );
         player.addCardToHand(card);
         checkCardAbilities("hand ability", name, definition.getHandActivations(), card);
-        final MagicCard cardInGraveyard = new MagicCard(definition, player, nextId++);
+        final MagicCard cardInGraveyard = newCard(definition, player);
         player.getGraveyard().addToTop(cardInGraveyard);
         checkCardAbilities("graveyard ability", name, definition.getGraveyardActivations(), cardInGraveyard);
         if (definition.isSpell()) {
             // is also checked as it is cast, unless it can not be cast from the hand
-            check("spell", name, () -> cardOnStack.getEvent(), Collections.emptyList(), false);
+            check("spell", name, () -> cardOnStack.getEvent(), Collections::emptyList, false);
             if (outcomes.get("hand ability" + SEPARATOR + name + " 0").equals(MADE)) {
                 setOutcome("spell", name, MADE);
             }
@@ -547,7 +587,7 @@ public class AllCardsStateIdCheck {
 
         if (board == 2) {
             permanent.setState(MagicPermanentState.Tapped);
-            game.doAction(new ExileLinkAction(permanent, new MagicCard(CardDefinitions.getCard("Hill Giant"), player, nextId++), MagicLocationType.OwnersHand));
+            game.doAction(new ExileLinkAction(permanent, newCard(CardDefinitions.getCard("Hill Giant"), player), MagicLocationType.OwnersHand));
         } else {
             permanent.clearState(MagicPermanentState.Tapped);
         }
@@ -568,6 +608,7 @@ public class AllCardsStateIdCheck {
 
     /** A spell or trigger that is on the stack in a game has already chosen. */
     private MagicCardOnStack getChosen(final MagicCardOnStack spell) {
+        given.add(spell);
         if (spell.hasChoice()) {
             final List<Object[]> options = spell.getEvent().getArtificialChoiceResults(game);
             if (!options.isEmpty()) {
@@ -610,13 +651,14 @@ public class AllCardsStateIdCheck {
             for (final String name : new String[] {
                 "Hill Giant", "Lightning Bolt", "Glorious Anthem", "Forest", "Woodland Changeling", "Transguild Courier"
             }) {
-                final MagicCard card = new MagicCard(CardDefinitions.getCard(name), owner, nextId++);
+                final MagicCard card = newCard(CardDefinitions.getCard(name), owner);
                 final MagicCardOnStack spell = getChosen(new MagicCardOnStack(card, owner, MagicPayedCost.NO_COST));
                 all.add(() -> card);
                 all.add(() -> spell);
                 for (final MagicPermanent target : new MagicPermanent[] {permanent, giant, opponentsGiant}) {
                     final MagicCardOnStack withTarget = new MagicCardOnStack(card, owner, MagicPayedCost.NO_COST);
                     withTarget.setChoiceResults(new Object[] {target});
+                    given.add(withTarget);
                     all.add(() -> withTarget);
                 }
                 all.add(() -> new MoveCardAction(card, MagicLocationType.OwnersHand, MagicLocationType.Graveyard));
@@ -716,7 +758,7 @@ public class AllCardsStateIdCheck {
             if (type.isInstance(each.get())) {
                 check(
                     trigger.getType().name(), id, () -> trigger.executeTrigger(game, permanent, each.get()),
-                    Collections.emptyList(), !isStubbed && isAccepted(trigger, permanent, each.get())
+                    Collections::emptyList, !isStubbed && isAccepted(trigger, permanent, each.get())
                 );
                 final Object given = each.get();
                 checkDirect(trigger.getType().name(), id, () -> trigger.executeTrigger(game, permanent, given), given);
@@ -747,7 +789,7 @@ public class AllCardsStateIdCheck {
             final String id = name + " " + index++;
             // is turned face up without making an effect
             if (!(activation instanceof MagicMorphActivation)) {
-                check(kind, id, () -> activation.getPermanentEvent(permanent, MagicPayedCost.NO_COST), Collections.emptyList(), false);
+                check(kind, id, () -> activation.getPermanentEvent(permanent, MagicPayedCost.NO_COST), Collections::emptyList, false);
             }
             checkUse(kind, id, () -> activation.getEvent(permanent), () -> activation.getCostEvent(permanent));
             checkCosts(kind, id, () -> activation.getCostEvent(permanent));
@@ -766,7 +808,7 @@ public class AllCardsStateIdCheck {
                 check(kind, id, () -> activation instanceof MagicCardAbilityActivation ?
                     ((MagicCardAbilityActivation)activation).getCardEvent(card, MagicPayedCost.NO_COST) :
                     activation.getEvent(new MagicCardOnStack(card, activation, MagicPayedCost.NO_COST), MagicPayedCost.NO_COST),
-                    Collections.emptyList(), false
+                    Collections::emptyList, false
                 );
             }
             checkUse(kind, id, () -> activation.getEvent(card), () -> activation.getCostEvent(card));
@@ -778,12 +820,12 @@ public class AllCardsStateIdCheck {
     private void checkUse(
         final String kind, final String name, final Supplier<MagicEvent> use, final Supplier<Iterable<? extends MagicEvent>> costs
     ) {
-        final List<MagicEvent> payable = getAll(costs).stream()
+        final Supplier<List<MagicEvent>> payable = () -> getAll(costs).stream()
             .filter(AllCardsStateIdCheck::isPayable)
             .sorted(Comparator.comparing(MagicEvent::hasChoice))
             .map(MagicEvent::asCost)
             .collect(Collectors.toList());
-        check(kind, name, use, payable, payable.size() == getAll(costs).size());
+        check(kind, name, use, payable, payable.get().size() == getAll(costs).size());
     }
 
     private static boolean isPayable(final MagicEvent cost) {
@@ -795,7 +837,7 @@ public class AllCardsStateIdCheck {
             final int index = i;
             check(
                 COST_OF + kind, name + " cost " + i, () -> getAll(costs).get(index),
-                Collections.emptyList(), isPayable(getAll(costs).get(index))
+                Collections::emptyList, isPayable(getAll(costs).get(index))
             );
         }
     }
@@ -839,7 +881,7 @@ public class AllCardsStateIdCheck {
     }
 
     private void check(final String kind, final String card, final Supplier<MagicEvent> maker) {
-        check(kind, card, maker, Collections.emptyList(), true);
+        check(kind, card, maker, Collections::emptyList, true);
     }
 
     /**
@@ -847,13 +889,15 @@ public class AllCardsStateIdCheck {
      * @param isPossible in a game, so that it must not throw an exception
      */
     private void check(
-        final String kind, final String card, final Supplier<MagicEvent> maker, final List<MagicEvent> costs, final boolean isPossible
+        final String kind, final String card, final Supplier<MagicEvent> maker, final Supplier<List<MagicEvent>> costs, final boolean isPossible
     ) {
         isTried(kind, card);
         final String name = card + " " + kind;
+        final long firstId = nextId;
         game.snapshot();
         try {
             final long before = getUpdatedId(game);
+            final long time = (long)get(game, "time");
             final MagicEvent event = make(maker);
             if (event == null || !event.isValid()) {
                 if (before != getUpdatedId(game)) {
@@ -864,23 +908,32 @@ public class AllCardsStateIdCheck {
             setOutcome(kind, card, STOPPED);
             inspect(name, event);
 
+            final boolean hasRun = ran.contains(event.getStateId());
+            // as in simulations of the AI, mana does not have to be there and there is one way to pay
+            final boolean isFastMana = !kind.startsWith(COST_OF) || !event.isSatisfied();
+            final MagicGame one = hasRun ? null : getCopy(costs.get(), event, isFastMana);
+
             // some triggers change the game as they are made, such as by a counter for cumulative upkeep
+            game.restore();
+            game.snapshot();
             final boolean isSameGame = before == getUpdatedId(game);
-            final MagicEvent again = make(maker);
-            if (isSameGame && event.getStateId() != again.getStateId()) {
-                problems.add(name + ": has another id if made again, by its " + getDifference(event, again));
+            nextId = firstId;
+            final MagicGame other;
+            try (OtherIds ids = new OtherIds(time)) {
+                final MagicEvent again = make(maker);
+                if (isSameGame && event.getStateId() != again.getStateId()) {
+                    problems.add(name + ": has another id if made again, by its " + getDifference(event, again));
+                }
+                other = hasRun ? null : getCopy(costs.get(), again, isFastMana);
             }
 
-            if (ran.contains(event.getStateId())) {
+            if (hasRun) {
                 setOutcome(kind, card, MADE);
                 return;
             }
             boolean isRun = false;
-            // as in simulations of the AI, mana does not have to be there and there is one way to pay
-            final boolean isFastMana = !kind.startsWith(COST_OF) || !event.isSatisfied();
-            final Supplier<MagicGame> copies = () -> getCopy(costs, event, isFastMana);
             for (final boolean isFirstOption : new boolean[] {true, false}) {
-                isRun |= run(name, copies, isFirstOption);
+                isRun |= run(name, one, isSameGame ? other : one, isFastMana, isFirstOption);
             }
             if (isRun) {
                 ran.add(event.getStateId());
@@ -935,10 +988,27 @@ public class AllCardsStateIdCheck {
         return copy;
     }
 
+    private static MagicGame getCopy(final MagicGame aGame, final boolean isFastMana) {
+        final MagicGame copy = new MagicGame(aGame, aGame.getPlayer(0));
+        copy.setFastMana(isFastMana);
+        return copy;
+    }
+
     /** @return is at the end, not stopped by a choice without options or by too many steps */
-    private boolean run(final String name, final Supplier<MagicGame> copies, final boolean isFirstOption) {
-        final MagicGame one = copies.get();
-        final MagicGame other = copies.get();
+    private boolean run(
+        final String name, final MagicGame first, final MagicGame second, final boolean isFastMana, final boolean isFirstOption
+    ) {
+        final int before = remembering.size();
+        final boolean isKnown = remembering.contains(name);
+        final boolean isAtEnd = !isKnown && runOnce(name, first, second, isFastMana, isFirstOption);
+        return isKnown || before != remembering.size() ? runOnce(name, first, first, isFastMana, isFirstOption) : isAtEnd;
+    }
+
+    private boolean runOnce(
+        final String name, final MagicGame first, final MagicGame second, final boolean isFastMana, final boolean isFirstOption
+    ) {
+        final MagicGame one = getCopy(first, isFastMana);
+        final MagicGame other = getCopy(second, isFastMana);
         final long before = getUpdatedId(one);
         // as updating can use up ids for new permanents
         other.update();
@@ -946,7 +1016,7 @@ public class AllCardsStateIdCheck {
         final boolean isAtEnd = runBoth(name, one, other, isFirstOption);
         one.restore();
         if (before != getUpdatedId(one)) {
-            final MagicGame unchanged = copies.get();
+            final MagicGame unchanged = getCopy(first, isFastMana);
             unchanged.update();
             problems.add(name + ": is not undone, by " + getDifference(unchanged, one));
         }
@@ -957,6 +1027,10 @@ public class AllCardsStateIdCheck {
         for (int i = 0; i < MAX_STEPS; i++) {
             next(one);
             next(other);
+            if (one.getStateId() != other.getStateId() && isRemembering(other)) {
+                remembering.add(name);
+                return false;
+            }
             if (one.getStateId() != other.getStateId()) {
                 problems.add(name + ": has another id in a copy of the game after the same steps, by " + getDifference(one, other));
                 return false;
@@ -996,9 +1070,9 @@ public class AllCardsStateIdCheck {
             text.append('[');
             for (final Object part : option) {
                 if (part instanceof MagicPermanent) {
-                    text.append(((MagicPermanent)part).getId());
+                    text.append(getFirstId(((MagicPermanent)part).getId()));
                 } else if (part instanceof MagicCard) {
-                    text.append(((MagicCard)part).getId());
+                    text.append(getFirstId(((MagicCard)part).getId()));
                 } else {
                     final long id = MagicObjectImpl.getStateId(part);
                     // the text of what has no id of its own
@@ -1047,7 +1121,7 @@ public class AllCardsStateIdCheck {
             name,
             Integer.toString(event.getChoice().hashCode()),
             Integer.toString(action.hashCode()),
-            get(event, "sourceDescription").toString(),
+            Integer.toString(getTextId(event)),
             Long.toString(MagicObjectImpl.getStateId(event.getRef()))
         );
         final String values = keptByAction.values.toString() + keptByChoice.values;
@@ -1095,7 +1169,7 @@ public class AllCardsStateIdCheck {
         for (final MagicPlayer each : aGame.getPlayers()) {
             addValues(values, "player#" + each.getIndex(), each);
             for (final MagicPermanent permanent : each.getPermanents()) {
-                addValues(values, "permanent#" + permanent.getId(), permanent);
+                addValues(values, "permanent#" + getFirstId(permanent.getId()), permanent);
             }
         }
         return values;
@@ -1103,7 +1177,7 @@ public class AllCardsStateIdCheck {
 
     private static void addValues(final Map<String, String> values, final String name, final Object object) {
         for (final Field field : Kept.FIELDS.get(object.getClass())) {
-            if (NOT_COMPARED.contains(field.getName())) {
+            if (NOT_COMPARED.contains(field.getName()) || field.getName().equals("id")) {
                 continue;
             }
             try {
@@ -1142,15 +1216,22 @@ public class AllCardsStateIdCheck {
         if (event.getChoice().hashCode() != other.getChoice().hashCode()) {
             parts.add("choice");
         }
-        for (final String part : new String[] {"action", "targetPicker", "sourceDescription"}) {
+        for (final String part : new String[] {"action", "targetPicker"}) {
             if (get(event, part).hashCode() != get(other, part).hashCode()) {
                 parts.add(part);
             }
+        }
+        if (getTextId(event) != getTextId(other)) {
+            parts.add("sourceDescription");
         }
         if (MagicObjectImpl.getStateId(event.getRef()) != MagicObjectImpl.getStateId(other.getRef())) {
             parts.add("reference");
         }
         return parts.isEmpty() ? "source or player" : String.join(", ", parts);
+    }
+
+    private static int getTextId(final MagicEvent event) {
+        return MagicMessage.getHashCode((String)get(event, "sourceDescription"));
     }
 
     private static Object get(final Object object, final String name) {
@@ -1161,6 +1242,91 @@ public class AllCardsStateIdCheck {
             return field.get(object);
         } catch (final ReflectiveOperationException ex) {
             throw new AssertionError(ex);
+        }
+    }
+
+    /** For the game with other ids, as there no other number is that large. */
+    private static boolean isRemembering(final MagicGame aGame) {
+        for (final MagicLayer layer : MagicLayer.values()) {
+            for (final MagicPermanentStatic each : aGame.getStatics(layer)) {
+                if (new Kept(each.getStatic()).hasOtherId) {
+                    return true;
+                }
+            }
+        }
+        for (final String triggers : new String[] {"triggers", "additionalTriggers"}) {
+            for (final MagicTriggerType type : MagicTriggerType.values()) {
+                for (final MagicPermanentTrigger each : ((MagicPermanentTriggerMap)get(aGame, triggers)).get(type)) {
+                    if (new Kept(each.getTrigger()).hasOtherId) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static long getFirstId(final long id) {
+        return id >= OTHER_IDS ? id - OTHER_IDS : id;
+    }
+
+    /** All cards, permanents and items on the stack have other ids until it is closed, as if more happened before in the game. */
+    private final class OtherIds implements AutoCloseable {
+
+        private final Set<Object> changed = Collections.newSetFromMap(new IdentityHashMap<>());
+        private final long firstId = nextId;
+        private final long time;
+
+        OtherIds(final long aTime) {
+            time = aTime;
+            for (final MagicPlayer each : game.getPlayers()) {
+                changed.addAll(each.getPrivateHand());
+                changed.addAll(each.getLibrary());
+                changed.addAll(each.getGraveyard());
+                changed.addAll(each.getExile());
+                for (final MagicPermanent permanent : each.getPermanents()) {
+                    changed.add(permanent);
+                    changed.add(permanent.getCard());
+                    changed.addAll(permanent.getExiledCards());
+                }
+            }
+            changed.addAll(given);
+            changed.removeAll(Kept.NONE);
+            add(OTHER_IDS);
+            set(game, "time", time + OTHER_IDS);
+            nextId += OTHER_IDS;
+        }
+
+        private void add(final long amount) {
+            for (final Object each : changed) {
+                final long id = each instanceof MagicPermanent permanent ? permanent.getId() :
+                    each instanceof MagicCard card ? card.getId() : ((MagicItemOnStack)each).getId();
+                // the same for all tokens
+                if (id >= 0) {
+                    set(each, "id", id + amount);
+                }
+            }
+        }
+
+        private void set(final Object object, final String name, final long value) {
+            for (final Field field : Kept.FIELDS.get(object.getClass())) {
+                if (field.getName().equals(name)) {
+                    try {
+                        field.setLong(object, value);
+                        return;
+                    } catch (final IllegalAccessException ex) {
+                        throw new AssertionError(ex);
+                    }
+                }
+            }
+            throw new AssertionError(object.getClass() + " has no " + name);
+        }
+
+        @Override
+        public void close() {
+            add(-OTHER_IDS);
+            set(game, "time", time);
+            nextId = firstId;
         }
     }
 
@@ -1190,6 +1356,7 @@ public class AllCardsStateIdCheck {
 
         final StringBuilder values = new StringBuilder();
         final Set<String> objects = new TreeSet<>();
+        boolean hasOtherId;
         private final Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<>());
 
         Kept(final Object object) {
@@ -1205,6 +1372,7 @@ public class AllCardsStateIdCheck {
                 return;
             } else if (object instanceof Number || object instanceof Boolean || object instanceof Character || object instanceof CharSequence) {
                 addValue(object);
+                hasOtherId |= object instanceof Long number && number >= OTHER_IDS;
             } else if (object instanceof Enum) {
                 addValue(((Enum<?>)object).name());
             } else if (object instanceof MagicManaCost) {

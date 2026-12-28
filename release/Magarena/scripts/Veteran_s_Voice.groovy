@@ -14,7 +14,7 @@
         @Override
         public MagicEvent getPermanentEvent(final MagicPermanent source, final MagicPayedCost payedCost) {
             final MagicTargetChoice TARGET_OTHER_CREATURE=new MagicTargetChoice(
-                CREATURE.except(source.getEnchantedPermanent()),
+                new MagicNotAttachedTargetFilter(CREATURE),
                 MagicTargetHint.Positive,
                 "a creature other than " + source.getEnchantedPermanent()
             );

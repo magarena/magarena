@@ -2,7 +2,6 @@ package magic.model.event;
 
 import magic.model.MagicCopyable;
 import magic.model.MagicManaCost;
-import magic.model.MagicMessage;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
 import magic.model.choice.MagicChoice;
@@ -21,9 +20,7 @@ public class MagicUnlessPaidEvent extends MagicSourceEvent {
             penalty.getParsed(),
             MagicCondition.NONE,
             (source, player, ref) -> new MagicMayChoice(
-                MagicMessage.replaceName(
-                    "Pay " + cost.getText() + "? If you don't, " + forPayer(penalty), source, player, ref
-                ),
+                "Pay " + cost.getText() + "? If you don't, " + forPayer(penalty),
                 MagicMayChoice.payMana(cost),
                 MagicChoice.NONE
             ),

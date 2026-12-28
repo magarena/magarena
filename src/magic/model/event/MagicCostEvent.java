@@ -87,8 +87,8 @@ public enum MagicCostEvent {
         @Override
         public Function<MagicSource, MagicEvent> getEvent(final RuleMatch arg) {
             final String chosen = ARG.any(arg) + " from your hand";
-            final Function<MagicSource, MagicTargetChoice> choice = otherCard(arg.cards(chosen), chosen);
-            return source -> new MagicDiscardChosenEvent(source, choice.apply(source));
+            final MagicTargetChoice choice = otherCard(arg.cards(chosen), chosen);
+            return source -> new MagicDiscardChosenEvent(source, choice);
         }
     },
     ExileSelf("Exile SN") {
@@ -119,8 +119,8 @@ public enum MagicCostEvent {
         public Function<MagicSource, MagicEvent> getEvent(final RuleMatch arg) {
             final int amt = ARG.amount(arg);
             final String chosen = EnglishPlural.describeOne(ARG.any(arg));
-            final Function<MagicSource, MagicTargetChoice> choice = otherCard(arg.cards(ARG.any(arg)), withArticle(chosen));
-            return source -> new MagicRepeatedCostEvent(source, choice.apply(source), amt, MagicChainEventFactory.ExileCard);
+            final MagicTargetChoice choice = otherCard(arg.cards(ARG.any(arg)), withArticle(chosen));
+            return source -> new MagicRepeatedCostEvent(source, choice, amt, MagicChainEventFactory.ExileCard);
         }
     },
     ExileMultiple("Exile ((?<another>another )|" + ARG.AMOUNT + " )?" + ARG.ANY) {
@@ -342,11 +342,8 @@ public enum MagicCostEvent {
     }
 
     /** A card can't be used to pay its own cost. */
-    private static Function<MagicSource, MagicTargetChoice> otherCard(final MagicTargetFilter<MagicCard> filter, final String description) {
-        final MagicTargetChoice choice = new MagicTargetChoice(filter, description);
-        return source -> source instanceof MagicCard card ?
-            new MagicTargetChoice(new MagicOtherCardTargetFilter(filter, card), description) :
-            choice;
+    private static MagicTargetChoice otherCard(final MagicTargetFilter<MagicCard> filter, final String description) {
+        return new MagicTargetChoice(new MagicOtherCardTargetFilter(filter), description);
     }
 
     public static final MagicCostEvent build(final String cost) {

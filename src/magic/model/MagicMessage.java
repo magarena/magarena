@@ -14,6 +14,7 @@ import magic.model.stack.MagicCardOnStack;
 public class MagicMessage {
 
     public static final char CARD_ID_DELIMITER = '~';
+    private static final Pattern CARD_ID = Pattern.compile(CARD_ID_DELIMITER + "-?\\d+>");
 
     private final DuelPlayerConfig playerConfig;
     private final int playerIndex;
@@ -164,6 +165,14 @@ public class MagicMessage {
 
         return obj.toString();
 
+    }
+
+    /**
+     * Of the text without the ids of cards. These are for the user interface to show the card, and are not always the same
+     * in the same state.
+     */
+    public static int getHashCode(final String text) {
+        return text.indexOf(CARD_ID_DELIMITER) < 0 ? text.hashCode() : CARD_ID.matcher(text).replaceAll(">").hashCode();
     }
 
     public static String getCardToken(final String name, final MagicCard card) {

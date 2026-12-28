@@ -5,6 +5,9 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.BiFunction;
 
@@ -24,6 +27,7 @@ import magic.model.stack.MagicCardOnStack;
 import magic.model.target.MagicTarget;
 import magic.model.target.MagicTargetHint;
 import magic.model.trigger.ChampionTrigger;
+import magic.model.trigger.MagicTrigger;
 import magic.test.TestGameBuilder;
 
 /**
@@ -141,5 +145,37 @@ public class EventWithoutIdsTest {
     public void champion() {
         check("Hill Giant", false, (source, excluded) ->
             new ChampionTrigger("creature").executeTrigger(source.getGame(), source, MagicPayedCost.NO_COST));
+    }
+
+    /** The user interface shows the card of an id in a text, which is not part of the state id. */
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public void question() throws Exception {
+        final long[] events = new long[2];
+        final long[] ids = new long[2];
+        for (int i = 0; i < 2; i++) {
+            final MagicGame game = TestGameBuilder.createDuel().nextGame();
+            final MagicPermanent source = put(game.getPlayer(0), "Blood Seeker");
+            final MagicPermanent entered = put(game.getPlayer(1), "Grizzly Bears");
+            final MagicEvent made = ((MagicTrigger)source.getTriggers().iterator().next()).executeTrigger(game, source, entered);
+            events[i] = made.getStateId();
+            ids[i] = entered.getCard().getId();
+
+            final List<Object> asked = new ArrayList<>();
+            final IUIGameController controller = (IUIGameController)Proxy.newProxyInstance(
+                IUIGameController.class.getClassLoader(), new Class<?>[] {IUIGameController.class},
+                (proxy, method, args) -> {
+                    if (method.getName().equals("getMayChoice")) {
+                        asked.add(args[1]);
+                        return false;
+                    }
+                    return null;
+                }
+            );
+            made.getChoice().getPlayerChoiceResults(controller, game, made);
+            assertEquals(Arrays.asList("Have <Grizzly Bears~" + ids[i] + ">'s controller lose 1 life?"), asked);
+        }
+        assertNotEquals(ids[0], ids[1]);
+        assertEquals(events[0], events[1]);
     }
 }

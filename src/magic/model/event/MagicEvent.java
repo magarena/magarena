@@ -849,7 +849,7 @@ public class MagicEvent implements MagicCopyable {
             action.hashCode(),
             // Generated description depends on source, player and ref (all those are input to the hash)
             // and sourceDescription. We can just use sourceDescription directly
-            sourceDescription.hashCode(),
+            MagicMessage.getHashCode(sourceDescription),
             MagicObjectImpl.getStateId(ref),
             isCost ? 1L : -1L,
         });

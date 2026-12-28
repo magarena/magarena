@@ -26,7 +26,6 @@ import magic.model.MagicDamage;
 import magic.model.MagicGame;
 import magic.model.MagicLocationType;
 import magic.model.MagicManaCost;
-import magic.model.MagicMessage;
 import magic.model.MagicPermanent;
 import magic.model.MagicPermanentList;
 import magic.model.MagicPermanentState;
@@ -232,10 +231,7 @@ public enum MagicRuleEventAction {
         public MagicChoiceFactory getChoiceFactory(final RuleMatch matcher, final MagicChoice choice, final MagicMatchedCostEvent cost) {
             final String pnMayChoice = capitalize(getEffect(matcher)).replaceFirst("\\.", "?");
             return (source, player, ref) -> {
-                return new MagicMayChoice(
-                    MagicMessage.replaceName(pnMayChoice, source, player, ref),
-                    choice
-                );
+                return new MagicMayChoice(pnMayChoice, choice);
             };
         }
     },
@@ -3667,7 +3663,7 @@ public enum MagicRuleEventAction {
             final MagicChoice payment = cost.getEvent(source).getChoice();
             final MagicManaCost mana = payment instanceof MagicPayManaCostChoice manaChoice ? manaChoice.getCost() : null;
             return new MagicMayChoice(
-                MagicMessage.replaceName((mana != null ? "Pay " + mana.getText() : pnMayPay) + then, source, player, ref),
+                (mana != null ? "Pay " + mana.getText() : pnMayPay) + then,
                 new MagicMayChoice.Cost() {
                     @Override
                     public MagicEvent getEvent(final MagicSource it, final MagicPlayer payer) {

@@ -187,7 +187,17 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
 
     @Override
     public long getStateId() {
-        stateId = stateId != 0 ? stateId : MurmurHash3.hash(new long[]{
+        if (stateId == 0) {
+            final long ownId = getOwnStateId();
+            // not its state id, as each is paired with the other
+            stateId = pairedCreature.isValid() ? MurmurHash3.hash(new long[]{ownId, pairedCreature.getOwnStateId()}) : ownId;
+        }
+        return stateId;
+    }
+
+    /** without the creature that it is paired with */
+    private long getOwnStateId() {
+        return MurmurHash3.hash(new long[]{
             cardDefinition.getIndex(),
             card.getStateId(),
             stateFlags,
@@ -196,8 +206,6 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
             equipmentPermanents.getStateId(),
             auraPermanents.getStateId(),
             blockingCreatures.getStateId(),
-            // not its state id, as each is paired with the other
-            pairedCreature.getId(),
             exiledCards.getStateId(),
             chosenPlayer.getId(),
             getCountersHash(),
@@ -214,7 +222,6 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
             cachedTriggers.hashCode(),
             etbTriggers.hashCode()
         });
-        return stateId;
     }
 
     @Override

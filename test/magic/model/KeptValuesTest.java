@@ -61,6 +61,12 @@ public class KeptValuesTest {
         allocate = type.getMethod("allocateInstance", Class.class);
     }
 
+    /** Ids of cards are not always the same in the same state. The hash code has the state ids of these cards instead. */
+    private static final List<String> INSTEAD_BY_STATE_ID = Arrays.asList(
+        "magic.model.choice.MagicFromCardListChoice showIds",
+        "magic.model.choice.MagicFromCardListChoice choiceIds"
+    );
+
     private static List<Class<?>> getClasses() throws Exception {
         final Path root = Paths.get(MagicStatic.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         final List<Class<?>> classes = new ArrayList<>();
@@ -191,7 +197,7 @@ public class KeptValuesTest {
             for (final Field field : kept) {
                 final Object value = field.get(object);
                 field.set(object, getValue(field.getType(), true));
-                if (hash == getHash(object)) {
+                if (hash == getHash(object) && !INSTEAD_BY_STATE_ID.contains(type.getName() + " " + field.getName())) {
                     missing.add(type.getName() + " " + field.getName());
                 }
                 field.set(object, value);

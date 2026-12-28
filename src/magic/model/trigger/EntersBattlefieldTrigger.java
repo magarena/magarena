@@ -5,7 +5,6 @@ import magic.model.MagicAbility;
 import magic.model.MagicCardDefinition;
 import magic.model.MagicCounterType;
 import magic.model.MagicGame;
-import magic.model.MagicMessage;
 import magic.model.MagicPayedCost;
 import magic.model.MagicPermanent;
 import magic.model.MagicPermanentState;
@@ -179,12 +178,7 @@ public abstract class EntersBattlefieldTrigger extends MagicTrigger<MagicPayedCo
                         event.getSource(),
                         event.getPlayer(),
                         new MagicMayChoice(
-                            MagicMessage.replaceName(
-                                "Put RN +1/+1 counters on SN? If you don’t, create RN Servo tokens.",
-                                event.getSource(),
-                                event.getPlayer(),
-                                event.getRefInt()
-                            )
+                            "Put RN +1/+1 counters on SN? If you don’t, create RN Servo tokens."
                         ),
                         event.getRefInt(),
                         EVENT_ACTION,
