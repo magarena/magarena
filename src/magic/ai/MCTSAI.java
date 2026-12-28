@@ -642,7 +642,6 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
         }
         cache.put(node.details.gameId, node);
         node.setCached();
-        assert log("ADDED: " + node.details.gameId);
     }
 
     static MCTSGameTree getNode(final LRUCache<Long, MCTSGameTree> cache, final MagicGame game, final List<Object[]> choices) {
