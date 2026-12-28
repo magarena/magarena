@@ -13,11 +13,13 @@ import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -25,6 +27,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -117,7 +120,7 @@ public class AllCardsStateIdCheck {
     private static final int MAX_DEPTH = 9;
     private static final int BOARDS = 3;
     private static final long SEED = 77;
-    /** Is added to all internal ids, so that their order stays. No multiple of a round number, as a part of an id can be shown. */
+    /** Is added to all internal ids. No multiple of a round number, as a part of an id can be shown. */
     private static final long OTHER_IDS = 1_000_000_007L;
 
     private static final String PROBLEM = "PROBLEM ";
@@ -170,6 +173,8 @@ public class AllCardsStateIdCheck {
     private long nextId;
     /** Cards and spells that triggers are given, which are not always in the game. */
     private final List<Object> given = new ArrayList<>();
+    /** What the ids were before, of those that were changed the last time. */
+    private final Map<Long, Long> firstIds = new HashMap<>();
 
     @Test
     public void allCards() throws Exception {
@@ -270,6 +275,13 @@ public class AllCardsStateIdCheck {
         check("internal id", "", () -> made(new MagicMayChoice("Sacrifice " + giant.getId() + "?"), nothing));
         assertProblems(" internal id: has another id if made again, by its choice\n" +
             " internal id: has another id in a copy of the game after the same steps, by game.events");
+
+        // is only found as the order of the ids is another one
+        check("order of ids", "", () -> made(MagicChoice.NONE, (aGame, event) -> {
+            final MagicPermanent first = Collections.min(event.getPlayer().getPermanents(), Comparator.comparing(MagicPermanent::getId));
+            aGame.doAction(new ChangeLifeAction(event.getPlayer(), first.getCardDefinition().getIndex() + 1));
+        }));
+        assertProblems(" order of ids: has another id in a copy of the game after the same steps, by player.life, player.lifeGainThisTurn");
 
         // an effect that stays can only be about one permanent by its id
         check("remembering", "", () -> made(MagicChoice.NONE, (aGame, event) ->
@@ -919,7 +931,7 @@ public class AllCardsStateIdCheck {
             final boolean isSameGame = before == getUpdatedId(game);
             nextId = firstId;
             final MagicGame other;
-            try (OtherIds ids = new OtherIds(time)) {
+            try (OtherIds ids = new OtherIds(time, name.hashCode())) {
                 final MagicEvent again = make(maker);
                 if (isSameGame && event.getStateId() != again.getStateId()) {
                     problems.add(name + ": has another id if made again, by its " + getDifference(event, again));
@@ -1063,21 +1075,15 @@ public class AllCardsStateIdCheck {
             Collections.singletonList(MagicEvent.NO_CHOICE_RESULTS);
     }
 
-    /** Has the id of each, as the AI remembers an option by its position. */
+    /** Has the state id of each, as the AI remembers an option by its position, so it has to be equivalent in the same state. */
     private static String getText(final List<Object[]> options) {
         final StringBuilder text = new StringBuilder();
         for (final Object[] option : options) {
             text.append('[');
             for (final Object part : option) {
-                if (part instanceof MagicPermanent) {
-                    text.append(getFirstId(((MagicPermanent)part).getId()));
-                } else if (part instanceof MagicCard) {
-                    text.append(getFirstId(((MagicCard)part).getId()));
-                } else {
-                    final long id = MagicObjectImpl.getStateId(part);
-                    // the text of what has no id of its own
-                    text.append(id == System.identityHashCode(part) ? part.getClass().getSimpleName() + part : Long.toString(id));
-                }
+                final long id = MagicObjectImpl.getStateId(part);
+                // the text of what has no id of its own
+                text.append(id == System.identityHashCode(part) ? part.getClass().getSimpleName() + part : Long.toString(id));
                 text.append(',');
             }
             text.append(']');
@@ -1151,7 +1157,7 @@ public class AllCardsStateIdCheck {
     }
 
     /** The fields of the game, its players and permanents that have another value. */
-    private static String getDifference(final MagicGame one, final MagicGame other) {
+    private String getDifference(final MagicGame one, final MagicGame other) {
         final Map<String, String> values = getValues(one);
         final Map<String, String> otherValues = getValues(other);
         final Set<String> names = new TreeSet<>(values.keySet());
@@ -1163,7 +1169,7 @@ public class AllCardsStateIdCheck {
             .collect(Collectors.joining(", "));
     }
 
-    private static Map<String, String> getValues(final MagicGame aGame) {
+    private Map<String, String> getValues(final MagicGame aGame) {
         final Map<String, String> values = new TreeMap<>();
         addValues(values, "game", aGame);
         for (final MagicPlayer each : aGame.getPlayers()) {
@@ -1266,49 +1272,113 @@ public class AllCardsStateIdCheck {
         return false;
     }
 
-    private static long getFirstId(final long id) {
-        return id >= OTHER_IDS ? id - OTHER_IDS : id;
+    private long getFirstId(final long id) {
+        return id >= OTHER_IDS ? firstIds.getOrDefault(id, id - OTHER_IDS) : id;
     }
 
-    /** All cards, permanents and items on the stack have other ids until it is closed, as if more happened before in the game. */
+    /**
+     * All cards, permanents and items on the stack have other ids until it is closed. These are larger, as if more happened
+     * before in the game, and those of the permanents and of the cards are shuffled, as if they were made in another order.
+     * Those of the same card keep their order, as it is also the order of the options of the AI and so part of the state.
+     */
     private final class OtherIds implements AutoCloseable {
 
-        private final Set<Object> changed = Collections.newSetFromMap(new IdentityHashMap<>());
+        private final Map<Object, Long> ids = new IdentityHashMap<>();
         private final long firstId = nextId;
         private final long time;
 
-        OtherIds(final long aTime) {
+        OtherIds(final long aTime, final long seed) {
             time = aTime;
+            final List<Object> permanents = new ArrayList<>();
+            final List<Object> cards = new ArrayList<>();
+            final List<Object> items = new ArrayList<>();
             for (final MagicPlayer each : game.getPlayers()) {
-                changed.addAll(each.getPrivateHand());
-                changed.addAll(each.getLibrary());
-                changed.addAll(each.getGraveyard());
-                changed.addAll(each.getExile());
+                cards.addAll(each.getPrivateHand());
+                cards.addAll(each.getLibrary());
+                cards.addAll(each.getGraveyard());
+                cards.addAll(each.getExile());
                 for (final MagicPermanent permanent : each.getPermanents()) {
-                    changed.add(permanent);
-                    changed.add(permanent.getCard());
-                    changed.addAll(permanent.getExiledCards());
+                    permanents.add(permanent);
+                    cards.add(permanent.getCard());
+                    cards.addAll(permanent.getExiledCards());
                 }
             }
-            changed.addAll(given);
-            changed.removeAll(Kept.NONE);
-            add(OTHER_IDS);
-            set(game, "time", time + OTHER_IDS);
+            given.forEach(each -> (each instanceof MagicCard ? cards : items).add(each));
+            firstIds.clear();
+            final Random random = new Random(seed);
+            change(permanents, random);
+            change(cards, random);
+            change(items, null);
+            sort();
+            GameField.set(game, "time", time + OTHER_IDS);
             nextId += OTHER_IDS;
         }
 
-        private void add(final long amount) {
-            for (final Object each : changed) {
-                final long id = each instanceof MagicPermanent permanent ? permanent.getId() :
-                    each instanceof MagicCard card ? card.getId() : ((MagicItemOnStack)each).getId();
+        /** @param random is null to keep the order, which is that of the stack */
+        private void change(final List<Object> all, final Random random) {
+            final Map<Object, Long> found = new IdentityHashMap<>();
+            final List<Object> objects = new ArrayList<>();
+            for (final Object each : all) {
                 // the same for all tokens
-                if (id >= 0) {
-                    set(each, "id", id + amount);
+                if (!Kept.NONE.contains(each) && getId(each) >= 0 && found.put(each, getId(each)) == null) {
+                    objects.add(each);
+                }
+            }
+            objects.sort(Comparator.comparing(found::get));
+            final List<Object> shuffled = new ArrayList<>(objects);
+            if (random != null) {
+                Collections.shuffle(shuffled, random);
+            }
+            final Map<Object, Deque<Object>> inOrder = new HashMap<>();
+            for (final Object each : objects) {
+                inOrder.computeIfAbsent(getDefinition(each), key -> new ArrayDeque<>()).add(each);
+            }
+            for (int i = 0; i < objects.size(); i++) {
+                final long id = found.get(objects.get(i)) + OTHER_IDS;
+                final Object next = inOrder.get(getDefinition(shuffled.get(i))).remove();
+                firstIds.put(id, found.get(next));
+                GameField.set(next, "id", id);
+            }
+            ids.putAll(found);
+        }
+
+        private Object getDefinition(final Object object) {
+            return object instanceof MagicPermanent permanent ? permanent.getRealCardDefinition() : ((MagicObject)object).getCardDefinition();
+        }
+
+        private long getId(final Object object) {
+            return object instanceof MagicPermanent permanent ? permanent.getId() :
+                object instanceof MagicCard card ? card.getId() : ((MagicItemOnStack)object).getId();
+        }
+
+        /** The sets of permanents are sorted by id. */
+        private void sort() {
+            for (final MagicPlayer each : game.getPlayers()) {
+                sort(each.getPermanents());
+                for (final MagicPermanent permanent : each.getPermanents()) {
+                    sort(permanent.getEquipmentPermanents());
+                    sort(permanent.getAuraPermanents());
                 }
             }
         }
 
-        private void set(final Object object, final String name, final long value) {
+        private void sort(final MagicPermanentSet permanents) {
+            final List<MagicPermanent> all = new ArrayList<>(permanents);
+            permanents.clear();
+            permanents.addAll(all);
+        }
+
+        @Override
+        public void close() {
+            ids.forEach((object, id) -> GameField.set(object, "id", id));
+            sort();
+            GameField.set(game, "time", time);
+            nextId = firstId;
+        }
+    }
+
+    private static final class GameField {
+        static void set(final Object object, final String name, final long value) {
             for (final Field field : Kept.FIELDS.get(object.getClass())) {
                 if (field.getName().equals(name)) {
                     try {
@@ -1320,13 +1390,6 @@ public class AllCardsStateIdCheck {
                 }
             }
             throw new AssertionError(object.getClass() + " has no " + name);
-        }
-
-        @Override
-        public void close() {
-            add(-OTHER_IDS);
-            set(game, "time", time);
-            nextId = firstId;
         }
     }
 
