@@ -17,6 +17,7 @@ import org.junit.Test;
 import magic.data.CardDefinitions;
 import magic.data.GeneralConfig;
 import magic.model.action.AttachAction;
+import magic.model.action.ChangeStateAction;
 import magic.model.action.PlayCardFromStackAction;
 import magic.model.choice.MagicTargetChoice;
 import magic.model.event.MagicActivation;
@@ -24,6 +25,7 @@ import magic.model.event.MagicEvent;
 import magic.model.event.MagicPermanentActivation;
 import magic.model.event.MagicSoulbondEvent;
 import magic.model.stack.MagicCardOnStack;
+import magic.model.stack.SpellForm;
 import magic.model.target.MagicTarget;
 import magic.model.target.MagicTargetHint;
 import magic.model.trigger.ChampionTrigger;
@@ -177,5 +179,39 @@ public class EventWithoutIdsTest {
         }
         assertNotEquals(ids[0], ids[1]);
         assertEquals(events[0], events[1]);
+    }
+
+    /** The name of a permanent that is face down has a part of its id, but only in the real game. */
+    @Test
+    public void faceDownPermanent() {
+        final long[] events = new long[2];
+        final String[] names = new String[2];
+        for (int i = 0; i < 2; i++) {
+            final MagicGame game = TestGameBuilder.createDuel().nextGame();
+            final MagicPermanent source = put(game.getPlayer(0), "Hill Giant");
+            put(game.getPlayer(0), "Grizzly Bears");
+            game.doAction(ChangeStateAction.Set(source, MagicPermanentState.FaceDown));
+            game.update();
+            names[i] = source.getName();
+            events[i] = new MagicSoulbondEvent(source, true).getStateId();
+
+            final MagicPermanent copied = source.map(new MagicGame(game, game.getPlayer(0)));
+            assertEquals("", copied.getName());
+            assertEquals(events[i], new MagicSoulbondEvent(copied, true).getStateId());
+        }
+        assertNotEquals(names[0], names[1]);
+        assertEquals(events[0], events[1]);
+    }
+
+    @Test
+    public void faceDownSpell() {
+        final MagicPlayer player = TestGameBuilder.createDuel().nextGame().getPlayer(0);
+        final MagicCard card = new MagicCard(CardDefinitions.getCard("Hill Giant"), player, id++);
+        final String[] names = new String[2];
+        for (int i = 0; i < 2; i++) {
+            names[i] = new MagicCardOnStack(card, card.getCardDefinition().getCardEvent(), MagicPayedCost.NOT_SPELL, SpellForm.FACE_DOWN).getName();
+        }
+        assertNotEquals(names[0], names[1]);
+        assertEquals(MagicMessage.getHashCode("Counter " + names[0] + "."), MagicMessage.getHashCode("Counter " + names[1] + "."));
     }
 }
