@@ -460,12 +460,9 @@ public abstract class MagicCondition implements MagicMatchedCostEvent {
     public static MagicCondition LEAST_FIVE_OTHER_MOUNTAINS = new MagicCondition() {
         @Override
         public boolean accept(final MagicSource source) {
-            final MagicPermanent permanent = (MagicPermanent)source;
-            final MagicOtherPermanentTargetFilter filter = new MagicOtherPermanentTargetFilter(
-                MagicTargetFilterFactory.MOUNTAIN_YOU_CONTROL,
-                permanent
-            );
-            return permanent.getController().getNrOfPermanents(filter) >= 5;
+            return source.getController().getNrOfPermanents(
+                source, new MagicOtherPermanentTargetFilter(MagicTargetFilterFactory.MOUNTAIN_YOU_CONTROL)
+            ) >= 5;
         }
     };
 

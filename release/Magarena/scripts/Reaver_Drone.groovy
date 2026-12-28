@@ -2,7 +2,7 @@
     new AtYourUpkeepTrigger() {
         @Override
         public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicPlayer upkeepPlayer) {
-            return COLORLESS_CREATURE_YOU_CONTROL.except(permanent).filter(upkeepPlayer).size() == 0 ?
+            return COLORLESS_CREATURE_YOU_CONTROL.other().filter(permanent, upkeepPlayer).size() == 0 ?
                 new MagicEvent(
                     permanent,
                     this,

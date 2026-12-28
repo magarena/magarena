@@ -45,7 +45,7 @@ def exceptBasicLands = new MagicPermanentFilterImpl() {
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             final MagicPermanent permanent = event.getRefPermanent();
-            permanentName(permanent.getName(), Control.Any).except(permanent).filter(event) each {
+            permanentName(permanent.getName(), Control.Any).other().filter(permanent, event.getPlayer()) each {
                 game.doAction(ChangeStateAction.Set(it, MagicPermanentState.CannotBeRegenerated));
                 game.doAction(new DestroyAction(it));
             }

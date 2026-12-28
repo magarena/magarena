@@ -16,7 +16,7 @@
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             final int amount = event.getRefInt();
-                CREATURE_YOU_CONTROL.except(event.getPermanent()).filter(event) each {
+                CREATURE_YOU_CONTROL.other().filter(event) each {
                     game.doAction(new ChangeTurnPTAction(it,amount,0));
             }
         }

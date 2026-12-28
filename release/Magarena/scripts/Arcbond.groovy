@@ -13,7 +13,7 @@ def dealDamage = new DamageIsDealtTrigger() {
     @Override
     public void executeEvent(final MagicGame game, final MagicEvent event) {
         final int amount = event.getRefInt();
-        CREATURE.except(event.getPermanent()).filter(event) each {
+        CREATURE.other().filter(event) each {
             game.doAction(new DealDamageAction(event.getSource(), it, amount));
         }
         game.getAPNAP() each {

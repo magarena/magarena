@@ -3,7 +3,7 @@
         @Override
         public void modPowerToughness(final MagicPermanent source, final MagicPermanent permanent, final MagicPowerToughness pt) {
             int amount = 0;
-            for (final MagicPermanent creature : CREATURE_YOU_CONTROL.except(permanent).filter(source.getController())) {
+            for (final MagicPermanent creature : CREATURE_YOU_CONTROL.other().filter(permanent, source.getController())) {
                 amount += creature.getCounters(MagicCounterType.PlusOne);
             };
             pt.add(amount,amount);

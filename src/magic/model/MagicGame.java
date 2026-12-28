@@ -1165,8 +1165,8 @@ public class MagicGame {
 
         // 704.5m "world rule"
         if (permanent.hasType(MagicType.World)) {
-            final MagicTargetFilter<MagicPermanent> targetFilter = new MagicOtherPermanentTargetFilter(MagicTargetFilterFactory.WORLD, permanent);
-            final Collection<MagicPermanent> targets = targetFilter.filter(permanent.getController());
+            final MagicTargetFilter<MagicPermanent> targetFilter = new MagicOtherPermanentTargetFilter(MagicTargetFilterFactory.WORLD);
+            final Collection<MagicPermanent> targets = targetFilter.filter(permanent);
             for (final MagicPermanent world : targets) {
                 logAppendMessage(
                     world.getController(),

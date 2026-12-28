@@ -24,6 +24,12 @@ public abstract class MagicPermanentFilterImpl implements MagicTargetFilter<Magi
         return filter(source, source.getController(), MagicTargetHint.None);
     }
 
+    // needed for groovy static checking as it does not find default methods
+    @Override
+    public List<MagicPermanent> filter(final MagicSource source, final MagicPlayer player) {
+        return filter(source, player, MagicTargetHint.None);
+    }
+
     @Override
     public List<MagicPermanent> filter(final MagicPlayer player) {
         return filter(MagicSource.NONE, player, MagicTargetHint.None);
@@ -56,8 +62,9 @@ public abstract class MagicPermanentFilterImpl implements MagicTargetFilter<Magi
         return targetType==MagicTargetType.Permanent;
     }
 
-    public MagicPermanentFilterImpl except(final MagicPermanent invalid) {
-        return new MagicOtherPermanentTargetFilter(this, invalid);
+    /** Not the source, which can be any permanent if this is used at once, such as for each other creature than a target. */
+    public MagicPermanentFilterImpl other() {
+        return new MagicOtherPermanentTargetFilter(this);
     }
 
     /**

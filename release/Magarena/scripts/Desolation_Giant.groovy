@@ -15,11 +15,11 @@
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             if (event.getRefInt() == 1) {
                 game.doAction(new DestroyAction(
-                    CREATURE.except(event.getPermanent()).filter(event)
+                    CREATURE.other().filter(event)
                 ));
             } else {
                 game.doAction(new DestroyAction(
-                    CREATURE_YOU_CONTROL.except(event.getPermanent()).filter(event)
+                    CREATURE_YOU_CONTROL.other().filter(event)
                 ));
             }
         }

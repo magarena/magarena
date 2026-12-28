@@ -15,7 +15,6 @@ import magic.model.MagicPermanent;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
 import magic.model.event.MagicEvent;
-import magic.model.target.MagicOtherPermanentTargetFilter;
 import magic.model.target.MagicTarget;
 import magic.model.target.MagicTargetFilter;
 import magic.model.target.MagicTargetFilterFactory;
@@ -302,31 +301,6 @@ public class MagicTargetChoice extends MagicChoice {
 
     public static MagicTargetChoice Negative(final String aTargetDescription) {
         return new MagicTargetChoice(MagicTargetHint.Negative, aTargetDescription);
-    }
-
-    public static MagicTargetChoice Other(final String aTargetDescription, final MagicPermanent permanent) {
-        return Other(aTargetDescription, permanent, MagicTargetHint.None);
-    }
-
-    public static MagicTargetChoice PosOther(final String aTargetDescription, final MagicPermanent permanent) {
-        return Other(aTargetDescription, permanent, MagicTargetHint.Positive);
-    }
-
-    public static MagicTargetChoice NegOther(final String aTargetDescription, final MagicPermanent permanent) {
-        return Other(aTargetDescription, permanent, MagicTargetHint.Negative);
-    }
-
-    private static MagicTargetChoice Other(final String aTargetDescription, final MagicPermanent permanent, final MagicTargetHint hint) {
-        final MagicTargetChoice withoutOther = new MagicTargetChoice(aTargetDescription);
-        final String compactDescription = aTargetDescription.replaceFirst("^a(n)? ", "");
-        return new MagicTargetChoice(
-            new MagicOtherPermanentTargetFilter(
-                withoutOther.getPermanentFilter(),
-                permanent
-            ),
-            hint,
-            "another " + compactDescription
-        );
     }
 
     public MagicTargetChoice(final String aTargetDescription) {

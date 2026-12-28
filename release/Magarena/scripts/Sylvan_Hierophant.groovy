@@ -3,7 +3,7 @@
         @Override
         public MagicEvent executeTrigger(final MagicGame game, final MagicPermanent permanent, final MagicPermanent died) {
             final MagicTargetChoice TARGET_OTHER_CREATURE_CARD_FROM_GRAVEYARD=new MagicTargetChoice(
-                new MagicOtherCardTargetFilter(CREATURE_CARD_FROM_GRAVEYARD),
+                CREATURE_CARD_FROM_GRAVEYARD.other(),
                 MagicTargetHint.None,
                 "a creature other than " + died + " to return to hand"
             );

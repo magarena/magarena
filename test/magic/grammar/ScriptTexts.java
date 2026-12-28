@@ -31,10 +31,7 @@ final class ScriptTexts extends ClassCodeVisitorSupport {
     /** What a text is parsed as, with the calls that do so. The text is their first argument. */
     enum Kind {
         Effect("MagicRuleEventAction.create"),
-        Target(
-            "new MagicTargetChoice", "MagicTargetChoice.Positive", "MagicTargetChoice.Negative", "MagicTargetChoice.Other",
-            "MagicTargetChoice.PosOther", "MagicTargetChoice.NegOther"
-        ),
+        Target("new MagicTargetChoice", "MagicTargetChoice.Positive", "MagicTargetChoice.Negative"),
         Filter(
             "MagicTargetFilterFactory.Target", "MagicTargetFilterFactory.Permanent", "MagicTargetFilterFactory.Card",
             "MagicTargetFilterFactory.Player", "MagicTargetFilterFactory.ItemOnStack"

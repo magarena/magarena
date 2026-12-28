@@ -13,7 +13,7 @@ def drawCards = {
         @Override
         public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent, final MagicPayedCost payedCost) {
             final MagicTargetChoice targetChoice=new MagicTargetChoice(
-                new MagicOtherPermanentTargetFilter(CREATURE_YOU_CONTROL),
+                CREATURE_YOU_CONTROL.other(),
                 MagicTargetHint.None,
                 "a creature other than "+permanent+" to sacrifice"
             );

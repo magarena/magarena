@@ -24,7 +24,7 @@ def AN_ISLAND_CARD_FROM_HAND = new MagicTargetChoice(
         @Override
         public Iterable<? extends MagicEvent> getOwnCost(final MagicCard source) {
             final MagicTargetChoice ANOTHER_CARD_FROM_HAND = new MagicTargetChoice(
-                new MagicOtherCardTargetFilter(CARD_FROM_HAND),
+                CARD_FROM_HAND.other(),
                 MagicTargetHint.None,
                 "another card from your hand"
             );

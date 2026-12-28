@@ -17,7 +17,7 @@
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             event.processRefPermanent(game, {
-                final int amount = new MagicOtherPermanentTargetFilter(CREATURE_YOU_CONTROL, it).filter(event).size();
+                final int amount = CREATURE_YOU_CONTROL.other().filter(it, event.getPlayer()).size();
                 game.logAppendValue(event.getPlayer(), amount);
                 game.doAction(new ChangeTurnPTAction(it, amount, amount));
             });

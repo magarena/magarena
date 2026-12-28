@@ -12,7 +12,7 @@
         @Override
         public void executeEvent(final MagicGame Game, final MagicEvent event) {
             event.processTargetPermanent(Game, {
-                CREATURE.except(it).filter(it) each {
+                CREATURE.other().filter(it) each {
                     Game.doAction(new AddTurnTriggerAction(it, PreventDamageTrigger.PreventCombatDamageDealtBy));
                 }
             });

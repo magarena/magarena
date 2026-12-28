@@ -12,7 +12,7 @@
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             game.doAction(new DestroyAction(
                 NONLAND_NONTOKEN_PERMANENT
-                .except(event.getPermanent())
+                .other()
                 .filter(event)
             ));
         }

@@ -3030,14 +3030,16 @@ public enum MagicRuleEventAction {
             final MagicTargetFilter<MagicPermanent> filter = matcher.permanents(ARG.wordrun(matcher));
             return (outerGame, event) -> {
                 for (final MagicPermanent target : event.listTargetPermanent()) {
-                    final MagicTargetFilter<MagicPermanent> others = new MagicOtherPermanentTargetFilter(filter, target);
+                    final long targetId = target.getId();
                     final int pIdx = event.getPlayer().getIndex();
                     // also those that enter the battlefield later
                     outerGame.doAction(new AddStaticAction(new MagicStatic(MagicLayer.Game, MagicStatic.UntilEOT) {
                         @Override
                         public void modGame(final MagicPermanent source, final MagicGame game) {
-                            for (final MagicPermanent it : others.filter(game.getPlayer(pIdx))) {
-                                it.addAbility(abilityList);
+                            for (final MagicPermanent it : filter.filter(game.getPlayer(pIdx))) {
+                                if (it.getId() != targetId) {
+                                    it.addAbility(abilityList);
+                                }
                             }
                         }
                     }));

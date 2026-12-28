@@ -345,9 +345,8 @@ public class MagicConditionFactory {
         return new MagicCondition() {
             @Override
             public boolean accept(final MagicEvent event) {
-                final MagicSource source = event.getSource();
-                return source.getController().getNrOfPermanents(
-                    source, new MagicOtherPermanentTargetFilter(filter, event.getRefPermanent())
+                return event.getSource().getController().getNrOfPermanents(
+                    event.getRefPermanent(), new MagicOtherPermanentTargetFilter(filter)
                 ) >= amt;
             }
             @Override
@@ -406,9 +405,7 @@ public class MagicConditionFactory {
         return new MagicCondition() {
             @Override
             public boolean accept(final MagicSource source) {
-                return source.getController().controlsPermanent(
-                    new MagicOtherPermanentTargetFilter(filter, (MagicPermanent)source)
-                );
+                return source.getController().controlsPermanent(source, new MagicOtherPermanentTargetFilter(filter));
             }
         };
     }
@@ -417,9 +414,7 @@ public class MagicConditionFactory {
         return new MagicCondition() {
             @Override
             public boolean accept(final MagicSource source) {
-                return source.getController().getNrOfPermanents(
-                    new MagicOtherPermanentTargetFilter(filter, (MagicPermanent)source)
-                ) >= amt;
+                return source.getController().getNrOfPermanents(source, new MagicOtherPermanentTargetFilter(filter)) >= amt;
             }
         };
     }
@@ -438,11 +433,9 @@ public class MagicConditionFactory {
             @Override
             public boolean accept(final MagicSource source) {
                 final MagicTargetFilter<MagicCard> filter = new MagicOtherCardTargetFilter(
-                    MagicTargetFilterFactory.card(color).from(MagicTargetType.Hand),
-                    (MagicCard)source
+                    MagicTargetFilterFactory.card(color).from(MagicTargetType.Hand)
                 );
-                final MagicPlayer player = source.getController();
-                return filter.filter(player).size() >= amt;
+                return filter.filter(source).size() >= amt;
             }
         };
     }

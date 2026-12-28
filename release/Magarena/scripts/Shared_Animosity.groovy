@@ -18,7 +18,7 @@
 
             int amount = 0;
             final Set<MagicSubType> self = creature.getSubTypes();
-            for (final MagicPermanent attacker : ATTACKING_CREATURE.except(creature).filter(event)) {
+            for (final MagicPermanent attacker : ATTACKING_CREATURE.other().filter(creature, player)) {
                 for (final MagicSubType st : self) {
                     if (attacker.hasSubType(st)) {
                         amount++;

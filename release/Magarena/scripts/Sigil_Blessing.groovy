@@ -14,7 +14,7 @@
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             event.processTargetPermanent(game, {
                 game.doAction(new ChangeTurnPTAction(it,3,3));
-                CREATURE_YOU_CONTROL.except(it).filter(event) each {
+                CREATURE_YOU_CONTROL.other().filter(it, event.getPlayer()) each {
                     game.doAction(new ChangeTurnPTAction(it,1,1));
                 }
             });

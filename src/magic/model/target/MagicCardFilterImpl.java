@@ -28,6 +28,12 @@ public abstract class MagicCardFilterImpl implements MagicTargetFilter<MagicCard
         return filter(source, source.getController(), MagicTargetHint.None);
     }
 
+    // needed for groovy static checking as it does not find default methods
+    @Override
+    public List<MagicCard> filter(final MagicSource source, final MagicPlayer player) {
+        return filter(source, player, MagicTargetHint.None);
+    }
+
     @Override
     public List<MagicCard> filter(final MagicPlayer player) {
         return filter(MagicSource.NONE, player, MagicTargetHint.None);
@@ -239,7 +245,8 @@ public abstract class MagicCardFilterImpl implements MagicTargetFilter<MagicCard
         };
     }
 
-    public MagicCardFilterImpl except(final MagicCard invalid) {
-        return new MagicOtherCardTargetFilter(this, invalid);
+    /** Not the source or the card of it. */
+    public MagicCardFilterImpl other() {
+        return new MagicOtherCardTargetFilter(this);
     }
 }

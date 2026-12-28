@@ -61,7 +61,7 @@ def action = {
     new MagicStatic(MagicLayer.ModPT, LEGENDARY_CREATURE_YOU_CONTROL) {
         @Override
         public void modPowerToughness(final MagicPermanent source, final MagicPermanent permanent, final MagicPowerToughness pt) {
-            final int amount = LEGENDARY_CREATURE_YOU_CONTROL.except(permanent).filter(source.getController()).size();
+            final int amount = LEGENDARY_CREATURE_YOU_CONTROL.other().filter(permanent, source.getController()).size();
             pt.add(amount,amount);
         }
     }

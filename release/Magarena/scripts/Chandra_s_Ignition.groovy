@@ -15,7 +15,7 @@
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             event.processTargetPermanent(game, {
-                final Collection<MagicPermanent> creatures = CREATURE.except(it).filter(it);
+                final Collection<MagicPermanent> creatures = CREATURE.other().filter(it);
                 final int amount = it.getPower();
                 final MagicPlayer player = event.getPlayer();
                 game.logAppendValue(player, amount);

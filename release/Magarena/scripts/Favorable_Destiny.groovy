@@ -17,7 +17,7 @@
         }
         @Override
         public boolean accept(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {
-            return MagicStatic.acceptLinked(game, source, target) && CREATURE_YOU_CONTROL.except(target).filter(target.getController()).size()>=1;
+            return MagicStatic.acceptLinked(game, source, target) && CREATURE_YOU_CONTROL.other().filter(target).size()>=1;
         }
     }
 ]

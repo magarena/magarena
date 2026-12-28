@@ -16,7 +16,7 @@
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             event.processTargetPermanent(game, {
-                final Collection<MagicPermanent> creatures = CREATURE_YOU_CONTROL.except(it).filter(it);
+                final Collection<MagicPermanent> creatures = CREATURE_YOU_CONTROL.other().filter(it);
                 for (final MagicPermanent creature : creatures) {
                     game.doAction(new DealDamageAction(it,creature,it.getPower()));
                 }
