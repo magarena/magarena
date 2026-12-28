@@ -245,14 +245,37 @@ public class StateIdOracleTest {
         assertEquals(before, goyf.getStateId());
     }
 
-    /** The id of the creature has what is attached to it, but that of the equipment does not have the creature. */
     @Test
     public void targetIsAttached() {
-        checkKnownProblem(false, isFirst -> {
+        checkDifferent(isFirst -> {
             final MagicPermanent attached = put("Bonesplitter");
             final MagicPermanent loose = put("Bonesplitter");
             game.doAction(new AttachAction(attached, put("Hill Giant")));
             cast("Lightning Bolt", isFirst ? attached : loose);
+        });
+    }
+
+    @Test
+    public void targetEnchants() {
+        checkDifferent(isFirst -> {
+            final MagicPermanent first = put("Pacifism");
+            final MagicPermanent second = put("Pacifism");
+            game.doAction(new AttachAction(first, put("Hill Giant")));
+            game.doAction(new AttachAction(second, put("Grizzly Bears")));
+            cast("Lightning Bolt", isFirst ? first : second);
+        });
+    }
+
+    @Test
+    public void targetBlocks() {
+        checkDifferent(isFirst -> {
+            final MagicPermanent[] blockers = {put("Hill Giant", opponent, opponent), put("Hill Giant", opponent, opponent)};
+            final MagicPermanent[] attackers = {put("Grizzly Bears"), put("Craw Wurm")};
+            for (int i = 0; i < 2; i++) {
+                blockers[i].setBlockedCreature(attackers[i]);
+                attackers[i].addBlockingCreature(blockers[i]);
+            }
+            cast("Lightning Bolt", blockers[isFirst ? 0 : 1]);
         });
     }
 
@@ -358,7 +381,7 @@ public class StateIdOracleTest {
             }
         }
         final CanonicalGame sameId = gameOfId.putIfAbsent(found.getStateId(), canonical);
-        // the known ones are twoTargetsOfTwoEqual and targetIsAttached
+        // the known one is twoTargetsOfTwoEqual
         if (sameId != null && !sameId.equals(canonical) && sameId.getValueHash() != canonical.getValueHash()) {
             problems.add("different but has the same id: " + sameId.getDifference(canonical));
         }

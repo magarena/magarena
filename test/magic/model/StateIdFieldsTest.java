@@ -62,7 +62,6 @@ public class StateIdFieldsTest {
         not(MagicPlayer.class, "is the id", "keys");
 
         not(MagicPermanent.class, "is the id", "id");
-        not(MagicPermanent.class, "is in the other one, that has this", "equippedCreature", "enchantedPermanent", "blockedCreature");
         not(MagicPermanent.class, "is how the AI searches", "score", "fixedScore");
         not(MagicPermanent.class, "only while it is updated", "appliedStatics", "abilitiesLostFrom");
         not(MagicPermanent.class, "only for the order on screen", "blockedName");

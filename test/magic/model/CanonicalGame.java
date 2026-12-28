@@ -86,11 +86,6 @@ final class CanonicalGame {
         not(MagicEvent.class, "generatedDescription");
     }
 
-    /** Permanents or players that are not in the state id of what has them, which is wrong, see the cases of StateIdOracleTest. */
-    private static final Set<String> NOT_IN_STATE_ID = new HashSet<>(Arrays.asList(
-        "equippedCreature", "enchantedPermanent", "blockedCreature"
-    ));
-
     private static final Pattern IDS = (Pattern)getStatic(MagicMessage.class, "IDS");
     /** Internal ids are not smaller, and other numbers that are kept as a long are. */
     private static final long SMALLEST_ID = 1000;
@@ -174,9 +169,6 @@ final class CanonicalGame {
     /** What is being looked at, to stop at something that has itself. */
     private final List<Object> path = new ArrayList<>();
 
-    /** Colors are made without NOT_IN_STATE_ID. */
-    private boolean isStateId;
-
     private final List<Item> objects = new ArrayList<>();
     private final long valueHash;
     private final int hash;
@@ -197,11 +189,9 @@ final class CanonicalGame {
             }
         }
         // from what each object has, and then also from what the ones that it points to have
-        isStateId = true;
         updateColors();
         updateColors();
         valueHash = all.stream().mapToLong(node -> mix(4, node.color)).sum();
-        isStateId = false;
 
         order();
         number(root);
@@ -224,7 +214,7 @@ final class CanonicalGame {
     }
 
     /**
-     * Is also the same if two games only differ in which one of some equal objects others point to, or in NOT_IN_STATE_ID.
+     * Is also the same if two games only differ in which one of some equal objects others point to.
      */
     long getValueHash() {
         return valueHash;
@@ -514,9 +504,6 @@ final class CanonicalGame {
                 sum += mix(3, getColor(element));
             }
             return sum;
-        }
-        if (isStateId && value instanceof Member member && NOT_IN_STATE_ID.contains(member.name)) {
-            return 0;
         }
         final String text = value instanceof Item item ? item.type :
             value instanceof Member member ? member.name :
