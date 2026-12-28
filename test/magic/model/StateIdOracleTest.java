@@ -201,10 +201,9 @@ public class StateIdOracleTest {
         });
     }
 
-    /** The queue has them in another order, in which they also happen. */
     @Test
     public void triggersThatWereThereBefore() {
-        checkKnownProblem(true, isFirst -> {
+        checkSame(isFirst -> {
             final MagicPermanent gone = put("Hill Giant");
             final MagicPermanentTrigger before = isFirst ? game.addTrigger(gone, AtUpkeepTrigger.Suspend) : null;
             for (final String name : new String[] {"Grizzly Bears", "Air Elemental", "Llanowar Elves", "Ornithopter", "Bonesplitter"}) {

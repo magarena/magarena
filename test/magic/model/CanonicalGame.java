@@ -18,7 +18,6 @@ import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.regex.Pattern;
@@ -383,13 +382,6 @@ final class CanonicalGame {
         } else if (object instanceof MagicPermanentSet permanents) {
             // is sorted by id
             return new Unordered(getValues(permanents));
-        } else if (object instanceof PriorityQueue<?> queue) {
-            // iterates in an order that depends on what was in it before
-            final List<Object> sorted = new ArrayList<>();
-            for (final PriorityQueue<?> rest = new PriorityQueue<>(queue); !rest.isEmpty();) {
-                sorted.add(getValue(rest.remove()));
-            }
-            return sorted;
         } else if (object instanceof Set<?> set && !(object instanceof SortedSet)) {
             return new Unordered(getValues(set));
         } else if (object instanceof Collection<?> collection) {
