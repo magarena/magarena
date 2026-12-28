@@ -1,6 +1,8 @@
-def cost = {
-    final MagicSource source, final MagicPlayer player ->
-    return new MagicPayLifeEvent(source, player, 3);
+def cost = new MagicMayChoice.Cost() {
+    @Override
+    public MagicEvent getEvent(final MagicSource source, final MagicPlayer player) {
+        return new MagicPayLifeEvent(source, player, 3);
+    }
 }
 
 def action = {

@@ -9,9 +9,11 @@ def NEG_TARGET_RED_CREATURE_OR_RED_PLANESWALKER = new MagicTargetChoice(
     "target red creature or red planeswalker"
 );
 
-def cost = {
-    final MagicSource source, final MagicPlayer player ->
-    return new MagicDiscardChosenEvent(source, player, A_CARD_FROM_HAND);
+def cost = new MagicMayChoice.Cost() {
+    @Override
+    public MagicEvent getEvent(final MagicSource source, final MagicPlayer player) {
+        return new MagicDiscardChosenEvent(source, player, A_CARD_FROM_HAND);
+    }
 }
 
 def action = {

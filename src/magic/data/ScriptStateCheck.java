@@ -1,5 +1,6 @@
 package magic.data;
 
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -18,6 +19,7 @@ import org.codehaus.groovy.ast.MethodNode;
 import org.codehaus.groovy.ast.Parameter;
 import org.codehaus.groovy.ast.Variable;
 import org.codehaus.groovy.ast.expr.BinaryExpression;
+import org.codehaus.groovy.ast.expr.CastExpression;
 import org.codehaus.groovy.ast.expr.ClosureExpression;
 import org.codehaus.groovy.ast.expr.ConstructorCallExpression;
 import org.codehaus.groovy.ast.expr.DeclarationExpression;
@@ -39,6 +41,7 @@ import org.codehaus.groovy.control.customizers.CompilationCustomizer;
 import org.codehaus.groovy.control.messages.SyntaxErrorMessage;
 import org.codehaus.groovy.syntax.SyntaxException;
 import org.codehaus.groovy.syntax.Types;
+import org.codehaus.groovy.transform.stc.StaticTypesMarker;
 
 import magic.model.MagicCardDefinition;
 import magic.model.event.MagicEvent;
@@ -55,6 +58,9 @@ import magic.model.trigger.MagicTrigger;
  *
  * The actions, choices and filters of an event that is made during the game are also part of the state id. An event has
  * its values in the open, in its ref, so what it is given can always be made once.
+ *
+ * A closure can not be used as an abstract class. Groovy generates a class for that, which all closures used as the same
+ * type share, and it can generate more than one. So its hash code is not of the closure, and not always the same.
  *
  * The kept values need a declared type, as one without is seen as an object.
  */
@@ -124,6 +130,7 @@ class ScriptStateCheck extends CompilationCustomizer {
                     variable.getAccessedVariable(),
                     key -> new ArrayList<>()
                 ).add(expression.getRightExpression());
+                checkClosure(expression.getRightExpression(), variable.getOriginType());
             }
             super.visitBinaryExpression(expression);
         }
@@ -167,7 +174,57 @@ class ScriptStateCheck extends CompilationCustomizer {
             if (depth > 0 && type.isDerivedFrom(EVENT)) {
                 call.getArguments().visit(new EventVisitor(call));
             }
+            checkArguments(call.getNodeMetaData(StaticTypesMarker.DIRECT_METHOD_CALL_TARGET), call.getArguments());
             super.visitConstructorCallExpression(call);
+        }
+
+        @Override
+        public void visitMethodCallExpression(final MethodCallExpression call) {
+            checkArguments(call.getNodeMetaData(StaticTypesMarker.DIRECT_METHOD_CALL_TARGET), call.getArguments());
+            super.visitMethodCallExpression(call);
+        }
+
+        @Override
+        public void visitStaticMethodCallExpression(final StaticMethodCallExpression call) {
+            checkArguments(call.getNodeMetaData(StaticTypesMarker.DIRECT_METHOD_CALL_TARGET), call.getArguments());
+            super.visitStaticMethodCallExpression(call);
+        }
+
+        @Override
+        public void visitCastExpression(final CastExpression expression) {
+            checkClosure(expression.getExpression(), expression.getType());
+            super.visitCastExpression(expression);
+        }
+
+        private void checkArguments(final Object target, final Expression arguments) {
+            if (target instanceof MethodNode method && arguments instanceof TupleExpression tuple) {
+                final Parameter[] parameters = method.getParameters();
+                final List<Expression> values = tuple.getExpressions();
+                for (int i = 0; i < values.size() && parameters.length > 0; i++) {
+                    // the last one can be repeated
+                    final ClassNode type = parameters[Math.min(i, parameters.length - 1)].getType();
+                    checkClosure(values.get(i), i >= parameters.length - 1 && type.isArray() ? type.getComponentType() : type);
+                }
+            }
+        }
+
+        private void checkClosure(final Expression value, final ClassNode type) {
+            if (!type.isInterface() && Modifier.isAbstract(type.getModifiers()) && !type.equals(ClassHelper.CLOSURE_TYPE) && isClosure(value)) {
+                final String name = type.getNameWithoutPackage().replace('$', '.');
+                error(value, "A closure is used as " + name + ", which does not have the same hash code each time. " +
+                    "Use new " + name + "() { ... } instead.");
+            }
+        }
+
+        private boolean isClosure(final Expression value) {
+            // the type is not known where a variable is used in another closure or class
+            if (value instanceof VariableExpression variable &&
+                assigned.getOrDefault(variable.getAccessedVariable(), Collections.emptyList()).stream().anyMatch(ClosureExpression.class::isInstance)) {
+                return true;
+            }
+            return value instanceof ClosureExpression ||
+                value.getNodeMetaData(StaticTypesMarker.INFERRED_TYPE) instanceof ClassNode inferred && inferred.equals(ClassHelper.CLOSURE_TYPE) ||
+                value.getType().equals(ClassHelper.CLOSURE_TYPE);
         }
 
         /** Finds what is made each time for an event, also if it is by way of a variable or of a closure that returns it. */

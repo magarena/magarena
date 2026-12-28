@@ -123,4 +123,27 @@ public class ScriptStateCheckTest {
         accepts("def kept = new MagicTargetChoice(\"target creature\")\n" + trigger("", "").replace("kept == upkeepPlayer", "kept == null"));
         accepts("def made = new MagicStatic(MagicLayer.ModPT) {}\n[]\n");
     }
+
+    private static final String COST = "{ final MagicSource source, final MagicPlayer player -> return new MagicPayLifeEvent(source, player, 3) }";
+
+    @Test
+    public void closureAsAbstractClassIsRejected() {
+        final String message = "A closure is used as MagicMayChoice.Cost";
+        rejects("def choice = new MagicMayChoice(\"Pay?\", " + COST + ", MagicChoice.NONE)\n[]\n", message);
+        rejects("def cost = " + COST + "\ndef make = { new MagicMayChoice(\"Pay?\", cost, MagicChoice.NONE) }\n[]\n", message);
+        rejects("def choice = MagicMayChoice.satisfied(" + COST + ")\n[]\n", message);
+        rejects("def cost = " + COST + " as MagicMayChoice.Cost\n[]\n", message);
+        rejects("final MagicMayChoice.Cost cost = " + COST + "\n[]\n", message);
+        rejects("MagicMayChoice.Cost cost = null\ncost = " + COST + "\n[]\n", message);
+        // by Groovy
+        rejects("[new Object() { MagicMayChoice.Cost get() { return " + COST + " } }]\n", "Cannot return value of type groovy.lang.Closure");
+    }
+
+    @Test
+    public void abstractClassOrInterfaceIsAccepted() {
+        accepts("def cost = new MagicMayChoice.Cost() { public MagicEvent getEvent(final MagicSource source, final MagicPlayer player) { return MagicEvent.NONE; } }\n" +
+            "def choice = new MagicMayChoice(\"Pay?\", cost, MagicChoice.NONE)\n[]\n");
+        accepts("final MagicEventAction act = " + ACTION + "\n[]\n");
+        accepts("def act = " + ACTION + " as MagicEventAction\n[]\n");
+    }
 }
