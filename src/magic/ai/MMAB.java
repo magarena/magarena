@@ -144,7 +144,13 @@ static class MMABWorker {
         this.CHEAT=CHEAT;
     }
 
-    /** Determines if game score should be cached for this game state. */
+    /**
+     * Determines if game score should be cached for this game state.
+     * <p>
+     * The id of the game has to be up to date here, but MagicPhase skips the update after a begin step without events. That is
+     * fine for these phases, as their begin step changes nothing that update uses or updates by itself. Others, such as untap
+     * and draw, need an update before the id is made.
+     */
     public boolean shouldCache() {
         switch (game.getPhase().getType()) {
             case FirstMain:

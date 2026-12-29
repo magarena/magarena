@@ -19,7 +19,10 @@ public abstract class MagicPhase {
         return type;
     }
 
-    /** Has to set the number of passes to 0 if it changes something that update uses. */
+    /**
+     * Has to set the number of passes to 0 if it changes something that update uses. Otherwise the update after it is skipped
+     * when both players have passed, and the next phase begins with a game that is not up to date.
+     */
     void executeEndOfPhase(final MagicGame game) {}
 
     public void executePhase(final MagicGame game) {
