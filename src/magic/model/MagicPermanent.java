@@ -499,11 +499,27 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
         return cachedManaActivations.size();
     }
 
+    /** What is face down has no name. That is not the same as that of any other, also if that has none. */
     public boolean isName(final String other) {
-        final String name = getName();
+        final String name = getCardDefinition().getName();
         return !name.isEmpty() && name.equalsIgnoreCase(other);
     }
 
+    /** This one, also if it has no name, and all others that the filter accepts with the same name. */
+    public List<MagicPermanent> withSameName(final MagicTargetFilter<MagicPermanent> filter) {
+        final String name = getCardDefinition().getName();
+        final List<MagicPermanent> found = new ArrayList<>();
+        for (final MagicPlayer player : getGame().getPlayers()) {
+            for (final MagicPermanent permanent : player.getPermanents()) {
+                if (permanent == this || permanent.isName(name) && filter.accept(this, getController(), permanent)) {
+                    found.add(permanent);
+                }
+            }
+        }
+        return found;
+    }
+
+    /** To show it. To compare it use isName, as what is face down has a number here in the real game. */
     @Override
     public String getName() {
         final String name = getCardDefinition().getName();

@@ -14,11 +14,7 @@
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             event.processTargetPermanent(game, {
-                final MagicTargetFilter<MagicPermanent> targetFilter = new MagicNameTargetFilter(
-                    ARTIFACT,
-                    it.getName()
-                );
-                targetFilter.filter(event) each {
+                it.withSameName(ARTIFACT) each {
                     final MagicPermanent permanent ->
                     game.doAction(new DestroyAction(permanent));
                 }

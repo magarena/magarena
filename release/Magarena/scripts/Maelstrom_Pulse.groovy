@@ -14,7 +14,7 @@
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             event.processTargetPermanent(game, {
                 game.doAction(new DestroyAction(
-                    new MagicNameTargetFilter(it.getName()).filter(event)
+                    it.withSameName(PERMANENT)
                 ));
             });
         }

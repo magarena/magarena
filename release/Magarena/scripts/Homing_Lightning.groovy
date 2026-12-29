@@ -13,11 +13,7 @@
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             event.processTargetPermanent(game, {
-                final MagicTargetFilter<MagicPermanent> targetFilter = new MagicNameTargetFilter(
-                    CREATURE,
-                    it.getName()
-                );
-                targetFilter.filter(event) each {
+                it.withSameName(CREATURE) each {
                     final MagicPermanent creature ->
                     game.doAction(new DealDamageAction(event.getSource(),creature,4));
                 }

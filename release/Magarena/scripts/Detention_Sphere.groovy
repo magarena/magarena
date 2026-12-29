@@ -21,7 +21,7 @@ def choice = new MagicTargetChoice(filter, "target nonland permanent not named D
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             event.processTargetPermanent(game, {
-                new MagicNameTargetFilter(it.getName()).filter(event) each {
+                it.withSameName(PERMANENT) each {
                     game.doAction(new ExileLinkAction(
                         event.getPermanent(),
                         it

@@ -19,7 +19,7 @@
         }
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            new MagicNameTargetFilter(CREATURE, event.getPermanent().getName()).filter(event) each {
+            event.getPermanent().withSameName(CREATURE) each {
                 game.doAction(new ChangeTurnPTAction(it, 3, 3));
             }
         }

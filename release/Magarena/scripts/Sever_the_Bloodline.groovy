@@ -14,10 +14,7 @@
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             event.processTargetPermanent(game, {
-                new MagicNameTargetFilter(
-                    CREATURE,
-                    it.getName()
-                ).filter(event) each {
+                it.withSameName(CREATURE) each {
                     game.addEvent(new MagicExileEvent(it));
                 }
             });

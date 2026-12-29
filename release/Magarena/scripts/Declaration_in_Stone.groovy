@@ -15,10 +15,7 @@
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             event.processTargetPermanent(game, { MagicPermanent it ->
                 int count = 0;
-                new MagicNameTargetFilter(
-                    CREATURE,
-                    it.getName()
-                ).filter(event) each { that ->
+                it.withSameName(CREATURE) each { that ->
                     if (that.isFriend(it)) {
                         game.doAction(new RemoveFromPlayAction(that, MagicLocationType.Exile));
                         if (that.getCard().isInExile()) {
