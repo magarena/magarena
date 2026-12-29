@@ -480,8 +480,12 @@ public class MagicPlayer extends MagicObjectImpl implements MagicSource, MagicTa
     /**
      * Replaces the unknown cards by those of the deal. Some may have become known or left since it was made. What was
      * dealt such a card gets the one that was dealt to it instead, so each of the others is still used once.
+     *
+     * @return hides them again, if nothing else has changed
      */
-    void showHandAndLibrary(final Map<Long, Long> deal) {
+    Runnable showHandAndLibrary(final Map<Long, Long> deal) {
+        final List<MagicCard> oldHand = List.copyOf(hand);
+        final List<MagicCard> oldLibrary = List.copyOf(library);
         final Map<Long, MagicCard> unknown = new HashMap<>();
         for (final MagicCard card : getUnknownCards()) {
             unknown.put(card.getId(), card);
@@ -501,6 +505,13 @@ public class MagicPlayer extends MagicObjectImpl implements MagicSource, MagicTa
         for (final MagicCard card : unknown.values()) {
             card.setAIKnown(true);
         }
+        return () -> {
+            Collections.copy(hand, oldHand);
+            Collections.copy(library, oldLibrary);
+            for (final MagicCard card : unknown.values()) {
+                card.setAIKnown(false);
+            }
+        };
     }
 
     // creating the MagicCard is potentially slow due to card ability loading,

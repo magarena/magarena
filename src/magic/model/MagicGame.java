@@ -576,11 +576,14 @@ public class MagicGame {
         return deal;
     }
 
-    public void showHiddenCards(final Map<Long, Long> deal) {
+    /** Returns what hides them again, that is only for a game that has not changed since. */
+    public Runnable showHiddenCards(final Map<Long, Long> deal) {
         // the hand of the score player has unknown cards if some were drawn since they were hidden
+        final List<Runnable> hide = new ArrayList<>();
         for (final MagicPlayer player : players) {
-            player.showHandAndLibrary(deal);
+            hide.add(player.showHandAndLibrary(deal));
         }
+        return () -> hide.forEach(Runnable::run);
     }
 
     public Collection<MagicAction> getActions() {

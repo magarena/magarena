@@ -282,11 +282,8 @@ public class MCTSAI extends MagicAI {
             final List<Object[]> choices = getNextChoices(game, RCHOICES);
             assert known[i].check(game, choices) :
                 "ERROR! Inconsistent node found" + "\n" + game + " " + printPath(picks, known) + " " + known[i].print(game, choices);
-            if (tries.get(i)) {
-                final MagicGame dealt = new MagicGame(game, game.getScorePlayer());
-                if (playHiddenCard(dealt, deal, rng)) {
-                    return new SimulationResult(null, false, randomPlay(dealt, rng), i);
-                }
+            if (tries.get(i) && playHiddenCard(game, deal, rng)) {
+                return new SimulationResult(null, false, randomPlay(game, rng), i);
             }
             game.executeNextEvent(choices.get(picks[i]));
         }
@@ -342,13 +339,13 @@ public class MCTSAI extends MagicAI {
 
     /**
      * Shows the hidden cards, then the player that has to choose next plays a random one of those it got in hand. Returns
-     * false if it can not play any of them.
+     * false if it can not play any of them, the cards are hidden again then.
      */
     static boolean playHiddenCard(final MagicGame game, final Map<Long, Long> deal, final MagicRandom rng) {
         final MagicEvent event = game.getNextEvent();
         final List<MagicCard> hand = event.getPlayer().getHand();
         final int[] hidden = IntStream.range(0, hand.size()).filter(i -> hand.get(i).isUnknown()).toArray();
-        game.showHiddenCards(deal);
+        final Runnable hide = game.showHiddenCards(deal);
 
         final Set<MagicCard> cards = Collections.newSetFromMap(new IdentityHashMap<>());
         for (final int i : hidden) {
@@ -364,6 +361,8 @@ public class MCTSAI extends MagicAI {
                 cards.contains(card))
             .toList();
         if (choices.isEmpty()) {
+            game.setFastChoices(false);
+            hide.run();
             return false;
         }
         game.executeNextEvent(choices.get(rng.nextInt(choices.size())));

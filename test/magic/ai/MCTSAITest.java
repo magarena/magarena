@@ -399,4 +399,29 @@ public class MCTSAITest {
             assertEquals(all.size(), player.getHand().size() + player.getLibrary().size());
         }
     }
+
+    /** The rest of the path is played in the same game. */
+    @Test
+    public void cardsAreHiddenAgainIfNoneCanBePlayed() {
+        for (int seed = 1; seed <= 20; seed++) {
+            final MagicGame copy = hide(makeMainPhase("Glory Seeker", 1));
+            // some are known, those stay where they are
+            copy.getPlayer(1).getLibrary().get(seed % 5).setGameKnown(true);
+            final long stateId = copy.getStateId();
+            final List<List<MagicCard>> before = new ArrayList<>();
+            for (final MagicPlayer player : copy.getPlayers()) {
+                before.add(List.copyOf(player.getHand()));
+                before.add(List.copyOf(player.getLibrary()));
+            }
+            assertFalse(MCTSAI.playHiddenCard(copy, copy.dealHiddenCards(new MagicRandom(seed)), new MagicRandom(seed)));
+            final List<List<MagicCard>> after = new ArrayList<>();
+            for (final MagicPlayer player : copy.getPlayers()) {
+                after.add(player.getHand());
+                after.add(player.getLibrary());
+            }
+            assertEquals(before, after);
+            assertEquals(stateId, copy.getStateId());
+            assertTrue(copy.getPlayer(1).getHand().stream().allMatch(MagicCard::isUnknown));
+        }
+    }
 }
