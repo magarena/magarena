@@ -130,7 +130,9 @@ public class MCTSAITest {
     }
 
     private static int checkVisits(final MCTSGameTree node) {
-        assertTrue("visited without a result", node.getNumSim() == 0 || node.hasDetails() || node.isSolved());
+        // a win that is not certain has neither details nor is it solved, but it always has the same score
+        assertTrue("visited without a result",
+            node.getNumSim() == 0 || node.hasDetails() || node.isSolved() || node.getAvg() == 1.0);
         int count = 1;
         for (final MCTSGameTree child : node) {
             count += checkVisits(child);
@@ -284,6 +286,23 @@ public class MCTSAITest {
             }
             assertTrue(checkVisits(root) > 1);
             assertEquals(setting != MCTSAI.HiddenBranch.OFF, checkHidden(root) > 0);
+        }
+    }
+
+    @Test
+    public void winIsNotSolvedIfOpponentHasHiddenCards() {
+        final MagicGame main = makeMainPhase("Glory Seeker", 4);
+        final MagicGame hidden = hide(main);
+        final MagicGame known = new MagicGame(main, main.getPlayer(0));
+        final MagicGame noHand = hide(main);
+        noHand.getPlayer(1).getPrivateHand().clear();
+        for (final MagicGame copy : List.of(hidden, known, noHand)) {
+            assertFalse(MCTSAI.isSolved(copy));
+            copy.setLosingPlayer(copy.getPlayer(1));
+            assertEquals(copy != hidden, MCTSAI.isSolved(copy));
+            // a loss does not depend on what the opponent has
+            copy.setLosingPlayer(copy.getPlayer(0));
+            assertTrue(MCTSAI.isSolved(copy));
         }
     }
 }

@@ -247,10 +247,11 @@ public class MCTSAI extends MagicAI {
 
     /**
      * What a simulation found out about the last node of its path. The details are null if they were known, or if there
-     * are none as the game is finished. If the opponent played a hidden card then it is about that card instead and
-     * hiddenAt is the index of the node in the path, otherwise that is -1.
+     * are none as the game is finished. It is solved if the game is sure to end like that. If the opponent played a
+     * hidden card then it is about that card instead and hiddenAt is the index of the node in the path, otherwise that
+     * is -1.
      */
-    private record SimulationResult(MCTSNodeDetails details, boolean isFinished, double score, int hiddenAt) {
+    private record SimulationResult(MCTSNodeDetails details, boolean isSolved, double score, int hiddenAt) {
         static final SimulationResult DRAW = new SimulationResult(null, false, 0.5, -1);
     }
 
@@ -292,11 +293,21 @@ public class MCTSAI extends MagicAI {
         final List<Object[]> choices = known[picks.length] == null ? getNextChoices(game, RCHOICES) : Collections.emptyList();
         final MCTSNodeDetails details = choices.isEmpty() ? null : new MCTSNodeDetails(game, choices);
 
-        final boolean isFinished = game.isFinished();
+        final boolean isSolved = isSolved(game);
         if (!tries.isEmpty()) {
             game.showRandomizedHiddenCards(new MagicRandom(dealSeed));
         }
-        return new SimulationResult(details, isFinished, randomPlay(game, cheat || !tries.isEmpty(), rng), -1);
+        return new SimulationResult(details, isSolved, randomPlay(game, cheat || !tries.isEmpty(), rng), -1);
+    }
+
+    /**
+     * True if the game is finished and that is certain. The AI has not won for sure if the opponent has hidden cards in
+     * hand, as it could not play them in the tree.
+     */
+    static boolean isSolved(final MagicGame game) {
+        return game.isFinished() &&
+            (game.getLosingPlayer() == game.getScorePlayer() ||
+             game.getScorePlayer().getOpponent().getHand().stream().noneMatch(MagicCard::isUnknown));
     }
 
     /**
@@ -377,7 +388,7 @@ public class MCTSAI extends MagicAI {
         if (result.details() != null) {
             last.setDetails(result.details());
         }
-        if (result.isFinished()) {
+        if (result.isSolved()) {
             last.setFinished(result.score());
         }
         // propagate result of random play up the path
