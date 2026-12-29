@@ -16,7 +16,7 @@ final class AmountBuilder {
     /** Those that have parts, the others are labelled with the amount itself. */
     enum Kind {
         Number(t -> MagicAmountFactory.Constant(EnglishToInt.convert(t.capture("number")))),
-        Group(t -> MagicAmountFactory.FromFilter(t.targets(t.capture("group")))),
+        Group(t -> group(t.capture("group"), t)),
         Counters(t -> MagicAmountFactory.CounterOnSource(CommonRules.counterType(t))),
         Experience(t -> MagicAmountFactory.CountersOnController(MagicCounterType.Experience)),
         Devotion(t -> MagicAmountFactory.Devotion(MagicColor.getColor(t.capture("color")))),
@@ -35,6 +35,16 @@ final class AmountBuilder {
     private static final EarleyParser PARSER = new EarleyParser(AbilityGrammar.getGrammar(), AmountGrammar.START);
 
     private AmountBuilder() {}
+
+    private static MagicAmount group(final String text, final ParseTree tree) {
+        switch (text.toLowerCase()) {
+            case "card in your hand":
+            case "cards in your hand":
+                return MagicAmountFactory.CardsInHand;
+            default:
+                return MagicAmountFactory.FromFilter(tree.targets(text));
+        }
+    }
 
     /** One if there is no text. Throws ScriptParseException if the text is not an amount, or is ambiguous. */
     static MagicAmount buildOrThrow(final String text) {

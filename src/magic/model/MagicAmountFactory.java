@@ -17,6 +17,15 @@ public class MagicAmountFactory {
         };
     }
 
+    /** Not from a filter, as that leaves out the cards that are hidden from the AI but their number is known. */
+    public static MagicAmount CardsInHand =
+        new MagicAmount() {
+            @Override
+            public int getAmount(final MagicSource source, final MagicPlayer player) {
+                return player.getHandSize();
+            }
+        };
+
     public static MagicAmount CounterOnSource(final MagicCounterType type) {
         return new MagicAmount() {
             @Override

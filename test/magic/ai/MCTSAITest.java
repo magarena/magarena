@@ -23,12 +23,16 @@ import magic.data.LRUCache;
 import magic.model.MagicCard;
 import magic.model.MagicGame;
 import magic.model.MagicLocationType;
+import magic.model.MagicPermanent;
+import magic.model.MagicPermanentState;
 import magic.model.MagicPlayer;
 import magic.model.MagicRandom;
 import magic.model.MagicSource;
+import magic.model.action.AttachAction;
 import magic.model.action.DiscardCardAction;
 import magic.model.action.DrawAction;
 import magic.model.action.ShowHiddenCardsAction;
+import magic.model.event.MagicDeclareBlockersEvent;
 import magic.model.phase.MagicMainPhase;
 import magic.test.TestGameBuilder;
 
@@ -210,6 +214,31 @@ public class MCTSAITest {
         assertTrue(main.advanceToNextEventWithChoice());
         assertEquals(main.getPlayer(1), main.getNextEvent().getPlayer());
         return main;
+    }
+
+    private static MagicPermanent get(final MagicPlayer player, final String name) {
+        return player.getPermanents().stream().filter(it -> it.getName().equals(name)).findFirst().get();
+    }
+
+    private static List<String> getBlocks(final MagicGame main) {
+        return new MagicDeclareBlockersEvent(main.getPlayer(0)).getArtificialChoiceResults(main).stream().map(Arrays::toString).toList();
+    }
+
+    /** The number of cards is known. If they are not counted then the attacker is smaller, and there are other blocks. */
+    @Test
+    public void hiddenCardsAreCounted() {
+        final MagicPlayer attacking = game.getPlayer(1);
+        final MagicPermanent plate = TestGameBuilder.createPermanent(attacking, "Empyrial Plate", false, 1);
+        game.doAction(new AttachAction(plate, get(attacking, "Grizzly Bears")));
+        game.update();
+        final int power = 2 + attacking.getHandSize();
+        assertEquals(power, get(attacking, "Grizzly Bears").getPower());
+        final MagicGame copy = hide(game);
+        plate.map(copy).getEquippedCreature().setState(MagicPermanentState.Attacking);
+        final List<String> blocks = getBlocks(copy);
+        copy.update();
+        assertEquals(power, plate.map(copy).getEquippedCreature().getPower());
+        assertEquals(blocks, getBlocks(copy));
     }
 
     private static MagicGame makeKnown() {

@@ -94,6 +94,12 @@ public enum MagicAmountParser {
             return MagicAmountFactory.HighestCMCPermanentsYouControl;
         }
     },
+    CardsInHand("card(s)? in your hand") {
+        @Override
+        public MagicAmount toAmount(final Matcher arg) {
+            return MagicAmountFactory.CardsInHand;
+        }
+    },
     XCost("x") {
         @Override
         public MagicAmount toAmount(final Matcher arg) {
