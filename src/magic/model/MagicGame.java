@@ -43,6 +43,7 @@ import magic.model.phase.MagicPhaseType;
 import magic.model.phase.MagicStep;
 import magic.model.stack.MagicItemOnStack;
 import magic.model.stack.MagicStack;
+import magic.model.target.MagicCardFilterImpl;
 import magic.model.target.MagicLegendaryCopiesFilter;
 import magic.model.target.MagicOtherPermanentTargetFilter;
 import magic.model.target.MagicTarget;
@@ -1277,7 +1278,7 @@ public class MagicGame {
 
         if (target==null ||
             target==MagicTargetNone.getInstance() ||
-            !targetFilter.accept(source,player,target)) {
+            !accepts(targetFilter, source, player, target)) {
             return false;
         }
 
@@ -1286,6 +1287,21 @@ public class MagicGame {
         }
 
         return false;
+    }
+
+    /** A card that was found in the library is hidden from the AI again after the choice. */
+    private static <T extends MagicTarget> boolean accepts(
+        final MagicTargetFilter<T> filter,
+        final MagicSource source,
+        final MagicPlayer player,
+        final T target
+    ) {
+        if (target instanceof MagicCard card) {
+            @SuppressWarnings("unchecked")
+            final MagicTargetFilter<? super MagicCard> cardFilter = (MagicTargetFilter<? super MagicCard>)filter;
+            return MagicCardFilterImpl.acceptsKnown(cardFilter, source, player, card, card.isInLibrary());
+        }
+        return filter.accept(source, player, target);
     }
 
     // ***** STATICS *****

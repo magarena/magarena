@@ -19,6 +19,7 @@ import magic.model.mstatic.MagicLayer;
 import magic.model.mstatic.MagicPermanentStatic;
 import magic.model.mstatic.MagicStatic;
 import magic.model.player.AiProfile;
+import magic.model.target.MagicCardFilterImpl;
 import magic.model.target.MagicTarget;
 import magic.model.target.MagicTargetFilter;
 import magic.model.target.MagicTargetType;
@@ -518,31 +519,37 @@ public class MagicPlayer extends MagicObjectImpl implements MagicSource, MagicTa
 
         // Cards in graveyard
         if (filter.acceptType(MagicTargetType.Graveyard)) {
-            addCards(targets, graveyard, filter);
+            addCards(targets, graveyard, filter, false);
         }
 
         // Cards in hand
         if (filter.acceptType(MagicTargetType.Hand)) {
-            addCards(targets, hand, filter);
+            addCards(targets, hand, filter, false);
         }
 
         // Cards in library
         if (filter.acceptType(MagicTargetType.Library)) {
-            addCards(targets, library, filter);
+            addCards(targets, library, filter, true);
         }
 
         return targets;
     }
 
+    /** The list is of cards from the library that the player looks at. */
     public MagicCardList filterCards(final List<MagicCard> list, final MagicTargetFilter<MagicCard> filter) {
         final MagicCardList targets = new MagicCardList();
-        addCards(targets, list, filter);
+        addCards(targets, list, filter, true);
         return targets;
     }
 
-    private void addCards(final List<MagicCard> targets, final List<MagicCard> list, final MagicTargetFilter<MagicCard> filter) {
+    private void addCards(
+        final List<MagicCard> targets,
+        final List<MagicCard> list,
+        final MagicTargetFilter<MagicCard> filter,
+        final boolean isLibrary
+    ) {
         for (final MagicCard card : list) {
-            if (filter.accept(MagicSource.NONE, this, card)) {
+            if (MagicCardFilterImpl.acceptsKnown(filter, MagicSource.NONE, this, card, isLibrary)) {
                 targets.add(card);
             }
         }

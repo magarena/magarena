@@ -100,6 +100,18 @@ public enum MagicAmountParser {
             return MagicAmountFactory.CardsInHand;
         }
     },
+    CardsInGraveyard("card(s)? in your graveyard") {
+        @Override
+        public MagicAmount toAmount(final Matcher arg) {
+            return MagicAmountFactory.CardsInGraveyard;
+        }
+    },
+    CardsInAllGraveyards("card(s)? in all graveyards") {
+        @Override
+        public MagicAmount toAmount(final Matcher arg) {
+            return MagicAmountFactory.CardsInAllGraveyards;
+        }
+    },
     XCost("x") {
         @Override
         public MagicAmount toAmount(final Matcher arg) {

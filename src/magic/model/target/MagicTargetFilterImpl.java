@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import magic.model.MagicCard;
 import magic.model.MagicGame;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
@@ -64,29 +65,43 @@ public abstract class MagicTargetFilterImpl implements MagicTargetFilter<MagicTa
 
         // Cards in graveyard
         if (acceptType(MagicTargetType.Graveyard)) {
-            targets.addAll(player.getGraveyard().stream().filter(targetCard -> accept(source, player, targetCard)).collect(Collectors.toList()));
+            addCards(source, player, player.getGraveyard(), targets, false);
         }
 
         // Cards in opponent's graveyard
         if (acceptType(MagicTargetType.OpponentsGraveyard)) {
-            targets.addAll(player.getOpponent().getGraveyard().stream().filter(targetCard -> accept(source, player, targetCard)).collect(Collectors.toList()));
+            addCards(source, player, player.getOpponent().getGraveyard(), targets, false);
         }
 
         // Cards in opponent's exile
         if (acceptType(MagicTargetType.OpponentsExile)) {
-            targets.addAll(player.getOpponent().getExile().stream().filter(targetCard -> accept(source, player, targetCard)).collect(Collectors.toList()));
+            addCards(source, player, player.getOpponent().getExile(), targets, false);
         }
 
         // Cards in hand
         if (acceptType(MagicTargetType.Hand)) {
-            targets.addAll(player.getHand().stream().filter(targetCard -> accept(source, player, targetCard)).collect(Collectors.toList()));
+            addCards(source, player, player.getHand(), targets, false);
         }
 
         // Cards in library
         if (acceptType(MagicTargetType.Library)) {
-            targets.addAll(player.getLibrary().stream().filter(targetCard -> accept(source, player, targetCard)).collect(Collectors.toList()));
+            addCards(source, player, player.getLibrary(), targets, true);
         }
 
         return targets;
+    }
+
+    private void addCards(
+        final MagicSource source,
+        final MagicPlayer player,
+        final List<MagicCard> cards,
+        final List<MagicTarget> targets,
+        final boolean isLibrary
+    ) {
+        for (final MagicCard card : cards) {
+            if (MagicCardFilterImpl.acceptsKnown(this, source, player, card, isLibrary)) {
+                targets.add(card);
+            }
+        }
     }
 }

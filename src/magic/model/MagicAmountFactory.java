@@ -26,6 +26,22 @@ public class MagicAmountFactory {
             }
         };
 
+    public static MagicAmount CardsInGraveyard =
+        new MagicAmount() {
+            @Override
+            public int getAmount(final MagicSource source, final MagicPlayer player) {
+                return player.getGraveyard().size();
+            }
+        };
+
+    public static MagicAmount CardsInAllGraveyards =
+        new MagicAmount() {
+            @Override
+            public int getAmount(final MagicSource source, final MagicPlayer player) {
+                return player.getGraveyard().size() + player.getOpponent().getGraveyard().size();
+            }
+        };
+
     public static MagicAmount CounterOnSource(final MagicCounterType type) {
         return new MagicAmount() {
             @Override

@@ -80,17 +80,41 @@ public abstract class MagicCardFilterImpl implements MagicTargetFilter<MagicCard
     private void add(final MagicSource source, final MagicPlayer player, final List<MagicCard> cards, final List<MagicCard> targets, final boolean library) {
         final Set<Long> added = new HashSet<>();
         for (final MagicCard card : cards) {
-            final boolean old = card.isGameKnown();
-            if (library) {
-                card.setGameKnown(true);
-            }
-            if (card.isKnown() && accept(source,player,card) && (library == false || added.contains(card.getContentId()) == false)) {
+            if (acceptsKnown(this, source, player, card, library) && (library == false || added.add(getKnownContentId(card)))) {
                 targets.add(card);
-                added.add(card.getContentId());
             }
-            if (library) {
-                card.setGameKnown(old);
-            }
+        }
+    }
+
+    /**
+     * True if the player knows that the filter accepts the card. A card that is hidden from the AI is not accepted, as it looks
+     * like a 1/1 creature. But in the library it is, as the player looks at the cards when searching it.
+     */
+    public static boolean acceptsKnown(
+        final MagicTargetFilter<? super MagicCard> filter,
+        final MagicSource source,
+        final MagicPlayer player,
+        final MagicCard card,
+        final boolean isLibrary
+    ) {
+        final boolean old = card.isGameKnown();
+        if (isLibrary) {
+            card.setGameKnown(true);
+        }
+        try {
+            return card.isKnown() && filter.accept(source, player, card);
+        } finally {
+            card.setGameKnown(old);
+        }
+    }
+
+    private static long getKnownContentId(final MagicCard card) {
+        final boolean old = card.isGameKnown();
+        card.setGameKnown(true);
+        try {
+            return card.getContentId();
+        } finally {
+            card.setGameKnown(old);
         }
     }
 

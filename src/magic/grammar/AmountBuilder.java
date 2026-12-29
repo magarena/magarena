@@ -41,6 +41,12 @@ final class AmountBuilder {
             case "card in your hand":
             case "cards in your hand":
                 return MagicAmountFactory.CardsInHand;
+            case "card in your graveyard":
+            case "cards in your graveyard":
+                return MagicAmountFactory.CardsInGraveyard;
+            case "card in all graveyards":
+            case "cards in all graveyards":
+                return MagicAmountFactory.CardsInAllGraveyards;
             default:
                 return MagicAmountFactory.FromFilter(tree.targets(text));
         }
