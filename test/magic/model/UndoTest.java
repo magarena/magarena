@@ -15,7 +15,9 @@ import magic.model.action.AttachAction;
 import magic.model.action.ChangeChosenPlayerAction;
 import magic.model.action.CounterItemOnStackAction;
 import magic.model.action.GainControlAction;
+import magic.model.action.PlayCardFromStackAction;
 import magic.model.action.PutItemOnStackAction;
+import magic.model.action.RemoveFromPlayAction;
 import magic.model.action.SoulbondAction;
 import magic.model.action.StackResolveAction;
 import magic.model.action.TransformAction;
@@ -92,6 +94,31 @@ public class UndoTest {
         final MagicPermanent other = TestGameBuilder.createPermanent(player, "Air Elemental");
         game.update();
         checkUndone(() -> game.doAction(new SoulbondAction(bears, other, true)));
+    }
+
+    /** The creature returns to its first controller, and the equipment of it leaves at the same time. */
+    @Test
+    public void auraThatGaveControl() {
+        final MagicPermanent creature = TestGameBuilder.createPermanent(player.getOpponent(), "Grizzly Bears");
+        final MagicPermanent axe = TestGameBuilder.createPermanent(player, "Bonesplitter");
+        final MagicCard card = new MagicCard(CardDefinitions.getCard("Domestication"), player, game.getUniqueId());
+        final PlayCardFromStackAction play =
+            new PlayCardFromStackAction(new MagicCardOnStack(card, player, MagicPayedCost.NO_COST), creature);
+        game.doAction(play);
+        final MagicPermanent aura = play.getPermanent();
+        game.update();
+        game.doAction(new AttachAction(axe, creature));
+        game.update();
+        assertTrue(player.controlsPermanent(creature));
+        checkUndone(() -> {
+            game.doAction(new RemoveFromPlayAction(axe, MagicLocationType.Graveyard));
+            game.doAction(new RemoveFromPlayAction(aura, MagicLocationType.Graveyard));
+            game.update();
+            assertTrue(player.getOpponent().controlsPermanent(creature));
+        });
+        assertTrue(player.controlsPermanent(creature));
+        assertTrue("is enchanted", creature.getAuraPermanents().contains(aura));
+        assertTrue("is equipped", creature.getEquipmentPermanents().contains(axe));
     }
 
     private MagicCardOnStack cast(final String name) {

@@ -11,6 +11,9 @@ public class RemoveFromPlayAction extends MagicAction {
 
     private final MagicPermanent permanent;
     private MagicLocationType toLocation;
+    // stored as these are not valid in undoAction if their controller has changed, that is only known after an update
+    private boolean validEquipped;
+    private boolean validEnchanted;
     private boolean update;
 
     private RemoveFromPlayAction(final MagicPermanent aPermanent, final MagicLocationType aToLocation, final boolean aUpdate) {
@@ -66,7 +69,8 @@ public class RemoveFromPlayAction extends MagicAction {
         }
 
         // Equipment
-        if (permanent.getEquippedCreature().isValid()) {
+        validEquipped = permanent.getEquippedCreature().isValid();
+        if (validEquipped) {
             permanent.getEquippedCreature().removeEquipment(permanent);
         }
         for (final MagicPermanent equipment : permanent.getEquipmentPermanents()) {
@@ -74,7 +78,8 @@ public class RemoveFromPlayAction extends MagicAction {
         }
 
         // Aura
-        if (permanent.getEnchantedPermanent().isValid()) {
+        validEnchanted = permanent.getEnchantedPermanent().isValid();
+        if (validEnchanted) {
             permanent.getEnchantedPermanent().removeAura(permanent);
         }
         for (final MagicPermanent aura : permanent.getAuraPermanents()) {
@@ -112,7 +117,7 @@ public class RemoveFromPlayAction extends MagicAction {
         permanent.getController().addPermanent(permanent);
 
         // Equipment
-        if (permanent.getEquippedCreature().isValid()) {
+        if (validEquipped) {
             permanent.getEquippedCreature().addEquipment(permanent);
         }
         for (final MagicPermanent equipment : permanent.getEquipmentPermanents()) {
@@ -120,7 +125,7 @@ public class RemoveFromPlayAction extends MagicAction {
         }
 
         // Aura
-        if (permanent.getEnchantedPermanent().isValid()) {
+        if (validEnchanted) {
             permanent.getEnchantedPermanent().addAura(permanent);
         }
         for (final MagicPermanent aura : permanent.getAuraPermanents()) {
