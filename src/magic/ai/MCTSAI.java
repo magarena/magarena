@@ -2,24 +2,33 @@ package magic.ai;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
 
 import magic.data.LRUCache;
+import magic.model.MagicCard;
 import magic.model.MagicGame;
 import magic.model.MagicGameLog;
 import magic.model.MagicPlayer;
 import magic.model.MagicRandom;
 import magic.model.choice.MagicBuilderPayManaCostResult;
+import magic.model.choice.MagicPlayChoice;
+import magic.model.choice.MagicPlayChoiceResult;
 import magic.model.event.MagicEvent;
+import magic.model.phase.MagicPhaseType;
 
 /*
 AI using Monte Carlo Tree Search
@@ -71,7 +80,29 @@ public class MCTSAI extends MagicAI {
     static double RATIO_K = 1.0;
     private int sims = 0;
 
+    /** Where the opponent can play a card that is hidden from the AI in the tree, in the playout it always can. */
+    enum HiddenBranch {
+        /** Nowhere. */
+        OFF,
+        /** In its own main phases. */
+        MAIN,
+        /** Each time it has priority and could pay for something. */
+        ALL
+    }
+
+    /** For each player that is an AI, so that it can play against itself with another setting. */
+    static final HiddenBranch[] HIDDEN_BRANCH = {HiddenBranch.OFF, HiddenBranch.OFF};
+
     static {
+        // one setting for both players or one for each, eg main or main,off
+        if (System.getProperty("hidden_branch") != null) {
+            final String[] settings = System.getProperty("hidden_branch").toUpperCase(Locale.ENGLISH).split(",");
+            for (int i = 0; i < HIDDEN_BRANCH.length; i++) {
+                HIDDEN_BRANCH[i] = HiddenBranch.valueOf(settings[Math.min(i, settings.length - 1)]);
+            }
+            System.err.println("HIDDEN_BRANCH = " + Arrays.toString(HIDDEN_BRANCH));
+        }
+
         if (System.getProperty("min_sim") != null) {
             MIN_SIM = Integer.parseInt(System.getProperty("min_sim"));
             System.err.println("MIN_SIM = " + MIN_SIM);
@@ -196,16 +227,16 @@ public class MCTSAI extends MagicAI {
      */
     private Runnable genSimulationTask(
         final MagicGame aiGame,
-        final List<MCTSGameTree> path,
+        final MCTSPath path,
         final List<Object[]> RCHOICES,
         final MagicRandom rng
     ) {
-        final int[] picks = path.stream().skip(1).mapToInt(MCTSGameTree::getChoice).toArray();
-        final MCTSNodeDetails[] known = path.stream().map(MCTSGameTree::getDetails).toArray(MCTSNodeDetails[]::new);
+        final int[] picks = path.nodes().stream().skip(1).mapToInt(MCTSGameTree::getChoice).toArray();
+        final MCTSNodeDetails[] known = path.nodes().stream().map(MCTSGameTree::getDetails).toArray(MCTSNodeDetails[]::new);
         return () -> {
             SimulationResult result = SimulationResult.DRAW;
             try {
-                result = simulate(aiGame, picks, known, RCHOICES, CHEAT, rng);
+                result = simulate(aiGame, picks, known, path.tries(), RCHOICES, CHEAT, rng);
             } finally {
                 // if it is interrupted then it did not get to the end of the path or of the game
                 final SimulationResult found = Thread.currentThread().isInterrupted() ? SimulationResult.DRAW : result;
@@ -216,10 +247,11 @@ public class MCTSAI extends MagicAI {
 
     /**
      * What a simulation found out about the last node of its path. The details are null if they were known, or if there
-     * are none as the game is finished.
+     * are none as the game is finished. If the opponent played a hidden card then it is about that card instead and
+     * hiddenAt is the index of the node in the path, otherwise that is -1.
      */
-    private record SimulationResult(MCTSNodeDetails details, boolean isFinished, double score) {
-        static final SimulationResult DRAW = new SimulationResult(null, false, 0.5);
+    private record SimulationResult(MCTSNodeDetails details, boolean isFinished, double score, int hiddenAt) {
+        static final SimulationResult DRAW = new SimulationResult(null, false, 0.5, -1);
     }
 
     /**
@@ -228,37 +260,120 @@ public class MCTSAI extends MagicAI {
      *
      * @param picks the choice at each node of the path
      * @param known details of each node of the path and of the one it leads to, which are null if not known
+     * @param tries the nodes where the opponent plays a hidden card instead of its pick, if it gets one it can play
      */
     private static SimulationResult simulate(
         final MagicGame aiGame,
         final int[] picks,
         final MCTSNodeDetails[] known,
+        final BitSet tries,
         final List<Object[]> RCHOICES,
         final boolean cheat,
         final MagicRandom rng
     ) {
         final MagicGame game = new MagicGame(aiGame, aiGame.getScorePlayer());
-        replay(game, picks, known, RCHOICES);
+        // the same each time that cards are dealt, a hand without a card to play is not replaced by a better one later
+        final long dealSeed = tries.isEmpty() ? 0 : rng.nextLong();
+
+        // make the choices of the path, which were picked without the game
+        for (int i = 0; i < picks.length && !Thread.currentThread().isInterrupted(); i++) {
+            final List<Object[]> choices = getNextChoices(game, RCHOICES);
+            assert known[i].check(game, choices) :
+                "ERROR! Inconsistent node found" + "\n" + game + " " + printPath(picks, known) + " " + known[i].print(game, choices);
+            if (tries.get(i)) {
+                final MagicGame dealt = new MagicGame(game, game.getScorePlayer());
+                if (playHiddenCard(dealt, dealSeed, rng)) {
+                    return new SimulationResult(null, false, randomPlay(dealt, true, rng), i);
+                }
+            }
+            game.executeNextEvent(choices.get(picks[i]));
+        }
 
         final List<Object[]> choices = known[picks.length] == null ? getNextChoices(game, RCHOICES) : Collections.emptyList();
         final MCTSNodeDetails details = choices.isEmpty() ? null : new MCTSNodeDetails(game, choices);
 
         final boolean isFinished = game.isFinished();
-        return new SimulationResult(details, isFinished, randomPlay(game, cheat, rng));
-    }
-
-    /** Makes the choices of the path, which were picked without the game. */
-    private static void replay(final MagicGame game, final int[] picks, final MCTSNodeDetails[] known, final List<Object[]> RCHOICES) {
-        for (int i = 0; i < picks.length && !Thread.currentThread().isInterrupted(); i++) {
-            final List<Object[]> choices = getNextChoices(game, RCHOICES);
-            assert known[i].check(game, choices) :
-                "ERROR! Inconsistent node found" + "\n" + game + " " + printPath(picks, known) + " " + known[i].print(game, choices);
-            game.executeNextEvent(choices.get(picks[i]));
+        if (!tries.isEmpty()) {
+            game.showRandomizedHiddenCards(new MagicRandom(dealSeed));
         }
+        return new SimulationResult(details, isFinished, randomPlay(game, cheat || !tries.isEmpty(), rng), -1);
     }
 
-    private static void addResult(final List<MCTSGameTree> path, final SimulationResult result) {
-        final MCTSGameTree last = path.get(path.size() - 1);
+    /**
+     * True if the player that has to choose next is the opponent and may be able to play a card that is hidden from the
+     * AI. Those are not in the choices, as a hidden card can not be played.
+     */
+    static boolean canPlayHiddenCard(final MagicGame game) {
+        final HiddenBranch setting = HIDDEN_BRANCH[game.getScorePlayer().getIndex()];
+        if (setting == HiddenBranch.OFF) {
+            return false;
+        }
+
+        final MagicEvent event = game.getNextEvent();
+        final MagicPlayer player = event.getPlayer();
+        if (event.getChoice() != MagicPlayChoice.getInstance() || player == game.getScorePlayer()) {
+            return false;
+        }
+
+        // always passes then, see MagicPlayChoice
+        if (game.isPhase(MagicPhaseType.CombatDamage) || game.getStack().hasItemOnTopOfPlayer(player)) {
+            return false;
+        }
+
+        final boolean isMain = game.getTurnPlayer() == player && game.getPhase().getType().isMain();
+        if (setting == HiddenBranch.MAIN && !isMain) {
+            return false;
+        }
+
+        // a land needs no mana
+        return player.getHand().stream().anyMatch(MagicCard::isUnknown) &&
+            (isMain && game.getStack().isEmpty() || !player.getManaActivations(game).isEmpty());
+    }
+
+    /**
+     * Deals the hidden cards, then the player that has to choose next plays a random one of those it got in hand. Returns
+     * false if it can not play any of them.
+     */
+    static boolean playHiddenCard(final MagicGame game, final long dealSeed, final MagicRandom rng) {
+        final MagicEvent event = game.getNextEvent();
+        final List<MagicCard> hand = event.getPlayer().getHand();
+        final int[] hidden = IntStream.range(0, hand.size()).filter(i -> hand.get(i).isUnknown()).toArray();
+        game.showRandomizedHiddenCards(new MagicRandom(dealSeed));
+
+        final Set<MagicCard> cards = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (final int i : hidden) {
+            cards.add(hand.get(i));
+        }
+
+        // as in the playout
+        game.setFastChoices(true);
+        final List<Object[]> choices = event.getArtificialChoiceResults(game).stream()
+            .filter(it -> it[0] instanceof MagicPlayChoiceResult play &&
+                play.sourceActivation != null &&
+                play.sourceActivation.source instanceof MagicCard card &&
+                cards.contains(card))
+            .toList();
+        if (choices.isEmpty()) {
+            return false;
+        }
+        game.executeNextEvent(choices.get(rng.nextInt(choices.size())));
+        return true;
+    }
+
+    private static void addResult(final MCTSPath path, final SimulationResult result) {
+        final List<MCTSGameTree> nodes = path.nodes();
+        nodes.forEach(MCTSGameTree::removeVirtualLoss);
+        path.tries().stream().forEach(i -> nodes.get(i).getHidden().removeVirtualLoss());
+
+        if (result.hiddenAt() >= 0) {
+            // the rest of the path was not used, a new node at the end of it stays without simulations
+            final List<MCTSGameTree> used = new ArrayList<>(nodes.subList(0, result.hiddenAt() + 1));
+            used.add(nodes.get(result.hiddenAt()).getHidden());
+            backpropagate(result.score(), used);
+            return;
+        }
+
+        final MCTSGameTree last = nodes.get(nodes.size() - 1);
         if (result.details() != null) {
             last.setDetails(result.details());
         }
@@ -266,14 +381,13 @@ public class MCTSAI extends MagicAI {
             last.setFinished(result.score());
         }
         // propagate result of random play up the path
-        backpropagate(result.score(), path);
+        backpropagate(result.score(), nodes);
     }
 
     private static void backpropagate(final double score, final List<MCTSGameTree> path) {
         MCTSGameTree child = null;
         for (int i = path.size() - 1; i >= 0; i--) {
             final MCTSGameTree parent = path.get(i);
-            parent.removeVirtualLoss();
             parent.updateScore(child, score);
             child = parent;
         }
@@ -331,16 +445,17 @@ public class MCTSAI extends MagicAI {
 
         //grows the tree by one node
         //and returns the path from the root to the new node
-        final List<MCTSGameTree> path = growTree(root);
+        final MCTSPath path = growTree(root);
+        final List<MCTSGameTree> nodes = path.nodes();
 
-        assert path.size() >= 2 : "ERROR! length of MCTS path is " + path.size();
+        assert nodes.size() >= 2 : "ERROR! length of MCTS path is " + nodes.size();
 
         // virtual loss + game theoretic value propagation
         MCTSGameTree child = null;
         MCTSGameTree parent = null;
-        for (int i = path.size() - 1; i >= 0; i--) {
+        for (int i = nodes.size() - 1; i >= 0; i--) {
             child = parent;
-            parent = path.get(i);
+            parent = nodes.get(i);
 
             parent.recordVirtualLoss();
 
@@ -357,6 +472,8 @@ public class MCTSAI extends MagicAI {
                 }
             }
         }
+
+        path.tries().stream().forEach(i -> nodes.get(i).getHidden().recordVirtualLoss());
 
         // submit simulation to executor
         try {
@@ -422,11 +539,18 @@ public class MCTSAI extends MagicAI {
     }
 
     /**
+     * The nodes from the root on and the indexes of those where the opponent tries to play a hidden card first. Only the
+     * simulation finds out if it can, so the path goes on with what it does otherwise.
+     */
+    private record MCTSPath(List<MCTSGameTree> nodes, BitSet tries) {}
+
+    /**
      * Picks the path with only what is known in the tree. It ends early at a node without details, either the game is
      * finished there or the first simulation from it is still running.
      */
-    private List<MCTSGameTree> growTree(final MCTSGameTree root) {
+    private MCTSPath growTree(final MCTSGameTree root) {
         final List<MCTSGameTree> path = new ArrayList<>();
+        final BitSet tries = new BitSet();
         boolean found = false;
         MCTSGameTree curr = root;
         path.add(curr);
@@ -441,29 +565,24 @@ public class MCTSAI extends MagicAI {
 
             //there are unexplored children of node
             //assume we explore children of a node in increasing order of the choices
-            if (curr.hasUnexplored()) {
-                path.add(curr.addChild());
-                return path;
-            }
+            final boolean isNew = curr.hasUnexplored();
 
-            //all the children are in the tree, find the "best" child to explore
-            MCTSGameTree next = null;
-            double bestS = Double.NEGATIVE_INFINITY ;
-            for (final MCTSGameTree child : curr) {
-                final double raw = child.getUCT();
-                final double S = child.modify(raw);
-                if (S > bestS) {
-                    bestS = S;
-                    next = child;
-                }
+            //if all the children are in the tree, find the "best" child to explore
+            final MCTSGameTree next = isNew ? curr.addChild() : curr.getBestChild();
+
+            if (curr.getHidden() != null && curr.getHidden().getUCT() >= next.modify(next.getUCT())) {
+                tries.set(path.size() - 1);
             }
 
             //move down the tree
+            path.add(next);
+            if (isNew) {
+                break;
+            }
             curr = next;
-            path.add(curr);
         }
 
-        return path;
+        return new MCTSPath(path, tries);
     }
 
     //returns a reward in the range [0, 1]
@@ -557,11 +676,11 @@ public class MCTSAI extends MagicAI {
             final int size = choices.size();
             assert size > 0 : "ERROR! No choice found during MCTS getACR";
 
-            if (size == 1) {
+            if (size == 1 && !canPlayHiddenCard(game)) {
                 //single choice
                 game.executeNextEvent(choices.get(0));
             } else {
-                //multiple choice
+                //multiple choice, or a hidden card could be played instead of the single choice
                 return choices;
             }
         }
@@ -605,6 +724,7 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
     private final LinkedList<MCTSGameTree> children = new LinkedList<>();
     private final int choice;
     private MCTSNodeDetails details; // null until a simulation got to the choice of this node
+    private MCTSGameTree hidden; // the opponent plays a card that is hidden from the AI, null if it can not
     private boolean isCached;
     private int numLose;
     private int numSim;
@@ -678,6 +798,27 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
 
     void setDetails(final MCTSNodeDetails aDetails) {
         details = aDetails;
+        if (hidden == null && details.canPlayHiddenCard) {
+            hidden = new MCTSGameTree(this, -1);
+        }
+    }
+
+    /** It is not one of the children, never has details and is never solved as the cards are not the same each time. */
+    MCTSGameTree getHidden() {
+        return hidden;
+    }
+
+    MCTSGameTree getBestChild() {
+        MCTSGameTree best = null;
+        double bestS = Double.NEGATIVE_INFINITY;
+        for (final MCTSGameTree child : children) {
+            final double S = child.modify(child.getUCT());
+            if (S > bestS) {
+                bestS = S;
+                best = child;
+            }
+        }
+        return best;
     }
 
     boolean hasUnexplored() {
@@ -730,6 +871,10 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
     }
 
     double getUCT() {
+        // it was at the end of a path but a hidden card was played before
+        if (numSim == 0) {
+            return Double.POSITIVE_INFINITY;
+        }
         return getV() + MCTSAI.UCB1_C * Math.sqrt(Math.log(parent.getNumSim()) / getNumSim());
     }
 
@@ -755,7 +900,8 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
     void incLose(final int lsteps) {
         numLose++;
         steps = Math.max(steps, lsteps);
-        if (numLose == details.numChoices) {
+        // not solved if the opponent could still play a hidden card
+        if (hidden == null && numLose == details.numChoices) {
             if (isAI()) {
                 setAILose(steps);
             } else {
@@ -848,6 +994,7 @@ class MCTSNodeDetails {
     final boolean isAI;
     final int numChoices;
     final long gameId; // 0 if not AI, those are not cached
+    final boolean canPlayHiddenCard;
     String[] choicesStr; // null without assertions
     private long stateId; // 0 without assertions, of all nodes
 
@@ -855,6 +1002,7 @@ class MCTSNodeDetails {
         isAI = game.getNextEvent().getPlayer() == game.getScorePlayer();
         numChoices = choices.size();
         gameId = isAI ? game.getStateId() : 0;
+        canPlayHiddenCard = MCTSAI.canPlayHiddenCard(game);
         assert (choicesStr = toStrings(choices)) != null;
         assert (stateId = game.getStateId()) == stateId;
     }
