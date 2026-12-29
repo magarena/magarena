@@ -200,7 +200,7 @@ public class SameNameTest {
 
     @Test
     public void eightArtifactsWithSameName() {
-        for (final int amount : new int[] {6, 8}) {
+        for (final int amount : new int[] {6, 7}) {
             newGame();
             final MagicPermanent artifact = put(player, "Mox Ruby", false);
             for (int i = 1; i < amount; i++) {
@@ -211,8 +211,11 @@ public class SameNameTest {
             final MagicPermanent source = TestGameBuilder.createPermanent(player, "Mechanized Production");
             final MagicTrigger<?> trigger = source.getCardDefinition().getTriggers().iterator().next();
             game.executeEvent(new MagicEvent(source, artifact, (MagicEventAction)trigger, ""), MagicEvent.NO_CHOICE_RESULTS);
+            while (game.hasNextEvent()) {
+                game.executeNextEvent();
+            }
             game.update();
-            assertEquals(amount + " and a new one", amount == 8, game.getLosingPlayer() == opponent);
+            assertEquals(amount + " and a new one", amount == 7, game.getLosingPlayer() == opponent);
         }
     }
 }
