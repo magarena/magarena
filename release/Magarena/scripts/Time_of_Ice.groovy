@@ -5,8 +5,8 @@ def action = {
         game.doAction(new TapAction(it));
         game.doAction(new AddStaticAction(
             source,
+            it,
             MagicStatic.AsLongAsCond(
-                it,
                 MagicAbility.DoesNotUntap,
                 MagicConditionFactory.PlayerControlsSource(event.getPlayer()
             ))

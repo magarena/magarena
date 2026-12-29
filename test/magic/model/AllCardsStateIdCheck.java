@@ -46,6 +46,7 @@ import groovy.lang.Script;
 import magic.data.CardDefinitions;
 import magic.data.GeneralConfig;
 import magic.model.action.AddStaticAction;
+import magic.model.action.AddTriggerAction;
 import magic.model.action.AttachAction;
 import magic.model.action.ChangeCountersAction;
 import magic.model.action.ChangeLifeAction;
@@ -84,6 +85,7 @@ import magic.model.target.MagicTarget;
 import magic.model.target.MagicTargetFilter;
 import magic.model.trigger.MagicCounterChangeTriggerData;
 import magic.model.trigger.MagicLifeChangeTriggerData;
+import magic.model.trigger.AtEndOfTurnTrigger;
 import magic.model.trigger.AtUpkeepTrigger;
 import magic.model.trigger.CantBlockTrigger;
 import magic.model.trigger.MagicPermanentTrigger;
@@ -157,7 +159,7 @@ public class AllCardsStateIdCheck {
     private final Set<String> problems = new TreeSet<>();
     private final Map<String, String> keptById = new HashMap<>();
     private final Map<String, String> outcomes = new TreeMap<>();
-    /** Have an effect that stays and is about one card or permanent, of which it needs the internal id. */
+    /** Have an effect that stays and is about one card, of which it needs the internal id, that is the same during a game. */
     private final Set<String> remembering = new TreeSet<>();
     /** Conditions of the trigger that is checked are true. */
     private boolean isStubbed;
@@ -239,7 +241,7 @@ public class AllCardsStateIdCheck {
         );
         gaps.forEach((kind, names) -> System.out.println(kind + " (" + names.size() + "): " + String.join("; ", names)));
         System.out.println(
-            "Remember a card or permanent by its internal id, so these are only compared with the same ids (" +
+            "Remember a card by its internal id, so these are only compared with the same ids (" +
             remembers.size() + "): " + String.join("; ", remembers)
         );
         assertEquals("cards", sum[TOTAL], sum[CARDS]);
@@ -283,11 +285,24 @@ public class AllCardsStateIdCheck {
         }));
         assertProblems(" order of ids: has another id in a copy of the game after the same steps, by player.life, player.lifeGainThisTurn");
 
-        // an effect that stays can only be about one permanent by its id
+        // an effect that stays can only be about one card by its id
         check("remembering", "", () -> made(MagicChoice.NONE, (aGame, event) ->
-            aGame.doAction(new AddStaticAction(event.getPermanent(), MagicStatic.AsLongAsCond(event.getPermanent(), 1, 1, MagicCondition.NONE)))
+            aGame.doAction(new AddTriggerAction(
+                AtEndOfTurnTrigger.returnFromGraveyard(event.getSource(), event.getPlayer(), event.getPermanent().getCard())
+            ))
         ));
         assertProblems("");
+        assertEquals(Collections.singleton(" remembering"), remembering);
+
+        // but not about one permanent
+        check("chosen", "", () -> made(MagicChoice.NONE, (aGame, event) ->
+            aGame.doAction(new AddStaticAction(event.getPermanent(), event.getPermanent(), MagicStatic.AsLongAsCond(1, 1, MagicCondition.NONE)))
+        ));
+        assertProblems("");
+        check("remembering permanent", "", () -> made(MagicChoice.NONE, (aGame, event) ->
+            aGame.doAction(new AddStaticAction(new RememberingStatic(event.getPermanent().getId())))
+        ));
+        assertProblems(" remembering permanent: has another id in a copy of the game after the same steps, by game.statics");
         assertEquals(Collections.singleton(" remembering"), remembering);
 
         check("copy", "", () -> made(MagicChoice.NONE, (aGame, event) -> aGame.doAction(new ChangeLifeAction(event.getPlayer(), System.identityHashCode(aGame)))));
@@ -352,6 +367,16 @@ public class AllCardsStateIdCheck {
         @Override
         public MagicEvent executeTrigger(final MagicGame aGame, final MagicPermanent source, final MagicPermanent other) {
             return MagicEvent.NONE;
+        }
+    }
+
+    /** Keeps the id of a permanent. */
+    private static final class RememberingStatic extends MagicStatic {
+        private final long id;
+
+        RememberingStatic(final long aId) {
+            super(MagicLayer.Game);
+            id = aId;
         }
     }
 
@@ -1251,25 +1276,32 @@ public class AllCardsStateIdCheck {
         }
     }
 
-    /** For the game with other ids, as there no other number is that large. */
+    /**
+     * For the game with other ids, as there no other number is that large. Not if it is the id of a permanent, as these are
+     * not the same if the game is reached in another way. They are chosen in MagicPermanentStatic and MagicPermanentTrigger.
+     */
     private static boolean isRemembering(final MagicGame aGame) {
+        final Set<Long> ids = new HashSet<>();
         for (final MagicLayer layer : MagicLayer.values()) {
             for (final MagicPermanentStatic each : aGame.getStatics(layer)) {
-                if (new Kept(each.getStatic()).hasOtherId) {
-                    return true;
-                }
+                ids.addAll(new Kept(each.getStatic()).otherIds);
             }
         }
         for (final String triggers : new String[] {"triggers", "additionalTriggers"}) {
             for (final MagicTriggerType type : MagicTriggerType.values()) {
                 for (final MagicPermanentTrigger each : ((MagicPermanentTriggerMap)get(aGame, triggers)).get(type)) {
-                    if (new Kept(each.getTrigger()).hasOtherId) {
-                        return true;
-                    }
+                    ids.addAll(new Kept(each.getTrigger()).otherIds);
                 }
             }
         }
-        return false;
+        for (final MagicPlayer each : aGame.getPlayers()) {
+            for (final MagicPermanent permanent : each.getPermanents()) {
+                if (ids.contains(permanent.getId())) {
+                    return false;
+                }
+            }
+        }
+        return !ids.isEmpty();
     }
 
     private long getFirstId(final long id) {
@@ -1419,7 +1451,7 @@ public class AllCardsStateIdCheck {
 
         final StringBuilder values = new StringBuilder();
         final Set<String> objects = new TreeSet<>();
-        boolean hasOtherId;
+        final Set<Long> otherIds = new HashSet<>();
         private final Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<>());
 
         Kept(final Object object) {
@@ -1435,7 +1467,9 @@ public class AllCardsStateIdCheck {
                 return;
             } else if (object instanceof Number || object instanceof Boolean || object instanceof Character || object instanceof CharSequence) {
                 addValue(object);
-                hasOtherId |= object instanceof Long number && number >= OTHER_IDS;
+                if (object instanceof Long number && number >= OTHER_IDS) {
+                    otherIds.add(number);
+                }
             } else if (object instanceof Enum) {
                 addValue(((Enum<?>)object).name());
             } else if (object instanceof MagicManaCost) {

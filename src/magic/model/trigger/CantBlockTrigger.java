@@ -3,6 +3,7 @@ package magic.model.trigger;
 import magic.exception.GameException;
 import magic.model.MagicGame;
 import magic.model.MagicPermanent;
+import magic.model.MagicSource;
 import magic.model.event.MagicEvent;
 import magic.model.target.MagicTargetFilter;
 
@@ -31,11 +32,12 @@ public abstract class CantBlockTrigger extends MagicTrigger<MagicPermanent> {
         };
     }
 
-    public static CantBlockTrigger create(final long id) {
+    /** For a chosen attacker, of creatures that the filter accepts for the player. */
+    public static CantBlockTrigger createChosen(final MagicTargetFilter<MagicPermanent> filter, final int playerIndex) {
         return new CantBlockTrigger() {
             @Override
             public boolean accept(final MagicPermanent permanent, final MagicPermanent other) {
-                return other.getId() == id;
+                return filter.accept(MagicSource.NONE, permanent.getGame().getPlayer(playerIndex), permanent);
             }
             @Override
             public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent, final MagicPermanent other) {

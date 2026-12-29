@@ -27,7 +27,8 @@
                 final MagicPermanent source = event.getPermanent();
                 game.doAction(new AddStaticAction(
                     source,
-                    MagicStatic.AsLongAsCond(it, 0, 3, MagicCondition.TAPPED_CONDITION)
+                    it,
+                    MagicStatic.AsLongAsCond(0, 3, MagicCondition.TAPPED_CONDITION)
                 ));
             });
         }

@@ -3,6 +3,7 @@ package magic.model.mstatic;
 
 import magic.model.MagicCopyMap;
 import magic.model.MagicCounterType;
+import magic.model.MagicGame;
 import magic.model.MagicPermanent;
 import magic.model.MagicPowerToughness;
 import magic.model.MagicSubType;
@@ -68,15 +69,22 @@ public class MagicPermanentStatic implements Comparable<MagicPermanentStatic> {
     private final long id;
     private final MagicPermanent permanent;
     private final MagicStatic mstatic;
+    /** The only one that it is for, or NONE if the static has what it is for. Not kept by the static, as all copies of the game share it. */
+    private final MagicPermanent chosen;
 
-    public MagicPermanentStatic(final long id,final MagicPermanent permanent,final MagicStatic mstatic) {
+    public MagicPermanentStatic(final long id,final MagicPermanent permanent,final MagicStatic mstatic,final MagicPermanent chosen) {
         this.id=id;
         this.permanent=permanent;
         this.mstatic=mstatic;
+        this.chosen=chosen;
+    }
+
+    public MagicPermanentStatic(final long id,final MagicPermanent permanent,final MagicStatic mstatic) {
+        this(id, permanent, mstatic, MagicPermanent.NONE);
     }
 
     public MagicPermanentStatic(final MagicCopyMap copyMap,final MagicPermanentStatic source) {
-        this(source.id, copyMap.copy(source.permanent), source.mstatic);
+        this(source.id, copyMap.copy(source.permanent), source.mstatic, copyMap.copy(source.chosen));
     }
 
     public long getId() {
@@ -89,6 +97,21 @@ public class MagicPermanentStatic implements Comparable<MagicPermanentStatic> {
 
     public MagicStatic getStatic() {
         return mstatic;
+    }
+
+    public MagicPermanent getChosen() {
+        return chosen;
+    }
+
+    public boolean accept(final MagicGame game, final MagicPermanent target) {
+        return chosen == MagicPermanent.NONE ?
+            mstatic.accept(game, permanent, target) :
+            target == chosen && mstatic.condition(game, permanent, target);
+    }
+
+    /** Whether it has no use once this permanent has left. */
+    boolean endsWith(final MagicPermanent left) {
+        return permanent == left || chosen == left && mstatic.endsWithChosen();
     }
 
     public MagicLayer getLayer() {

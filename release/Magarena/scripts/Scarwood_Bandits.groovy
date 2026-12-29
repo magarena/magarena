@@ -3,10 +3,8 @@ def action = {
     if (event.isNo()) {
         game.doAction(new AddStaticAction(
             event.getPermanent(),
-            MagicStatic.ControlAsLongAsSourceIsOnBattlefield(
-                event.getPermanent().getController(),
-                event.getRefPermanent()
-            )
+            event.getRefPermanent(),
+            MagicStatic.ControlAsLongAsSourceIsOnBattlefield(event.getPermanent().getController())
         ));
     }
 }

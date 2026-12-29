@@ -29,11 +29,13 @@ def choice = Positive("target soldier creature");
                 final MagicPermanent source = event.getPermanent();
                 game.doAction(new AddStaticAction(
                     source,
-                    MagicStatic.AsLongAsCond(it, 2, 2, MagicCondition.TAPPED_CONDITION)
+                    it,
+                    MagicStatic.AsLongAsCond(2, 2, MagicCondition.TAPPED_CONDITION)
                 ));
                 game.doAction(new AddStaticAction(
                     source,
-                    MagicStatic.AsLongAsCond(it, MagicAbility.Vigilance, MagicCondition.TAPPED_CONDITION)
+                    it,
+                    MagicStatic.AsLongAsCond(MagicAbility.Vigilance, MagicCondition.TAPPED_CONDITION)
                 ));
             });
         }

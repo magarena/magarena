@@ -2,12 +2,14 @@ package magic.model.action;
 
 import magic.model.MagicGame;
 import magic.model.MagicPermanent;
+import magic.model.mstatic.MagicPermanentStatic;
 import magic.model.mstatic.MagicStatic;
 
 public class RemoveStaticAction extends MagicAction {
 
     private final MagicPermanent permanent;
     private final MagicStatic mstatic;
+    private MagicPermanentStatic removed;
 
     public RemoveStaticAction(final MagicPermanent aPermanent, final MagicStatic aStatic) {
         permanent = aPermanent;
@@ -20,13 +22,13 @@ public class RemoveStaticAction extends MagicAction {
 
     @Override
     public void doAction(final MagicGame game) {
-        game.removeStatic(permanent, mstatic);
+        removed = game.removeStatic(permanent, mstatic);
         game.setStateCheckRequired();
     }
 
     @Override
     public void undoAction(final MagicGame game) {
-        game.addStatic(permanent, mstatic);
+        game.addStatic(removed);
     }
 
 

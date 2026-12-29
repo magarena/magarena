@@ -20,8 +20,8 @@ def choice = new MagicTargetChoice("target red or green creature an opponent con
                 game.doAction(new TapAction(it));
                 game.doAction(new AddStaticAction(
                     source,
+                    it,
                     MagicStatic.AsLongAsCond(
-                        it,
                         MagicAbility.DoesNotUntap,
                         MagicConditionFactory.PlayerControlsSource(event.getPlayer()
                     ))

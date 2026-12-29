@@ -29,11 +29,13 @@ def choice = Positive("target goblin creature");
                 final MagicPermanent source = event.getPermanent();
                 game.doAction(new AddStaticAction(
                     source,
-                    MagicStatic.AsLongAsCond(it, 2, 2, MagicCondition.TAPPED_CONDITION)
+                    it,
+                    MagicStatic.AsLongAsCond(2, 2, MagicCondition.TAPPED_CONDITION)
                 ));
                 game.doAction(new AddStaticAction(
                     source,
-                    MagicStatic.AsLongAsCond(it, MagicAbility.Haste, MagicCondition.TAPPED_CONDITION)
+                    it,
+                    MagicStatic.AsLongAsCond(MagicAbility.Haste, MagicCondition.TAPPED_CONDITION)
                 ));
             });
         }

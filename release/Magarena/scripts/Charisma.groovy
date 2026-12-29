@@ -16,10 +16,8 @@
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             game.doAction(new AddStaticAction(
                     event.getPermanent(),
-                    MagicStatic.ControlAsLongAsSourceIsOnBattlefield(
-                        event.getPlayer(),
-                        event.getRefPermanent()
-                    )
+                    event.getRefPermanent(),
+                    MagicStatic.ControlAsLongAsSourceIsOnBattlefield(event.getPlayer())
                 ));
         }
     }

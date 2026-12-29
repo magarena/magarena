@@ -111,8 +111,7 @@ public enum MagicPlayMod implements MagicPermanentAction {
     HASTE_SUSPEND() {
         @Override
         protected void doAction(final MagicGame game, final MagicPermanent perm) {
-            game.doAction(new AddStaticAction(perm, MagicStatic.AsLongAsCond(
-                perm,
+            game.doAction(new AddStaticAction(perm, perm, MagicStatic.AsLongAsCond(
                 MagicAbility.Haste,
                 MagicConditionFactory.PlayerControlsSource(perm.getController())
             )));

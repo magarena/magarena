@@ -18,8 +18,8 @@
                 game.doAction(new TapAction(it));
                 game.doAction(new AddStaticAction(
                     event.getPermanent(),
+                    it,
                     MagicStatic.AsLongAsCond(
-                        it,
                         MagicAbility.DoesNotUntap,
                         MagicConditionFactory.PlayerControlsSource(event.getPlayer())
                     )

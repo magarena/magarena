@@ -666,11 +666,11 @@ public class MagicGame {
         }
     }
 
-    private void apply(final MagicPermanent source, final MagicStatic mstatic) {
+    private void apply(final MagicPermanent source, final MagicStatic mstatic, final MagicPermanent chosen) {
         final MagicLayer layer = mstatic.getLayer();
         switch (layer) {
             case Game:
-                mstatic.modGame(source, this);
+                mstatic.modGame(source, chosen, this);
                 break;
             default:
                 throw new RuntimeException("No case for " + layer + " in MagicGame.apply");
@@ -683,7 +683,7 @@ public class MagicGame {
             final MagicStatic mstatic = mpstatic.getStatic();
             final MagicPermanent source = mpstatic.getPermanent();
             if (!source.hasLost(mstatic) && mstatic.accept(game, source, source)) {
-                game.apply(source, mstatic);
+                game.apply(source, mstatic, mpstatic.getChosen());
             }
         }
     }
@@ -1327,7 +1327,11 @@ public class MagicGame {
     }
 
     public MagicPermanentStatic addStatic(final MagicPermanent permanent, final MagicStatic mstatic) {
-        return addStatic(new MagicPermanentStatic(getUniqueId(),permanent,mstatic));
+        return addStatic(permanent, mstatic, MagicPermanent.NONE);
+    }
+
+    public MagicPermanentStatic addStatic(final MagicPermanent permanent, final MagicStatic mstatic, final MagicPermanent chosen) {
+        return addStatic(new MagicPermanentStatic(getUniqueId(),permanent,mstatic,chosen));
     }
 
     public MagicPermanentStatic addStatic(final MagicPermanentStatic permanentStatic) {
@@ -1349,8 +1353,8 @@ public class MagicGame {
         return statics.removeTurn();
     }
 
-    public void removeStatic(final MagicPermanent permanent,final MagicStatic mstatic) {
-        statics.remove(permanent, mstatic);
+    public MagicPermanentStatic removeStatic(final MagicPermanent permanent,final MagicStatic mstatic) {
+        return statics.remove(permanent, mstatic);
     }
 
     public void removeStatics(final MagicPermanent permanent,final Collection<MagicStatic> mstatics) {
@@ -1385,7 +1389,15 @@ public class MagicGame {
     }
 
     public MagicPermanentTrigger addTurnTrigger(final MagicPermanent permanent, final MagicTrigger<?> trigger) {
-        return addTrigger(new MagicPermanentTrigger(getUniqueId(),permanent,trigger, true));
+        return addTurnTrigger(permanent, trigger, MagicPermanent.NONE);
+    }
+
+    public MagicPermanentTrigger addTurnTrigger(final MagicPermanent permanent, final MagicTrigger<?> trigger, final MagicPermanent chosen) {
+        return addTrigger(new MagicPermanentTrigger(getUniqueId(),permanent,trigger, true, chosen));
+    }
+
+    Collection<MagicPermanentTrigger> getTriggers(final MagicTriggerType type) {
+        return triggers.get(type);
     }
 
     public void removeTrigger(final MagicPermanentTrigger permanentTrigger) {

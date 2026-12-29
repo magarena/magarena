@@ -29,11 +29,13 @@ def choice = Positive("target elf creature");
                 final MagicPermanent source = event.getPermanent();
                 game.doAction(new AddStaticAction(
                     source,
-                    MagicStatic.AsLongAsCond(it, 2, 2, MagicCondition.TAPPED_CONDITION)
+                    it,
+                    MagicStatic.AsLongAsCond(2, 2, MagicCondition.TAPPED_CONDITION)
                 ));
                 game.doAction(new AddStaticAction(
                     source,
-                    MagicStatic.AsLongAsCond(it, MagicAbility.Trample, MagicCondition.TAPPED_CONDITION)
+                    it,
+                    MagicStatic.AsLongAsCond(MagicAbility.Trample, MagicCondition.TAPPED_CONDITION)
                 ));
             });
         }

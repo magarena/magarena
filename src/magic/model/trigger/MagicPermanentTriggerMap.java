@@ -65,13 +65,14 @@ public class MagicPermanentTriggerMap {
         return removedTriggers;
     }
 
+    /** Also those of others that are only about this permanent. */
     public Collection<MagicPermanentTrigger> remove(final MagicPermanent permanent) {
         final Collection<MagicPermanentTrigger> removedTriggers = new ArrayList<>();
         for (final Map.Entry<MagicTriggerType, TreeSet<MagicPermanentTrigger>> type : effects.entrySet()) {
             final Collection<MagicPermanentTrigger> triggers = type.getValue();
             for (final Iterator<MagicPermanentTrigger> iterator = triggers.iterator();iterator.hasNext();) {
                 final MagicPermanentTrigger permanentTrigger = iterator.next();
-                if (permanentTrigger.getPermanent() == permanent) {
+                if (permanentTrigger.getPermanent() == permanent || permanentTrigger.getChosen() == permanent) {
                     iterator.remove();
                     removedTriggers.add(permanentTrigger);
                 }
@@ -102,7 +103,7 @@ public class MagicPermanentTriggerMap {
     public long getStateId() {
         int size = 0;
         for (final Collection<MagicPermanentTrigger> triggers : effects.values()) {
-            size += 2 * triggers.size();
+            size += 3 * triggers.size();
         }
         final long[] keys = new long[size];
         int idx = 0;
@@ -110,6 +111,7 @@ public class MagicPermanentTriggerMap {
             for (final MagicPermanentTrigger mptrigger : type.getValue()) {
                 keys[idx] = mptrigger.getPermanent().getStateId(); idx++;
                 keys[idx] = mptrigger.getTrigger().hashCode(); idx++;
+                keys[idx] = mptrigger.getChosen().getStateId(); idx++;
             }
         }
         return MurmurHash3.hash(keys);

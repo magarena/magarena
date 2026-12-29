@@ -18,8 +18,8 @@ def choice = MagicTargetChoice.Positive("another target permanent")
             event.processTargetPermanent(game, {
                 game.doAction(new AddStaticAction(
                     event.getPermanent(),
+                    it,
                     MagicStatic.AsLongAsCond(
-                        it,
                         MagicAbility.Indestructible,
                         MagicConditionFactory.PlayerControlsSource(event.getPlayer())
                     )

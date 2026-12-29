@@ -35,6 +35,7 @@ import magic.model.target.MagicTarget;
 import magic.model.target.MagicTargetFilter;
 import magic.model.target.MagicTargetFilterFactory;
 import magic.model.trigger.EntersBattlefieldTrigger;
+import magic.model.trigger.MagicPermanentTrigger;
 import magic.model.trigger.MagicTrigger;
 import magic.model.trigger.MagicTriggerType;
 
@@ -365,7 +366,7 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
                 continue;
             }
             for (final MagicPermanent perm : permanents) {
-                if (mstatic.accept(game, source, perm)) {
+                if (mpstatic.accept(game, perm)) {
                     perm.markLostAbilities(source, mstatic);
                 }
             }
@@ -593,7 +594,7 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
                     continue;
                 }
                 for (final MagicPermanent perm : permanents) {
-                    if (mstatic.accept(game, source, perm)) {
+                    if (mpstatic.accept(game, perm)) {
                         if (mstatic.isRecorded()) {
                             perm.appliedStatic(source, mstatic);
                         }
@@ -1213,6 +1214,17 @@ public class MagicPermanent extends MagicObjectImpl implements MagicSource, Magi
             if (trigger.getType() == MagicTriggerType.CantBlock) {
                 @SuppressWarnings("unchecked")
                 final MagicTrigger<MagicPermanent> cantBlock = (MagicTrigger<MagicPermanent>) trigger;
+                if (cantBlock.accept(this, attacker)) {
+                    return false;
+                }
+            }
+        }
+
+        //can't block this attacker
+        for (final MagicPermanentTrigger mptrigger : getGame().getTriggers(MagicTriggerType.CantBlock)) {
+            if (mptrigger.getChosen() == attacker && (mptrigger.getPermanent() == this || mptrigger.getPermanent() == NONE)) {
+                @SuppressWarnings("unchecked")
+                final MagicTrigger<MagicPermanent> cantBlock = (MagicTrigger<MagicPermanent>) mptrigger.getTrigger();
                 if (cantBlock.accept(this, attacker)) {
                     return false;
                 }

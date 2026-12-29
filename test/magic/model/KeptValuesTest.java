@@ -152,7 +152,7 @@ public class KeptValuesTest {
         } else if (type == MagicCondition.class) {
             return isOther ? MagicCondition.HAND_CONDITION : MagicCondition.CARD_CONDITION;
         } else if (type == CantBlockTrigger.class) {
-            return CantBlockTrigger.create(isOther ? 2L : 1L);
+            return CantBlockTrigger.create(isOther ? MagicTargetFilterFactory.CREATURE : MagicTargetFilterFactory.ARTIFACT);
         } else if (type == MagicPermanentActivation.class) {
             return create(MagicEquipActivation.class);
         } else {

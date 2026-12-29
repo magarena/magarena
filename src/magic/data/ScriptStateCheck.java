@@ -342,7 +342,7 @@ class ScriptStateCheck extends CompilationCustomizer {
                                 "Use the value inside its methods.");
                         } else if (!isPlainValue(variableType)) {
                             error(call, kind + " keeps the " + variableType.getNameWithoutPackage() + " \"" + name +
-                                "\", which can be of another copy of the game. Keep a plain value, such as its id or index.");
+                                "\", which can be of another copy of the game. Keep a plain value, such as the index of a player or the id of a card. For a permanent give it to the action that adds this.");
                         } else {
                             kept.put(variable, call);
                         }

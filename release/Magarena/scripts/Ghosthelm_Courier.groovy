@@ -29,11 +29,13 @@ def choice = Positive("target wizard creature");
                 final MagicPermanent source = event.getPermanent();
                 game.doAction(new AddStaticAction(
                     source,
-                    MagicStatic.AsLongAsCond(it, 2, 2, MagicCondition.TAPPED_CONDITION)
+                    it,
+                    MagicStatic.AsLongAsCond(2, 2, MagicCondition.TAPPED_CONDITION)
                 ));
                 game.doAction(new AddStaticAction(
                     source,
-                    MagicStatic.AsLongAsCond(it, MagicAbility.Shroud, MagicCondition.TAPPED_CONDITION)
+                    it,
+                    MagicStatic.AsLongAsCond(MagicAbility.Shroud, MagicCondition.TAPPED_CONDITION)
                 ));
             });
         }

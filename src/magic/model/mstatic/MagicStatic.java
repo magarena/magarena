@@ -27,7 +27,6 @@ import magic.model.action.RemoveStaticAction;
 import magic.model.condition.MagicCondition;
 import magic.model.event.MagicEvent;
 import magic.model.event.MagicSourceEvent;
-import magic.model.target.MagicPermanentTargetFilter;
 import magic.model.target.MagicTargetFilter;
 import magic.model.target.MagicTargetFilterFactory;
 
@@ -106,6 +105,16 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
     }
 
     public boolean condition(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {
+        return true;
+    }
+
+    /** As modGame, for a static that is added with a chosen permanent. */
+    public void modGame(final MagicPermanent source, final MagicPermanent chosen, final MagicGame game) {
+        modGame(source, game);
+    }
+
+    /** Whether it is removed when the chosen permanent leaves, not if it is about the others. */
+    public boolean endsWithChosen() {
         return true;
     }
 
@@ -428,10 +437,10 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         }
     };
 
-    public static MagicStatic ControlAsLongAsSourceIsOnBattlefield(final MagicPlayer you, final MagicPermanent target) {
-        final MagicTargetFilter<MagicPermanent> filter = new MagicPermanentTargetFilter(target);
-        final long targetId = target.getId();
-        return new MagicStatic(MagicLayer.Control,filter) {
+    // These are only for a chosen permanent, see AddStaticAction.
+
+    public static MagicStatic ControlAsLongAsSourceIsOnBattlefield(final MagicPlayer you) {
+        return new MagicStatic(MagicLayer.Control) {
             @Override
             public MagicPlayer getController(final MagicPermanent source, final MagicPermanent permanent, final MagicPlayer player) {
                 return source.getController();
@@ -439,11 +448,9 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         };
     }
 
-    public static MagicStatic ControlAsLongAsYouControlSource(final MagicPlayer you, final MagicPermanent target) {
-        final MagicTargetFilter<MagicPermanent> filter = new MagicPermanentTargetFilter(target);
-        final long targetId = target.getId();
+    public static MagicStatic ControlAsLongAsYouControlSource(final MagicPlayer you) {
         final int yourIndex = you.getIndex();
-        return new MagicStatic(MagicLayer.Control,filter) {
+        return new MagicStatic(MagicLayer.Control) {
             @Override
             public MagicPlayer getController(final MagicPermanent source, final MagicPermanent permanent, final MagicPlayer player) {
                 return source.getController();
@@ -461,11 +468,9 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         };
     }
 
-    public static MagicStatic ControlAsLongAsYouControlSourceAndSourceIsTapped(final MagicPlayer you, final MagicPermanent target) {
-        final MagicTargetFilter<MagicPermanent> filter = new MagicPermanentTargetFilter(target);
-        final long targetId = target.getId();
+    public static MagicStatic ControlAsLongAsYouControlSourceAndSourceIsTapped(final MagicPlayer you) {
         final int yourIndex = you.getIndex();
-        return new MagicStatic(MagicLayer.Control,filter) {
+        return new MagicStatic(MagicLayer.Control) {
             @Override
             public MagicPlayer getController(final MagicPermanent source, final MagicPermanent permanent, final MagicPlayer player) {
                 return source.getController();
@@ -483,10 +488,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         };
     }
 
-    public static MagicStatic ControlAsLongAsSourceIsTapped(final MagicPlayer you, final MagicPermanent target) {
-        final MagicTargetFilter<MagicPermanent> filter = new MagicPermanentTargetFilter(target);
-        final long targetId = target.getId();
-        return new MagicStatic(MagicLayer.Control,filter) {
+    public static MagicStatic ControlAsLongAsSourceIsTapped(final MagicPlayer you) {
+        return new MagicStatic(MagicLayer.Control) {
             @Override
             public MagicPlayer getController(final MagicPermanent source, final MagicPermanent permanent, final MagicPlayer player) {
                 return source.getController();
@@ -580,13 +583,10 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         }
     };
 
-    public static MagicStatic AsLongAsCond(final MagicPermanent chosen, final int P, final int T, final MagicCondition cond) {
-        final long id = chosen.getId();
+    // Also only for a chosen permanent.
+
+    public static MagicStatic AsLongAsCond(final int P, final int T, final MagicCondition cond) {
         return new MagicStatic(MagicLayer.ModPT) {
-            @Override
-            public boolean accept(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {
-                return target.getId() == id && condition(game, source, target);
-            }
             @Override
             public void modPowerToughness(final MagicPermanent source, final MagicPermanent permanent, final MagicPowerToughness pt) {
                 pt.add(P,T);
@@ -604,13 +604,8 @@ public abstract class MagicStatic extends MagicDummyModifier implements MagicCha
         };
     }
 
-    public static MagicStatic AsLongAsCond(final MagicPermanent chosen, final MagicAbility ability, final MagicCondition cond) {
-        final long id = chosen.getId();
+    public static MagicStatic AsLongAsCond(final MagicAbility ability, final MagicCondition cond) {
         return new MagicStatic(MagicLayer.Ability) {
-            @Override
-            public boolean accept(final MagicGame game,final MagicPermanent source,final MagicPermanent target) {
-                return target.getId() == id && condition(game, source, target);
-            }
             @Override
             public void modAbilityFlags(final MagicPermanent source,final MagicPermanent permanent) {
                 permanent.addAbility(ability);

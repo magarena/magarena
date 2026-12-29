@@ -2079,7 +2079,8 @@ public enum MagicRuleEventAction {
                     game.doAction(new TapAction(it));
                     game.doAction(new AddStaticAction(
                         event.getPermanent(),
-                        MagicStatic.AsLongAsCond(it, MagicAbility.DoesNotUntap, MagicCondition.TAPPED_CONDITION)
+                        it,
+                        MagicStatic.AsLongAsCond(MagicAbility.DoesNotUntap, MagicCondition.TAPPED_CONDITION)
                     ));
                 }
             };
@@ -3007,31 +3008,22 @@ public enum MagicRuleEventAction {
         public MagicEventAction getAction(final RuleMatch matcher) {
             if (matcher.group("choice") != null) {
                 return (game, event) -> {
-                    final CantBlockTrigger trigger = CantBlockTrigger.create(event.getPermanent().getId());
                     for (final MagicPermanent target : event.listTargetPermanent()) {
-                        game.doAction(new AddStaticAction(target, new MagicStatic(MagicLayer.Game, MagicStatic.UntilEOT) {
-                            @Override
-                            public void modGame(final MagicPermanent source, final MagicGame game) {
-                                source.addAbility(trigger);
-                            }
-                        }));
+                        game.doAction(new AddTurnTriggerAction(
+                            target,
+                            event.getPermanent(),
+                            CantBlockTrigger.create(MagicTargetFilterFactory.ANY)
+                        ));
                     }
                 };
             }
             // also those that enter the battlefield later
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
-            return (game, event) -> {
-                final int pIdx = event.getPlayer().getIndex();
-                final CantBlockTrigger trigger = CantBlockTrigger.create(event.getPermanent().getId());
-                game.doAction(new AddStaticAction(new MagicStatic(MagicLayer.Game, MagicStatic.UntilEOT) {
-                    @Override
-                    public void modGame(final MagicPermanent source, final MagicGame game) {
-                        for (final MagicPermanent it : filter.filter(game.getPlayer(pIdx))) {
-                            it.addAbility(trigger);
-                        }
-                    }
-                }));
-            };
+            return (game, event) -> game.doAction(new AddTurnTriggerAction(
+                MagicPermanent.NONE,
+                event.getPermanent(),
+                CantBlockTrigger.createChosen(filter, event.getPlayer().getIndex())
+            ));
         }
     },
     OthersGainAbilityCan(
@@ -3044,14 +3036,17 @@ public enum MagicRuleEventAction {
             final MagicTargetFilter<MagicPermanent> filter = matcher.permanents(ARG.wordrun(matcher));
             return (outerGame, event) -> {
                 for (final MagicPermanent target : event.listTargetPermanent()) {
-                    final long targetId = target.getId();
                     final int pIdx = event.getPlayer().getIndex();
                     // also those that enter the battlefield later
-                    outerGame.doAction(new AddStaticAction(new MagicStatic(MagicLayer.Game, MagicStatic.UntilEOT) {
+                    outerGame.doAction(new AddStaticAction(MagicPermanent.NONE, target, new MagicStatic(MagicLayer.Game, MagicStatic.UntilEOT) {
                         @Override
-                        public void modGame(final MagicPermanent source, final MagicGame game) {
+                        public boolean endsWithChosen() {
+                            return false;
+                        }
+                        @Override
+                        public void modGame(final MagicPermanent source, final MagicPermanent chosen, final MagicGame game) {
                             for (final MagicPermanent it : filter.filter(game.getPlayer(pIdx))) {
-                                if (it.getId() != targetId) {
+                                if (it != chosen) {
                                     it.addAbility(abilityList);
                                 }
                             }
@@ -3214,10 +3209,8 @@ public enum MagicRuleEventAction {
                 for (final MagicPermanent it : permanents.apply(event)) {
                     game.doAction(new AddStaticAction(
                         event.getPermanent(),
-                        MagicStatic.ControlAsLongAsYouControlSourceAndSourceIsTapped(
-                            event.getPlayer(),
-                            it
-                        )
+                        it,
+                        MagicStatic.ControlAsLongAsYouControlSourceAndSourceIsTapped(event.getPlayer())
                     ));
                 }
             };
@@ -3237,10 +3230,8 @@ public enum MagicRuleEventAction {
                 for (final MagicPermanent it : permanents.apply(event)) {
                     game.doAction(new AddStaticAction(
                         event.getPermanent(),
-                        MagicStatic.ControlAsLongAsYouControlSource(
-                            event.getPlayer(),
-                            it
-                        )
+                        it,
+                        MagicStatic.ControlAsLongAsYouControlSource(event.getPlayer())
                     ));
                 }
             };
@@ -3260,10 +3251,8 @@ public enum MagicRuleEventAction {
                 for (final MagicPermanent it : permanents.apply(event)) {
                     game.doAction(new AddStaticAction(
                         event.getPermanent(),
-                        MagicStatic.ControlAsLongAsSourceIsOnBattlefield(
-                            event.getPlayer(),
-                            it
-                        )
+                        it,
+                        MagicStatic.ControlAsLongAsSourceIsOnBattlefield(event.getPlayer())
                     ));
                 }
             };

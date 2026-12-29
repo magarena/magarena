@@ -48,13 +48,14 @@ public class MagicPermanentStaticMap {
         effects.get(mpstatic.getLayer()).add(mpstatic);
     }
 
+    /** Also those of others that are only for this permanent. */
     public Collection<MagicPermanentStatic> remove(final MagicPermanent permanent) {
         final Collection<MagicPermanentStatic> removedStatics = new ArrayList<>();
         for (final Map.Entry<MagicLayer, SortedSet<MagicPermanentStatic>> layer : effects.entrySet()) {
             final Collection<MagicPermanentStatic> statics = layer.getValue();
             for (final Iterator<MagicPermanentStatic> iterator = statics.iterator();iterator.hasNext();) {
                 final MagicPermanentStatic permanentStatic = iterator.next();
-                if (permanentStatic.getPermanent() == permanent) {
+                if (permanentStatic.endsWith(permanent)) {
                     iterator.remove();
                     removedStatics.add(permanentStatic);
                 }
@@ -78,13 +79,13 @@ public class MagicPermanentStaticMap {
         return removedStatics;
     }
 
-    public void remove(final MagicPermanent permanent, final MagicStatic mstatic) {
+    public MagicPermanentStatic remove(final MagicPermanent permanent, final MagicStatic mstatic) {
         final Collection<MagicPermanentStatic> statics = effects.get(mstatic.getLayer());
         for (final Iterator<MagicPermanentStatic> iterator = statics.iterator();iterator.hasNext();) {
             final MagicPermanentStatic permanentStatic = iterator.next();
             if (permanentStatic.getPermanent() == permanent && permanentStatic.getStatic() == mstatic) {
                 iterator.remove();
-                return;
+                return permanentStatic;
             }
         }
         throw new RuntimeException("nothing to remove");
@@ -109,7 +110,7 @@ public class MagicPermanentStaticMap {
     public long getStateId() {
         int size = 0;
         for (final MagicLayer layer : MagicLayer.values()) {
-            size += 2 * effects.get(layer).size();
+            size += 3 * effects.get(layer).size();
         }
         final long[] keys = new long[size];
         int idx = 0;
@@ -117,6 +118,7 @@ public class MagicPermanentStaticMap {
             for (final MagicPermanentStatic mpstatic : layer.getValue()) {
                 keys[idx] = mpstatic.getPermanent().getStateId(); idx++;
                 keys[idx] = mpstatic.getStatic().hashCode(); idx++;
+                keys[idx] = mpstatic.getChosen().getStateId(); idx++;
             }
         }
         return MurmurHash3.hash(keys);

@@ -37,10 +37,8 @@ def NEG_TARGET_CREATURE_WITH_ISLAND = new MagicTargetChoice(
             event.processTargetPermanent(game, {
                 game.doAction(new AddStaticAction(
                     event.getPermanent(),
-                    MagicStatic.ControlAsLongAsYouControlSourceAndSourceIsTapped(
-                        event.getPlayer(),
-                        it
-                    )
+                    it,
+                    MagicStatic.ControlAsLongAsYouControlSourceAndSourceIsTapped(event.getPlayer())
                 ));
             });
         }

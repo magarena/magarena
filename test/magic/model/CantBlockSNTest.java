@@ -7,7 +7,7 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 import magic.data.GeneralConfig;
-import magic.model.action.CleanupTurnStaticsAction;
+import magic.model.action.CleanupTurnTriggersAction;
 import magic.model.event.MagicEvent;
 import magic.model.event.MagicPermanentActivation;
 import magic.test.TestGameBuilder;
@@ -98,7 +98,7 @@ public class CantBlockSNTest {
         final MagicPermanent target = put(opponent, "Grizzly Bears");
         activate(attacker, target);
         check(false, target, attacker);
-        game.doAction(new CleanupTurnStaticsAction());
+        game.doAction(new CleanupTurnTriggersAction());
         game.update();
         check(true, target, attacker);
     }

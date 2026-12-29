@@ -27,7 +27,8 @@ def choice = Negative("target attacking creature without flying");
                 game.doAction(new TapAction(it));
                 game.doAction(new AddStaticAction(
                     event.getPermanent(),
-                    MagicStatic.AsLongAsCond(it, MagicAbility.DoesNotUntap, MagicCondition.TAPPED_CONDITION)
+                    it,
+                    MagicStatic.AsLongAsCond(MagicAbility.DoesNotUntap, MagicCondition.TAPPED_CONDITION)
                 ));
             });
         }

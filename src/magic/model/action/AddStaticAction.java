@@ -9,15 +9,22 @@ public class AddStaticAction extends MagicAction {
     private final MagicPermanent permanent;
     private final MagicStatic mstatic;
     private final boolean force;
+    private final MagicPermanent chosen;
 
-    private AddStaticAction(final MagicPermanent aPermanent, final MagicStatic aStatic, final boolean aForce) {
+    private AddStaticAction(final MagicPermanent aPermanent, final MagicStatic aStatic, final boolean aForce, final MagicPermanent aChosen) {
         permanent = aPermanent;
         mstatic = aStatic;
         force = aForce;
+        chosen = aChosen;
+    }
+
+    /** Only for the chosen permanent. The static can not keep it, nor its id, as that is not the same in equal games. */
+    public AddStaticAction(final MagicPermanent aPermanent, final MagicPermanent aChosen, final MagicStatic aStatic) {
+        this(aPermanent, aStatic, false, aChosen);
     }
 
     public AddStaticAction(final MagicPermanent aPermanent, final MagicStatic aStatic) {
-        this(aPermanent, aStatic, false);
+        this(aPermanent, aStatic, false, MagicPermanent.NONE);
     }
 
     public AddStaticAction(final MagicStatic aStatic) {
@@ -25,17 +32,19 @@ public class AddStaticAction extends MagicAction {
     }
 
     public static AddStaticAction Force(final MagicPermanent aPermanent,final MagicStatic aStatic) {
-        return new AddStaticAction(aPermanent, aStatic, true);
+        return new AddStaticAction(aPermanent, aStatic, true, MagicPermanent.NONE);
     }
 
     @Override
     public boolean isLegal(final MagicGame game) {
-        return permanent == MagicPermanent.NONE || permanent.isValid() || force;
+        // what is for a permanent is removed when it leaves, so not added after that
+        return (permanent == MagicPermanent.NONE || permanent.isValid() || force) &&
+            (chosen == MagicPermanent.NONE || chosen.isValid());
     }
 
     @Override
     public void doAction(final MagicGame game) {
-        game.addStatic(permanent, mstatic);
+        game.addStatic(permanent, mstatic, chosen);
         game.setStateCheckRequired();
     }
 

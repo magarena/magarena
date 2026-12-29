@@ -5,7 +5,8 @@ def action = {
     event.processTargetPermanent(game, {
         game.doAction(new AddStaticAction(
             event.getPermanent(),
-            MagicStatic.ControlAsLongAsYouControlSource(event.getPlayer(), it)
+            it,
+            MagicStatic.ControlAsLongAsYouControlSource(event.getPlayer())
         ));
     });
 }

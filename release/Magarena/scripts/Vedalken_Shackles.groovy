@@ -41,10 +41,8 @@ def TARGET_POWER_LESS_THAN_ISLANDS = new MagicTargetChoice(
             event.processTargetPermanent(game, {
                 game.doAction(new AddStaticAction(
                     event.getPermanent(),
-                    MagicStatic.ControlAsLongAsSourceIsTapped(
-                        event.getPlayer(),
-                        it
-                    )
+                    it,
+                    MagicStatic.ControlAsLongAsSourceIsTapped(event.getPlayer())
                 ));
             });
         }
