@@ -5,7 +5,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.SortedSet;
 import java.util.TreeSet;
 
@@ -558,9 +560,27 @@ public class MagicGame {
     }
 
     public void showRandomizedHiddenCards(final MagicRandom rng) {
-        getOpponent(scorePlayer).showRandomizedHandAndLibrary(rng);
-        // the hand has unknown cards if some were drawn since they were hidden
-        scorePlayer.showRandomizedHandAndLibrary(rng);
+        showHiddenCards(dealHiddenCards(rng));
+    }
+
+    /**
+     * Picks at random which card each hidden card is, by id. They stay hidden until showHiddenCards, also of a copy or
+     * later in the game. A player then has the same cards as with the same deal before, apart from what was drawn or
+     * played.
+     */
+    public Map<Long, Long> dealHiddenCards(final MagicRandom rng) {
+        final Map<Long, Long> deal = new HashMap<>();
+        for (final MagicPlayer player : players) {
+            player.dealHandAndLibrary(deal, rng);
+        }
+        return deal;
+    }
+
+    public void showHiddenCards(final Map<Long, Long> deal) {
+        // the hand of the score player has unknown cards if some were drawn since they were hidden
+        for (final MagicPlayer player : players) {
+            player.showHandAndLibrary(deal);
+        }
     }
 
     public Collection<MagicAction> getActions() {

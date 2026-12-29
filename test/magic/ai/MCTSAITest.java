@@ -5,8 +5,13 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.junit.After;
 import org.junit.Before;
@@ -15,6 +20,7 @@ import org.junit.Test;
 
 import magic.data.GeneralConfig;
 import magic.data.LRUCache;
+import magic.model.MagicCard;
 import magic.model.MagicGame;
 import magic.model.MagicPlayer;
 import magic.model.MagicRandom;
@@ -87,10 +93,39 @@ public class MCTSAITest {
         }
         copy.showRandomizedHiddenCards(new MagicRandom(1));
         for (final MagicPlayer player : copy.getPlayers()) {
-            assertEquals(2, player.getPrivateHand().stream().filter(card -> card.getName().equals("Glory Seeker")).count());
-            assertEquals(1, player.getPrivateHand().stream().filter(card -> card.getName().equals("Plains")).count());
-            assertEquals(9, player.getLibrary().stream().filter(card -> card.getName().equals("Plains")).count());
+            assertEquals(3, player.getHand().size());
+            assertEquals(9, player.getLibrary().size());
+            final List<MagicCard> cards = new ArrayList<>(player.getHand());
+            cards.addAll(player.getLibrary());
+            assertTrue(cards.stream().noneMatch(MagicCard::isUnknown));
+            assertEquals(2, count(cards, "Glory Seeker"));
+            assertEquals(10, count(cards, "Plains"));
         }
+        // it knows its hand, but not what it drew
+        assertEquals(2, count(copy.getPlayer(0).getHand(), "Glory Seeker"));
+    }
+
+    private static long count(final List<MagicCard> cards, final String name) {
+        return cards.stream().filter(card -> card.getName().equals(name)).count();
+    }
+
+    /** The playouts must not use the hand that the opponent really has, or the real order of a library. */
+    @Test
+    public void hiddenCardsAreRandomInThePlayout() {
+        final MagicPlayer opponent = game.getPlayer(1);
+        final MagicPlayer player = game.getPlayer(0);
+        int hands = 0;
+        int libraries = 0;
+        for (int seed = 1; seed <= 100; seed++) {
+            final MagicGame copy = new MagicGame(game, player);
+            copy.hideHiddenCards();
+            copy.showRandomizedHiddenCards(new MagicRandom(seed));
+            assertEquals(getIds(player.getHand()), getIds(copy.getPlayer(0).getHand()));
+            hands += getIds(copy.getPlayer(1).getHand()).equals(getIds(opponent.getHand())) ? 1 : 0;
+            libraries += getIds(copy.getPlayer(0).getLibrary()).equals(getIds(player.getLibrary())) ? 1 : 0;
+        }
+        assertTrue(hands + " real hands", hands < 10);
+        assertEquals(0, libraries);
     }
 
     @Test
@@ -225,15 +260,16 @@ public class MCTSAITest {
     public void hiddenCardIsPlayedOnlyIfItCanBe() {
         for (int seed = 1; seed <= 20; seed++) {
             final MagicGame copy = hide(makeMainPhase("Glory Seeker", 4));
-            assertTrue(MCTSAI.playHiddenCard(copy, seed, new MagicRandom(seed)));
+            assertTrue(MCTSAI.playHiddenCard(copy, copy.dealHiddenCards(new MagicRandom(seed)), new MagicRandom(seed)));
             assertEquals(0, copy.getPriorityPassedCount());
             assertEquals("Glory Seeker", copy.getNextEvent().getSource().getName());
 
             // not enough mana
-            assertFalse(MCTSAI.playHiddenCard(hide(makeMainPhase("Glory Seeker", 1)), seed, new MagicRandom(seed)));
+            final MagicGame noMana = hide(makeMainPhase("Glory Seeker", 1));
+            assertFalse(MCTSAI.playHiddenCard(noMana, noMana.dealHiddenCards(new MagicRandom(seed)), new MagicRandom(seed)));
             // it can be played but is not hidden
             final MagicGame known = makeKnown();
-            assertFalse(MCTSAI.playHiddenCard(known, seed, new MagicRandom(seed)));
+            assertFalse(MCTSAI.playHiddenCard(known, known.dealHiddenCards(new MagicRandom(seed)), new MagicRandom(seed)));
         }
     }
 
@@ -303,6 +339,64 @@ public class MCTSAITest {
             // a loss does not depend on what the opponent has
             copy.setLosingPlayer(copy.getPlayer(0));
             assertTrue(MCTSAI.isSolved(copy));
+        }
+    }
+
+    private static List<Long> getIds(final List<MagicCard> cards) {
+        return cards.stream().map(MagicCard::getId).toList();
+    }
+
+    private static Set<Long> getAllIds(final MagicPlayer player) {
+        final Set<Long> ids = new HashSet<>(getIds(player.getHand()));
+        ids.addAll(getIds(player.getLibrary()));
+        return ids;
+    }
+
+    /** Each simulation has one deal, so the opponent keeps its hand and draws from the same library. */
+    @Test
+    public void dealIsTheSameLaterInTheGame() {
+        final Set<List<Long>> hands = new HashSet<>();
+        for (int seed = 1; seed <= 20; seed++) {
+            final MagicGame before = hide(makeMainPhase("Glory Seeker", 4));
+            final Map<Long, Long> deal = before.dealHiddenCards(new MagicRandom(seed));
+            assertTrue(before.getPlayer(1).getHand().stream().allMatch(MagicCard::isUnknown));
+            final MagicGame after = new MagicGame(before, before.getScorePlayer());
+            after.doAction(new DrawAction(after.getPlayer(1)));
+            before.showHiddenCards(deal);
+            after.showHiddenCards(deal);
+            for (final MagicPlayer player : before.getPlayers()) {
+                final List<Long> expected = new ArrayList<>(getIds(player.getHand()));
+                if (player.getIndex() == 1) {
+                    expected.add(player.getLibrary().getCardAtTop().getId());
+                }
+                final MagicPlayer other = after.getPlayer(player.getIndex());
+                assertEquals(expected, getIds(other.getHand()));
+                assertTrue(other.getHand().stream().noneMatch(MagicCard::isUnknown));
+                assertTrue(other.getLibrary().stream().noneMatch(MagicCard::isUnknown));
+            }
+            final List<Long> hand = new ArrayList<>(getIds(before.getPlayer(1).getHand()));
+            // relative to the first id, as each game has other ones
+            final long first = Collections.min(getAllIds(before.getPlayer(1)));
+            hands.add(hand.stream().map(id -> id - first).toList());
+        }
+        assertTrue("only " + hands.size() + " different hands", hands.size() > 10);
+    }
+
+    @Test
+    public void dealSkipsCardsThatBecameKnown() {
+        for (int seed = 1; seed <= 20; seed++) {
+            final MagicGame copy = hide(makeMainPhase("Glory Seeker", 4));
+            final MagicPlayer player = copy.getPlayer(1);
+            final Set<Long> all = getAllIds(player);
+            final Map<Long, Long> deal = copy.dealHiddenCards(new MagicRandom(seed));
+            // one is revealed and stays where it is, another one leaves
+            final MagicCard revealed = player.getLibrary().get(seed % 5);
+            revealed.setGameKnown(true);
+            all.remove(player.getLibrary().removeCardAtTop().getId());
+            copy.showHiddenCards(deal);
+            assertEquals(revealed, player.getLibrary().get(seed % 5));
+            assertEquals(all, getAllIds(player));
+            assertEquals(all.size(), player.getHand().size() + player.getLibrary().size());
         }
     }
 }

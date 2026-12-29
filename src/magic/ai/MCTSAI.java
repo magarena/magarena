@@ -9,6 +9,7 @@ import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ExecutorService;
@@ -273,8 +274,8 @@ public class MCTSAI extends MagicAI {
         final MagicRandom rng
     ) {
         final MagicGame game = new MagicGame(aiGame, aiGame.getScorePlayer());
-        // the same each time that cards are dealt, a hand without a card to play is not replaced by a better one later
-        final long dealSeed = tries.isEmpty() ? 0 : rng.nextLong();
+        // one deal for all of the simulation, the cards stay hidden in the tree as its nodes are for all deals
+        final Map<Long, Long> deal = cheat ? Collections.emptyMap() : game.dealHiddenCards(rng);
 
         // make the choices of the path, which were picked without the game
         for (int i = 0; i < picks.length && !Thread.currentThread().isInterrupted(); i++) {
@@ -283,8 +284,8 @@ public class MCTSAI extends MagicAI {
                 "ERROR! Inconsistent node found" + "\n" + game + " " + printPath(picks, known) + " " + known[i].print(game, choices);
             if (tries.get(i)) {
                 final MagicGame dealt = new MagicGame(game, game.getScorePlayer());
-                if (playHiddenCard(dealt, dealSeed, rng)) {
-                    return new SimulationResult(null, false, randomPlay(dealt, true, rng), i);
+                if (playHiddenCard(dealt, deal, rng)) {
+                    return new SimulationResult(null, false, randomPlay(dealt, rng), i);
                 }
             }
             game.executeNextEvent(choices.get(picks[i]));
@@ -294,10 +295,8 @@ public class MCTSAI extends MagicAI {
         final MCTSNodeDetails details = choices.isEmpty() ? null : new MCTSNodeDetails(game, choices);
 
         final boolean isSolved = isSolved(game);
-        if (!tries.isEmpty()) {
-            game.showRandomizedHiddenCards(new MagicRandom(dealSeed));
-        }
-        return new SimulationResult(details, isSolved, randomPlay(game, cheat || !tries.isEmpty(), rng), -1);
+        game.showHiddenCards(deal);
+        return new SimulationResult(details, isSolved, randomPlay(game, rng), -1);
     }
 
     /**
@@ -342,14 +341,14 @@ public class MCTSAI extends MagicAI {
     }
 
     /**
-     * Deals the hidden cards, then the player that has to choose next plays a random one of those it got in hand. Returns
+     * Shows the hidden cards, then the player that has to choose next plays a random one of those it got in hand. Returns
      * false if it can not play any of them.
      */
-    static boolean playHiddenCard(final MagicGame game, final long dealSeed, final MagicRandom rng) {
+    static boolean playHiddenCard(final MagicGame game, final Map<Long, Long> deal, final MagicRandom rng) {
         final MagicEvent event = game.getNextEvent();
         final List<MagicCard> hand = event.getPlayer().getHand();
         final int[] hidden = IntStream.range(0, hand.size()).filter(i -> hand.get(i).isUnknown()).toArray();
-        game.showRandomizedHiddenCards(new MagicRandom(dealSeed));
+        game.showHiddenCards(deal);
 
         final Set<MagicCard> cards = Collections.newSetFromMap(new IdentityHashMap<>());
         for (final int i : hidden) {
@@ -597,15 +596,12 @@ public class MCTSAI extends MagicAI {
     }
 
     //returns a reward in the range [0, 1]
-    private static double randomPlay(final MagicGame game, final boolean cheat, final MagicRandom rng) {
+    private static double randomPlay(final MagicGame game, final MagicRandom rng) {
         //terminal node, no need for random play
         if (game.isFinished()) {
             return game.getLosingPlayer() == game.getScorePlayer() ? 0.0 : 1.0;
         }
 
-        if (!cheat) {
-            game.showRandomizedHiddenCards(rng);
-        }
         final int[] counts = runSimulation(game, rng);
 
         //System.err.println("COUNTS:\t" + counts[0] + "\t" + counts[1]);

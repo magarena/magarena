@@ -4,9 +4,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 
 import magic.model.action.LoseGameAction;
 import magic.model.choice.MagicBuilderManaCost;
@@ -457,37 +460,46 @@ public class MagicPlayer extends MagicObjectImpl implements MagicSource, MagicTa
         hand.setAIKnown(false);
     }
 
-    void showRandomizedHandAndLibrary(final MagicRandom rng) {
-        final MagicCardList unknownCards = new MagicCardList();
-        // gather all unknown cards
-        for (final MagicCard card : hand) {
-            if (card.isUnknown()) {
-                unknownCards.add(card);
+    private List<MagicCard> getUnknownCards() {
+        return Stream.concat(hand.stream(), library.stream()).filter(MagicCard::isUnknown).toList();
+    }
+
+    /** Adds for the id of each unknown card the id of the one that it is, each of them is used once. */
+    void dealHandAndLibrary(final Map<Long, Long> deal, final MagicRandom rng) {
+        final List<MagicCard> slots = getUnknownCards();
+        final List<MagicCard> cards = new ArrayList<>(slots);
+        for (final MagicCard slot : slots) {
+            // the last one takes the place of the one that is dealt
+            final int index = rng.nextInt(cards.size());
+            deal.put(slot.getId(), cards.get(index).getId());
+            cards.set(index, cards.get(cards.size() - 1));
+            cards.remove(cards.size() - 1);
+        }
+    }
+
+    /**
+     * Replaces the unknown cards by those of the deal. Some may have become known or left since it was made. What was
+     * dealt such a card gets the one that was dealt to it instead, so each of the others is still used once.
+     */
+    void showHandAndLibrary(final Map<Long, Long> deal) {
+        final Map<Long, MagicCard> unknown = new HashMap<>();
+        for (final MagicCard card : getUnknownCards()) {
+            unknown.put(card.getId(), card);
+        }
+        for (final MagicCardList cards : List.of(hand, library)) {
+            for (int i = 0; i < cards.size(); i++) {
+                if (cards.get(i).isUnknown()) {
+                    long id = cards.get(i).getId();
+                    do {
+                        // not in the deal if it was not hidden then
+                        id = deal.getOrDefault(id, id);
+                    } while (!unknown.containsKey(id));
+                    cards.set(i, unknown.get(id));
+                }
             }
         }
-        for (final MagicCard card : library) {
-            if (card.isUnknown()) {
-                unknownCards.add(card);
-            }
-        }
-
-        unknownCards.shuffle(rng.nextLong());
-        unknownCards.setAIKnown(true);
-
-        // fill in unknown cards
-        for (int i = 0; i < hand.size(); i++) {
-            final MagicCard card = hand.get(i);
-            if (card.isUnknown()) {
-                hand.set(i, unknownCards.removeCardAtTop());
-            }
-        }
-
-        // fill in unknown cards
-        for (int i = 0; i < library.size(); i++) {
-            final MagicCard card = library.get(i);
-            if (card.isUnknown()) {
-                library.set(i, unknownCards.removeCardAtTop());
-            }
+        for (final MagicCard card : unknown.values()) {
+            card.setAIKnown(true);
         }
     }
 
