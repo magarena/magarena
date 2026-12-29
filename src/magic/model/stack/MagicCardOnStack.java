@@ -149,7 +149,11 @@ public final class MagicCardOnStack extends MagicItemOnStack implements MagicSou
 
     @Override
     public String getName() {
-        return isFaceDown() ? "Face-down creature spell #" + (getId() % 1000) : super.getName();
+        if (isFaceDown()) {
+            // the AI compares options by name, and the id is not always the same in the same state
+            return "Face-down creature spell" + (getGame().isReal() ? " #" + (getId() % 1000) : "");
+        }
+        return super.getName();
     }
 
     @Override

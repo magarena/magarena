@@ -255,7 +255,8 @@ public class CopyTest {
         for (final MagicAbility ability : MagicAbility.values()) {
             assertEquals(ability.toString(), spell.hasAbility(ability), other.hasAbility(ability));
         }
-        assertEquals(spell.getName(), other.getName());
+        // without the number that it only has in the real game
+        assertEquals(spell.getName().replaceAll(" #\\d+$", ""), other.getName());
         assertEquals(spell.getConvertedCost(), other.getConvertedCost());
         assertEquals(spell.isFaceDown(), other.isFaceDown());
         assertSame(spell.getCardDefinition(), other.getCardDefinition());

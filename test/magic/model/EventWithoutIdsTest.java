@@ -214,4 +214,26 @@ public class EventWithoutIdsTest {
         assertNotEquals(names[0], names[1]);
         assertEquals(MagicMessage.getHashCode("Counter " + names[0] + "."), MagicMessage.getHashCode("Counter " + names[1] + "."));
     }
+
+    /** MCTS compares the options by their text, in games where the spell can have another id. */
+    @Test
+    public void faceDownSpellInCopy() {
+        final String[] names = new String[2];
+        for (int i = 0; i < 2; i++) {
+            final MagicGame game = TestGameBuilder.createDuel().nextGame();
+            // uses ids, as more updates do
+            for (int j = 0; j < i; j++) {
+                game.getUniqueId();
+            }
+            final MagicCard card = new MagicCard(CardDefinitions.getCard("Hill Giant"), game.getPlayer(0), id++);
+            final MagicCardOnStack spell =
+                new MagicCardOnStack(card, card.getCardDefinition().getCardEvent(), MagicPayedCost.NOT_SPELL, SpellForm.FACE_DOWN);
+            game.getStack().add(spell);
+            final MagicGame copy = new MagicGame(game, game.getPlayer(0));
+            names[i] = copy.getStack().getFirst().toString();
+            assertEquals(MagicMessage.getHashCode("Counter " + spell.getName() + "."), MagicMessage.getHashCode("Counter " + names[i] + "."));
+        }
+        assertEquals("Face-down creature spell", names[0]);
+        assertEquals(names[0], names[1]);
+    }
 }

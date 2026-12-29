@@ -14,8 +14,8 @@ import magic.model.stack.MagicCardOnStack;
 public class MagicMessage {
 
     public static final char CARD_ID_DELIMITER = '~';
-    // also in the name of what is face down, which a permanent only has in the real game and not in a copy
-    private static final Pattern IDS = Pattern.compile(CARD_ID_DELIMITER + "-?\\d+(?=>)|Permanent #\\d+|(?<=spell )#\\d+");
+    // also in the name of what is face down, which only has it in the real game and not in a copy
+    private static final Pattern IDS = Pattern.compile(CARD_ID_DELIMITER + "-?\\d+(?=>)|Permanent #\\d+|(?<=creature spell) #\\d+");
 
     private final DuelPlayerConfig playerConfig;
     private final int playerIndex;
