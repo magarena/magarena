@@ -25,6 +25,7 @@ import magic.model.MagicGame;
 import magic.model.MagicGameLog;
 import magic.model.MagicPlayer;
 import magic.model.MagicRandom;
+import magic.model.action.ShowHiddenCardsAction;
 import magic.model.choice.MagicBuilderPayManaCostResult;
 import magic.model.choice.MagicPlayChoice;
 import magic.model.choice.MagicPlayChoiceResult;
@@ -292,7 +293,7 @@ public class MCTSAI extends MagicAI {
         final MCTSNodeDetails details = choices.isEmpty() ? null : new MCTSNodeDetails(game, choices);
 
         final boolean isSolved = isSolved(game);
-        game.showHiddenCards(deal);
+        game.doAction(new ShowHiddenCardsAction(deal));
         return new SimulationResult(details, isSolved, randomPlay(game, rng), -1);
     }
 
@@ -345,7 +346,9 @@ public class MCTSAI extends MagicAI {
         final MagicEvent event = game.getNextEvent();
         final List<MagicCard> hand = event.getPlayer().getHand();
         final int[] hidden = IntStream.range(0, hand.size()).filter(i -> hand.get(i).isUnknown()).toArray();
-        final Runnable hide = game.showHiddenCards(deal);
+
+        game.snapshot();
+        game.doAction(new ShowHiddenCardsAction(deal));
 
         final Set<MagicCard> cards = Collections.newSetFromMap(new IdentityHashMap<>());
         for (final int i : hidden) {
@@ -362,7 +365,7 @@ public class MCTSAI extends MagicAI {
             .toList();
         if (choices.isEmpty()) {
             game.setFastChoices(false);
-            hide.run();
+            game.restore();
             return false;
         }
         game.executeNextEvent(choices.get(rng.nextInt(choices.size())));

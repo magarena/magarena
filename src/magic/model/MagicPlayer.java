@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -460,7 +459,8 @@ public class MagicPlayer extends MagicObjectImpl implements MagicSource, MagicTa
         hand.setAIKnown(false);
     }
 
-    private List<MagicCard> getUnknownCards() {
+    /** The cards in hand and library that the AI does not know. */
+    public List<MagicCard> getUnknownCards() {
         return Stream.concat(hand.stream(), library.stream()).filter(MagicCard::isUnknown).toList();
     }
 
@@ -475,43 +475,6 @@ public class MagicPlayer extends MagicObjectImpl implements MagicSource, MagicTa
             cards.set(index, cards.get(cards.size() - 1));
             cards.remove(cards.size() - 1);
         }
-    }
-
-    /**
-     * Replaces the unknown cards by those of the deal. Some may have become known or left since it was made. What was
-     * dealt such a card gets the one that was dealt to it instead, so each of the others is still used once.
-     *
-     * @return hides them again, if nothing else has changed
-     */
-    Runnable showHandAndLibrary(final Map<Long, Long> deal) {
-        final List<MagicCard> oldHand = List.copyOf(hand);
-        final List<MagicCard> oldLibrary = List.copyOf(library);
-        final Map<Long, MagicCard> unknown = new HashMap<>();
-        for (final MagicCard card : getUnknownCards()) {
-            unknown.put(card.getId(), card);
-        }
-        for (final MagicCardList cards : List.of(hand, library)) {
-            for (int i = 0; i < cards.size(); i++) {
-                if (cards.get(i).isUnknown()) {
-                    long id = cards.get(i).getId();
-                    do {
-                        // not in the deal if it was not hidden then
-                        id = deal.getOrDefault(id, id);
-                    } while (!unknown.containsKey(id));
-                    cards.set(i, unknown.get(id));
-                }
-            }
-        }
-        for (final MagicCard card : unknown.values()) {
-            card.setAIKnown(true);
-        }
-        return () -> {
-            Collections.copy(hand, oldHand);
-            Collections.copy(library, oldLibrary);
-            for (final MagicCard card : unknown.values()) {
-                card.setAIKnown(false);
-            }
-        };
     }
 
     // creating the MagicCard is potentially slow due to card ability loading,

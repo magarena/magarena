@@ -25,6 +25,7 @@ import magic.model.MagicGame;
 import magic.model.MagicPlayer;
 import magic.model.MagicRandom;
 import magic.model.action.DrawAction;
+import magic.model.action.ShowHiddenCardsAction;
 import magic.model.phase.MagicMainPhase;
 import magic.test.TestGameBuilder;
 
@@ -362,8 +363,8 @@ public class MCTSAITest {
             assertTrue(before.getPlayer(1).getHand().stream().allMatch(MagicCard::isUnknown));
             final MagicGame after = new MagicGame(before, before.getScorePlayer());
             after.doAction(new DrawAction(after.getPlayer(1)));
-            before.showHiddenCards(deal);
-            after.showHiddenCards(deal);
+            before.doAction(new ShowHiddenCardsAction(deal));
+            after.doAction(new ShowHiddenCardsAction(deal));
             for (final MagicPlayer player : before.getPlayers()) {
                 final List<Long> expected = new ArrayList<>(getIds(player.getHand()));
                 if (player.getIndex() == 1) {
@@ -393,7 +394,7 @@ public class MCTSAITest {
             final MagicCard revealed = player.getLibrary().get(seed % 5);
             revealed.setGameKnown(true);
             all.remove(player.getLibrary().removeCardAtTop().getId());
-            copy.showHiddenCards(deal);
+            copy.doAction(new ShowHiddenCardsAction(deal));
             assertEquals(revealed, player.getLibrary().get(seed % 5));
             assertEquals(all, getAllIds(player));
             assertEquals(all.size(), player.getHand().size() + player.getLibrary().size());

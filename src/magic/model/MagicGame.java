@@ -25,6 +25,7 @@ import magic.model.action.MagicActionList;
 import magic.model.action.MarkerAction;
 import magic.model.action.PutItemOnStackAction;
 import magic.model.action.RemoveFromPlayAction;
+import magic.model.action.ShowHiddenCardsAction;
 import magic.model.choice.MagicCombatCreature;
 import magic.model.choice.MagicDeclareAttackersResult;
 import magic.model.choice.MagicDeclareBlockersResult;
@@ -560,13 +561,13 @@ public class MagicGame {
     }
 
     public void showRandomizedHiddenCards(final MagicRandom rng) {
-        showHiddenCards(dealHiddenCards(rng));
+        doAction(new ShowHiddenCardsAction(dealHiddenCards(rng)));
     }
 
     /**
-     * Picks at random which card each hidden card is, by id. They stay hidden until showHiddenCards, also of a copy or
-     * later in the game. A player then has the same cards as with the same deal before, apart from what was drawn or
-     * played.
+     * Picks at random which card each hidden card is, by id. They stay hidden until ShowHiddenCardsAction, also of a
+     * copy or later in the game. A player then has the same cards as with the same deal before, apart from what was
+     * drawn or played.
      */
     public Map<Long, Long> dealHiddenCards(final MagicRandom rng) {
         final Map<Long, Long> deal = new HashMap<>();
@@ -574,16 +575,6 @@ public class MagicGame {
             player.dealHandAndLibrary(deal, rng);
         }
         return deal;
-    }
-
-    /** Returns what hides them again, that is only for a game that has not changed since. */
-    public Runnable showHiddenCards(final Map<Long, Long> deal) {
-        // the hand of the score player has unknown cards if some were drawn since they were hidden
-        final List<Runnable> hide = new ArrayList<>();
-        for (final MagicPlayer player : players) {
-            hide.add(player.showHandAndLibrary(deal));
-        }
-        return () -> hide.forEach(Runnable::run);
     }
 
     public Collection<MagicAction> getActions() {
