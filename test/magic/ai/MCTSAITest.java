@@ -22,8 +22,11 @@ import magic.data.GeneralConfig;
 import magic.data.LRUCache;
 import magic.model.MagicCard;
 import magic.model.MagicGame;
+import magic.model.MagicLocationType;
 import magic.model.MagicPlayer;
 import magic.model.MagicRandom;
+import magic.model.MagicSource;
+import magic.model.action.DiscardCardAction;
 import magic.model.action.DrawAction;
 import magic.model.action.ShowHiddenCardsAction;
 import magic.model.phase.MagicMainPhase;
@@ -166,9 +169,10 @@ public class MCTSAITest {
     }
 
     private static int checkVisits(final MCTSGameTree node) {
-        // a win that is not certain has neither details nor is it solved, but it always has the same score
+        // a result that is not certain has neither details nor is it solved, but it always has the same score
         assertTrue("visited without a result",
-            node.getNumSim() == 0 || node.hasDetails() || node.isSolved() || node.getAvg() == 1.0);
+            node.getNumSim() == 0 || node.hasDetails() || node.isSolved() ||
+            node.getAvg() == 1.0 || node.getAvg() == 0.0);
         int count = 1;
         for (final MCTSGameTree child : node) {
             count += checkVisits(child);
@@ -340,6 +344,38 @@ public class MCTSAITest {
             // a loss does not depend on what the opponent has
             copy.setLosingPlayer(copy.getPlayer(0));
             assertTrue(MCTSAI.isSolved(copy));
+        }
+    }
+
+    @Test
+    public void lossIsNotSolvedIfAIDrewHiddenCards() {
+        final MagicGame copy = hide(makeMainPhase("Glory Seeker", 4));
+        final MagicPlayer player = copy.getPlayer(0);
+        copy.setLosingPlayer(player);
+        assertTrue(MCTSAI.isSolved(copy));
+        copy.doAction(new DrawAction(player));
+        assertFalse(MCTSAI.isSolved(copy));
+        // it could have played it before
+        final MagicCard drawn = player.getHand().stream().filter(MagicCard::isUnknown).findFirst().get();
+        copy.doAction(new DiscardCardAction(drawn, MagicSource.NONE));
+        assertFalse(MCTSAI.isSolved(copy));
+    }
+
+    /** It could have played the card before it had to discard it. */
+    @Test
+    public void winIsNotSolvedIfOpponentDiscardedHiddenCards() {
+        for (final MagicLocationType location : List.of(MagicLocationType.Graveyard, MagicLocationType.Exile)) {
+            final MagicGame main = makeMainPhase("Glory Seeker", 4);
+            for (final MagicGame copy : List.of(new MagicGame(main, main.getPlayer(0)), hide(main))) {
+                final MagicPlayer opponent = copy.getPlayer(1);
+                final boolean isHidden = opponent.getHand().get(0).isUnknown();
+                for (final MagicCard card : List.copyOf(opponent.getHand())) {
+                    copy.doAction(new DiscardCardAction(card, MagicSource.NONE, location));
+                }
+                assertTrue(opponent.getHand().isEmpty());
+                copy.setLosingPlayer(opponent);
+                assertEquals(!isHidden, MCTSAI.isSolved(copy));
+            }
         }
     }
 

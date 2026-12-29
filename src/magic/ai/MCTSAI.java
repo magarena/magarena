@@ -18,6 +18,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import magic.data.LRUCache;
 import magic.model.MagicCard;
@@ -298,13 +299,18 @@ public class MCTSAI extends MagicAI {
     }
 
     /**
-     * True if the game is finished and that is certain. The AI has not won for sure if the opponent has hidden cards in
-     * hand, as it could not play them in the tree.
+     * True if the game is finished and that is certain. It is not if the player that lost has cards that are hidden from
+     * the AI, as it could not play them in the tree: the hand of the opponent, or what the AI drew. That is also so for
+     * those that it had to discard.
      */
     static boolean isSolved(final MagicGame game) {
-        return game.isFinished() &&
-            (game.getLosingPlayer() == game.getScorePlayer() ||
-             game.getScorePlayer().getOpponent().getHand().stream().noneMatch(MagicCard::isUnknown));
+        return game.isFinished() && !hasUnknownCards(game.getLosingPlayer());
+    }
+
+    private static boolean hasUnknownCards(final MagicPlayer player) {
+        return Stream.of(player.getHand(), player.getGraveyard(), player.getExile())
+            .flatMap(List::stream)
+            .anyMatch(MagicCard::isUnknown);
     }
 
     /**
