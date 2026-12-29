@@ -62,6 +62,7 @@ public class MCTSAITest {
     @After
     public void resetHiddenBranch() {
         Arrays.fill(MCTSAI.HIDDEN_BRANCH, MCTSAI.HiddenBranch.OFF);
+        Arrays.fill(MCTSAI.DRAWN_BRANCH, MCTSAI.HiddenBranch.OFF);
     }
 
     private static void addResult(final MCTSGameTree root, final MCTSGameTree child, final double score) {
@@ -292,13 +293,13 @@ public class MCTSAITest {
         }
     }
 
-    /** Returns the simulations of hidden cards. */
-    private static int checkHidden(final MCTSGameTree node) {
+    /** Returns the simulations of hidden cards, branch has if the opponent and the AI can play them. */
+    private static int checkHidden(final MCTSGameTree node, final boolean... branch) {
         final MCTSGameTree hidden = node.getHidden();
         int count = 0;
         int sims = 0;
         if (hidden != null) {
-            assertFalse(node.isAI());
+            assertTrue(branch[node.isAI() ? 1 : 0]);
             assertFalse(hidden.hasDetails());
             assertFalse(hidden.isSolved());
             count = hidden.getNumSim();
@@ -306,7 +307,7 @@ public class MCTSAITest {
         }
         for (final MCTSGameTree child : node) {
             sims += child.getNumSim();
-            count += checkHidden(child);
+            count += checkHidden(child, branch);
         }
         // each simulation is counted at one child, except for those that ended at the node
         assertTrue(sims + " of " + node.getNumSim(), sims <= node.getNumSim());
@@ -317,17 +318,59 @@ public class MCTSAITest {
     @Test
     public void searchTriesHiddenCards() throws Exception {
         for (final MCTSAI.HiddenBranch setting : MCTSAI.HiddenBranch.values()) {
-            Arrays.fill(MCTSAI.HIDDEN_BRANCH, setting);
-            final MCTSAI ai = new MCTSAI(false);
-            ai.findNextEventChoiceResults(game, game.getNextEvent().getPlayer());
-            final LRUCache<?, ?> cache = (LRUCache<?, ?>) get(MCTSAI.class, ai, "CACHE");
-            MCTSGameTree root = (MCTSGameTree) cache.values().iterator().next();
-            for (Object parent = root; parent != null; parent = get(MCTSGameTree.class, root, "parent")) {
-                root = (MCTSGameTree) parent;
+            for (final MCTSAI.HiddenBranch drawn : MCTSAI.HiddenBranch.values()) {
+                checkSearch(setting, drawn);
             }
-            assertTrue(checkVisits(root) > 1);
-            assertEquals(setting != MCTSAI.HiddenBranch.OFF, checkHidden(root) > 0);
         }
+    }
+
+    private void checkSearch(final MCTSAI.HiddenBranch setting, final MCTSAI.HiddenBranch drawn) throws Exception {
+        Arrays.fill(MCTSAI.HIDDEN_BRANCH, setting);
+        Arrays.fill(MCTSAI.DRAWN_BRANCH, drawn);
+        final MCTSAI ai = new MCTSAI(false);
+        ai.findNextEventChoiceResults(game, game.getNextEvent().getPlayer());
+        final LRUCache<?, ?> cache = (LRUCache<?, ?>) get(MCTSAI.class, ai, "CACHE");
+        MCTSGameTree root = (MCTSGameTree) cache.values().iterator().next();
+        for (Object parent = root; parent != null; parent = get(MCTSGameTree.class, root, "parent")) {
+            root = (MCTSGameTree) parent;
+        }
+        assertTrue(checkVisits(root) > 1);
+        final boolean opponent = setting != MCTSAI.HiddenBranch.OFF;
+        final boolean own = drawn != MCTSAI.HiddenBranch.OFF;
+        assertEquals(opponent || own, checkHidden(root, opponent, own) > 0);
+    }
+
+    /** What it drew in the tree is hidden from it, but not what it had in hand before. */
+    @Test
+    public void aiCanPlayDrawnCardIfEnabled() {
+        final MagicGame main = makeMainPhase("Glory Seeker", 4);
+        final MagicGame copy = new MagicGame(main, main.getPlayer(1));
+        copy.hideHiddenCards();
+        final MagicGame drew = new MagicGame(copy, copy.getPlayer(1));
+        drew.doAction(new DrawAction(drew.getPlayer(1)));
+
+        // this is for the hidden cards of the other player
+        Arrays.fill(MCTSAI.HIDDEN_BRANCH, MCTSAI.HiddenBranch.ALL);
+        assertFalse(MCTSAI.canPlayHiddenCard(drew));
+        MCTSAI.DRAWN_BRANCH[0] = MCTSAI.HiddenBranch.ALL;
+        assertFalse(MCTSAI.canPlayHiddenCard(drew));
+        Arrays.fill(MCTSAI.HIDDEN_BRANCH, MCTSAI.HiddenBranch.OFF);
+        MCTSAI.DRAWN_BRANCH[1] = MCTSAI.HiddenBranch.MAIN;
+        assertTrue(MCTSAI.canPlayHiddenCard(drew));
+        assertFalse(MCTSAI.canPlayHiddenCard(copy));
+
+        // it plays that card and not one of the others
+        final Set<Long> known = new HashSet<>(getIds(copy.getPlayer(1).getHand()));
+        assertTrue(MCTSAI.playHiddenCard(drew, drew.dealHiddenCards(new MagicRandom(1)), new MagicRandom(1)));
+        assertFalse(known.contains(((MagicCard) drew.getNextEvent().getSource()).getId()));
+
+        // only in its main phase
+        final MagicGame other = new MagicGame(copy, copy.getPlayer(1));
+        other.doAction(new DrawAction(other.getPlayer(1)));
+        other.setTurnPlayer(other.getPlayer(0));
+        assertFalse(MCTSAI.canPlayHiddenCard(other));
+        MCTSAI.DRAWN_BRANCH[1] = MCTSAI.HiddenBranch.ALL;
+        assertTrue(MCTSAI.canPlayHiddenCard(other));
     }
 
     @Test

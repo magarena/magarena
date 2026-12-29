@@ -83,28 +83,38 @@ public class MCTSAI extends MagicAI {
     static double RATIO_K = 1.0;
     private int sims = 0;
 
-    /** Where the opponent can play a card that is hidden from the AI in the tree, in the playout it always can. */
+    /** Where a player can play a card that is hidden from the AI in the tree, in the playout it always can. */
     enum HiddenBranch {
         /** Nowhere. */
         OFF,
         /** In its own main phases. */
         MAIN,
         /** Each time it has priority and could pay for something. */
-        ALL
+        ALL;
+
+        /** One setting for both players or one for each, eg main or main,off. */
+        private static void load(final String property, final HiddenBranch[] branches) {
+            if (System.getProperty(property) != null) {
+                final String[] settings = System.getProperty(property).toUpperCase(Locale.ENGLISH).split(",");
+                for (int i = 0; i < branches.length; i++) {
+                    branches[i] = valueOf(settings[Math.min(i, settings.length - 1)]);
+                }
+                System.err.println(property.toUpperCase(Locale.ENGLISH) + " = " + Arrays.toString(branches));
+            }
+        }
     }
 
-    /** For each player that is an AI, so that it can play against itself with another setting. */
+    /**
+     * For the hidden cards of the opponent. There is a setting for each player that is an AI, so that it can play against
+     * itself with another one.
+     */
     static final HiddenBranch[] HIDDEN_BRANCH = {HiddenBranch.OFF, HiddenBranch.OFF};
+    /** For the cards that the AI draws in the tree, which it does not know either. */
+    static final HiddenBranch[] DRAWN_BRANCH = {HiddenBranch.OFF, HiddenBranch.OFF};
 
     static {
-        // one setting for both players or one for each, eg main or main,off
-        if (System.getProperty("hidden_branch") != null) {
-            final String[] settings = System.getProperty("hidden_branch").toUpperCase(Locale.ENGLISH).split(",");
-            for (int i = 0; i < HIDDEN_BRANCH.length; i++) {
-                HIDDEN_BRANCH[i] = HiddenBranch.valueOf(settings[Math.min(i, settings.length - 1)]);
-            }
-            System.err.println("HIDDEN_BRANCH = " + Arrays.toString(HIDDEN_BRANCH));
-        }
+        HiddenBranch.load("hidden_branch", HIDDEN_BRANCH);
+        HiddenBranch.load("drawn_branch", DRAWN_BRANCH);
 
         if (System.getProperty("min_sim") != null) {
             MIN_SIM = Integer.parseInt(System.getProperty("min_sim"));
@@ -250,7 +260,7 @@ public class MCTSAI extends MagicAI {
 
     /**
      * What a simulation found out about the last node of its path. The details are null if they were known, or if there
-     * are none as the game is finished. It is solved if the game is sure to end like that. If the opponent played a
+     * are none as the game is finished. It is solved if the game is sure to end like that. If a player played a
      * hidden card then it is about that card instead and hiddenAt is the index of the node in the path, otherwise that
      * is -1.
      */
@@ -264,7 +274,7 @@ public class MCTSAI extends MagicAI {
      *
      * @param picks the choice at each node of the path
      * @param known details of each node of the path and of the one it leads to, which are null if not known
-     * @param tries the nodes where the opponent plays a hidden card instead of its pick, if it gets one it can play
+     * @param tries the nodes where the player plays a hidden card instead of its pick, if it gets one it can play
      */
     private static SimulationResult simulate(
         final MagicGame aiGame,
@@ -314,18 +324,15 @@ public class MCTSAI extends MagicAI {
     }
 
     /**
-     * True if the player that has to choose next is the opponent and may be able to play a card that is hidden from the
-     * AI. Those are not in the choices, as a hidden card can not be played.
+     * True if the player that has to choose next may be able to play a card that is hidden from the AI. Those are not in
+     * the choices, as a hidden card can not be played.
      */
     static boolean canPlayHiddenCard(final MagicGame game) {
-        final HiddenBranch setting = HIDDEN_BRANCH[game.getScorePlayer().getIndex()];
-        if (setting == HiddenBranch.OFF) {
-            return false;
-        }
-
         final MagicEvent event = game.getNextEvent();
         final MagicPlayer player = event.getPlayer();
-        if (event.getChoice() != MagicPlayChoice.getInstance() || player == game.getScorePlayer()) {
+        final MagicPlayer scorePlayer = game.getScorePlayer();
+        final HiddenBranch setting = (player == scorePlayer ? DRAWN_BRANCH : HIDDEN_BRANCH)[scorePlayer.getIndex()];
+        if (setting == HiddenBranch.OFF || event.getChoice() != MagicPlayChoice.getInstance()) {
             return false;
         }
 
@@ -557,7 +564,7 @@ public class MCTSAI extends MagicAI {
     }
 
     /**
-     * The nodes from the root on and the indexes of those where the opponent tries to play a hidden card first. Only the
+     * The nodes from the root on and the indexes of those where the player tries to play a hidden card first. Only the
      * simulation finds out if it can, so the path goes on with what it does otherwise.
      */
     private record MCTSPath(List<MCTSGameTree> nodes, BitSet tries) {}
@@ -739,7 +746,7 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
     private final LinkedList<MCTSGameTree> children = new LinkedList<>();
     private final int choice;
     private MCTSNodeDetails details; // null until a simulation got to the choice of this node
-    private MCTSGameTree hidden; // the opponent plays a card that is hidden from the AI, null if it can not
+    private MCTSGameTree hidden; // the player plays a card that is hidden from the AI, null if it can not
     private boolean isCached;
     private int numLose;
     private int numSim;
@@ -915,7 +922,7 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
     void incLose(final int lsteps) {
         numLose++;
         steps = Math.max(steps, lsteps);
-        // not solved if the opponent could still play a hidden card
+        // not solved if the player could still play a hidden card
         if (hidden == null && numLose == details.numChoices) {
             if (isAI()) {
                 setAILose(steps);
