@@ -9,12 +9,17 @@ import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
+import magic.data.CardDefinitions;
 import magic.data.GeneralConfig;
 import magic.model.action.AttachAction;
 import magic.model.action.ChangeChosenPlayerAction;
+import magic.model.action.CounterItemOnStackAction;
 import magic.model.action.GainControlAction;
+import magic.model.action.PutItemOnStackAction;
 import magic.model.action.SoulbondAction;
+import magic.model.action.StackResolveAction;
 import magic.model.action.TransformAction;
+import magic.model.stack.MagicCardOnStack;
 import magic.test.TestGameBuilder;
 
 /** The minimax AI plays on and then undoes it, after which the game has to be as it was before. */
@@ -87,5 +92,38 @@ public class UndoTest {
         final MagicPermanent other = TestGameBuilder.createPermanent(player, "Air Elemental");
         game.update();
         checkUndone(() -> game.doAction(new SoulbondAction(bears, other, true)));
+    }
+
+    private MagicCardOnStack cast(final String name) {
+        final MagicCard card = new MagicCard(CardDefinitions.getCard(name), player, game.getUniqueId());
+        final MagicCardOnStack spell = new MagicCardOnStack(card, player, MagicPayedCost.NO_COST);
+        game.doAction(new PutItemOnStackAction(spell));
+        return spell;
+    }
+
+    /** The AI lets a spell resolve, undoes it and then counters it. */
+    @Test
+    public void resolvedThenCountered() {
+        final MagicCardOnStack spell = cast("Hill Giant");
+        game.getEvents().clear();
+        checkUndone(() -> game.doAction(new StackResolveAction()));
+        game.doAction(new CounterItemOnStackAction(spell));
+        assertTrue(player.getGraveyard().contains(spell.getCard()));
+    }
+
+    /** It keeps the destination of the card for after the flip. */
+    @Test
+    public void resolvedMoltenBirth() {
+        final MagicCardOnStack spell = cast("Molten Birth");
+        game.getEvents().clear();
+        checkUndone(() -> game.doAction(new StackResolveAction()));
+        assertEquals(MagicLocationType.Graveyard, spell.getMoveLocation());
+    }
+
+    @Test
+    public void chosenTarget() {
+        final MagicCardOnStack spell = cast("Lightning Bolt");
+        checkUndone(() -> game.executeNextEvent(new Object[] {bears}));
+        assertTrue(spell.isChoosing());
     }
 }

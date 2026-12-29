@@ -24,6 +24,7 @@ public class PlayCardFromStackAction extends MagicAction {
     private MagicPermanent enchantedPermanent = MagicPermanent.NONE;
     private MagicPayedCost payedCost = MagicPayedCost.NO_COST;
     private boolean validEnchanted = false;
+    private MagicLocationType oldLocation;
     private List<? extends MagicPermanentAction> modifications = Collections.<MagicPermanentAction>emptyList();
 
     public PlayCardFromStackAction(final MagicCardOnStack aCardOnStack, final MagicCardDefinition aCardDef, final List<? extends MagicPermanentAction> aModifications) {
@@ -58,6 +59,7 @@ public class PlayCardFromStackAction extends MagicAction {
 
     @Override
     public void doAction(final MagicGame game) {
+        oldLocation = cardOnStack.getMoveLocation();
         permanent=createPermanent(game);
         permanent.getFirstController().addPermanent(permanent);
 
@@ -122,6 +124,7 @@ public class PlayCardFromStackAction extends MagicAction {
         permanent.getFirstController().removePermanent(permanent);
         game.removeTriggers(permanent);
         game.removeAllStatics(permanent);
+        cardOnStack.setMoveLocation(oldLocation);
     }
 
     @Override

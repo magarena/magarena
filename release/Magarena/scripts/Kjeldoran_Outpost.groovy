@@ -21,7 +21,7 @@ def costEffect = new MagicRegularCostEvent("Sacrifice a Plains");
             final MagicCardOnStack spell = event.getCardOnStack();
             if (event.isYes() && costEvent.isSatisfied()) {
                 game.addEvent(costEvent);
-                spell.setMoveLocation(MagicLocationType.Battlefield);
+                game.doAction(new ChangeCardDestinationAction(spell, MagicLocationType.Battlefield));
                 game.addEvent(MagicPlayCardEvent.create().getEvent(spell, event.getRefPayedCost()));
             } else {
                 game.logAppendMessage(event.getPlayer(), "Put ${spell} into its owner's graveyard.");

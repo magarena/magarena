@@ -1,6 +1,7 @@
 package magic.model.event;
 
 import magic.model.MagicGame;
+import magic.model.action.ChangeChoiceResultsAction;
 import magic.model.choice.MagicTargetChoice;
 import magic.model.stack.MagicItemOnStack;
 import magic.model.trigger.MagicTriggerType;
@@ -22,7 +23,7 @@ public class MagicStackGetChoicesEvent extends MagicEvent {
 
     private static final MagicEventAction EVENT_ACTION = (final MagicGame game, final MagicEvent event) -> {
         final MagicItemOnStack itemOnStack = event.getRefItemOnStack();
-        itemOnStack.setChoiceResults(event.getChosen());
+        game.doAction(new ChangeChoiceResultsAction(itemOnStack, event.getChosen()));
 
         // trigger WhenTargeted
         final MagicTargetChoice tchoice = event.getTargetChoice();
