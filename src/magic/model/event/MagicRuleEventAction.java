@@ -3005,6 +3005,20 @@ public enum MagicRuleEventAction {
     ) {
         @Override
         public MagicEventAction getAction(final RuleMatch matcher) {
+            if (matcher.group("choice") != null) {
+                return (game, event) -> {
+                    final CantBlockTrigger trigger = CantBlockTrigger.create(event.getPermanent().getId());
+                    for (final MagicPermanent target : event.listTargetPermanent()) {
+                        game.doAction(new AddStaticAction(target, new MagicStatic(MagicLayer.Game, MagicStatic.UntilEOT) {
+                            @Override
+                            public void modGame(final MagicPermanent source, final MagicGame game) {
+                                source.addAbility(trigger);
+                            }
+                        }));
+                    }
+                };
+            }
+            // also those that enter the battlefield later
             final MagicTargetFilter<MagicPermanent> filter = ARG.permanentsParse(matcher);
             return (game, event) -> {
                 final int pIdx = event.getPlayer().getIndex();
