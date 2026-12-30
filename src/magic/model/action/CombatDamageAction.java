@@ -53,7 +53,7 @@ public class CombatDamageAction extends MagicAction {
                     if (dealsCombatDamage(blocker)) {
                         final int power=blocker.getPower();
                         // Checks if blocker has power > 0.
-                        if (power>0) {
+                        if (power>0 && !blocker.hasState(MagicPermanentState.NoCombatDamage)) {
                             combatDamage.add(MagicDamage.Combat(blocker,attacker,power));
                         }
                         if (first) {

@@ -14,8 +14,11 @@ import org.junit.Test;
 
 import magic.data.CardDefinitions;
 import magic.data.GeneralConfig;
+import magic.model.action.ChangeStateAction;
+import magic.model.action.CombatDamageAction;
 import magic.model.action.DestroyAction;
 import magic.model.action.ExileLinkAction;
+import magic.model.action.SetBlockerAction;
 import magic.model.action.StackResolveAction;
 import magic.model.choice.MagicPayManaCostResult;
 import magic.model.event.MagicActivation;
@@ -419,5 +422,41 @@ public class CardScriptsTest {
         player.setLife(1);
         assertEquals("controller", opponent, djinnInUpkeep(2).getController());
         assertEquals("life", 1, player.getLife());
+    }
+
+    /** The Knight has first strike, so both parts of the damage are tested. */
+    private MagicPermanent[] blockedGiant() {
+        final MagicPermanent giant = TestGameBuilder.createPermanent(player, "Hill Giant");
+        final MagicPermanent bears = TestGameBuilder.createPermanent(opponent, "Grizzly Bears");
+        final MagicPermanent knight = TestGameBuilder.createPermanent(opponent, "White Knight");
+        game.doAction(ChangeStateAction.Set(giant, MagicPermanentState.Attacking));
+        game.doAction(new SetBlockerAction(giant, bears, knight));
+        game.update();
+        return new MagicPermanent[]{giant, bears, knight};
+    }
+
+    private void checkCombatDamage(final MagicPermanent[] creatures, final int... damage) {
+        game.doAction(new CombatDamageAction(player, opponent, true));
+        game.doAction(new CombatDamageAction(player, opponent, false));
+        for (int i = 0; i < damage.length; i++) {
+            assertEquals(creatures[i].getName(), damage[i], creatures[i].getDamage());
+        }
+    }
+
+    @Test
+    public void combatWithoutFeint() {
+        checkCombatDamage(blockedGiant(), 4, 2, 1);
+    }
+
+    @Test
+    public void feintPreventsDamageOfAttackerAndBlockers() {
+        TestGameBuilder.createPermanent(player, "Mountain");
+        final MagicPermanent[] creatures = blockedGiant();
+        wanted = result -> result[0] == creatures[0];
+        cast("Feint");
+        resolveStack();
+        assertTrue("Bears tapped", creatures[1].isTapped());
+        assertTrue("Knight tapped", creatures[2].isTapped());
+        checkCombatDamage(creatures, 0, 0, 0);
     }
 }
