@@ -35,6 +35,7 @@ public class LookAction extends MagicAction {
         if (cards.isEmpty()) {
             return;
         }
+        game.doAction(AIRevealAction.Look(player, cards));
         game.addEvent(new MagicEvent(
             MagicSource.NONE,
             player,

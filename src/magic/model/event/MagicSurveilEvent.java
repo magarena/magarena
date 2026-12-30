@@ -3,6 +3,7 @@ package magic.model.event;
 import magic.model.MagicGame;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
+import magic.model.action.AIRevealAction;
 import magic.model.action.SurveilAction;
 import magic.model.choice.MagicSurveilChoice;
 import magic.model.trigger.MagicTriggerType;
@@ -17,13 +18,12 @@ public class MagicSurveilEvent extends MagicEvent {
         super(
                 source,
                 player,
-                new MagicSurveilChoice(),
-                EventAction,
+                LookAtTop,
                 ""
         );
     }
 
-    private static final MagicEventAction EventAction = (final MagicGame game, final MagicEvent event) -> {
+    private static final MagicEventAction Move = (final MagicGame game, final MagicEvent event) -> {
         final MagicPlayer p = event.getPlayer();
         if (event.isYes()) {
             game.logAppendMessage(p,
@@ -35,5 +35,17 @@ public class MagicSurveilEvent extends MagicEvent {
         // Surveil triggers even if the card is not moved or library is empty.
         // Only once regardless of amount of cards surveiled
         game.executeTrigger(MagicTriggerType.WhenSurveil, p);
+    };
+
+    // looks first, as the AI has to know the card when it chooses
+    private static final MagicEventAction LookAtTop = (final MagicGame game, final MagicEvent event) -> {
+        game.doAction(AIRevealAction.Look(event.getPlayer(), event.getPlayer().getLibrary().getCardsFromTop(1)));
+        game.addFirstEvent(new MagicEvent(
+            event.getSource(),
+            event.getPlayer(),
+            new MagicSurveilChoice(),
+            Move,
+            ""
+        ));
     };
 }

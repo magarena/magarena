@@ -41,6 +41,7 @@ def TakeCard = {
             event.processTargetPlayer(game, {
                 final MagicPlayer player ->
                 final List<MagicCard> topCards = player.getLibrary().getCardsFromTop(3);
+                game.doAction(AIRevealAction.Look(player, topCards));
                 game.addEvent(new MagicEvent(
                     event.getSource(),
                     player,

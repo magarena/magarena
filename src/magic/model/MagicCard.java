@@ -80,13 +80,15 @@ public class MagicCard
 
     private static final int TOKEN_ID=-1;
 
+    public static final int SEEN_BY_ALL = 3;
+
     private final MagicCardDefinition cardDefinition;
     private final MagicPlayer owner;
     private final long id;
     private final Map<MagicCounterType, Integer> counters;
     private final boolean token;
     private boolean aiKnown = true;
-    private boolean gameKnown = false;
+    private int seenBy = 0; // a bit for each player
 
     public MagicCard(final MagicCardDefinition aCardDefinition,final MagicPlayer aOwner,final long aId) {
         this(aCardDefinition, aOwner, aId, false);
@@ -123,7 +125,7 @@ public class MagicCard
         id = sourceCard.id;
         token = sourceCard.token;
         aiKnown = sourceCard.aiKnown;
-        gameKnown = sourceCard.gameKnown;
+        seenBy = sourceCard.seenBy;
     }
 
     @Override
@@ -171,8 +173,8 @@ public class MagicCard
     /** What it is, the same for equal cards. */
     public long getContentId() {
         // has the owner, as the other player can control this card and it then still goes to the zones of its owner
-        final int flags = (aiKnown ? 1 : 0) + (gameKnown ? 2 : 0) + (token ? 4 : 0) + (owner.getIndex() == 1 ? 8 : 0);
-        return (getCardDefinition().getIndex() * 16L + flags) ^ counters.hashCode();
+        final int flags = (aiKnown ? 1 : 0) + seenBy * 2 + (token ? 8 : 0) + (owner.getIndex() == 1 ? 16 : 0);
+        return (getCardDefinition().getIndex() * 32L + flags) ^ counters.hashCode();
     }
 
     @Override
@@ -251,16 +253,22 @@ public class MagicCard
         return getCardDefinition().getWithoutManaCostEvent(this);
     }
 
-    public boolean isGameKnown() {
-        return gameKnown;
+    /** The players that have seen this card where others can not, a bit for each. */
+    public int getSeenBy() {
+        return seenBy;
     }
 
-    public void setGameKnown(final boolean bool) {
-        gameKnown = bool;
+    public void setSeenBy(final int players) {
+        seenBy = players;
     }
 
+    private boolean isSeenBy(final MagicPlayer player) {
+        return (seenBy & 1 << player.getIndex()) != 0;
+    }
+
+    /** False in the search of an AI for a card that is hidden and that its player has not seen. */
     public boolean isKnown() {
-        return aiKnown || gameKnown;
+        return aiKnown || isSeenBy(getGame().getScorePlayer());
     }
 
     public void setAIKnown(final boolean bool) {

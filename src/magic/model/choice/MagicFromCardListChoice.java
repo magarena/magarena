@@ -186,12 +186,12 @@ public class MagicFromCardListChoice extends MagicChoice {
 
         final List<Object> options = new ArrayList<>();
         final List<MagicCard> oList = getChoiceList(game);
-        final List<Boolean> known = new ArrayList<>(oList.size());
+        final List<Integer> seenBy = new ArrayList<>(oList.size());
 
         //reveal the cards
         for (final MagicCard card : oList) {
-            known.add(card.isGameKnown());
-            card.setGameKnown(true);
+            seenBy.add(card.getSeenBy());
+            card.setSeenBy(MagicCard.SEEN_BY_ALL);
         }
 
         final List<MagicCard> cList = new MagicCardList(oList);
@@ -208,7 +208,7 @@ public class MagicFromCardListChoice extends MagicChoice {
 
         //hide the cards
         for (int i = 0; i < oList.size(); i++) {
-            oList.get(i).setGameKnown(known.get(i));
+            oList.get(i).setSeenBy(seenBy.get(i));
         }
 
         return options;

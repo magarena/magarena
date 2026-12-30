@@ -5,6 +5,7 @@ import magic.model.MagicCardList;
 import magic.model.MagicGame;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
+import magic.model.action.AIRevealAction;
 import magic.model.trigger.MagicTriggerType;
 
 public class MagicClashEvent extends MagicEvent {
@@ -37,6 +38,10 @@ public class MagicClashEvent extends MagicEvent {
         final MagicPlayer opponent = player.getOpponent();
         final MagicCardList clashCards = player.getLibrary().getCardsFromTop(1);
         clashCards.addAll(opponent.getLibrary().getCardsFromTop(1));
+        // revealed, but those that are hidden in the search of an AI stay so
+        for (final MagicPlayer each : game.getPlayers()) {
+            game.doAction(AIRevealAction.Look(each, clashCards));
+        }
 
         // 701.20c A player wins a clash if that player revealed a card with a
         // higher converted mana cost than all other cards revealed in that clash.

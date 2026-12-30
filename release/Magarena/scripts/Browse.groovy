@@ -38,6 +38,7 @@ def TakeCard = {
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
             final MagicCardList topCards = event.getPlayer().getLibrary().getCardsFromTop(5);
+            game.doAction(AIRevealAction.Look(event.getPlayer(), topCards));
             game.addEvent(new MagicEvent(
                 event.getSource(),
                 new MagicFromCardListChoice(topCards, 1),

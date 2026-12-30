@@ -3,6 +3,7 @@ package magic.model.event;
 import magic.model.MagicGame;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
+import magic.model.action.AIRevealAction;
 import magic.model.action.ScryAction;
 import magic.model.choice.MagicScryChoice;
 import magic.model.trigger.MagicTriggerType;
@@ -37,14 +38,13 @@ public class MagicScryEvent extends MagicEvent {
         super(
             source,
             player,
-            new MagicScryChoice(),
             trigger ? 1 : 0,
-            EventAction,
+            LookAtTop,
             ""
         );
     }
 
-    private static final MagicEventAction EventAction = (final MagicGame game, final MagicEvent event) -> {
+    private static final MagicEventAction Move = (final MagicGame game, final MagicEvent event) -> {
         final boolean trigger = event.getRefInt() == 1;
         final MagicPlayer p = event.getPlayer();
         if (event.isYes()) {
@@ -57,5 +57,18 @@ public class MagicScryEvent extends MagicEvent {
         if (trigger) {
             game.executeTrigger(MagicTriggerType.WhenScry,p);
         }
+    };
+
+    // looks first, as the AI has to know the card when it chooses
+    private static final MagicEventAction LookAtTop = (final MagicGame game, final MagicEvent event) -> {
+        game.doAction(AIRevealAction.Look(event.getPlayer(), event.getPlayer().getLibrary().getCardsFromTop(1)));
+        game.addFirstEvent(new MagicEvent(
+            event.getSource(),
+            event.getPlayer(),
+            new MagicScryChoice(),
+            event.getRefInt(),
+            Move,
+            ""
+        ));
     };
 }

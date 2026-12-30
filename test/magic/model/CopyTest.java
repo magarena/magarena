@@ -298,7 +298,7 @@ public class CopyTest {
         final long id = copied.getStateId();
         assertEquals(game.getStateId(), id);
         for (final MagicCard card : cards) {
-            card.setGameKnown(true);
+            card.setSeenBy(MagicCard.SEEN_BY_ALL);
         }
         assertNotEquals(game.getStateId(), id);
         assertEquals(id, copied.getStateId());

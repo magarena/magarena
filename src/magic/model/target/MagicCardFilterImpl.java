@@ -97,24 +97,24 @@ public abstract class MagicCardFilterImpl implements MagicTargetFilter<MagicCard
         final MagicCard card,
         final boolean isLibrary
     ) {
-        final boolean old = card.isGameKnown();
+        final int old = card.getSeenBy();
         if (isLibrary) {
-            card.setGameKnown(true);
+            card.setSeenBy(MagicCard.SEEN_BY_ALL);
         }
         try {
             return card.isKnown() && filter.accept(source, player, card);
         } finally {
-            card.setGameKnown(old);
+            card.setSeenBy(old);
         }
     }
 
     private static long getKnownContentId(final MagicCard card) {
-        final boolean old = card.isGameKnown();
-        card.setGameKnown(true);
+        final int old = card.getSeenBy();
+        card.setSeenBy(MagicCard.SEEN_BY_ALL);
         try {
             return card.getContentId();
         } finally {
-            card.setGameKnown(old);
+            card.setSeenBy(old);
         }
     }
 

@@ -6,6 +6,7 @@ import magic.model.MagicCardList;
 import magic.model.MagicGame;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
+import magic.model.action.AIRevealAction;
 import magic.model.action.ScryComplAction;
 import magic.model.choice.MagicFromCardListChoice;
 
@@ -54,6 +55,7 @@ public class MagicScryXEvent extends MagicEvent {
     private static final MagicEventAction StartScrying = (final MagicGame game, final MagicEvent event) -> {
         final int X = event.getRefInt();
         final MagicCardList choiceList = event.getPlayer().getLibrary().getCardsFromTop(X);
+        game.doAction(AIRevealAction.Look(event.getPlayer(), choiceList));
         game.addFirstEvent(new MagicEvent(
             event.getSource(),
             event.getPlayer(),

@@ -60,6 +60,8 @@ public class MagicSearchToLocationEvent extends MagicEvent {
                             MagicMessage.format("Found (%s).", card)
                         );
                         game.doAction(new AIRevealAction(card));
+                    } else {
+                        game.doAction(AIRevealAction.Found(event.getPlayer(), card));
                     }
                     game.doAction(new ShiftCardAction(card, card.getLocation(), toLocation));
                 });
@@ -74,6 +76,8 @@ public class MagicSearchToLocationEvent extends MagicEvent {
                             MagicMessage.format("Found (%s).", card)
                         );
                         game.doAction(new AIRevealAction(card));
+                    } else {
+                        game.doAction(AIRevealAction.Found(event.getPlayer(), card));
                     }
                     game.doAction(new ShiftCardAction(card, card.getLocation(), toLocation));
                 });

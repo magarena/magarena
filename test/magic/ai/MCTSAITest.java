@@ -566,7 +566,7 @@ public class MCTSAITest {
             final Map<Long, Long> deal = copy.dealHiddenCards(new MagicRandom(seed));
             // one is revealed and stays where it is, another one leaves
             final MagicCard revealed = player.getLibrary().get(seed % 5);
-            revealed.setGameKnown(true);
+            revealed.setSeenBy(MagicCard.SEEN_BY_ALL);
             all.remove(player.getLibrary().removeCardAtTop().getId());
             copy.doAction(new ShowHiddenCardsAction(deal));
             assertEquals(revealed, player.getLibrary().get(seed % 5));
@@ -581,7 +581,7 @@ public class MCTSAITest {
         for (int seed = 1; seed <= 20; seed++) {
             final MagicGame copy = hide(makeMainPhase("Glory Seeker", 1));
             // some are known, those stay where they are
-            copy.getPlayer(1).getLibrary().get(seed % 5).setGameKnown(true);
+            copy.getPlayer(1).getLibrary().get(seed % 5).setSeenBy(MagicCard.SEEN_BY_ALL);
             final long stateId = copy.getStateId();
             final List<List<MagicCard>> before = new ArrayList<>();
             for (final MagicPlayer player : copy.getPlayers()) {

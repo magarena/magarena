@@ -7,6 +7,7 @@ import magic.model.MagicCardList;
 import magic.model.MagicGame;
 import magic.model.MagicLocationType;
 import magic.model.MagicPlayer;
+import magic.model.action.AIRevealAction;
 import magic.model.action.RevealAction;
 import magic.model.action.ShiftCardAction;
 import magic.model.choice.MagicFromCardListChoice;
@@ -45,6 +46,13 @@ public class MagicTutorTopEvent {
     private static final MagicEventAction RevealHandBottom = TakeCard(1, MagicLocationType.BottomOfOwnersLibrary);
     private static final MagicEventAction RevealHandGraveyard = TakeCard(2, MagicLocationType.Graveyard);
 
+    /** Before the choice is made, so that the AI knows what it can choose. */
+    private static MagicCardList lookAtTop(final MagicPlayer player, final int n) {
+        final MagicCardList topCards = player.getLibrary().getCardsFromTop(n);
+        player.getGame().doAction(AIRevealAction.Look(player, topCards));
+        return topCards;
+    }
+
     public static MagicEvent reveal(final MagicEvent event, final int n, final MagicTargetFilter<MagicCard> filter) {
         return create(event, n, filter, RevealHandGraveyard);
     }
@@ -55,7 +63,7 @@ public class MagicTutorTopEvent {
 
     private static MagicEvent create(final MagicEvent event, final int n, final MagicTargetFilter<MagicCard> filter, final MagicEventAction action) {
         final MagicPlayer player = event.getPlayer();
-        final MagicCardList topCards = player.getLibrary().getCardsFromTop(n);
+        final MagicCardList topCards = lookAtTop(player, n);
         final List<MagicCard> choiceList = player.filterCards(topCards, filter);
         return new MagicEvent(
             event.getSource(),
@@ -78,7 +86,7 @@ public class MagicTutorTopEvent {
 
     private static MagicEvent create(final MagicEvent event, final int n, final int h, final MagicEventAction action) {
         final MagicPlayer player = event.getPlayer();
-        final MagicCardList topCards = player.getLibrary().getCardsFromTop(n);
+        final MagicCardList topCards = lookAtTop(player, n);
         return new MagicEvent(
             event.getSource(),
             player,
