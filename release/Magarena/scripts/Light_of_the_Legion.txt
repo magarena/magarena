@@ -1,5 +1,5 @@
 name=Light of the Legion
-image=https://img.scryfall.com/cards/normal/front/a/2/a2f1b831-ca55-4575-9dfa-c3163e3d789d.jpg
+image=https://cards.scryfall.io/normal/front/a/2/a2f1b831-ca55-4575-9dfa-c3163e3d789d.jpg
 value=2.500
 rarity=R
 type=Creature

@@ -1,5 +1,5 @@
 name=Maximize Altitude
-image=https://img.scryfall.com/cards/normal/front/3/b/3b5a08a0-b002-4bfe-9cac-d2bf96175f8e.jpg
+image=https://cards.scryfall.io/normal/front/3/b/3b5a08a0-b002-4bfe-9cac-d2bf96175f8e.jpg
 value=2.500
 rarity=C
 type=Sorcery

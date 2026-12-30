@@ -1,5 +1,5 @@
 name=Risk Factor
-image=https://img.scryfall.com/cards/normal/front/4/e/4eda89d9-9bd1-4a55-ac02-f9a0625d8e5b.jpg
+image=https://cards.scryfall.io/normal/front/4/e/4eda89d9-9bd1-4a55-ac02-f9a0625d8e5b.jpg
 value=2.500
 rarity=R
 type=Instant

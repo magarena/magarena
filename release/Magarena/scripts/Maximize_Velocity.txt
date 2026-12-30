@@ -1,5 +1,5 @@
 name=Maximize Velocity
-image=https://img.scryfall.com/cards/normal/front/e/b/ebb7a2aa-f002-4f05-b9ec-8adee4c65e46.jpg
+image=https://cards.scryfall.io/normal/front/e/b/ebb7a2aa-f002-4f05-b9ec-8adee4c65e46.jpg
 value=2.500
 rarity=C
 type=Sorcery

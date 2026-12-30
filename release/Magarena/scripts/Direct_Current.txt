@@ -1,5 +1,5 @@
 name=Direct Current
-image=https://img.scryfall.com/cards/normal/front/1/6/166b0d75-824c-4c04-833b-7f7c69569a18.jpg
+image=https://cards.scryfall.io/normal/front/1/6/166b0d75-824c-4c04-833b-7f7c69569a18.jpg
 value=2.500
 rarity=C
 type=Sorcery

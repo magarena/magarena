@@ -1,5 +1,5 @@
 name=Attendant of Vraska
-image=https://img.scryfall.com/cards/normal/front/7/f/7f4840f1-3db3-4ba6-b75b-bbd87251a3af.jpg
+image=https://cards.scryfall.io/normal/front/7/f/7f4840f1-3db3-4ba6-b75b-bbd87251a3af.jpg
 value=2.500
 rarity=U
 type=Creature

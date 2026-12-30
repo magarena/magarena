@@ -1,5 +1,5 @@
 name=Hunted Witness
-image=https://img.scryfall.com/cards/normal/front/8/c/8c31b8e5-2349-4119-9dc2-3e41c5364a78.jpg
+image=https://cards.scryfall.io/normal/front/8/c/8c31b8e5-2349-4119-9dc2-3e41c5364a78.jpg
 value=2.500
 rarity=C
 type=Creature

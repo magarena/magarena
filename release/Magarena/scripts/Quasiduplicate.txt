@@ -1,5 +1,5 @@
 name=Quasiduplicate
-image=https://img.scryfall.com/cards/normal/front/f/0/f069646c-fae2-40bd-92bc-35459a84d847.jpg
+image=https://cards.scryfall.io/normal/front/f/0/f069646c-fae2-40bd-92bc-35459a84d847.jpg
 value=2.500
 rarity=R
 type=Sorcery

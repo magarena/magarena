@@ -1,5 +1,5 @@
 name=Murmuring Mystic
-image=https://img.scryfall.com/cards/normal/front/5/f/5fc6adff-dcb3-456d-a8c2-0e77b784ff89.jpg
+image=https://cards.scryfall.io/normal/front/5/f/5fc6adff-dcb3-456d-a8c2-0e77b784ff89.jpg
 value=2.500
 rarity=U
 type=Creature

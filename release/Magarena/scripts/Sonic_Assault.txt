@@ -1,5 +1,5 @@
 name=Sonic Assault
-image=https://img.scryfall.com/cards/normal/front/c/c/cc61a398-cf16-415b-b3cf-897217dc7cc9.jpg
+image=https://cards.scryfall.io/normal/front/c/c/cc61a398-cf16-415b-b3cf-897217dc7cc9.jpg
 value=2.500
 rarity=C
 type=Instant

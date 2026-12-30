@@ -1,5 +1,5 @@
 name=Boros Challenger
-image=https://img.scryfall.com/cards/normal/front/6/2/626e9cd3-8b1d-46f6-8bcd-4be10ba2e8a4.jpg
+image=https://cards.scryfall.io/normal/front/6/2/626e9cd3-8b1d-46f6-8bcd-4be10ba2e8a4.jpg
 value=2.500
 rarity=U
 type=Creature

@@ -1,5 +1,5 @@
 name=Parhelion Patrol
-image=https://img.scryfall.com/cards/normal/front/e/e/eef126f2-7e72-4338-8021-3ad95e4ab982.jpg
+image=https://cards.scryfall.io/normal/front/e/e/eef126f2-7e72-4338-8021-3ad95e4ab982.jpg
 value=2.500
 rarity=C
 type=Creature

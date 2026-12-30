@@ -1,5 +1,5 @@
 name=Barging Sergeant
-image=https://img.scryfall.com/cards/normal/front/5/2/52a54ebc-008a-4180-a023-2e1d5318780c.jpg
+image=https://cards.scryfall.io/normal/front/5/2/52a54ebc-008a-4180-a023-2e1d5318780c.jpg
 value=2.500
 rarity=C
 type=Creature

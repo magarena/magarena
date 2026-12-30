@@ -1,5 +1,5 @@
 name=Sworn Companions
-image=https://img.scryfall.com/cards/normal/front/2/c/2ccfa5c1-69f9-4351-aba3-883fe92c9b98.jpg
+image=https://cards.scryfall.io/normal/front/2/c/2ccfa5c1-69f9-4351-aba3-883fe92c9b98.jpg
 value=2.500
 rarity=C
 type=Sorcery

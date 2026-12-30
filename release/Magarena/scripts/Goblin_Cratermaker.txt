@@ -1,5 +1,5 @@
 name=Goblin Cratermaker
-image=https://img.scryfall.com/cards/normal/front/8/6/86ecaedc-08f1-4de7-aae8-056df57940e0.jpg
+image=https://cards.scryfall.io/normal/front/8/6/86ecaedc-08f1-4de7-aae8-056df57940e0.jpg
 value=2.500
 rarity=U
 type=Creature
