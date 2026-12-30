@@ -1583,7 +1583,10 @@ public class MagicTargetFilterFactory {
     public static final MagicCardFilterImpl PAYABLE_INSTANT_OR_SORCERY_FROM_GRAVEYARD = new MagicCardFilterImpl() {
         @Override
         public boolean accept(final MagicSource source, final MagicPlayer player, final MagicCard target) {
-            return (target.hasType(MagicType.Instant) || target.hasType(MagicType.Sorcery)) && target.getGameCost().getCondition().accept(target);
+            return (target.hasType(MagicType.Instant) || target.hasType(MagicType.Sorcery)) &&
+                // {0} can be paid, no mana cost can not
+                target.getCardDefinition().hasCost() &&
+                target.getGameCost().getCondition().accept(target);
         }
 
         @Override

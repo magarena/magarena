@@ -20,6 +20,7 @@ import magic.model.action.DestroyAction;
 import magic.model.action.ExileLinkAction;
 import magic.model.action.SetBlockerAction;
 import magic.model.action.StackResolveAction;
+import magic.model.choice.MagicChoice;
 import magic.model.choice.MagicPayManaCostResult;
 import magic.model.event.MagicActivation;
 import magic.model.event.MagicEvent;
@@ -27,6 +28,7 @@ import magic.model.event.MagicSourceActivation;
 import magic.model.phase.MagicMainPhase;
 import magic.model.stack.MagicCardOnStack;
 import magic.model.target.MagicTarget;
+import magic.model.trigger.MagicTrigger;
 import magic.model.trigger.MagicTriggerType;
 import magic.test.TestGameBuilder;
 
@@ -458,5 +460,45 @@ public class CardScriptsTest {
         assertTrue("Bears tapped", creatures[1].isTapped());
         assertTrue("Knight tapped", creatures[2].isTapped());
         checkCombatDamage(creatures, 0, 0, 0);
+    }
+
+    /** There is no mana, and the player always wants to cast the card. */
+    private void snapcasterMage(final String name) {
+        CardDefinitions.getCard(name).loadAbilities();
+        TestGameBuilder.addToGraveyard(player, name);
+        final MagicPermanent mage = TestGameBuilder.createPermanent(player, "Snapcaster Mage");
+        game.update();
+        wanted = result -> MagicChoice.isYesChoice(result[0]);
+        for (final MagicTrigger<MagicPayedCost> trigger : mage.getComeIntoPlayTriggers()) {
+            game.executeTrigger(trigger, mage, mage, MagicPayedCost.NOT_SPELL);
+        }
+        executeEvents();
+        resolveStack();
+    }
+
+    @Test
+    public void snapcasterMageNotForCardWithoutManaCost() {
+        TestGameBuilder.addToLibrary(player, "Forest", 3);
+        final int handSize = player.getHandSize();
+        snapcasterMage("Ancestral Vision");
+        assertEquals("drawn", handSize, player.getHandSize());
+        assertEquals("graveyard", 1, player.getGraveyard().size());
+    }
+
+    /** Is a mana cost. */
+    @Test
+    public void snapcasterMageForZero() {
+        snapcasterMage("Pact of the Titan");
+        assertEquals("graveyard", 0, player.getGraveyard().size());
+        assertEquals("exile", 1, player.getExile().size());
+    }
+
+    @Test
+    public void snapcasterMageForMana() {
+        TestGameBuilder.createPermanent(player, "Mountain");
+        final int life = opponent.getLife();
+        snapcasterMage("Lava Spike");
+        assertEquals("life", life - 3, opponent.getLife());
+        assertEquals("exile", 1, player.getExile().size());
     }
 }
