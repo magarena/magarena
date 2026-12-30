@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -76,7 +77,7 @@ public class MCTSAITest {
 
     private void checkVirtualLoss(final MagicPlayer scorePlayer, final boolean isAI) {
         final MagicGame copy = new MagicGame(game, scorePlayer);
-        final MCTSGameTree root = MCTSGameTree.getNode(new LRUCache<>(1), copy, CHOICES);
+        final MCTSGameTree root = MCTSGameTree.getNode(new LRUCache<>(1), copy);
         root.setDetails(new MCTSNodeDetails(copy, CHOICES));
         assertEquals(isAI, root.isAI());
         final MCTSGameTree child = root.addChild();
@@ -88,7 +89,7 @@ public class MCTSAITest {
         final double value = child.getV();
         child.recordVirtualLoss();
         assertTrue("value goes from " + value + " to " + child.getV(), child.getV() < value);
-        assertTrue(child.getUCT() < other.getUCT());
+        assertTrue(child.getUCT(root.getNumSim()) < other.getUCT(root.getNumSim()));
         child.removeVirtualLoss();
         assertEquals(value, child.getV(), 1e-9);
     }
@@ -150,7 +151,7 @@ public class MCTSAITest {
     @Test
     public void lostMoveIsOnlyChosenIfAllAreLost() {
         final MagicGame copy = new MagicGame(game, game.getNextEvent().getPlayer());
-        final MCTSGameTree root = MCTSGameTree.getNode(new LRUCache<>(1), copy, CHOICES);
+        final MCTSGameTree root = MCTSGameTree.getNode(new LRUCache<>(1), copy);
         root.setDetails(new MCTSNodeDetails(copy, CHOICES));
         final MCTSGameTree often = root.addChild();
         final MCTSGameTree once = root.addChild();
@@ -185,17 +186,87 @@ public class MCTSAITest {
         return count;
     }
 
+    @SuppressWarnings("unchecked")
+    private static LRUCache<Long, MCTSGameTree> getCache(final MCTSAI ai, final MagicPlayer player) throws Exception {
+        return ((List<LRUCache<Long, MCTSGameTree>>) get(MCTSAI.class, ai, "CACHES")).get(player.getIndex());
+    }
+
+    private static MCTSGameTree makeNode(final MagicGame copy) {
+        final MCTSGameTree node = MCTSGameTree.getNode(new LRUCache<>(1), copy);
+        node.setDetails(new MCTSNodeDetails(copy, copy.getNextEvent().getArtificialChoiceResults(copy)));
+        return node;
+    }
+
+    /** Returns the root, which is one from the cache as if it was found by an earlier search. */
+    private MCTSGameTree search(final MCTSAI ai) throws Exception {
+        final MagicPlayer player = game.getNextEvent().getPlayer();
+        final MagicGame copy = new MagicGame(game, player);
+        copy.hideHiddenCards();
+        final MCTSGameTree root = makeNode(copy);
+        final LRUCache<Long, MCTSGameTree> cache = getCache(ai, player);
+        MCTSGameTree.addNode(cache, root);
+        ai.findNextEventChoiceResults(game, player);
+        assertTrue("the node in the cache is used", root.getNumSim() > 0);
+        assertFalse(cache.isEmpty());
+        assertFalse("it is dropped from the cache", cache.containsValue(root));
+        assertTrue("the other player has its own nodes", getCache(ai, player.getOpponent()).isEmpty());
+        return root;
+    }
+
+    @Test
+    public void otherNodesAreDroppedIfOneIsUsedAgain() {
+        final MagicGame copy = new MagicGame(game, game.getNextEvent().getPlayer());
+        final LRUCache<Long, MCTSGameTree> cache = new LRUCache<>(10);
+        final MCTSGameTree other = makeNode(copy);
+        cache.put(copy.getStateId() + 1, other);
+        // they are kept if there is none for this state
+        assertFalse(other == MCTSGameTree.getNode(cache, copy));
+        assertEquals(1, cache.size());
+        final MCTSGameTree node = makeNode(copy);
+        MCTSGameTree.addNode(cache, node);
+        assertEquals(2, cache.size());
+        assertTrue(node == MCTSGameTree.getNode(cache, copy));
+        assertTrue(cache.isEmpty());
+        // it can be added again
+        MCTSGameTree.addNode(cache, node);
+        assertTrue(cache.containsValue(node));
+    }
+
+    @Test
+    public void nodeWithMoreSimulationsIsKeptForTheSameState() {
+        final MagicGame copy = new MagicGame(game, game.getNextEvent().getPlayer());
+        final LRUCache<Long, MCTSGameTree> cache = new LRUCache<>(10);
+        final MCTSGameTree once = makeNode(copy);
+        final MCTSGameTree often = makeNode(copy);
+        once.updateScore(null, 0.5);
+        often.updateScore(null, 0.5);
+        often.updateScore(null, 0.5);
+        for (final MCTSGameTree node : List.of(once, often, once)) {
+            MCTSGameTree.addNode(cache, node);
+        }
+        assertEquals(1, cache.size());
+        assertTrue(often == MCTSGameTree.getNode(cache, copy));
+    }
+
+    /** All of an old tree stayed in memory if one of its nodes did. */
+    @Test
+    public void nodeDoesNotKeepItsParent() throws Exception {
+        MCTSGameTree root = makeNode(new MagicGame(game, game.getNextEvent().getPlayer()));
+        final MCTSGameTree child = root.addChild();
+        final WeakReference<MCTSGameTree> parent = new WeakReference<>(root);
+        root = null;
+        for (int i = 0; i < 50 && parent.get() != null; i++) {
+            System.gc();
+            Thread.sleep(10);
+        }
+        assertTrue(parent.get() == null);
+        assertEquals(0, child.getChoice());
+    }
+
     /** The nodes are kept for the next decision. */
     @Test
     public void noVirtualLossIsLeftAfterTheSearch() throws Exception {
-        final MCTSAI ai = new MCTSAI(false);
-        ai.findNextEventChoiceResults(game, game.getNextEvent().getPlayer());
-        final LRUCache<?, ?> cache = (LRUCache<?, ?>) get(MCTSAI.class, ai, "CACHE");
-        assertTrue(cache.size() > 0);
-        MCTSGameTree root = (MCTSGameTree) cache.values().iterator().next();
-        for (Object parent = root; parent != null; parent = get(MCTSGameTree.class, root, "parent")) {
-            root = (MCTSGameTree) parent;
-        }
+        final MCTSGameTree root = search(new MCTSAI(false));
         assertTrue(checkVisits(root) > 1);
     }
 
@@ -313,7 +384,7 @@ public class MCTSAITest {
         for (final MCTSAI.HiddenBranch setting : MCTSAI.HiddenBranch.values()) {
             Arrays.fill(MCTSAI.HIDDEN_BRANCH, setting);
             final MagicGame copy = hide(makeMainPhase("Glory Seeker", 4));
-            final MCTSGameTree root = MCTSGameTree.getNode(new LRUCache<>(1), copy, CHOICES);
+            final MCTSGameTree root = MCTSGameTree.getNode(new LRUCache<>(1), copy);
             root.setDetails(new MCTSNodeDetails(copy, CHOICES));
             for (int i = 0; i < CHOICES.size(); i++) {
                 root.incLose(1);
@@ -356,13 +427,7 @@ public class MCTSAITest {
     private void checkSearch(final MCTSAI.HiddenBranch setting, final MCTSAI.HiddenBranch drawn) throws Exception {
         Arrays.fill(MCTSAI.HIDDEN_BRANCH, setting);
         Arrays.fill(MCTSAI.DRAWN_BRANCH, drawn);
-        final MCTSAI ai = new MCTSAI(false);
-        ai.findNextEventChoiceResults(game, game.getNextEvent().getPlayer());
-        final LRUCache<?, ?> cache = (LRUCache<?, ?>) get(MCTSAI.class, ai, "CACHE");
-        MCTSGameTree root = (MCTSGameTree) cache.values().iterator().next();
-        for (Object parent = root; parent != null; parent = get(MCTSGameTree.class, root, "parent")) {
-            root = (MCTSGameTree) parent;
-        }
+        final MCTSGameTree root = search(new MCTSAI(false));
         assertTrue(checkVisits(root) > 1);
         final boolean opponent = setting != MCTSAI.HiddenBranch.OFF;
         final boolean own = drawn != MCTSAI.HiddenBranch.OFF;

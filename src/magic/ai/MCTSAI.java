@@ -139,8 +139,8 @@ public class MCTSAI extends MagicAI {
 
     private final boolean CHEAT;
 
-    //cache nodes to reuse them in later decision
-    private final LRUCache<Long, MCTSGameTree> CACHE = new LRUCache<>(1000);
+    //cache nodes to reuse them in later decision, for each player as the AI may play against itself
+    private final List<LRUCache<Long, MCTSGameTree>> CACHES = List.of(new LRUCache<>(1000), new LRUCache<>(1000));
 
     //what simulations found out, not yet added to the tree
     //one that takes too long leaves it for the next decision, as that can use the same nodes
@@ -176,7 +176,8 @@ public class MCTSAI extends MagicAI {
         }
 
         //root represents the start state
-        final MCTSGameTree root = MCTSGameTree.getNode(CACHE, aiGame, RCHOICES);
+        final LRUCache<Long, MCTSGameTree> cache = CACHES.get(scorePlayer.getIndex());
+        final MCTSGameTree root = MCTSGameTree.getNode(cache, aiGame);
 
         if (!root.hasDetails()) {
             root.setDetails(new MCTSNodeDetails(aiGame, RCHOICES));
@@ -195,7 +196,7 @@ public class MCTSAI extends MagicAI {
         final Runnable updateTask = new Runnable() {
             @Override
             public void run() {
-                TreeUpdate(this, root, aiGame, executor, END_TIME, RCHOICES, seeds);
+                TreeUpdate(this, root, cache, aiGame, executor, END_TIME, RCHOICES, seeds);
             }
         };
 
@@ -431,13 +432,14 @@ public class MCTSAI extends MagicAI {
     private void TreeUpdate(
         final Runnable updateTask,
         final MCTSGameTree root,
+        final LRUCache<Long, MCTSGameTree> cache,
         final MagicGame aiGame,
         final ExecutorService executor,
         final long END_TIME,
         final List<Object[]> RCHOICES,
         final MagicRandom seeds
     ) {
-        if (updateTree(root, aiGame, executor, END_TIME, RCHOICES, seeds)) {
+        if (updateTree(root, cache, aiGame, executor, END_TIME, RCHOICES, seeds)) {
             try {
                 executor.execute(updateTask);
             } catch (RejectedExecutionException e) {
@@ -451,6 +453,7 @@ public class MCTSAI extends MagicAI {
     /** Returns true if there should be more simulations. */
     private boolean updateTree(
         final MCTSGameTree root,
+        final LRUCache<Long, MCTSGameTree> cache,
         final MagicGame aiGame,
         final ExecutorService executor,
         final long END_TIME,
@@ -470,7 +473,7 @@ public class MCTSAI extends MagicAI {
 
         //grows the tree by one node
         //and returns the path from the root to the new node
-        final MCTSPath path = growTree(root);
+        final MCTSPath path = growTree(root, cache);
         final List<MCTSGameTree> nodes = path.nodes();
 
         assert nodes.size() >= 2 : "ERROR! length of MCTS path is " + nodes.size();
@@ -573,7 +576,7 @@ public class MCTSAI extends MagicAI {
      * Picks the path with only what is known in the tree. It ends early at a node without details, either the game is
      * finished there or the first simulation from it is still running.
      */
-    private MCTSPath growTree(final MCTSGameTree root) {
+    private MCTSPath growTree(final MCTSGameTree root, final LRUCache<Long, MCTSGameTree> cache) {
         final List<MCTSGameTree> path = new ArrayList<>();
         final BitSet tries = new BitSet();
         boolean found = false;
@@ -585,7 +588,7 @@ public class MCTSAI extends MagicAI {
             //look for first non root AI node along this path and add it to cache
             if (!found && curr != root && curr.isAI()) {
                 found = true;
-                MCTSGameTree.addNode(CACHE, curr);
+                MCTSGameTree.addNode(cache, curr);
             }
 
             //there are unexplored children of node
@@ -595,7 +598,7 @@ public class MCTSAI extends MagicAI {
             //if all the children are in the tree, find the "best" child to explore
             final MCTSGameTree next = isNew ? curr.addChild() : curr.getBestChild();
 
-            if (curr.getHidden() != null && curr.getHidden().getUCT() >= next.modify(next.getUCT())) {
+            if (curr.getHidden() != null && curr.getHidden().getUCT(curr.getNumSim()) >= next.modify(next.getUCT(curr.getNumSim()))) {
                 tries.set(path.size() - 1);
             }
 
@@ -742,12 +745,12 @@ public class MCTSAI extends MagicAI {
 //each tree node stores the choice from the parent that leads to this node
 class MCTSGameTree implements Iterable<MCTSGameTree> {
 
-    private final MCTSGameTree parent;
+    // there is no reference to the parent, it would keep all of the tree when only this node is used again
+    private final boolean isParentAI;
     private final LinkedList<MCTSGameTree> children = new LinkedList<>();
     private final int choice;
     private MCTSNodeDetails details; // null until a simulation got to the choice of this node
     private MCTSGameTree hidden; // the player plays a card that is hidden from the AI, null if it can not
-    private boolean isCached;
     private int numLose;
     private int numSim;
     private int evalScore;
@@ -758,9 +761,9 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
     //min sim for using robust max
     private int maxChildSim = MCTSAI.MIN_SIM;
 
-    private MCTSGameTree(final MCTSGameTree parent, final int choice) {
+    private MCTSGameTree(final boolean isParentAI, final int choice) {
         this.choice = choice;
-        this.parent = parent;
+        this.isParentAI = isParentAI;
     }
 
     private static boolean log(final String message) {
@@ -779,35 +782,29 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
     }
 
     static void addNode(final LRUCache<Long, MCTSGameTree> cache, final MCTSGameTree node) {
-        if (node.isCached()) {
-            return;
-        }
-        cache.put(node.details.gameId, node);
-        node.setCached();
+        // different choices can lead to the same state, keep the one that is known best
+        cache.merge(node.details.gameId, node, (old, it) -> it.numSim >= old.numSim ? it : old);
     }
 
-    static MCTSGameTree getNode(final LRUCache<Long, MCTSGameTree> cache, final MagicGame game, final List<Object[]> choices) {
+    /**
+     * The node of an earlier decision for the state of the game, or a new one. The game does not go back, so if there is
+     * one then all others are dropped, those below it are added again by the search.
+     */
+    static MCTSGameTree getNode(final LRUCache<Long, MCTSGameTree> cache, final MagicGame game) {
         final long gid = game.getStateId();
         final MCTSGameTree candidate = cache.get(gid);
 
         if (candidate != null) {
             assert log("CACHE HIT");
             assert log("HIT  : " + game.getIdString());
+            cache.clear();
             return candidate;
         } else {
             assert log("CACHE MISS");
             assert log("MISS : " + game.getIdString());
-            final MCTSGameTree root = new MCTSGameTree(null, -1);
+            final MCTSGameTree root = new MCTSGameTree(true, -1);
             return root;
         }
-    }
-
-    boolean isCached() {
-        return isCached;
-    }
-
-    private void setCached() {
-        isCached = true;
     }
 
     boolean hasDetails() {
@@ -821,7 +818,7 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
     void setDetails(final MCTSNodeDetails aDetails) {
         details = aDetails;
         if (hidden == null && details.canPlayHiddenCard) {
-            hidden = new MCTSGameTree(this, -1);
+            hidden = new MCTSGameTree(isAI(), -1);
         }
     }
 
@@ -834,7 +831,7 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
         MCTSGameTree best = null;
         double bestS = Double.NEGATIVE_INFINITY;
         for (final MCTSGameTree child : children) {
-            final double S = child.modify(child.getUCT());
+            final double S = child.modify(child.getUCT(numSim));
             if (S > bestS) {
                 bestS = S;
                 best = child;
@@ -872,7 +869,7 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
 
     /** The reward is for the AI, so the opponent loses with 1. */
     private double getVirtualReward() {
-        return parent != null && parent.isOpp() ? 1.0 : 0.0;
+        return isParentAI ? 0.0 : 1.0;
     }
 
     void updateScore(final MCTSGameTree child, final double delta) {
@@ -892,19 +889,19 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
         }
     }
 
-    double getUCT() {
+    double getUCT(final int parentSims) {
         // it was at the end of a path but a hidden card was played before
         if (numSim == 0) {
             return Double.POSITIVE_INFINITY;
         }
-        return getV() + MCTSAI.UCB1_C * Math.sqrt(Math.log(parent.getNumSim()) / getNumSim());
+        return getV() + MCTSAI.UCB1_C * Math.sqrt(Math.log(parentSims) / getNumSim());
     }
 
     //decrease score of lose node, boost score of win nodes
     double modify(final double sc) {
-        if ((!parent.isAI() && isAIWin()) || (parent.isAI() && isAILose())) {
+        if ((!isParentAI && isAIWin()) || (isParentAI && isAILose())) {
             return sc - 2.0;
-        } else if ((parent.isAI() && isAIWin()) || (!parent.isAI() && isAILose())) {
+        } else if ((isParentAI && isAIWin()) || (!isParentAI && isAILose())) {
             return sc + 2.0;
         } else {
             return sc;
@@ -979,7 +976,7 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
 
     private double getSum() {
         // AI is max player, other is min player
-        return parent.isAI() ? sum : -sum;
+        return isParentAI ? sum : -sum;
     }
 
     public double getAvg() {
@@ -991,7 +988,7 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
     }
 
     MCTSGameTree addChild() {
-        final MCTSGameTree child = new MCTSGameTree(this, children.size());
+        final MCTSGameTree child = new MCTSGameTree(isAI(), children.size());
         children.add(child);
         return child;
     }
