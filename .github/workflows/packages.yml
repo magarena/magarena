@@ -34,14 +34,24 @@ jobs:
           distribution: temurin
           java-version: 25
       - run: java Build.java package
+      # without a zip around it, an artifact has the name of its file
       - uses: actions/upload-artifact@v7
         with:
-          name: packages
-          path: |
-            dist/*.tar.gz
-            dist/*.zip
+          path: dist/Magarena-*-linux-x64.tar.gz
+          archive: false
           if-no-files-found: error
-          compression-level: 0
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/Magarena-*-windows-x64.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/Magarena-*-mac.tar.gz
+          archive: false
+          if-no-files-found: error
           retention-days: 14
 
   test:
@@ -51,15 +61,19 @@ jobs:
       matrix:
         include:
           - name: linux
+            package: linux-x64.tar.gz
             os: ubuntu-24.04
             launcher: ./magarena
           - name: windows
+            package: windows-x64.zip
             os: windows-2025
             launcher: ./Magarena.exe
           - name: mac-arm
+            package: mac.tar.gz
             os: macos-15
             launcher: Magarena.app/Contents/MacOS/Magarena
           - name: mac-intel
+            package: mac.tar.gz
             os: macos-15-intel
             launcher: Magarena.app/Contents/MacOS/Magarena
     name: test ${{ matrix.name }}
@@ -70,10 +84,13 @@ jobs:
         shell: bash
     env:
       LAUNCHER: ${{ matrix.launcher }}
+      SCREENSHOT: screenshot-${{ matrix.name }}.png
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: packages
+          pattern: Magarena-*-${{ matrix.package }}
+          merge-multiple: true
+          skip-decompress: true
           path: packages
 
       # in a directory with a space, and without the Java of the runner
@@ -122,7 +139,7 @@ jobs:
           sleep 2
           "$GAME_DIR/$LAUNCHER" &
           sleep 25
-          import -window root window.png
+          import -window root "$SCREENSHOT"
           xwininfo -root -tree | grep '"Magarena '
 
       - name: Open the window on Windows
@@ -136,7 +153,7 @@ jobs:
           $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $picture = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
           [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
-          $picture.Save("$PWD/window.png")
+          $picture.Save("$PWD/$env:SCREENSHOT")
           $game.Refresh()
           "Title: $($game.MainWindowTitle)"
           if ($game.HasExited -or $game.MainWindowTitle -notlike 'Magarena*') { exit 1 }
@@ -148,14 +165,14 @@ jobs:
         run: |
           open "$GAME_DIR/Magarena.app"
           sleep 40
-          screencapture -x window.png
+          screencapture -x "$SCREENSHOT"
           pgrep -x Magarena
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: window-${{ matrix.name }}
-          path: window.png
+          path: ${{ env.SCREENSHOT }}
+          archive: false
           if-no-files-found: warn
           retention-days: 14
 
@@ -170,7 +187,9 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: packages
+          pattern: Magarena-*
+          merge-multiple: true
+          skip-decompress: true
           path: packages
       # the notes are what the README has about this version
       - name: Create a draft of the release
