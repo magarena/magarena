@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.LinkedList;
@@ -20,7 +21,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-import magic.data.LRUCache;
 import magic.model.MagicCard;
 import magic.model.MagicGame;
 import magic.model.MagicGameLog;
@@ -140,7 +140,7 @@ public class MCTSAI extends MagicAI {
     private final boolean CHEAT;
 
     //cache nodes to reuse them in later decision, for each player as the AI may play against itself
-    private final List<LRUCache<Long, MCTSGameTree>> CACHES = List.of(new LRUCache<>(1000), new LRUCache<>(1000));
+    private final List<Map<Long, MCTSGameTree>> CACHES = List.of(new HashMap<>(), new HashMap<>());
 
     //what simulations found out, not yet added to the tree
     //one that takes too long leaves it for the next decision, as that can use the same nodes
@@ -176,7 +176,7 @@ public class MCTSAI extends MagicAI {
         }
 
         //root represents the start state
-        final LRUCache<Long, MCTSGameTree> cache = CACHES.get(scorePlayer.getIndex());
+        final Map<Long, MCTSGameTree> cache = CACHES.get(scorePlayer.getIndex());
         final MCTSGameTree root = MCTSGameTree.getNode(cache, aiGame);
 
         if (!root.hasDetails()) {
@@ -432,7 +432,7 @@ public class MCTSAI extends MagicAI {
     private void TreeUpdate(
         final Runnable updateTask,
         final MCTSGameTree root,
-        final LRUCache<Long, MCTSGameTree> cache,
+        final Map<Long, MCTSGameTree> cache,
         final MagicGame aiGame,
         final ExecutorService executor,
         final long END_TIME,
@@ -453,7 +453,7 @@ public class MCTSAI extends MagicAI {
     /** Returns true if there should be more simulations. */
     private boolean updateTree(
         final MCTSGameTree root,
-        final LRUCache<Long, MCTSGameTree> cache,
+        final Map<Long, MCTSGameTree> cache,
         final MagicGame aiGame,
         final ExecutorService executor,
         final long END_TIME,
@@ -576,7 +576,7 @@ public class MCTSAI extends MagicAI {
      * Picks the path with only what is known in the tree. It ends early at a node without details, either the game is
      * finished there or the first simulation from it is still running.
      */
-    private MCTSPath growTree(final MCTSGameTree root, final LRUCache<Long, MCTSGameTree> cache) {
+    private MCTSPath growTree(final MCTSGameTree root, final Map<Long, MCTSGameTree> cache) {
         final List<MCTSGameTree> path = new ArrayList<>();
         final BitSet tries = new BitSet();
         boolean found = false;
@@ -781,23 +781,23 @@ class MCTSGameTree implements Iterable<MCTSGameTree> {
         }
     }
 
-    static void addNode(final LRUCache<Long, MCTSGameTree> cache, final MCTSGameTree node) {
+    static void addNode(final Map<Long, MCTSGameTree> cache, final MCTSGameTree node) {
         // different choices can lead to the same state, keep the one that is known best
         cache.merge(node.details.gameId, node, (old, it) -> it.numSim >= old.numSim ? it : old);
     }
 
     /**
-     * The node of an earlier decision for the state of the game, or a new one. The game does not go back, so if there is
-     * one then all others are dropped, those below it are added again by the search.
+     * The node of the last search for the state of the game, or a new one. The game does not go back, so all others are
+     * dropped, those below it are added again by the search.
      */
-    static MCTSGameTree getNode(final LRUCache<Long, MCTSGameTree> cache, final MagicGame game) {
+    static MCTSGameTree getNode(final Map<Long, MCTSGameTree> cache, final MagicGame game) {
         final long gid = game.getStateId();
         final MCTSGameTree candidate = cache.get(gid);
+        cache.clear();
 
         if (candidate != null) {
             assert log("CACHE HIT");
             assert log("HIT  : " + game.getIdString());
-            cache.clear();
             return candidate;
         } else {
             assert log("CACHE MISS");
