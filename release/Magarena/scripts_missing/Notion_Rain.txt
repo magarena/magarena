@@ -1,5 +1,5 @@
 name=Notion Rain
-image=https://img.scryfall.com/cards/normal/front/f/4/f4db287e-34c1-459b-882d-3db58f13eade.jpg
+image=https://cards.scryfall.io/normal/front/f/4/f4db287e-34c1-459b-882d-3db58f13eade.jpg
 value=2.500
 rarity=C
 type=Sorcery

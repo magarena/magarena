@@ -1,5 +1,5 @@
 name=League Guildmage
-image=https://img.scryfall.com/cards/normal/front/7/4/7439118d-4869-486e-8930-6e00db2634b2.jpg
+image=https://cards.scryfall.io/normal/front/7/4/7439118d-4869-486e-8930-6e00db2634b2.jpg
 value=2.500
 rarity=U
 type=Creature

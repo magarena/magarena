@@ -1,5 +1,5 @@
 name=Watcher in the Mist
-image=https://img.scryfall.com/cards/normal/front/f/b/fb971f49-8898-444a-a17c-caeb1696c62a.jpg
+image=https://cards.scryfall.io/normal/front/f/b/fb971f49-8898-444a-a17c-caeb1696c62a.jpg
 value=2.500
 rarity=C
 type=Creature

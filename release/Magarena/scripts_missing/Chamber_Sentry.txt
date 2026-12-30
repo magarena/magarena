@@ -1,5 +1,5 @@
 name=Chamber Sentry
-image=https://img.scryfall.com/cards/normal/front/1/5/15dfd5f2-5298-4cf4-80fe-43db9be24f57.jpg
+image=https://cards.scryfall.io/normal/front/1/5/15dfd5f2-5298-4cf4-80fe-43db9be24f57.jpg
 value=2.500
 rarity=R
 type=Artifact,Creature

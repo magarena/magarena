@@ -1,5 +1,5 @@
 name=Mnemonic Betrayal
-image=https://img.scryfall.com/cards/normal/front/a/5/a5cf45aa-ed34-4add-a2ec-fc11f8c15ffa.jpg
+image=https://cards.scryfall.io/normal/front/a/5/a5cf45aa-ed34-4add-a2ec-fc11f8c15ffa.jpg
 value=2.500
 rarity=M
 type=Sorcery

@@ -1,5 +1,5 @@
 name=Flight of Equenauts
-image=https://img.scryfall.com/cards/normal/front/a/c/accfc430-114e-4ce0-93ea-e8900955a71e.jpg
+image=https://cards.scryfall.io/normal/front/a/c/accfc430-114e-4ce0-93ea-e8900955a71e.jpg
 value=2.500
 rarity=U
 type=Creature

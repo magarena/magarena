@@ -1,5 +1,5 @@
 name=Vicious Rumors
-image=https://img.scryfall.com/cards/normal/front/b/1/b1939952-608e-4786-beeb-a6ff0fa36624.jpg
+image=https://cards.scryfall.io/normal/front/b/1/b1939952-608e-4786-beeb-a6ff0fa36624.jpg
 value=2.500
 rarity=C
 type=Sorcery

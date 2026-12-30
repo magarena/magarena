@@ -1,5 +1,5 @@
 name=Lazav, the Multifarious
-image=https://img.scryfall.com/cards/normal/front/2/4/24c1e710-f61c-4dd6-b620-6d2e1ecab689.jpg
+image=https://cards.scryfall.io/normal/front/2/4/24c1e710-f61c-4dd6-b620-6d2e1ecab689.jpg
 value=2.500
 rarity=M
 type=Legendary,Creature

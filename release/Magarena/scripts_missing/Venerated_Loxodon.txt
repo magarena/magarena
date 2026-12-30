@@ -1,5 +1,5 @@
 name=Venerated Loxodon
-image=https://img.scryfall.com/cards/normal/front/9/3/93599fba-7c53-4621-85b5-6434be077bf6.jpg
+image=https://cards.scryfall.io/normal/front/9/3/93599fba-7c53-4621-85b5-6434be077bf6.jpg
 value=2.500
 rarity=R
 type=Creature

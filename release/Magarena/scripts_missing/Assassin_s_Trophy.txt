@@ -1,5 +1,5 @@
 name=Assassin's Trophy
-image=https://img.scryfall.com/cards/normal/front/9/0/906b6e99-128f-4c11-8daf-16099d35b0d4.jpg
+image=https://cards.scryfall.io/normal/front/9/0/906b6e99-128f-4c11-8daf-16099d35b0d4.jpg
 value=2.500
 rarity=R
 type=Instant

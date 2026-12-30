@@ -1,5 +1,5 @@
 name=Pelt Collector
-image=https://img.scryfall.com/cards/normal/front/b/e/bee125cb-12b9-4f78-8e1d-6018d9c52275.jpg
+image=https://cards.scryfall.io/normal/front/b/e/bee125cb-12b9-4f78-8e1d-6018d9c52275.jpg
 value=2.500
 rarity=R
 type=Creature

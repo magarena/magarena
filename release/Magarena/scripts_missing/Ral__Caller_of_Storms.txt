@@ -1,5 +1,5 @@
 name=Ral, Caller of Storms
-image=https://img.scryfall.com/cards/normal/front/c/4/c44f0c60-5732-4c25-9ba9-4829f1891762.jpg
+image=https://cards.scryfall.io/normal/front/c/4/c44f0c60-5732-4c25-9ba9-4829f1891762.jpg
 value=2.500
 rarity=M
 type=Legendary,Planeswalker

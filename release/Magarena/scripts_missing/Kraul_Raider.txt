@@ -1,5 +1,5 @@
 name=Kraul Raider
-image=https://img.scryfall.com/cards/normal/front/1/3/133d9d56-d906-4252-9954-e34cc8564ced.jpg
+image=https://cards.scryfall.io/normal/front/1/3/133d9d56-d906-4252-9954-e34cc8564ced.jpg
 value=2.500
 rarity=C
 type=Creature

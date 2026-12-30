@@ -1,5 +1,5 @@
 name=Chance for Glory
-image=https://img.scryfall.com/cards/normal/front/8/5/85edf6f9-b863-41e2-bb51-857ea2798090.jpg
+image=https://cards.scryfall.io/normal/front/8/5/85edf6f9-b863-41e2-bb51-857ea2798090.jpg
 value=2.500
 rarity=M
 type=Instant

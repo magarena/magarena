@@ -1,5 +1,5 @@
 name=Firemind's Research
-image=https://img.scryfall.com/cards/normal/front/8/7/87c63615-5e84-409d-bb85-47af89b13714.jpg
+image=https://cards.scryfall.io/normal/front/8/7/87c63615-5e84-409d-bb85-47af89b13714.jpg
 value=2.500
 rarity=R
 type=Enchantment

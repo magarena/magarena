@@ -1,5 +1,5 @@
 name=Hatchery Spider
-image=https://img.scryfall.com/cards/normal/front/0/b/0b841904-202c-4b42-869a-e345112ab1c8.jpg
+image=https://cards.scryfall.io/normal/front/0/b/0b841904-202c-4b42-869a-e345112ab1c8.jpg
 value=2.500
 rarity=R
 type=Creature

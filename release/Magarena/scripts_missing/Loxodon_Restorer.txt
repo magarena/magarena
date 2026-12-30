@@ -1,5 +1,5 @@
 name=Loxodon Restorer
-image=https://img.scryfall.com/cards/normal/front/1/e/1ead2166-a7ca-49cb-bf93-2f59c37b4cb9.jpg
+image=https://cards.scryfall.io/normal/front/1/e/1ead2166-a7ca-49cb-bf93-2f59c37b4cb9.jpg
 value=2.500
 rarity=C
 type=Creature

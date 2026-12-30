@@ -1,5 +1,5 @@
 name=Etrata, the Silencer
-image=https://img.scryfall.com/cards/normal/front/f/a/fa36b142-e67e-49da-9080-c5994e275266.jpg
+image=https://cards.scryfall.io/normal/front/f/a/fa36b142-e67e-49da-9080-c5994e275266.jpg
 value=2.500
 rarity=R
 type=Legendary,Creature

@@ -1,5 +1,5 @@
 name=Wojek Bodyguard
-image=https://img.scryfall.com/cards/normal/front/e/b/ebff5313-e325-47c3-814b-38fdb4c6c8d2.jpg
+image=https://cards.scryfall.io/normal/front/e/b/ebff5313-e325-47c3-814b-38fdb4c6c8d2.jpg
 value=2.500
 rarity=C
 type=Creature

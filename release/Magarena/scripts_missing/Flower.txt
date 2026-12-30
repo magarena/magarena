@@ -1,5 +1,5 @@
 name=Flower
-image=https://img.scryfall.com/cards/normal/front/f/e/feb4b39f-d309-49ba-b427-240b7fdc1099.jpg
+image=https://cards.scryfall.io/normal/front/f/e/feb4b39f-d309-49ba-b427-240b7fdc1099.jpg
 value=2.500
 rarity=U
 type=Sorcery

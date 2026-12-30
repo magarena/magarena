@@ -1,5 +1,5 @@
 name=Blood Operative
-image=https://img.scryfall.com/cards/normal/front/0/0/000ac9e5-3c95-4e87-9424-109e2eea6b45.jpg
+image=https://cards.scryfall.io/normal/front/0/0/000ac9e5-3c95-4e87-9424-109e2eea6b45.jpg
 value=2.500
 rarity=R
 type=Creature

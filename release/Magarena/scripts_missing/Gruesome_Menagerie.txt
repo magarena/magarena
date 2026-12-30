@@ -1,5 +1,5 @@
 name=Gruesome Menagerie
-image=https://img.scryfall.com/cards/normal/front/7/3/73c0e4d9-bf0d-4e28-a647-9010701a915e.jpg
+image=https://cards.scryfall.io/normal/front/7/3/73c0e4d9-bf0d-4e28-a647-9010701a915e.jpg
 value=2.500
 rarity=R
 type=Sorcery

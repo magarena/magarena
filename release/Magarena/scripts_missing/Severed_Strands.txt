@@ -1,5 +1,5 @@
 name=Severed Strands
-image=https://img.scryfall.com/cards/normal/front/b/c/bce654d6-fcf1-40a8-8bdb-5c37e561f7dc.jpg
+image=https://cards.scryfall.io/normal/front/b/c/bce654d6-fcf1-40a8-8bdb-5c37e561f7dc.jpg
 value=2.500
 rarity=C
 type=Sorcery

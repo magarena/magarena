@@ -1,5 +1,5 @@
 name=Guild Summit
-image=https://img.scryfall.com/cards/normal/front/d/9/d952259f-9e0a-49af-9dfb-3cad1a1bb3a8.jpg
+image=https://cards.scryfall.io/normal/front/d/9/d952259f-9e0a-49af-9dfb-3cad1a1bb3a8.jpg
 value=2.500
 rarity=U
 type=Enchantment

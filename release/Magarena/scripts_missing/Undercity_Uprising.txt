@@ -1,5 +1,5 @@
 name=Undercity Uprising
-image=https://img.scryfall.com/cards/normal/front/7/e/7e1e08bf-a5d6-48bb-9f7f-4711f9ec88d7.jpg
+image=https://cards.scryfall.io/normal/front/7/e/7e1e08bf-a5d6-48bb-9f7f-4711f9ec88d7.jpg
 value=2.500
 rarity=C
 type=Sorcery

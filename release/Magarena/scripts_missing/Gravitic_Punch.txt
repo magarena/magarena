@@ -1,5 +1,5 @@
 name=Gravitic Punch
-image=https://img.scryfall.com/cards/normal/front/0/5/05fe0428-6e7d-49d4-9a29-80a3589f565a.jpg
+image=https://cards.scryfall.io/normal/front/0/5/05fe0428-6e7d-49d4-9a29-80a3589f565a.jpg
 value=2.500
 rarity=C
 type=Sorcery

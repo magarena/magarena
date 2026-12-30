@@ -1,5 +1,5 @@
 name=Arclight Phoenix
-image=https://img.scryfall.com/cards/normal/front/7/8/787de9ce-02c5-4a17-a88b-d38e83dbeb0b.jpg
+image=https://cards.scryfall.io/normal/front/7/8/787de9ce-02c5-4a17-a88b-d38e83dbeb0b.jpg
 value=2.500
 rarity=M
 type=Creature

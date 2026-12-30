@@ -1,5 +1,5 @@
 name=Pilfering Imp
-image=https://img.scryfall.com/cards/normal/front/6/4/646dedff-150c-4ed2-8f2e-3b2e6ba5521a.jpg
+image=https://cards.scryfall.io/normal/front/6/4/646dedff-150c-4ed2-8f2e-3b2e6ba5521a.jpg
 value=2.500
 rarity=U
 type=Creature

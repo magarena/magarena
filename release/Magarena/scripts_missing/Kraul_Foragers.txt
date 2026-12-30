@@ -1,5 +1,5 @@
 name=Kraul Foragers
-image=https://img.scryfall.com/cards/normal/front/b/5/b5ed4b08-8583-4ad4-b0ba-0463d367efc8.jpg
+image=https://cards.scryfall.io/normal/front/b/5/b5ed4b08-8583-4ad4-b0ba-0463d367efc8.jpg
 value=2.500
 rarity=C
 type=Creature

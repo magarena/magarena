@@ -1,5 +1,5 @@
 name=Impervious Greatwurm
-image=https://img.scryfall.com/cards/normal/front/f/5/f5e6dc5f-fd83-4166-a5da-cd953722642a.jpg
+image=https://cards.scryfall.io/normal/front/f/5/f5e6dc5f-fd83-4166-a5da-cd953722642a.jpg
 value=2.500
 rarity=M
 type=Creature

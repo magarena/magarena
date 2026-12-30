@@ -1,5 +1,5 @@
 name=Intrusive Packbeast
-image=https://img.scryfall.com/cards/normal/front/4/9/49266f3c-4b43-4175-8bac-16789ba6f4b9.jpg
+image=https://cards.scryfall.io/normal/front/4/9/49266f3c-4b43-4175-8bac-16789ba6f4b9.jpg
 value=2.500
 rarity=C
 type=Creature

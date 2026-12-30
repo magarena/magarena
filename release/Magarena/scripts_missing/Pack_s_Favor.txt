@@ -1,5 +1,5 @@
 name=Pack's Favor
-image=https://img.scryfall.com/cards/normal/front/0/f/0f88c3aa-63e1-4617-bf1f-48f44988e7d6.jpg
+image=https://cards.scryfall.io/normal/front/0/f/0f88c3aa-63e1-4617-bf1f-48f44988e7d6.jpg
 value=2.500
 rarity=C
 type=Instant

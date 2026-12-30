@@ -1,5 +1,5 @@
 name=Crackling Drake
-image=https://img.scryfall.com/cards/normal/front/f/0/f00fa3a7-e3e2-4b23-a126-a076e75b5dbd.jpg
+image=https://cards.scryfall.io/normal/front/f/0/f00fa3a7-e3e2-4b23-a126-a076e75b5dbd.jpg
 value=2.500
 rarity=U
 type=Creature

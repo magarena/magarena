@@ -1,5 +1,5 @@
 name=Charnel Troll
-image=https://img.scryfall.com/cards/normal/front/7/1/71fec229-e22c-4655-8640-02d0ec472be0.jpg
+image=https://cards.scryfall.io/normal/front/7/1/71fec229-e22c-4655-8640-02d0ec472be0.jpg
 value=2.500
 rarity=R
 type=Creature

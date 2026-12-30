@@ -1,5 +1,5 @@
 name=Necrotic Wound
-image=https://img.scryfall.com/cards/normal/front/9/a/9ab636af-5b30-4138-8e68-81f567f10417.jpg
+image=https://cards.scryfall.io/normal/front/9/a/9ab636af-5b30-4138-8e68-81f567f10417.jpg
 value=2.500
 rarity=U
 type=Instant

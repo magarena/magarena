@@ -1,5 +1,5 @@
 name=Price of Fame
-image=https://img.scryfall.com/cards/normal/front/6/1/61b52152-0f7c-4466-9e49-033477028f67.jpg
+image=https://cards.scryfall.io/normal/front/6/1/61b52152-0f7c-4466-9e49-033477028f67.jpg
 value=2.500
 rarity=U
 type=Instant

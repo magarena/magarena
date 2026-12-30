@@ -1,5 +1,5 @@
 name=Rosemane Centaur
-image=https://img.scryfall.com/cards/normal/front/c/e/cee30585-f7b1-4ca4-8171-dc5a837f2b93.jpg
+image=https://cards.scryfall.io/normal/front/c/e/cee30585-f7b1-4ca4-8171-dc5a837f2b93.jpg
 value=2.500
 rarity=C
 type=Creature

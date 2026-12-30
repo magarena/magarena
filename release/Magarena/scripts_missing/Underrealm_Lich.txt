@@ -1,5 +1,5 @@
 name=Underrealm Lich
-image=https://img.scryfall.com/cards/normal/front/0/7/0782e090-209c-428f-966a-17f3ceab2903.jpg
+image=https://cards.scryfall.io/normal/front/0/7/0782e090-209c-428f-966a-17f3ceab2903.jpg
 value=2.500
 rarity=M
 type=Creature

@@ -1,5 +1,5 @@
 name=Whispering Snitch
-image=https://img.scryfall.com/cards/normal/front/f/a/fa4ca97e-b402-4a73-9c70-79ec4565a39c.jpg
+image=https://cards.scryfall.io/normal/front/f/a/fa4ca97e-b402-4a73-9c70-79ec4565a39c.jpg
 value=2.500
 rarity=U
 type=Creature

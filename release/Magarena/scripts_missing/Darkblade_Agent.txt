@@ -1,5 +1,5 @@
 name=Darkblade Agent
-image=https://img.scryfall.com/cards/normal/front/f/0/f0b610c5-61e5-43df-a87b-3eaaa915402b.jpg
+image=https://cards.scryfall.io/normal/front/f/0/f0b610c5-61e5-43df-a87b-3eaaa915402b.jpg
 value=2.500
 rarity=C
 type=Creature

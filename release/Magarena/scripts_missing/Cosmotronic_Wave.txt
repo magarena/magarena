@@ -1,5 +1,5 @@
 name=Cosmotronic Wave
-image=https://img.scryfall.com/cards/normal/front/6/9/69c5bafa-8cd8-4158-98e0-46dc74c027c0.jpg
+image=https://cards.scryfall.io/normal/front/6/9/69c5bafa-8cd8-4158-98e0-46dc74c027c0.jpg
 value=2.500
 rarity=C
 type=Sorcery

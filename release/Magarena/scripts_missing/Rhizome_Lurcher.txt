@@ -1,5 +1,5 @@
 name=Rhizome Lurcher
-image=https://img.scryfall.com/cards/normal/front/d/b/db9ce92b-79cc-4e26-b511-30ae8ea6a2a1.jpg
+image=https://cards.scryfall.io/normal/front/d/b/db9ce92b-79cc-4e26-b511-30ae8ea6a2a1.jpg
 value=2.500
 rarity=C
 type=Creature

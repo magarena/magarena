@@ -1,5 +1,5 @@
 name=Camaraderie
-image=https://img.scryfall.com/cards/normal/front/8/9/890a2fa9-1141-4a4c-85af-05723aba5e39.jpg
+image=https://cards.scryfall.io/normal/front/8/9/890a2fa9-1141-4a4c-85af-05723aba5e39.jpg
 value=2.500
 rarity=R
 type=Sorcery

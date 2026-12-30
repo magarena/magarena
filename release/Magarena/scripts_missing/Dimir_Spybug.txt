@@ -1,5 +1,5 @@
 name=Dimir Spybug
-image=https://img.scryfall.com/cards/normal/front/7/c/7c18c450-0bfb-4ba6-9212-b5833fce63a2.jpg
+image=https://cards.scryfall.io/normal/front/7/c/7c18c450-0bfb-4ba6-9212-b5833fce63a2.jpg
 value=2.500
 rarity=U
 type=Creature

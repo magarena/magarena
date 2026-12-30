@@ -1,5 +1,5 @@
 name=Worldsoul Colossus
-image=https://img.scryfall.com/cards/normal/front/b/5/b5186304-b0fb-44a6-ba61-0265b7f42da4.jpg
+image=https://cards.scryfall.io/normal/front/b/5/b5186304-b0fb-44a6-ba61-0265b7f42da4.jpg
 value=2.500
 rarity=U
 type=Creature

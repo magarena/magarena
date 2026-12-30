@@ -1,5 +1,5 @@
 name=Join Shields
-image=https://img.scryfall.com/cards/normal/front/9/1/91898d8a-589d-43db-8dc4-0ec6a3bd6d49.jpg
+image=https://cards.scryfall.io/normal/front/9/1/91898d8a-589d-43db-8dc4-0ec6a3bd6d49.jpg
 value=2.500
 rarity=U
 type=Instant

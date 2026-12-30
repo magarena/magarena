@@ -1,5 +1,5 @@
 name=Guildmages' Forum
-image=https://img.scryfall.com/cards/normal/front/c/b/cba12bda-d460-4206-8469-4357c967b9b8.jpg
+image=https://cards.scryfall.io/normal/front/c/b/cba12bda-d460-4206-8469-4357c967b9b8.jpg
 value=2.500
 rarity=R
 type=Land

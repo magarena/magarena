@@ -1,5 +1,5 @@
 name=Hellkite Whelp
-image=https://img.scryfall.com/cards/normal/front/6/5/65e902e8-bbd5-40fe-a655-45d3d3bc9fde.jpg
+image=https://cards.scryfall.io/normal/front/6/5/65e902e8-bbd5-40fe-a655-45d3d3bc9fde.jpg
 value=2.500
 rarity=U
 type=Creature

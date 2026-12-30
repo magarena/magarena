@@ -1,5 +1,5 @@
 name=Ledev Champion
-image=https://img.scryfall.com/cards/normal/front/b/c/bc4f508b-a48d-4462-9d89-ee2ead3a0847.jpg
+image=https://cards.scryfall.io/normal/front/b/c/bc4f508b-a48d-4462-9d89-ee2ead3a0847.jpg
 value=2.500
 rarity=U
 type=Creature

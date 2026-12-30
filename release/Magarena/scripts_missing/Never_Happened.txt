@@ -1,5 +1,5 @@
 name=Never Happened
-image=https://img.scryfall.com/cards/normal/front/2/8/289d3746-9e54-4983-9daa-f1a7afbdedad.jpg
+image=https://cards.scryfall.io/normal/front/2/8/289d3746-9e54-4983-9daa-f1a7afbdedad.jpg
 value=2.500
 rarity=C
 type=Sorcery

@@ -1,5 +1,5 @@
 name=Lotleth Giant
-image=https://img.scryfall.com/cards/normal/front/b/1/b1dc38b7-52f7-4394-b095-5442429ab291.jpg
+image=https://cards.scryfall.io/normal/front/b/1/b1dc38b7-52f7-4394-b095-5442429ab291.jpg
 value=2.500
 rarity=U
 type=Creature

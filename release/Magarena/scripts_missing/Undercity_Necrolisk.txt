@@ -1,5 +1,5 @@
 name=Undercity Necrolisk
-image=https://img.scryfall.com/cards/normal/front/2/5/2571d168-38d4-46d7-afae-ffbd12bd2313.jpg
+image=https://cards.scryfall.io/normal/front/2/5/2571d168-38d4-46d7-afae-ffbd12bd2313.jpg
 value=2.500
 rarity=U
 type=Creature

@@ -1,5 +1,5 @@
 name=Kraul Harpooner
-image=https://img.scryfall.com/cards/normal/front/f/6/f6d3c086-9ce4-41c3-8402-2818f1b27192.jpg
+image=https://cards.scryfall.io/normal/front/f/6/f6d3c086-9ce4-41c3-8402-2818f1b27192.jpg
 value=2.500
 rarity=U
 type=Creature

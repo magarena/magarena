@@ -1,5 +1,5 @@
 name=District Guide
-image=https://img.scryfall.com/cards/normal/front/c/1/c150deec-3287-40ef-9b9c-c22bf5d70b02.jpg
+image=https://cards.scryfall.io/normal/front/c/1/c150deec-3287-40ef-9b9c-c22bf5d70b02.jpg
 value=2.500
 rarity=U
 type=Creature

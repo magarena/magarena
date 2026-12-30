@@ -1,5 +1,5 @@
 name=Molderhulk
-image=https://img.scryfall.com/cards/normal/front/b/a/ba88e031-b194-4621-9e97-2f33ee46f6d0.jpg
+image=https://cards.scryfall.io/normal/front/b/a/ba88e031-b194-4621-9e97-2f33ee46f6d0.jpg
 value=2.500
 rarity=U
 type=Creature

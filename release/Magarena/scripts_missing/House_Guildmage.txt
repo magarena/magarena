@@ -1,5 +1,5 @@
 name=House Guildmage
-image=https://img.scryfall.com/cards/normal/front/4/5/45ee7bc8-d5cf-47b1-93c2-7e1d5f536c85.jpg
+image=https://cards.scryfall.io/normal/front/4/5/45ee7bc8-d5cf-47b1-93c2-7e1d5f536c85.jpg
 value=2.500
 rarity=U
 type=Creature

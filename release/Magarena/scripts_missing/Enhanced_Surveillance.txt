@@ -1,5 +1,5 @@
 name=Enhanced Surveillance
-image=https://img.scryfall.com/cards/normal/front/9/7/971d254e-da25-494b-a16d-3d7d6bb75c73.jpg
+image=https://cards.scryfall.io/normal/front/9/7/971d254e-da25-494b-a16d-3d7d6bb75c73.jpg
 value=2.500
 rarity=U
 type=Enchantment

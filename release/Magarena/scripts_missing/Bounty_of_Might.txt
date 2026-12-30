@@ -1,5 +1,5 @@
 name=Bounty of Might
-image=https://img.scryfall.com/cards/normal/front/e/9/e9a950d8-e6e2-42d6-83d7-a60c15d2035d.jpg
+image=https://cards.scryfall.io/normal/front/e/9/e9a950d8-e6e2-42d6-83d7-a60c15d2035d.jpg
 value=2.500
 rarity=R
 type=Instant

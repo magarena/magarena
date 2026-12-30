@@ -1,5 +1,5 @@
 name=Dream Eater
-image=https://img.scryfall.com/cards/normal/front/9/f/9f3a4677-7683-4f63-af31-b76491ec9f9c.jpg
+image=https://cards.scryfall.io/normal/front/9/f/9f3a4677-7683-4f63-af31-b76491ec9f9c.jpg
 value=2.500
 rarity=M
 type=Creature

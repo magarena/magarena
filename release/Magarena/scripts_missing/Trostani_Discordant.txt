@@ -1,5 +1,5 @@
 name=Trostani Discordant
-image=https://img.scryfall.com/cards/normal/front/f/a/fa1190a4-3d7e-4500-991f-e36ec3d1d9dc.jpg
+image=https://cards.scryfall.io/normal/front/f/a/fa1190a4-3d7e-4500-991f-e36ec3d1d9dc.jpg
 value=2.500
 rarity=M
 type=Legendary,Creature

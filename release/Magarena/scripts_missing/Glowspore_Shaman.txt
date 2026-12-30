@@ -1,5 +1,5 @@
 name=Glowspore Shaman
-image=https://img.scryfall.com/cards/normal/front/0/8/08fe260a-d204-4e75-b3e5-0cd9b4ca7084.jpg
+image=https://cards.scryfall.io/normal/front/0/8/08fe260a-d204-4e75-b3e5-0cd9b4ca7084.jpg
 value=2.500
 rarity=U
 type=Creature

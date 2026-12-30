@@ -1,5 +1,5 @@
 name=Book Devourer
-image=https://img.scryfall.com/cards/normal/front/0/1/01dfe640-5bd2-4d0b-8977-887b2ed4c2dd.jpg
+image=https://cards.scryfall.io/normal/front/0/1/01dfe640-5bd2-4d0b-8977-887b2ed4c2dd.jpg
 value=2.500
 rarity=U
 type=Creature

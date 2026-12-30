@@ -1,5 +1,5 @@
 name=Ral's Staticaster
-image=https://img.scryfall.com/cards/normal/front/a/d/adfa16dc-03b3-4533-884c-a23b992b8d86.jpg
+image=https://cards.scryfall.io/normal/front/a/d/adfa16dc-03b3-4533-884c-a23b992b8d86.jpg
 value=2.500
 rarity=U
 type=Creature

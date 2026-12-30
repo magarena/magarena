@@ -1,5 +1,5 @@
 name=Niv-Mizzet, Parun
-image=https://img.scryfall.com/cards/normal/front/8/f/8f1801f2-ea6e-4196-858e-2afc456cf6a0.jpg
+image=https://cards.scryfall.io/normal/front/8/f/8f1801f2-ea6e-4196-858e-2afc456cf6a0.jpg
 value=2.500
 rarity=R
 type=Legendary,Creature

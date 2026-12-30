@@ -1,5 +1,5 @@
 name=Plaguecrafter
-image=https://img.scryfall.com/cards/normal/front/8/6/8682fb87-df14-4277-aaa0-0d53d766c406.jpg
+image=https://cards.scryfall.io/normal/front/8/6/8682fb87-df14-4277-aaa0-0d53d766c406.jpg
 value=2.500
 rarity=U
 type=Creature

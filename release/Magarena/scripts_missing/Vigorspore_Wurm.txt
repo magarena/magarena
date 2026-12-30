@@ -1,5 +1,5 @@
 name=Vigorspore Wurm
-image=https://img.scryfall.com/cards/normal/front/b/6/b62625de-3a2f-43d6-8cf7-ea38f038f3b6.jpg
+image=https://cards.scryfall.io/normal/front/b/6/b62625de-3a2f-43d6-8cf7-ea38f038f3b6.jpg
 value=2.500
 rarity=C
 type=Creature

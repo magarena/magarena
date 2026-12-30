@@ -1,5 +1,5 @@
 name=Dazzling Lights
-image=https://img.scryfall.com/cards/normal/front/a/9/a9d4639a-b634-469e-a848-35e3a3dfd47e.jpg
+image=https://cards.scryfall.io/normal/front/a/9/a9d4639a-b634-469e-a848-35e3a3dfd47e.jpg
 value=2.500
 rarity=C
 type=Instant

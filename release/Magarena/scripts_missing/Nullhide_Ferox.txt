@@ -1,5 +1,5 @@
 name=Nullhide Ferox
-image=https://img.scryfall.com/cards/normal/front/2/4/24c30bb0-06ba-432b-a20c-6fa79b0dc68a.jpg
+image=https://cards.scryfall.io/normal/front/2/4/24c30bb0-06ba-432b-a20c-6fa79b0dc68a.jpg
 value=2.500
 rarity=M
 type=Creature

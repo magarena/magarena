@@ -1,5 +1,5 @@
 name=Erratic Cyclops
-image=https://img.scryfall.com/cards/normal/front/c/3/c310df89-d894-40ab-ae34-7d0bfd19a1af.jpg
+image=https://cards.scryfall.io/normal/front/c/3/c310df89-d894-40ab-ae34-7d0bfd19a1af.jpg
 value=2.500
 rarity=R
 type=Creature

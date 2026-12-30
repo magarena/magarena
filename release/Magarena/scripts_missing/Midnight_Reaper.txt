@@ -1,5 +1,5 @@
 name=Midnight Reaper
-image=https://img.scryfall.com/cards/normal/front/5/e/5e122fe0-51c5-404d-a7b9-3d161a426c35.jpg
+image=https://cards.scryfall.io/normal/front/5/e/5e122fe0-51c5-404d-a7b9-3d161a426c35.jpg
 value=2.500
 rarity=R
 type=Creature

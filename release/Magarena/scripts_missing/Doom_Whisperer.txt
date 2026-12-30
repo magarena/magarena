@@ -1,5 +1,5 @@
 name=Doom Whisperer
-image=https://img.scryfall.com/cards/normal/front/0/a/0a11ee0d-ff8d-4648-8b4e-29440c135c30.jpg
+image=https://cards.scryfall.io/normal/front/0/a/0a11ee0d-ff8d-4648-8b4e-29440c135c30.jpg
 value=2.500
 rarity=M
 type=Creature

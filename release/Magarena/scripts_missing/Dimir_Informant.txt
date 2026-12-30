@@ -1,5 +1,5 @@
 name=Dimir Informant
-image=https://img.scryfall.com/cards/normal/front/0/2/0230afeb-5ce8-436e-9afc-73cdd7baf424.jpg
+image=https://cards.scryfall.io/normal/front/0/2/0230afeb-5ce8-436e-9afc-73cdd7baf424.jpg
 value=2.500
 rarity=C
 type=Creature

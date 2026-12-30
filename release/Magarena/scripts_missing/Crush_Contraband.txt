@@ -1,5 +1,5 @@
 name=Crush Contraband
-image=https://img.scryfall.com/cards/normal/front/1/3/13e162b3-2e5a-4235-a2a7-1c8e3e9f2c19.jpg
+image=https://cards.scryfall.io/normal/front/1/3/13e162b3-2e5a-4235-a2a7-1c8e3e9f2c19.jpg
 value=2.500
 rarity=U
 type=Instant

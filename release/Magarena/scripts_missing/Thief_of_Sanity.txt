@@ -1,5 +1,5 @@
 name=Thief of Sanity
-image=https://img.scryfall.com/cards/normal/front/3/0/307543ca-8e17-433f-9758-4c77da6c0870.jpg
+image=https://cards.scryfall.io/normal/front/3/0/307543ca-8e17-433f-9758-4c77da6c0870.jpg
 value=2.500
 rarity=R
 type=Creature

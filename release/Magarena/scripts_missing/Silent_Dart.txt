@@ -1,5 +1,5 @@
 name=Silent Dart
-image=https://img.scryfall.com/cards/normal/front/3/a/3af00fdd-6869-4080-8a75-66c8fceeb7de.jpg
+image=https://cards.scryfall.io/normal/front/3/a/3af00fdd-6869-4080-8a75-66c8fceeb7de.jpg
 value=2.500
 rarity=U
 type=Artifact

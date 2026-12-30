@@ -1,5 +1,5 @@
 name=Ledev Guardian
-image=https://img.scryfall.com/cards/normal/front/c/b/cbeb4ae3-2a7a-44e1-923b-20c772fd1b8b.jpg
+image=https://cards.scryfall.io/normal/front/c/b/cbeb4ae3-2a7a-44e1-923b-20c772fd1b8b.jpg
 value=2.500
 rarity=C
 type=Creature

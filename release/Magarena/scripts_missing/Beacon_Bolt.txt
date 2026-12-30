@@ -1,5 +1,5 @@
 name=Beacon Bolt
-image=https://img.scryfall.com/cards/normal/front/3/9/39c9e4b5-364b-4c0b-bb47-266563a6abf2.jpg
+image=https://cards.scryfall.io/normal/front/3/9/39c9e4b5-364b-4c0b-bb47-266563a6abf2.jpg
 value=2.500
 rarity=U
 type=Sorcery

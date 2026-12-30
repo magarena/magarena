@@ -1,5 +1,5 @@
 name=Sprouting Renewal
-image=https://img.scryfall.com/cards/normal/front/6/6/668232ab-5e58-49f3-804a-c938252ff177.jpg
+image=https://cards.scryfall.io/normal/front/6/6/668232ab-5e58-49f3-804a-c938252ff177.jpg
 value=2.500
 rarity=U
 type=Sorcery

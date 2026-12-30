@@ -1,5 +1,5 @@
 name=Circuitous Route
-image=https://img.scryfall.com/cards/normal/front/5/a/5a970429-6369-4422-a343-00b30267f09d.jpg
+image=https://cards.scryfall.io/normal/front/5/a/5a970429-6369-4422-a343-00b30267f09d.jpg
 value=2.500
 rarity=U
 type=Sorcery

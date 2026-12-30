@@ -1,5 +1,5 @@
 name=Integrity
-image=https://img.scryfall.com/cards/normal/front/4/a/4a82084e-b178-442b-8007-7b2a70f3fbba.jpg
+image=https://cards.scryfall.io/normal/front/4/a/4a82084e-b178-442b-8007-7b2a70f3fbba.jpg
 value=2.500
 rarity=U
 type=Instant

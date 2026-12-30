@@ -1,5 +1,5 @@
 name=Response
-image=https://img.scryfall.com/cards/normal/front/4/3/437d7378-fad5-496e-a264-d4ea3819ade1.jpg
+image=https://cards.scryfall.io/normal/front/4/3/437d7378-fad5-496e-a264-d4ea3819ade1.jpg
 value=2.500
 rarity=R
 type=Instant

@@ -1,5 +1,5 @@
 name=Wand of Vertebrae
-image=https://img.scryfall.com/cards/normal/front/8/7/87f208bc-e4dc-4d3a-8906-dccde3cc251b.jpg
+image=https://cards.scryfall.io/normal/front/8/7/87f208bc-e4dc-4d3a-8906-dccde3cc251b.jpg
 value=2.500
 rarity=U
 type=Artifact

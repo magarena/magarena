@@ -1,5 +1,5 @@
 name=Sumala Woodshaper
-image=https://img.scryfall.com/cards/normal/front/8/c/8c4e427e-c061-43c5-9e8e-34bf5b447ab1.jpg
+image=https://cards.scryfall.io/normal/front/8/c/8c4e427e-c061-43c5-9e8e-34bf5b447ab1.jpg
 value=2.500
 rarity=C
 type=Creature

@@ -1,5 +1,5 @@
 name=Legion Warboss
-image=https://img.scryfall.com/cards/normal/front/5/e/5e84cb9c-9876-47a4-aea4-78574321bc36.jpg
+image=https://cards.scryfall.io/normal/front/5/e/5e84cb9c-9876-47a4-aea4-78574321bc36.jpg
 value=2.500
 rarity=R
 type=Creature

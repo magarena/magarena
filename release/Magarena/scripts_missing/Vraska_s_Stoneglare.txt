@@ -1,5 +1,5 @@
 name=Vraska's Stoneglare
-image=https://img.scryfall.com/cards/normal/front/2/7/27fc4db6-a5f5-4254-ae64-c8eaf2c98030.jpg
+image=https://cards.scryfall.io/normal/front/2/7/27fc4db6-a5f5-4254-ae64-c8eaf2c98030.jpg
 value=2.500
 rarity=R
 type=Sorcery

@@ -1,5 +1,5 @@
 name=Unmoored Ego
-image=https://img.scryfall.com/cards/normal/front/9/5/95aecc12-3363-41f7-9b58-277c81859670.jpg
+image=https://cards.scryfall.io/normal/front/9/5/95aecc12-3363-41f7-9b58-277c81859670.jpg
 value=2.500
 rarity=R
 type=Sorcery

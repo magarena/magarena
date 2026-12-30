@@ -1,5 +1,5 @@
 name=Take Heart
-image=https://img.scryfall.com/cards/normal/front/b/2/b26f10d5-b826-45b0-abed-80d86e1335c9.jpg
+image=https://cards.scryfall.io/normal/front/b/2/b26f10d5-b826-45b0-abed-80d86e1335c9.jpg
 value=2.500
 rarity=C
 type=Instant

@@ -1,5 +1,5 @@
 name=Vraska, Golgari Queen
-image=https://img.scryfall.com/cards/normal/front/9/6/963f641d-aabe-4432-87c5-d8cddf95d8d5.jpg
+image=https://cards.scryfall.io/normal/front/9/6/963f641d-aabe-4432-87c5-d8cddf95d8d5.jpg
 value=2.500
 rarity=M
 type=Legendary,Planeswalker

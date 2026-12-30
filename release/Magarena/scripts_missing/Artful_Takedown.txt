@@ -1,5 +1,5 @@
 name=Artful Takedown
-image=https://img.scryfall.com/cards/normal/front/4/c/4c9e8f24-af62-4d13-bfed-a8b3294b64c3.jpg
+image=https://cards.scryfall.io/normal/front/4/c/4c9e8f24-af62-4d13-bfed-a8b3294b64c3.jpg
 value=2.500
 rarity=C
 type=Instant

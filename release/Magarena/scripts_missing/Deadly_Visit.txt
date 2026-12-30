@@ -1,5 +1,5 @@
 name=Deadly Visit
-image=https://img.scryfall.com/cards/normal/front/4/6/462fe190-5264-42d8-bd27-23c5aa0c641f.jpg
+image=https://cards.scryfall.io/normal/front/4/6/462fe190-5264-42d8-bd27-23c5aa0c641f.jpg
 value=2.500
 rarity=C
 type=Sorcery

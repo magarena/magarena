@@ -1,5 +1,5 @@
 name=Ionize
-image=https://img.scryfall.com/cards/normal/front/f/1/f161f7d2-eaa1-4931-93f9-befa8b5df821.jpg
+image=https://cards.scryfall.io/normal/front/f/1/f161f7d2-eaa1-4931-93f9-befa8b5df821.jpg
 value=2.500
 rarity=R
 type=Instant

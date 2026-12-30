@@ -1,5 +1,5 @@
 name=Swarm Guildmage
-image=https://img.scryfall.com/cards/normal/front/7/5/7599adc7-72b2-4079-ac0a-1a821f9de925.jpg
+image=https://cards.scryfall.io/normal/front/7/5/7599adc7-72b2-4079-ac0a-1a821f9de925.jpg
 value=2.500
 rarity=U
 type=Creature

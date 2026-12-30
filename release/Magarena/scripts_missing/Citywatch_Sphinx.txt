@@ -1,5 +1,5 @@
 name=Citywatch Sphinx
-image=https://img.scryfall.com/cards/normal/front/9/b/9b809f89-13c7-4236-86a5-60745defb271.jpg
+image=https://cards.scryfall.io/normal/front/9/b/9b809f89-13c7-4236-86a5-60745defb271.jpg
 value=2.500
 rarity=U
 type=Creature
