@@ -24,10 +24,10 @@
 
         @Override
         public void executeEvent(final MagicGame game, final MagicEvent event) {
-            game.doAction(new ReturnLinkedExileAction(
-                event.getPermanent(),
-                MagicLocationType.Battlefield
-            ));
+            // a land that was a creature when it was exiled stays there
+            event.getPermanent().getExiledCards().findAll({ it.isInExile() && it.hasType(MagicType.Creature) }).each {
+                game.doAction(new PutOntoBattlefieldAction(MagicLocationType.Exile, it, it.getOwner()));
+            }
         }
     }
 ]

@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 import org.junit.Before;
 import org.junit.BeforeClass;
@@ -14,11 +15,16 @@ import org.junit.Test;
 import magic.data.CardDefinitions;
 import magic.data.GeneralConfig;
 import magic.model.action.DestroyAction;
+import magic.model.action.ExileLinkAction;
 import magic.model.action.StackResolveAction;
+import magic.model.choice.MagicPayManaCostResult;
 import magic.model.event.MagicActivation;
 import magic.model.event.MagicEvent;
 import magic.model.event.MagicSourceActivation;
 import magic.model.phase.MagicMainPhase;
+import magic.model.stack.MagicCardOnStack;
+import magic.model.target.MagicTarget;
+import magic.model.trigger.MagicTriggerType;
 import magic.test.TestGameBuilder;
 
 /** Plays cards whose script did something else than their text. */
@@ -27,6 +33,7 @@ public class CardScriptsTest {
     private MagicGame game;
     private MagicPlayer player;
     private MagicPlayer opponent;
+    private Predicate<Object[]> wanted = result -> false;
 
     @BeforeClass
     public static void load() {
@@ -43,10 +50,21 @@ public class CardScriptsTest {
         game.setPhase(MagicMainPhase.getFirstInstance());
     }
 
+    /** The first of the choices of the AI, or the first that is wanted if there is one. */
+    private Object[] choose(final MagicEvent event) {
+        final List<Object[]> results = event.getArtificialChoiceResults(game);
+        for (final Object[] result : results) {
+            if (wanted.test(result)) {
+                return result;
+            }
+        }
+        return results.get(0);
+    }
+
     private void executeEvents() {
         while (game.hasNextEvent()) {
             final MagicEvent event = game.getNextEvent();
-            game.executeNextEvent(event.hasChoice() ? event.getArtificialChoiceResults(game).get(0) : MagicEvent.NO_CHOICE_RESULTS);
+            game.executeNextEvent(event.hasChoice() ? choose(event) : MagicEvent.NO_CHOICE_RESULTS);
         }
         game.update();
         game.checkStatePutTriggers();
@@ -211,5 +229,195 @@ public class CardScriptsTest {
         resolveStack();
         assertEquals("drawn", handSize + 1, player.getHandSize());
         assertEquals("only the Bauble in graveyard", 1, player.getGraveyard().size());
+    }
+
+    /** X = 2, and the opponent always wants the mode. */
+    private void tormentOfHailfire(final int mode) {
+        TestGameBuilder.createPermanent(player, "Swamp", 4);
+        wanted = result -> result[0] instanceof MagicPayManaCostResult payment ? payment.getX() == 2 : result[0].equals(mode);
+        cast("Torment of Hailfire");
+        assertEquals("on the stack", 1, game.getStack().size());
+        resolveStack();
+    }
+
+    private void emptyHand(final MagicPlayer owner) {
+        for (final MagicCard card : new MagicCardList(owner.getHand())) {
+            owner.removeCardFromHand(card);
+        }
+    }
+
+    @Test
+    public void tormentOfHailfireDiscardsOnce() {
+        emptyHand(opponent);
+        TestGameBuilder.addToHand(opponent, "Forest");
+        final int life = opponent.getLife();
+        tormentOfHailfire(3);
+        assertEquals("hand", 0, opponent.getHandSize());
+        assertEquals("life", life - 3, opponent.getLife());
+    }
+
+    @Test
+    public void tormentOfHailfireSacrificesOnce() {
+        TestGameBuilder.createPermanent(opponent, "Grizzly Bears");
+        final int life = opponent.getLife();
+        tormentOfHailfire(2);
+        assertEquals("permanents", 0, opponent.getPermanents().size());
+        assertEquals("life", life - 3, opponent.getLife());
+    }
+
+    @Test
+    public void tormentOfHailfireDiscardsTwice() {
+        emptyHand(opponent);
+        TestGameBuilder.addToHand(opponent, "Forest", 3);
+        final int life = opponent.getLife();
+        tormentOfHailfire(3);
+        assertEquals("hand", 1, opponent.getHandSize());
+        assertEquals("life", life, opponent.getLife());
+    }
+
+    /** The Forest is as one that was only a creature on the battlefield. */
+    private MagicPermanent exiledWith(final String name) {
+        final MagicPermanent source = TestGameBuilder.createPermanent(player, name);
+        game.doAction(new ExileLinkAction(source, TestGameBuilder.createPermanent(player, "Forest")));
+        game.doAction(new ExileLinkAction(source, TestGameBuilder.createPermanent(player, "Grizzly Bears")));
+        game.update();
+        return source;
+    }
+
+    private void returnsOnlyCreature(final MagicPermanent source) {
+        final List<MagicActivation<MagicPermanent>> playable = playable(source);
+        play(source, playable.get(playable.size() - 1));
+        resolveStack();
+        assertEquals("exile", 1, player.getExile().size());
+        assertEquals("Forest", player.getExile().get(0).getCardDefinition().getName());
+        assertEquals("Bears", 1, count(player, "Grizzly Bears"));
+    }
+
+    private static int count(final MagicPlayer controller, final String name) {
+        int count = 0;
+        for (final MagicPermanent permanent : controller.getPermanents()) {
+            if (permanent.getCardDefinition().getName().equals(name)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    @Test
+    public void coldStorageReturnsOnlyCreatures() {
+        returnsOnlyCreature(exiledWith("Cold Storage"));
+    }
+
+    @Test
+    public void endlessSandsReturnsOnlyCreatures() {
+        TestGameBuilder.createPermanent(player, "Mountain", 4);
+        returnsOnlyCreature(exiledWith("Endless Sands"));
+    }
+
+    private boolean canCast(final String name, final boolean isAI) {
+        final MagicCardDefinition definition = CardDefinitions.getCard(name);
+        definition.loadAbilities();
+        final MagicCard card = new MagicCard(definition, player, 100000);
+        player.addCardToHand(card);
+        game.update();
+        final boolean canPlay = definition.getHandActivations().iterator().next().canPlay(game, player, card, isAI);
+        player.removeCardFromHand(card);
+        return canPlay;
+    }
+
+    /** Resolves it with a target that the AI would not choose. */
+    private void blast(final String name, final int mode, final MagicTarget target) {
+        final MagicCardDefinition definition = CardDefinitions.getCard(name);
+        definition.loadAbilities();
+        final MagicCard card = new MagicCard(definition, player, 100000);
+        final MagicEvent event = definition.getCardEvent().getEvent(
+            new MagicCardOnStack(card, player, new MagicPayedCost()), new MagicPayedCost());
+        game.executeEvent(event, new Object[]{mode, target});
+        executeEvents();
+    }
+
+    private void checkBlast(final String name, final String land, final String right, final String wrong) {
+        TestGameBuilder.createPermanent(player, land);
+        final MagicPermanent other = TestGameBuilder.createPermanent(opponent, wrong);
+        assertTrue("any permanent", canCast(name, false));
+        assertFalse("AI without a target of the color", canCast(name, true));
+        blast(name, 2, other);
+        assertEquals("other color", 1, count(opponent, wrong));
+        final MagicPermanent target = TestGameBuilder.createPermanent(opponent, right);
+        blast(name, 2, target);
+        assertEquals("right color", 0, count(opponent, right));
+        // the AI chooses the one of the right color by itself
+        TestGameBuilder.createPermanent(opponent, right);
+        cast(name);
+        resolveStack();
+        assertEquals("right color by AI", 0, count(opponent, right));
+        assertEquals("other color by AI", 1, count(opponent, wrong));
+    }
+
+    @Test
+    public void hydroblastTargetsAnyColor() {
+        checkBlast("Hydroblast", "Island", "Hill Giant", "Grizzly Bears");
+    }
+
+    @Test
+    public void pyroblastTargetsAnyColor() {
+        checkBlast("Pyroblast", "Mountain", "Air Elemental", "Grizzly Bears");
+    }
+
+    @Test
+    public void hydroblastCountersOnlyRedSpell() {
+        TestGameBuilder.createPermanent(player, "Mountain");
+        for (final String name : new String[]{"Ornithopter", "Raging Goblin"}) {
+            cast(name);
+            blast("Hydroblast", 1, game.getStack().peek());
+            resolveStack();
+        }
+        assertEquals("not red", 1, count(player, "Ornithopter"));
+        assertEquals("red", 0, count(player, "Raging Goblin"));
+    }
+
+    private MagicPermanent djinnInUpkeep(final int mode) {
+        final MagicPermanent djinn = TestGameBuilder.createPermanent(opponent, "Emberwilde Djinn");
+        game.update();
+        wanted = result -> result[0].equals(mode);
+        game.executeTrigger(MagicTriggerType.AtUpkeep, player);
+        executeEvents();
+        resolveStack();
+        return djinn;
+    }
+
+    @Test
+    public void emberwildeDjinnForLife() {
+        final int life = player.getLife();
+        final MagicPermanent djinn = djinnInUpkeep(2);
+        assertEquals("controller", player, djinn.getController());
+        assertEquals("life", life - 2, player.getLife());
+    }
+
+    @Test
+    public void emberwildeDjinnForMana() {
+        final MagicPermanent mountain = TestGameBuilder.createPermanent(player, "Mountain", 2);
+        final int life = player.getLife();
+        final MagicPermanent djinn = djinnInUpkeep(1);
+        assertEquals("controller", player, djinn.getController());
+        assertEquals("life", life, player.getLife());
+        assertTrue("tapped", mountain.isTapped());
+    }
+
+    @Test
+    public void emberwildeDjinnForNothing() {
+        TestGameBuilder.createPermanent(player, "Mountain", 2);
+        final int life = player.getLife();
+        final MagicPermanent djinn = djinnInUpkeep(3);
+        assertEquals("controller", opponent, djinn.getController());
+        assertEquals("life", life, player.getLife());
+    }
+
+    /** Neither the mana nor the life. */
+    @Test
+    public void emberwildeDjinnThatCanNotBePaid() {
+        player.setLife(1);
+        assertEquals("controller", opponent, djinnInUpkeep(2).getController());
+        assertEquals("life", 1, player.getLife());
     }
 }
