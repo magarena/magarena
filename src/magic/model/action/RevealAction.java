@@ -30,7 +30,8 @@ public class RevealAction extends MagicAction {
         if (cards.isEmpty()) {
             return;
         }
-        game.doAction(new AIRevealAction(cards));
+        // those that are hidden in the search of an AI stay so, as it can not know what will be revealed
+        game.doAction(new AIRevealAction(cards.stream().filter(MagicCard::isKnown).toList()));
         final MagicPlayer you = cards.get(0).getController();
         final String message = you + " reveals " + MagicMessage.getTokenizedCardNames(cards) + ".";
         game.logAppendMessage(you, message);

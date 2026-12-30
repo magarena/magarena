@@ -82,7 +82,7 @@ public class MagicCard
 
     public static final int SEEN_BY_ALL = 3;
 
-    private final MagicCardDefinition cardDefinition;
+    private MagicCardDefinition cardDefinition; // only changed by ShowHiddenCardsAction
     private final MagicPlayer owner;
     private final long id;
     private final Map<MagicCounterType, Integer> counters;
@@ -251,6 +251,15 @@ public class MagicCard
 
     public Iterable<MagicEvent> getWithoutManaCostEvent() {
         return getCardDefinition().getWithoutManaCostEvent(this);
+    }
+
+    /** What it is even if it is unknown, only for ShowHiddenCardsAction. */
+    public MagicCardDefinition getHiddenDefinition() {
+        return cardDefinition;
+    }
+
+    public void setHiddenDefinition(final MagicCardDefinition definition) {
+        cardDefinition = definition;
     }
 
     /** The players that have seen this card where others can not, a bit for each. */

@@ -22,6 +22,7 @@ import org.junit.Test;
 
 import magic.data.GeneralConfig;
 import magic.model.MagicCard;
+import magic.model.MagicCardDefinition;
 import magic.model.MagicGame;
 import magic.model.MagicLocationType;
 import magic.model.MagicPermanent;
@@ -29,11 +30,17 @@ import magic.model.MagicPermanentState;
 import magic.model.MagicPlayer;
 import magic.model.MagicRandom;
 import magic.model.MagicSource;
+import magic.model.action.AIRevealAction;
 import magic.model.action.AttachAction;
 import magic.model.action.DiscardCardAction;
 import magic.model.action.DrawAction;
+import magic.model.action.MillLibraryAction;
+import magic.model.action.RevealAction;
 import magic.model.action.ShowHiddenCardsAction;
 import magic.model.event.MagicDeclareBlockersEvent;
+import magic.model.event.MagicEvent;
+import magic.model.event.MagicEventAction;
+import magic.model.event.MagicTutorTopEvent;
 import magic.model.phase.MagicMainPhase;
 import magic.test.TestGameBuilder;
 
@@ -122,17 +129,18 @@ public class MCTSAITest {
     /** The playouts must not use the hand that the opponent really has, or the real order of a library. */
     @Test
     public void hiddenCardsAreRandomInThePlayout() {
-        final MagicPlayer opponent = game.getPlayer(1);
-        final MagicPlayer player = game.getPlayer(0);
+        final MagicGame main = makeVaried();
+        final MagicPlayer opponent = main.getPlayer(1);
+        final MagicPlayer player = main.getPlayer(0);
         int hands = 0;
         int libraries = 0;
         for (int seed = 1; seed <= 100; seed++) {
-            final MagicGame copy = new MagicGame(game, player);
+            final MagicGame copy = new MagicGame(main, player);
             copy.hideHiddenCards();
             copy.showRandomizedHiddenCards(new MagicRandom(seed));
-            assertEquals(getIds(player.getHand()), getIds(copy.getPlayer(0).getHand()));
-            hands += getIds(copy.getPlayer(1).getHand()).equals(getIds(opponent.getHand())) ? 1 : 0;
-            libraries += getIds(copy.getPlayer(0).getLibrary()).equals(getIds(player.getLibrary())) ? 1 : 0;
+            assertEquals(getNames(player.getHand()), getNames(copy.getPlayer(0).getHand()));
+            hands += getNames(copy.getPlayer(1).getHand()).equals(getNames(opponent.getHand())) ? 1 : 0;
+            libraries += getNames(copy.getPlayer(0).getLibrary()).equals(getNames(player.getLibrary())) ? 1 : 0;
         }
         assertTrue(hands + " real hands", hands < 10);
         assertEquals(0, libraries);
@@ -527,12 +535,49 @@ public class MCTSAITest {
         return ids;
     }
 
+    private static final List<String> NAMES = List.of(
+        "Forest", "Grizzly Bears", "Island", "Hill Giant", "Shock", "Plains", "Glory Seeker", "Lightning Bolt", "Swamp", "Mountain"
+    );
+
+    /** Each card is another one, so that the deals can be compared. */
+    private static MagicGame makeVaried() {
+        final MagicGame main = TestGameBuilder.createDuel(MagicAIImpl.MCTS, 1).nextGame();
+        for (final MagicPlayer player : main.getPlayers()) {
+            for (final String name : NAMES) {
+                TestGameBuilder.addToLibrary(player, name, 1);
+            }
+            TestGameBuilder.addToHand(player, "Giant Growth", 1);
+            TestGameBuilder.addToHand(player, "Runeclaw Bear", 1);
+        }
+        main.setTurnPlayer(main.getPlayer(1));
+        main.setPhase(MagicMainPhase.getFirstInstance());
+        main.update();
+        return main;
+    }
+
+    private static List<String> getNames(final List<MagicCard> cards) {
+        return cards.stream().map(MagicCard::getName).toList();
+    }
+
+    /** All cards that the player owns, none is on the battlefield or the stack. */
+    private static List<MagicCard> getAllCards(final MagicPlayer player) {
+        final List<MagicCard> cards = new ArrayList<>(player.getHand());
+        cards.addAll(player.getLibrary());
+        cards.addAll(player.getGraveyard());
+        cards.addAll(player.getExile());
+        return cards;
+    }
+
+    private static List<String> getSortedNames(final List<MagicCard> cards) {
+        return cards.stream().map(MagicCard::getName).sorted().toList();
+    }
+
     /** Each simulation has one deal, so the opponent keeps its hand and draws from the same library. */
     @Test
     public void dealIsTheSameLaterInTheGame() {
-        final Set<List<Long>> hands = new HashSet<>();
+        final Set<List<String>> hands = new HashSet<>();
         for (int seed = 1; seed <= 20; seed++) {
-            final MagicGame before = hide(makeMainPhase("Glory Seeker", 4));
+            final MagicGame before = hide(makeVaried());
             final Map<Long, Long> deal = before.dealHiddenCards(new MagicRandom(seed));
             assertTrue(before.getPlayer(1).getHand().stream().allMatch(MagicCard::isUnknown));
             final MagicGame after = new MagicGame(before, before.getScorePlayer());
@@ -540,19 +585,15 @@ public class MCTSAITest {
             before.doAction(new ShowHiddenCardsAction(deal));
             after.doAction(new ShowHiddenCardsAction(deal));
             for (final MagicPlayer player : before.getPlayers()) {
-                final List<Long> expected = new ArrayList<>(getIds(player.getHand()));
+                final List<String> expected = new ArrayList<>(getNames(player.getHand()));
                 if (player.getIndex() == 1) {
-                    expected.add(player.getLibrary().getCardAtTop().getId());
+                    expected.add(player.getLibrary().getCardAtTop().getName());
                 }
                 final MagicPlayer other = after.getPlayer(player.getIndex());
-                assertEquals(expected, getIds(other.getHand()));
-                assertTrue(other.getHand().stream().noneMatch(MagicCard::isUnknown));
-                assertTrue(other.getLibrary().stream().noneMatch(MagicCard::isUnknown));
+                assertEquals(expected, getNames(other.getHand()));
+                assertTrue(getAllCards(other).stream().noneMatch(MagicCard::isUnknown));
             }
-            final List<Long> hand = new ArrayList<>(getIds(before.getPlayer(1).getHand()));
-            // relative to the first id, as each game has other ones
-            final long first = Collections.min(getAllIds(before.getPlayer(1)));
-            hands.add(hand.stream().map(id -> id - first).toList());
+            hands.add(getNames(before.getPlayer(1).getHand()));
         }
         assertTrue("only " + hands.size() + " different hands", hands.size() > 10);
     }
@@ -560,18 +601,101 @@ public class MCTSAITest {
     @Test
     public void dealSkipsCardsThatBecameKnown() {
         for (int seed = 1; seed <= 20; seed++) {
-            final MagicGame copy = hide(makeMainPhase("Glory Seeker", 4));
+            final MagicGame main = makeVaried();
+            final MagicGame copy = hide(main);
             final MagicPlayer player = copy.getPlayer(1);
-            final Set<Long> all = getAllIds(player);
             final Map<Long, Long> deal = copy.dealHiddenCards(new MagicRandom(seed));
-            // one is revealed and stays where it is, another one leaves
-            final MagicCard revealed = player.getLibrary().get(seed % 5);
-            revealed.setSeenBy(MagicCard.SEEN_BY_ALL);
-            all.remove(player.getLibrary().removeCardAtTop().getId());
+            // found by a search, and so it is the same card in each deal
+            final MagicCard found = player.getLibrary().get(seed % 5);
+            copy.doAction(new AIRevealAction(found));
+            final String name = found.getName();
             copy.doAction(new ShowHiddenCardsAction(deal));
-            assertEquals(revealed, player.getLibrary().get(seed % 5));
-            assertEquals(all, getAllIds(player));
-            assertEquals(all.size(), player.getHand().size() + player.getLibrary().size());
+            assertEquals(name, found.getName());
+            assertEquals(found, player.getLibrary().get(seed % 5));
+            assertEquals(getSortedNames(getAllCards(main.getPlayer(1))), getSortedNames(getAllCards(player)));
+        }
+    }
+
+    /** They were unknown cards without a type for all of the playout. */
+    @Test
+    public void cardsThatLeftHandOrLibraryAreDealt() {
+        final Set<String> discarded = new HashSet<>();
+        final Set<String> milled = new HashSet<>();
+        final Set<String> exiled = new HashSet<>();
+        final MagicRandom rng = new MagicRandom(1);
+        for (int i = 0; i < 50; i++) {
+            final MagicGame main = makeVaried();
+            final MagicGame copy = hide(main);
+            final MagicPlayer player = copy.getPlayer(1);
+            final Map<Long, Long> deal = copy.dealHiddenCards(rng);
+            final MagicCard mill = player.getLibrary().getCardAtTop();
+            copy.doAction(new MillLibraryAction(player, 1));
+            final MagicCard discard = player.getHand().get(0);
+            copy.doAction(new DiscardCardAction(discard, MagicSource.NONE));
+            final MagicCard exile = player.getHand().get(0);
+            copy.doAction(new DiscardCardAction(exile, MagicSource.NONE, MagicLocationType.Exile));
+            final long stateId = copy.getStateId();
+            final List<MagicCard> left = List.of(discard, mill, exile);
+            assertTrue(left.stream().allMatch(MagicCard::isUnknown));
+
+            copy.snapshot();
+            copy.doAction(new ShowHiddenCardsAction(deal));
+            assertEquals(2, player.getGraveyard().size());
+            assertEquals(1, player.getExile().size());
+            assertTrue(getAllCards(player).stream().noneMatch(MagicCard::isUnknown));
+            assertEquals(getSortedNames(getAllCards(main.getPlayer(1))), getSortedNames(getAllCards(player)));
+            discarded.add(discard.getName());
+            milled.add(mill.getName());
+            exiled.add(exile.getName());
+
+            copy.restore();
+            assertTrue(left.stream().allMatch(MagicCard::isUnknown));
+            assertEquals(stateId, copy.getStateId());
+        }
+        for (final Set<String> names : List.of(discarded, milled, exiled)) {
+            assertTrue(names.toString(), names.size() > 6);
+        }
+    }
+
+    /** The AI can not know in the tree what will be revealed, in the playout it is another card for each deal. */
+    @Test
+    public void revealInTheTreeDoesNotShowTheRealCard() {
+        final Set<String> names = new HashSet<>();
+        final MagicRandom rng = new MagicRandom(1);
+        for (int i = 0; i < 50; i++) {
+            final MagicGame copy = hide(makeVaried());
+            final Map<Long, Long> deal = copy.dealHiddenCards(rng);
+            final MagicCard top = copy.getPlayer(0).getLibrary().getCardAtTop();
+            copy.doAction(new RevealAction(top));
+            assertTrue(top.isUnknown());
+            copy.doAction(new ShowHiddenCardsAction(deal));
+            names.add(top.getName());
+        }
+        assertTrue(names.toString(), names.size() > 6);
+    }
+
+    private static MagicEvent makeEvent(final MagicPlayer player) {
+        return new MagicEvent(MagicSource.NONE, player, MagicEventAction.NONE, "");
+    }
+
+    /** It chose without knowing the cards, and one that was chosen was another one in the playout. */
+    @Test
+    public void aiTakesTheCardThatWins() {
+        for (int place = 1; place <= 4; place++) {
+            final MagicGame main = TestGameBuilder.createDuel(MagicAIImpl.MCTS, 1).nextGame();
+            for (final MagicPlayer player : main.getPlayers()) {
+                TestGameBuilder.addToLibrary(player, "Plains", 20 - place);
+                TestGameBuilder.addToLibrary(player, "Lightning Bolt", 1);
+                TestGameBuilder.addToLibrary(player, "Plains", place - 1);
+            }
+            TestGameBuilder.createPermanent(main.getPlayer(1), "Mountain", false, 1);
+            main.getPlayer(0).setLife(3);
+            main.setTurnPlayer(main.getPlayer(1));
+            main.setPhase(MagicMainPhase.getFirstInstance());
+            main.update();
+            main.addEvent(MagicTutorTopEvent.toBottom(makeEvent(main.getPlayer(1)), 4, 1));
+            final Object[] result = new MCTSAI(false).findNextEventChoiceResults(main, main.getPlayer(1));
+            assertEquals("at " + place, "Lightning Bolt", result[0].toString());
         }
     }
 
@@ -584,6 +708,7 @@ public class MCTSAITest {
             copy.getPlayer(1).getLibrary().get(seed % 5).setSeenBy(MagicCard.SEEN_BY_ALL);
             final long stateId = copy.getStateId();
             final List<List<MagicCard>> before = new ArrayList<>();
+            final List<MagicCardDefinition> definitions = getAllCards(copy.getPlayer(1)).stream().map(MagicCard::getHiddenDefinition).toList();
             for (final MagicPlayer player : copy.getPlayers()) {
                 before.add(List.copyOf(player.getHand()));
                 before.add(List.copyOf(player.getLibrary()));
@@ -595,6 +720,7 @@ public class MCTSAITest {
                 after.add(player.getLibrary());
             }
             assertEquals(before, after);
+            assertEquals(definitions, getAllCards(copy.getPlayer(1)).stream().map(MagicCard::getHiddenDefinition).toList());
             assertEquals(stateId, copy.getStateId());
             assertTrue(copy.getPlayer(1).getHand().stream().allMatch(MagicCard::isUnknown));
         }

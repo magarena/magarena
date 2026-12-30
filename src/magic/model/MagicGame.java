@@ -554,6 +554,7 @@ public class MagicGame {
         return logBook;
     }
 
+    /** Hides the cards that the score player has not seen. */
     public void hideHiddenCards() {
         getOpponent(scorePlayer).setHandToUnknown();
         for (final MagicPlayer player : players) {
@@ -566,9 +567,8 @@ public class MagicGame {
     }
 
     /**
-     * Picks at random which card each hidden card is, by id. They stay hidden until ShowHiddenCardsAction, also of a
-     * copy or later in the game. A player then has the same cards as with the same deal before, apart from what was
-     * drawn or played.
+     * Picks at random which card each hidden card is, by id. Nothing changes until ShowHiddenCardsAction, also of a copy or
+     * later in the game. So the choices before that can not depend on the deal, and are the same for each of them.
      */
     public Map<Long, Long> dealHiddenCards(final MagicRandom rng) {
         final Map<Long, Long> deal = new HashMap<>();

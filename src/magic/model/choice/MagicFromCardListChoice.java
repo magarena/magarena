@@ -142,7 +142,12 @@ public class MagicFromCardListChoice extends MagicChoice {
 
         cards[count] = cList.get(index);
         createOptions(options, cList, cards, count + 1, limit, index + 1);
-        createOptions(options, cList, cards, count, limit, index + 1);
+        // it does not matter which of the unknown cards is chosen, these are next to each other
+        int next = index + 1;
+        while (cList.get(index).isUnknown() && next < cList.size() && cList.get(next).isUnknown()) {
+            next++;
+        }
+        createOptions(options, cList, cards, count, limit, next);
     }
 
     private void createOptionsUpTo(
@@ -188,10 +193,12 @@ public class MagicFromCardListChoice extends MagicChoice {
         final List<MagicCard> oList = getChoiceList(game);
         final List<Integer> seenBy = new ArrayList<>(oList.size());
 
-        //reveal the cards
+        //reveal the cards, but not those that are hidden in the search of an AI
         for (final MagicCard card : oList) {
             seenBy.add(card.getSeenBy());
-            card.setSeenBy(MagicCard.SEEN_BY_ALL);
+            if (card.isKnown()) {
+                card.setSeenBy(MagicCard.SEEN_BY_ALL);
+            }
         }
 
         final List<MagicCard> cList = new MagicCardList(oList);

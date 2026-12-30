@@ -535,10 +535,10 @@ public class MagicPlayer extends MagicObjectImpl implements MagicSource, MagicTa
         return targets;
     }
 
-    /** The list is of cards from the library that the player looks at. */
+    /** The list is of cards that the player looks at. Those that are unknown in the search of an AI are not accepted. */
     public MagicCardList filterCards(final List<MagicCard> list, final MagicTargetFilter<MagicCard> filter) {
         final MagicCardList targets = new MagicCardList();
-        addCards(targets, list, filter, true);
+        addCards(targets, list, filter, false);
         return targets;
     }
 
