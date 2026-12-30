@@ -1571,7 +1571,10 @@ public class MagicTargetFilterFactory {
     public static final MagicCardFilterImpl PAYABLE_CREATURE_CARD_FROM_GRAVEYARD = new MagicCardFilterImpl() {
         @Override
         public boolean accept(final MagicSource source, final MagicPlayer player, final MagicCard target) {
-            return target.hasType(MagicType.Creature) && target.getCost().getCondition().accept(target);
+            return target.hasType(MagicType.Creature) &&
+                // {0} can be paid, no mana cost can not
+                target.getCardDefinition().hasCost() &&
+                target.getCost().getCondition().accept(target);
         }
 
         @Override

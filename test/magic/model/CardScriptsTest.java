@@ -501,4 +501,34 @@ public class CardScriptsTest {
         assertEquals("life", life - 3, opponent.getLife());
         assertEquals("exile", 1, player.getExile().size());
     }
+
+    /** Only the ability that scavenges, the other one needs another creature. */
+    private MagicPermanent varolzWith(final String name) {
+        TestGameBuilder.addToGraveyard(player, name);
+        final MagicPermanent varolz = TestGameBuilder.createPermanent(player, "Varolz, the Scar-Striped");
+        game.update();
+        return varolz;
+    }
+
+    @Test
+    public void varolzNotForCardWithoutManaCost() {
+        assertEquals(0, playable(varolzWith("Dryad Arbor")).size());
+    }
+
+    /** Is a mana cost. */
+    @Test
+    public void varolzForZero() {
+        assertEquals(1, playable(varolzWith("Memnite")).size());
+    }
+
+    @Test
+    public void varolzForMana() {
+        final MagicPermanent varolz = varolzWith("Grizzly Bears");
+        assertEquals("no mana", 0, playable(varolz).size());
+        TestGameBuilder.createPermanent(player, "Forest", 2);
+        play(varolz, playable(varolz).get(0));
+        resolveStack();
+        assertEquals("exile", 1, player.getExile().size());
+        assertEquals("counters", 2, plusOne(varolz));
+    }
 }
