@@ -4,6 +4,6 @@ value=2.500
 rarity=U
 type=Instant
 cost={1}{G}
-effect=Until end of turn, target creature gains "When this creature dies, return it to its owner's hand."~Draw a card.
+effect=Until end of turn, target creature gains "When this creature dies, return SN from the graveyard to its owner's hand."~Draw a card.
 timing=removal
 oracle=Until end of turn, target creature gains "When this creature dies, return it to its owner's hand."\nDraw a card.

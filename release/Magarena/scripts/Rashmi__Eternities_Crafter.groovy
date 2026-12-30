@@ -11,7 +11,7 @@ def action = {
     new OtherSpellIsCastTrigger() {
         @Override
         public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent, final MagicCardOnStack cardOnStack) {
-            return (permanent.isFriend(cardOnStack) && permanent.getController().getSpellsCast() == 1) ?
+            return (permanent.isFriend(cardOnStack) && permanent.getController().getSpellsCast() == 0) ?
                 new MagicEvent(
                     permanent,
                     cardOnStack,

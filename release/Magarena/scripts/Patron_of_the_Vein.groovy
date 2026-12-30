@@ -5,7 +5,7 @@ def filter = MagicTargetFilterFactory.Permanent("Vampire you control")
         @Override
         public MagicEvent executeTrigger(final MagicGame game,final MagicPermanent permanent,final MagicPermanent died) {
             final MagicCard diedCard = died.getCard();
-            return (died.isEnemy(permanent)) ?
+            return (died.isEnemy(permanent) && died.isCreature()) ?
                 new MagicEvent(
                     permanent,
                     diedCard,
