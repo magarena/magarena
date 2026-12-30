@@ -466,7 +466,7 @@ public final class Build {
 
     private void addLauncherConfig(final Path app, final String launcherName, final String jar, final String... options)
         throws IOException, BuildFailed {
-        final String vmArgs = Stream.concat(Stream.of("-Xms256M", "-Xmx1G"), Stream.of(options))
+        final String vmArgs = Stream.of(options)
             .map(option -> '"' + option + '"')
             .collect(Collectors.joining(", "));
         Files.createDirectories(app);
