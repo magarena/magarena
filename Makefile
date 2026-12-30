@@ -1,6 +1,6 @@
 MAG:=release/Magarena.jar
 JAR:=release/Magarena.jar
-JAVA=java -noverify 
+JAVA=java
 DEBUG=$(JAVA) -ea
 LIBS=.:lib/annotations.jar:lib/jsr305.jar:release/lib/groovy-all-*.jar
 RUN=$(JAVA) -Dcom.sun.management.jmxremote -cp $(LIBS):$(MAG)

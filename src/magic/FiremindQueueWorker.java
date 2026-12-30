@@ -16,7 +16,7 @@ public class FiremindQueueWorker {
 
         int lastExitStatus = 0;
         while (!(shutDownOnEmptyQueue && lastExitStatus == 1)) {
-            ProcessBuilder pb = new ProcessBuilder("java", "-noverify", "-cp",
+            ProcessBuilder pb = new ProcessBuilder("java", "-cp",
                     "Magarena.jar", "magic.firemind.FiremindDuelRunner");
             pb.redirectErrorStream(true);
             try {
