@@ -184,6 +184,7 @@ str2 ?= 1
 life ?= 10
 ai1 ?= MMABFast
 ai2 ?= MMABFast
+hidden_branch ?= main
 debug ?= false
 parseMissing ?= false
 devMode ?= false
@@ -219,6 +220,7 @@ debug: $(MAG)
 	-DselfMode=$(selfMode) \
 	-Ddebug=${debug} \
 	-DdevMode=${devMode} \
+	-Dhidden_branch=${hidden_branch} \
 	-Dmagarena.dir=`pwd`/release \
 	-jar $^ |& tee $*.log
 
