@@ -1,5 +1,6 @@
 name=2/2 white Reflection creature token
 token=Reflection
+image=https://www.mtg.onl/static/e5637ab2a29984720d5d3cec79727b29/80a97/PROXY_Reflection_W_2_2.jpg
 value=2
 type=Creature
 subtype=Reflection
