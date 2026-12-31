@@ -90,6 +90,17 @@ Zapeth
 
 - AI recognizes more of the positions that it has already looked at
 
+- AI without cheating deals the cards that it can not see at random each time,
+  does not count on a win that a card in the hand of the opponent could
+  prevent, and remembers the cards that it has looked at
+
+- AI tries fewer blocks if there are too many, which could take very long
+
+- use the London mulligan instead of the Vancouver mulligan
+
+- use up to a quarter of the memory of the computer instead of 512 MB, and keep
+  less of the search of the AI in memory
+
 - optional costs are only asked for if they can be paid, and are paid when the
   spell or ability resolves
 
@@ -109,19 +120,48 @@ Zapeth
   * restrictions on when a card can be cast are ignored when its alternative
     cost is paid
   * flashback and jump-start pay increases of the cost twice
+  * cards with characters such as "!" or digits in their name disappear from a
+    saved deck, such as To Arms! and Borrowing 100,000 Arrows
+  * split view of the deck editor crashes if the last deck is in the folder of
+    a previous version
+  * custom card image or avatar that can not be read is deleted, now the card
+    is rendered instead of the image
+  * crash when the AI picks a target for damage equal to the power of another
+    permanent, such as for Warstorm Surge
+  * triggers of the same type are not always executed in the right order
+  * player does not get priority again after the opponent turns a creature face
+    up
+  * card is lost if it is countered after its resolution was undone
+  * "target creature can't block this creature" applies to all creatures, such
+    as for Duct Crawler
   * Body Snatcher is not exiled when it dies
+  * Coerced Confession, Combustible Gearhulk and Mindshrieker count the next
+    cards of the library instead of those that were put into the graveyard
+  * Cold Storage and Endless Sands return cards that are not creatures
+  * Conjurer's Bauble can not be used with an empty graveyard
   * Dwindle destroys itself instead of the enchanted creature
   * Electropotence uses its own power instead of that of the creature
+  * Emberwilde Djinn can not be paid for with 2 life
   * Expel from Orazca checks for the city's blessing before ascend
+  * Feint does not prevent the combat damage of the blockers
   * Gate to the Afterlife triggers when a permanent that is not a creature dies
   * Greater Auramancy does not give shroud to enchanted creatures
+  * Hydroblast and Pyroblast can not target what has another color
   * Isochron Scepter can not exile a card from hand
+  * Mechanized Production does not count its new token until the next upkeep
+  * Patron of the Vein gets counters for permanents that are not creatures
   * Pious Kitsune does not find Eight-and-a-Half-Tails
-  * Rashmi, Eternities Crafter triggers on spells of the opponent
+  * Rashmi, Eternities Crafter triggers on the second spell instead of the
+    first, and on spells of the opponent
   * Rishkar's Expertise fails if you control no creatures
+  * Snapcaster Mage and Varolz, the Scar-Striped let cards without a mana cost
+    be used for free, such as Ancestral Vision and Dryad Arbor
   * Song of the Dryads does not make the enchanted permanent colorless
+  * Storm Entity counts itself
   * Temple Altisaur prevents damage to itself
   * The Flame of Keld boosts red sources of both players
+  * Torment of Hailfire accepts one discard or sacrifice for all repeats
+  * Verdant Rebirth does not return the creature to its owner's hand
   * Vraska's Scorn makes the opponent gain life instead of lose life
   * Wasp of the Bitter End is sacrificed even if the player says no, and
     triggers on spells of the opponent
