@@ -5,7 +5,6 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
-import java.util.function.Supplier;
 
 import magic.ui.helpers.ImageHelper;
 
@@ -13,49 +12,39 @@ public final class ImageFileIO {
     private ImageFileIO() { }
 
     private static BufferedImage loadImage(final File input) {
+        BufferedImage img = null;
         try {
-            return javax.imageio.ImageIO.read(input);
-        } catch (final IOException ex) {
-            System.err.println("ERROR! Unable to read from " + input);
-            return null;
-        } catch (final IllegalArgumentException ex) {
-            System.err.println("ERROR! Unable to read from null");
-            return null;
+            // null if the format is unknown, such as that of a corrupted file
+            img = javax.imageio.ImageIO.read(input);
+        } catch (final IOException | IllegalArgumentException ex) {
+            // reported below, the second can be for a color profile that does not fit the image
         }
+        if (img == null) {
+            System.err.println("ERROR! Unable to read image from " + input);
+        }
+        return img;
     }
 
+    /** Keeps a file that can not be read, it can be one that the user has added. */
     public static BufferedImage toImg(final File input, final BufferedImage def) {
-        return toImg(input, () -> def);
-    }
-
-    public static BufferedImage toImg(final File input, final Supplier<BufferedImage> def) {
         final BufferedImage img = loadImage(input);
         if (img == null) {
-            // no registered ImageReader able to read the file, likely file is corrupted
-            input.delete();
-            return def.get();
-        } else {
-            final BufferedImage optimizedImage =
-                    ImageHelper.getCompatibleBufferedImage(img.getWidth(), img.getHeight(), img.getTransparency());
-            optimizedImage.getGraphics().drawImage(img, 0, 0 , null);
-            return optimizedImage;
+            return def;
         }
+        final BufferedImage optimizedImage =
+            ImageHelper.getCompatibleBufferedImage(img.getWidth(), img.getHeight(), img.getTransparency());
+        optimizedImage.getGraphics().drawImage(img, 0, 0, null);
+        return optimizedImage;
     }
 
-    public static BufferedImage getOptimizedImage(final File imageFile) {
-        BufferedImage sourceImage = loadImage(imageFile);
-        if (sourceImage == null) {
-            // no registered ImageReader able to read the file, likely file is corrupted
-            imageFile.delete();
-            return null;
+    /** Deletes a file that can not be read, so that it is downloaded again. */
+    public static BufferedImage downloadedToImg(final File input, final BufferedImage def) {
+        final BufferedImage img = toImg(input, null);
+        if (img == null) {
+            input.delete();
+            return def;
         }
-        BufferedImage optimizedImage = ImageHelper.getCompatibleBufferedImage(
-            sourceImage.getWidth(),
-            sourceImage.getHeight(),
-            sourceImage.getTransparency()
-        );
-        optimizedImage.getGraphics().drawImage(sourceImage, 0, 0, null);
-        return optimizedImage;
+        return img;
     }
 
     public static BufferedImage toImg(final URL input, final BufferedImage def) {

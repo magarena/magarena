@@ -115,7 +115,7 @@ public class ImageFrame {
         File cropFile = MagicFileSystem.getCroppedCardImage(cardDef);
         if (cropFile.exists()) {
             if (cardDef.isPlaneswalker()) {
-                BufferedImage crop = ImageHelper.scale(ImageFileIO.toImg(cropFile, MagicImages.MISSING_CARD), 320, 234);
+                BufferedImage crop = ImageHelper.scale(ImageFileIO.downloadedToImg(cropFile, MagicImages.MISSING_CARD), 320, 234);
                 if (OracleText.getPlaneswalkerAbilityCount(cardDef) <= 3) {
                     BufferedImage blend = ResourceManager.newFrame(CardResource.getPlaneswalkerImageBlend);
                     return Frame.getBlendedFrame(new BufferedImage(320, 234, BufferedImage.TYPE_INT_ARGB), blend, crop);
@@ -126,16 +126,16 @@ public class ImageFrame {
                 }
             } else if (cardDef.isToken()) {
                 if (cardDef.hasText()) {
-                    BufferedImage crop = ImageHelper.scale(ImageFileIO.toImg(cropFile, MagicImages.MISSING_CARD), 320, 289);
+                    BufferedImage crop = ImageHelper.scale(ImageFileIO.downloadedToImg(cropFile, MagicImages.MISSING_CARD), 320, 289);
                     BufferedImage blend = ResourceManager.newFrame(CardResource.tokenImageMaskSmall);
                     return Frame.getBlendedFrame(new BufferedImage(320, 289, BufferedImage.TYPE_INT_ARGB), blend, crop);
                 } else {
-                    BufferedImage crop = ImageHelper.scale(ImageFileIO.toImg(cropFile, MagicImages.MISSING_CARD), 320, 360);
+                    BufferedImage crop = ImageHelper.scale(ImageFileIO.downloadedToImg(cropFile, MagicImages.MISSING_CARD), 320, 360);
                     BufferedImage blend = ResourceManager.newFrame(CardResource.tokenImageMaskLarge);
                     return Frame.getBlendedFrame(new BufferedImage(320, 360, BufferedImage.TYPE_INT_ARGB), blend, crop);
                 }
             } else {
-                BufferedImage image = ImageFileIO.toImg(cropFile, MagicImages.MISSING_CARD);
+                BufferedImage image = ImageFileIO.downloadedToImg(cropFile, MagicImages.MISSING_CARD);
                 return ImageHelper.scale(image, 316, 231);
             }
         }
@@ -151,7 +151,7 @@ public class ImageFrame {
     private static BufferedImage buildDefaultImage(IRenderableCard cardDef) {
         File fullImage = MagicFileSystem.getPrintedCardImage(cardDef);
         if (fullImage.exists()) {
-            BufferedImage full = ImageHelper.scale(ImageFileIO.toImg(fullImage, MagicImages.MISSING_CARD),375,523);
+            BufferedImage full = ImageHelper.scale(ImageFileIO.downloadedToImg(fullImage, MagicImages.MISSING_CARD),375,523);
             return full.getSubimage(29, 60, 316, 231);
         }
         return getCompositeImage(getDefaultBackground(cardDef), getDefaultSymbol(cardDef));

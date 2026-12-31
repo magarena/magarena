@@ -69,7 +69,7 @@ public abstract class PrintedCardImage {
         tryDownloadingPrintedImage(face);
         BufferedImage res = null;
         if (imageExists(face)) {
-            res = ImageFileIO.getOptimizedImage(MagicFileSystem.getPrintedCardImage(face));
+            res = ImageFileIO.downloadedToImg(MagicFileSystem.getPrintedCardImage(face), null);
         }
         // image file does not exist or could not be read, fallback to cardbuilder
         if (res == null) {

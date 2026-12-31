@@ -4,6 +4,7 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Objects;
 
 import magic.cardBuilder.renderers.CardBuilder;
 import magic.data.GeneralConfig;
@@ -43,9 +44,10 @@ public final class MagicCardImages {
         return Arrays.stream(CUSTOM_IMAGE_ENDINGS)
             .map(ending -> getCustomCardImageFile(face, ending))
             .filter(f -> f.exists())
-            .map(f -> ImageFileIO.getOptimizedImage(f))
+            .map(f -> ImageFileIO.toImg(f, null))
+            .filter(Objects::nonNull)
             .findFirst()
-            .orElse(MagicImages.MISSING_CARD);
+            .orElseGet(() -> CardBuilder.getCardBuilderImage(face));
     }
 
     private static boolean printedImageExists(IRenderableCard face) {
