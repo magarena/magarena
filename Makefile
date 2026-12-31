@@ -491,9 +491,9 @@ check_meta: cards/scriptable.txt
 	grep ">" |\
 	${NO_OUTPUT}
 
-# every image is to a jpg file or attachment
+# every image is to a jpg or png file, an attachment, or an image from the Scryfall API
 check_image:
-	grep '^image=' -r release/Magarena/scripts | grep -v "jpg\(?[0-9]*\)\?$$" | grep -v "png$$" | grep -v attachment.php | ${NO_OUTPUT}
+	grep '^image=' -r release/Magarena/scripts | grep -v "jpg\(?[0-9]*\)\?$$" | grep -v "png$$" | grep -v attachment.php | grep -v "=https://api.scryfall.com/cards/[^?]*?format=image&version=border_crop$$" | ${NO_OUTPUT}
 
 # every card that requires groovy code has a corresponding groovy script file
 # every groovy script file has a corresponding card script that requires groovy code
