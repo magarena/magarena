@@ -21,12 +21,9 @@ public final class DeckParser {
     private static final String _S4 = "line %d: line length exceeds %d characters.";
     private static final String _S7 = "line %d: invalid card (%s).";
 
-    private static final String CARD_QTY = "\\d+";
     private static final String CARD_NAME = "[A-záéû \"',-/]+";
-    private static final Pattern QTY_PATTERN = Pattern.compile(CARD_QTY);
-    private static final Pattern CARD_PATTERN = Pattern.compile(" " + CARD_NAME);
-    private static final String MATCH1 = String.format("%s %s", CARD_QTY, CARD_NAME);
-    private static final String MATCH2 = String.format("%s %s\\|.+", CARD_QTY, CARD_NAME);
+    // quantity and name, Forge also has the set after the name
+    private static final Pattern CARD_LINE = Pattern.compile("(\\d+) ([^|]+)(\\|.+)?");
 
     private static final int MAX_UNSUPPORTED_LINES = 50;
     private static final int MAX_LINE_ERRORS = 3;
@@ -152,15 +149,11 @@ public final class DeckParser {
             // -------------------------------------------------------------
             // Lines containing card and quantity patterns.
             // -------------------------------------------------------------
-            if (line.matches(MATCH1) || line.matches(MATCH2)) {
-                // extract card quantity
-                Matcher qtyMatcher = QTY_PATTERN.matcher(line);
-                int quantity = Integer.parseInt(qtyMatcher.find() ? qtyMatcher.group() : "0");
-                // extract card name
-                Matcher cardMatcher = CARD_PATTERN.matcher(line);
-                String cardName = (cardMatcher.find() ? cardMatcher.group() : "").trim();
-                //
-                MagicCardDefinition cardDef = DeckUtils.getCard(cardName);
+            final Matcher cardLine = CARD_LINE.matcher(line);
+            final MagicCardDefinition cardDef = cardLine.matches() ? DeckUtils.getCard(cardLine.group(2).trim()) : null;
+            // a name with other characters is only a card if it is known, it can also be another kind of text
+            if (cardDef != null && (!cardDef.isInvalid() || cardLine.group(2).matches(CARD_NAME))) {
+                final int quantity = Integer.parseInt(cardLine.group(1));
                 for (int count = quantity; count > 0; count--) {
                     deck.add(cardDef);
                 }
