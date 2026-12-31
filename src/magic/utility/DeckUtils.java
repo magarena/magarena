@@ -184,7 +184,7 @@ public class DeckUtils {
         if (isSamePath(deckFolder, MagicFileSystem.getDataPath(DataPath.DECKS))) {
             return DeckType.Custom;
         }
-        throw new RuntimeException("Unable to determine deck type from " + deckFilePath);
+        throw new InvalidDeckException("Unable to determine deck type from " + deckFilePath);
     }
 
     /**
