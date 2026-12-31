@@ -191,11 +191,18 @@ jobs:
           merge-multiple: true
           skip-decompress: true
           path: packages
-      # the notes are what the README has about this version
+      # the notes are what the README has about this version. GitHub shows each line break, so the wrapped lines are joined
       - name: Create a draft of the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          awk '/^Release /{n++; next} n == 1 && !/^=+\r?$/' release/README.txt > notes.txt
+          awk '/^Release /{n++; next} n == 1 && !/^=+\r?$/' release/README.txt | tr -d '\r' | awk '
+            function flush() { if (line != "") print line; line = "" }
+            /^$/ { flush(); print; next }
+            /^- added the following cards:/ { flush(); print $0 "\n"; cards = 1; next }
+            /^ *[-*] / { flush(); line = $0; next }
+            line != "" && (cards || /^ /) { sub(/^ +/, ""); line = line " " $0; next }
+            { flush(); line = $0 }
+            END { flush() }' > notes.txt
           gh release create "$GITHUB_REF_NAME" packages/* --draft --verify-tag \
             --title "$GITHUB_REF_NAME: $(date '+%B %Y')" --notes-file notes.txt
