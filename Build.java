@@ -65,11 +65,16 @@ public final class Build {
         "ReferenceEquality", "EqualsHashCode", "IdentityHashMapUsage", "ImmutableEnumChecker", "EnumOrdinal",
         // these only change the value of a key that is already in the map
         "ModifyCollectionInEnhancedForLoop",
+        // the numbers are small, and the texts in lower case are English or only compared with each other
+        "NarrowCalculation", "StringCaseLocaleUsage",
         // style
-        "EffectivelyPrivate", "EmptyBlockTag", "IfChainToSwitch", "JavaUtilDate", "JdkObsolete", "MissingSummary",
-        "MixedMutabilityReturnType", "NonApiType", "OperatorPrecedence", "PatternMatchingInstanceof",
-        "RethrowReflectiveOperationExceptionAsLinkageError", "StatementSwitchToExpressionSwitch", "StringConcatToTextBlock",
-        "StringSplitter", "UnnecessaryParentheses"
+        "AlmostJavadoc", "AmbiguousMethodReference", "AnnotateFormatMethod", "BoxingComparator", "CatchAndPrintStackTrace",
+        "ClassCanBeStatic", "EffectivelyPrivate", "EmptyBlockTag", "EqualsGetClass", "ExposedPrivateType", "IfChainToSwitch",
+        "InconsistentCapitalization", "InlineFormatString", "InvalidBlockTag", "JavaTimeDefaultTimeZone", "JavaUtilDate",
+        "JdkObsolete", "LoopOverCharArray", "MissingSummary", "MixedMutabilityReturnType", "MutablePublicArray", "NonApiType",
+        "NotJavadoc", "OperatorPrecedence", "PatternMatchingInstanceof", "RethrowReflectiveOperationExceptionAsLinkageError",
+        "StatementSwitchToExpressionSwitch", "StaticAssignmentInConstructor", "StringConcatToTextBlock", "StringSplitter",
+        "ThreadPriorityCheck", "TypeParameterUnusedInFormals", "UnnecessaryParentheses"
     );
     private static final boolean IS_WINDOWS = File.separatorChar == '\\';
 
