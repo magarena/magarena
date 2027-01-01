@@ -45,39 +45,45 @@ public abstract class MagicTargetPicker<T> {
         return Collections.singletonList(bestTarget);
     }
 
-    private static final Map<String, MagicTargetPicker<MagicPermanent>> factory =
-            new HashMap<>();
+    /**
+     * Apart from MagicTargetPicker, as that would make its subclasses when it is initialized. Two threads, one that starts with
+     * a subclass and one that starts with MagicTargetPicker, would then wait for each other forever.
+     */
+    private static final class Registry {
+        private static final Map<String, MagicTargetPicker<MagicPermanent>> factory =
+                new HashMap<>();
 
-    static {
-        register("pump", MagicPumpTargetPicker.create());
-        register("weaken", new MagicWeakenTargetPicker(0,0));
-        register("flying", MagicFlyingTargetPicker.create());
-        register("lifelink", MagicLifelinkTargetPicker.create());
-        register("copy", MagicCopyPermanentPicker.create());
-        register("haste", MagicHasteTargetPicker.create());
-        register("trample", MagicTrampleTargetPicker.create());
-        register("unblockable", MagicUnblockableTargetPicker.create());
-        register("first strike", MagicFirstStrikeTargetPicker.create());
-        register("sacrifice", MagicSacrificeTargetPicker.create());
-        register("destroy", MagicDestroyTargetPicker.Destroy);
-        register("destroy no regen", MagicDestroyTargetPicker.DestroyNoRegen);
-        register("shroud", MagicShroudTargetPicker.create());
-        register("can't attack or block", new MagicNoCombatTargetPicker(true,true,true));
-        register("can't attack", new MagicNoCombatTargetPicker(true,false,true));
-        register("can't block", new MagicNoCombatTargetPicker(false,true,true));
-        register("defender", new MagicNoCombatTargetPicker(true,false,true));
-        register("tap", new MagicNoCombatTargetPicker(true,true,false));
-        register("untap", MagicTapTargetPicker.Untap);
-        register("indestructible", MagicIndestructibleTargetPicker.create());
-        register("must attack", MagicMustAttackTargetPicker.create());
-        register("lose flying", MagicLoseFlyingTargetPicker.create());
-        register("gain control", MagicExileTargetPicker.create());
-        register("exile", MagicExileTargetPicker.create());
-        register("bounce", MagicBouncePermanentPicker.create());
-        register("power", MagicPowerTargetPicker.create());
-        register("toughness", MagicToughnessTargetPicker.create());
-        register("default", MagicDefaultPermanentTargetPicker.create());
-        register("regen", MagicRegenerateTargetPicker.create());
+        static {
+            factory.put("pump", MagicPumpTargetPicker.create());
+            factory.put("weaken", new MagicWeakenTargetPicker(0,0));
+            factory.put("flying", MagicFlyingTargetPicker.create());
+            factory.put("lifelink", MagicLifelinkTargetPicker.create());
+            factory.put("copy", MagicCopyPermanentPicker.create());
+            factory.put("haste", MagicHasteTargetPicker.create());
+            factory.put("trample", MagicTrampleTargetPicker.create());
+            factory.put("unblockable", MagicUnblockableTargetPicker.create());
+            factory.put("first strike", MagicFirstStrikeTargetPicker.create());
+            factory.put("sacrifice", MagicSacrificeTargetPicker.create());
+            factory.put("destroy", MagicDestroyTargetPicker.Destroy);
+            factory.put("destroy no regen", MagicDestroyTargetPicker.DestroyNoRegen);
+            factory.put("shroud", MagicShroudTargetPicker.create());
+            factory.put("can't attack or block", new MagicNoCombatTargetPicker(true,true,true));
+            factory.put("can't attack", new MagicNoCombatTargetPicker(true,false,true));
+            factory.put("can't block", new MagicNoCombatTargetPicker(false,true,true));
+            factory.put("defender", new MagicNoCombatTargetPicker(true,false,true));
+            factory.put("tap", new MagicNoCombatTargetPicker(true,true,false));
+            factory.put("untap", MagicTapTargetPicker.Untap);
+            factory.put("indestructible", MagicIndestructibleTargetPicker.create());
+            factory.put("must attack", MagicMustAttackTargetPicker.create());
+            factory.put("lose flying", MagicLoseFlyingTargetPicker.create());
+            factory.put("gain control", MagicExileTargetPicker.create());
+            factory.put("exile", MagicExileTargetPicker.create());
+            factory.put("bounce", MagicBouncePermanentPicker.create());
+            factory.put("power", MagicPowerTargetPicker.create());
+            factory.put("toughness", MagicToughnessTargetPicker.create());
+            factory.put("default", MagicDefaultPermanentTargetPicker.create());
+            factory.put("regen", MagicRegenerateTargetPicker.create());
+        }
     }
 
     public MagicTargetPicker<MagicPermanent> create(final String arg) {
@@ -85,15 +91,15 @@ public abstract class MagicTargetPicker<T> {
     }
 
     public static MagicTargetPicker<MagicPermanent> build(final String arg) {
-        if (factory.containsKey(arg)) {
-            return factory.get(arg);
+        if (Registry.factory.containsKey(arg)) {
+            return Registry.factory.get(arg);
         } else {
             final String[] args = arg.split(" ", 2);
-            return factory.get(args[0]).create(args[1]);
+            return Registry.factory.get(args[0]).create(args[1]);
         }
     }
 
     public static void register(final String key, final MagicTargetPicker<MagicPermanent> tp) {
-        factory.put(key, tp);
+        Registry.factory.put(key, tp);
     }
 }
