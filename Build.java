@@ -58,6 +58,19 @@ public final class Build {
     private static final String ROAST_VERSION = "v1.8.0";
     private static final String ROAST = "https://github.com/fourlastor-alexandria/roast/";
     private static final String DEFAULT_TARGET = "jar";
+
+    /** The checks of Error Prone that lint leaves out. */
+    private static final List<String> DISABLED_CHECKS = Arrays.asList(
+        // not mistakes here: objects such as MagicCard.NONE are compared with ==, and hashCode is for the ids of states
+        "ReferenceEquality", "EqualsHashCode", "IdentityHashMapUsage", "ImmutableEnumChecker", "EnumOrdinal",
+        // these only change the value of a key that is already in the map
+        "ModifyCollectionInEnhancedForLoop",
+        // style
+        "EffectivelyPrivate", "EmptyBlockTag", "IfChainToSwitch", "JavaUtilDate", "JdkObsolete", "MissingSummary",
+        "MixedMutabilityReturnType", "NonApiType", "OperatorPrecedence", "PatternMatchingInstanceof",
+        "RethrowReflectiveOperationExceptionAsLinkageError", "StatementSwitchToExpressionSwitch", "StringConcatToTextBlock",
+        "StringSplitter", "UnnecessaryParentheses"
+    );
     private static final boolean IS_WINDOWS = File.separatorChar == '\\';
 
     /** Names of files and directories of editors and version control, which are left out. */
@@ -117,6 +130,7 @@ public final class Build {
         add("buildtest", "Compile test sources to buildtest", this::buildTest, "init", "deps", "build");
         add("test", "Run the tests", this::test, "buildtest");
         add("test-cards", "Check the state ids of the effects of all cards (-Dprocesses=N)", this::testCards, "buildtest");
+        add("lint", "Look for common mistakes in the sources and test sources with Error Prone", this::lint, "init", "deps");
         add("deps", "Download dependencies (not with -Dskip.download=true)", this::deps);
         add("init", "Create the directories that the build needs", this::init);
         add("clean", "Remove build and buildtest", this::clean);
@@ -317,6 +331,31 @@ public final class Build {
         }
     }
 
+    /** Warnings do not fail the build. Compiles all sources each time, to a temporary directory and not to build. */
+    private void lint() throws Exception {
+        final List<Path> checker = Arrays.asList(
+            downloadOnce(
+                MAVEN + "com/google/errorprone/error_prone_core/2.54.0/error_prone_core-2.54.0-with-dependencies.jar",
+                "e0d348616bc1634db1e885406c749462e5dbae3dd88cb9020dad1cb89d0af35d"
+            ),
+            downloadOnce(
+                MAVEN + "io/github/eisop/dataflow-errorprone/3.41.0-eisop1/dataflow-errorprone-3.41.0-eisop1.jar",
+                "10434fba4e53f55fa9c76904cde414b918932548c9dfc4e2d634ac05ff7a7d10"
+            )
+        );
+        final Path classes = Files.createTempDirectory("magarena-lint");
+        try {
+            final Path srcClasses = classes.resolve("src");
+            lint(srcDir, srcClasses, jars(lib), checker);
+            final List<Path> classpath = new ArrayList<>(jars(testLib));
+            classpath.addAll(jars(lib));
+            classpath.add(srcClasses);
+            lint(testDir, classes.resolve("test"), classpath, checker);
+        } finally {
+            delete(classes);
+        }
+    }
+
     private void javadoc() throws Exception {
         final List<String> args = new ArrayList<>(Arrays.asList(
             "-d", "javadoc", "-sourcepath", srcDir.toString(), "-classpath", join(jars(lib)), "-encoding", "UTF-8", "-quiet"
@@ -364,7 +403,7 @@ public final class Build {
         delete(dir);
         copyGame(dir);
         copyData(dir);
-        unzipTree(downloadForPackage(
+        unzipTree(downloadOnce(
             JRE + "OpenJDK25U-jre_x64_windows_" + JRE_VERSION + ".zip",
             "3260a1b9899f30ac80d737daafc053042c525249f52d066101fbf81d78d73f25"
         ), JRE_DIR, dir.resolve("runtime"));
@@ -438,7 +477,7 @@ public final class Build {
 
     private void sign(final Path app) throws Exception {
         final String name = "apple-codesign-0.29.0-x86_64-unknown-linux-musl";
-        final Path archive = downloadForPackage(
+        final Path archive = downloadOnce(
             "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign/0.29.0/" + name + ".tar.gz",
             "dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002"
         );
@@ -448,7 +487,7 @@ public final class Build {
     }
 
     private void unpackJre(final String system, final String sha256, final String dirInArchive, final Path dest) throws Exception {
-        final Path jre = downloadForPackage(JRE + "OpenJDK25U-jre_" + system + "_" + JRE_VERSION + ".tar.gz", sha256);
+        final Path jre = downloadOnce(JRE + "OpenJDK25U-jre_" + system + "_" + JRE_VERSION + ".tar.gz", sha256);
         Files.createDirectories(dest);
         execute(
             "tar", "-xzf", jre.toString(), "-C", dest.toString(),
@@ -458,7 +497,7 @@ public final class Build {
 
     private void addLauncher(final String system, final String sha256, final Path launcher) throws IOException, BuildFailed {
         final String name = "roast-" + system;
-        unzip(downloadForPackage(ROAST + "releases/download/" + ROAST_VERSION + "/" + name + ".zip", sha256), name, launcher);
+        unzip(downloadOnce(ROAST + "releases/download/" + ROAST_VERSION + "/" + name + ".zip", sha256), name, launcher);
         if (!launcher.toFile().setExecutable(true, false)) {
             throw new BuildFailed("Can't make " + launcher + " executable");
         }
@@ -477,7 +516,7 @@ public final class Build {
             "  \"vmArgs\": [" + vmArgs + "]",
             "}"
         ), StandardCharsets.UTF_8);
-        Files.copy(downloadForPackage(
+        Files.copy(downloadOnce(
             "https://raw.githubusercontent.com/fourlastor-alexandria/roast/" + ROAST_VERSION + "/LICENSE",
             "182eaf5be73ec3e7b8ca348da27a56f7738a6526d06c9863609bb7f685afa805"
         ), app.resolve("LICENSE-roast.txt"));
@@ -499,7 +538,7 @@ public final class Build {
             copyTree(from.resolve(name), to.resolve(name));
         }
         final Path themes = Files.createDirectories(to.resolve("themes"));
-        Files.copy(downloadForPackage(
+        Files.copy(downloadOnce(
             "https://github.com/magarena/magarena-themes/releases/download/1.0/felt_theme.zip",
             "8fd377989b8a4a2fabd70362dd4dc841d1d1c91d15366e2acae65dfb3146687b"
         ), themes.resolve("felt_theme.zip"));
@@ -537,8 +576,8 @@ public final class Build {
         }
     }
 
-    /** @return the file, which is kept to not download it for every package */
-    private Path downloadForPackage(final String url, final String sha256) throws IOException, BuildFailed {
+    /** @return the file, which is kept to not download it each time */
+    private Path downloadOnce(final String url, final String sha256) throws IOException, BuildFailed {
         // the start of the checksum tells versions with the same file name apart
         final Path file = dist.resolve("downloads").resolve(sha256.substring(0, 8) + "-" + url.substring(url.lastIndexOf('/') + 1));
         if (!Files.exists(file)) {
@@ -676,6 +715,47 @@ public final class Build {
             throw new BuildFailed("There is no javac, a JDK is needed");
         }
         if (javac.run(null, null, null, args.toArray(new String[0])) != 0) {
+            throw new BuildFailed("Compile failed; see the compiler error output for details.");
+        }
+    }
+
+    /** Runs javac in its own process, as Error Prone needs access to the inside of it. */
+    private void lint(final Path from, final Path to, final List<Path> classpath, final List<Path> checker) throws Exception {
+        final List<String> sources = files(from).stream()
+            .filter(file -> file.toString().endsWith(".java"))
+            .map(file -> "\"" + slashes(file) + "\"")
+            .collect(Collectors.toList());
+        log("lint", "Checking " + sources.size() + " source files in " + from);
+        Files.createDirectories(to);
+        // all of them are too long for the command line of Windows
+        final Path list = Files.write(Paths.get(to + ".txt"), sources);
+
+        final List<String> args = new ArrayList<>();
+        for (final String name : Arrays.asList(
+            "api", "code", "comp", "file", "main", "model", "parser", "processing", "tree", "util"
+        )) {
+            args.add("--add-exports=jdk.compiler/com.sun.tools.javac." + name + "=ALL-UNNAMED");
+        }
+        for (final String name : Arrays.asList("code", "comp")) {
+            args.add("--add-opens=jdk.compiler/com.sun.tools.javac." + name + "=ALL-UNNAMED");
+        }
+        args.addAll(Arrays.asList(
+            "-m", "jdk.compiler/com.sun.tools.javac.Main",
+            "-d", to.toString(),
+            "-classpath", join(classpath),
+            "-encoding", "UTF-8",
+            "--release", get("release", JAVA_VERSION),
+            // the default is to show only 100
+            "-Xmaxwarns", "100000",
+            "-processorpath", join(checker),
+            // Error Prone asks for these
+            "-XDcompilePolicy=simple", "-XDaddTypeAnnotationsToSymbol=true", "--should-stop=ifError=FLOW",
+            "-Xplugin:ErrorProne -XepAllErrorsAsWarnings " + DISABLED_CHECKS.stream()
+                .map(check -> "-Xep:" + check + ":OFF")
+                .collect(Collectors.joining(" ")),
+            "@" + list
+        ));
+        if (java(args.toArray(new String[0])) != 0) {
             throw new BuildFailed("Compile failed; see the compiler error output for details.");
         }
     }
