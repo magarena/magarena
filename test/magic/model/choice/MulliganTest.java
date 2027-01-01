@@ -6,14 +6,17 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
+import magic.data.CardDefinitions;
 import magic.data.GeneralConfig;
 import magic.model.MagicCard;
+import magic.model.MagicDeck;
 import magic.model.MagicGame;
 import magic.model.MagicPlayer;
 import magic.model.event.MagicEvent;
@@ -118,6 +121,57 @@ public class MulliganTest {
 
     private Object aiChoice() {
         return game.getNextEvent().getArtificialChoiceResults(game).get(0)[0];
+    }
+
+    /** The AI knows what is in its deck, but the cards in its library are hidden from it. */
+    @Test
+    public void aiWantsMoreLandsInExpensiveDeck() {
+        // none of the spells can be cast with these lands
+        setDeck("Hill Giant", 30);
+        assertAiChoice(MagicMulliganChoice.YES_CHOICE, 2);
+        assertAiChoice(MagicMulliganChoice.NO_CHOICE, 3);
+        assertAiChoice(MagicMulliganChoice.NO_CHOICE, 4);
+        assertAiChoice(MagicMulliganChoice.YES_CHOICE, 5);
+        setDeck("Hill Giant", 20);
+        assertAiChoice(MagicMulliganChoice.YES_CHOICE, 1);
+        assertAiChoice(MagicMulliganChoice.NO_CHOICE, 2);
+        assertAiChoice(MagicMulliganChoice.NO_CHOICE, 4);
+        assertAiChoice(MagicMulliganChoice.YES_CHOICE, 5);
+        setDeck("Hill Giant", 10);
+        assertAiChoice(MagicMulliganChoice.YES_CHOICE, 1);
+        assertAiChoice(MagicMulliganChoice.NO_CHOICE, 2);
+        assertAiChoice(MagicMulliganChoice.NO_CHOICE, 3);
+        assertAiChoice(MagicMulliganChoice.YES_CHOICE, 4);
+    }
+
+    private void setDeck(final String spell, final int amount) {
+        final MagicDeck deck = player.getConfig().getDeck();
+        deck.clear();
+        deck.addAll(Collections.nCopies(amount, CardDefinitions.getCard(spell)));
+        deck.addAll(Collections.nCopies(40 - amount, CardDefinitions.getCard("Forest")));
+    }
+
+    /** With a hand of that many lands, and the rest of the deck in the library. */
+    private void assertAiChoice(final Object expected, final int lands) {
+        for (final MagicCard card : new ArrayList<>(player.getHand())) {
+            player.removeCardFromHand(card);
+        }
+        player.getLibrary().clear();
+        final int spells = Collections.frequency(player.getConfig().getDeck(), CardDefinitions.getCard("Hill Giant"));
+        TestGameBuilder.addToHand(player, "Forest", lands);
+        TestGameBuilder.addToHand(player, "Hill Giant", 7 - lands);
+        TestGameBuilder.addToLibrary(player, "Hill Giant", spells - (7 - lands));
+        TestGameBuilder.addToLibrary(player, "Forest", 40 - spells - lands);
+        for (final boolean isHidden : new boolean[] {false, true}) {
+            final MagicGame aiGame = new MagicGame(game, player);
+            if (isHidden) {
+                aiGame.hideHiddenCards();
+            }
+            assertSame(
+                spells + " spells in deck, " + lands + " lands in hand, hidden: " + isHidden,
+                expected, aiGame.getNextEvent().getArtificialChoiceResults(aiGame).get(0)[0]
+            );
+        }
     }
 
     @Test

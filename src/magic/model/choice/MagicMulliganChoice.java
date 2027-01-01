@@ -6,6 +6,7 @@ import java.util.List;
 import magic.exception.UndoClickedException;
 import magic.model.IUIGameController;
 import magic.model.MagicCard;
+import magic.model.MagicCardDefinition;
 import magic.model.MagicGame;
 import magic.model.MagicPlayer;
 import magic.model.MagicSource;
@@ -31,12 +32,11 @@ public class MagicMulliganChoice extends MagicChoice {
         final MagicPlayer player = event.getPlayer();
 
         int costSum = 0;
-        for (final MagicCard card: player.getLibrary()){
-            costSum += card.getConvertedCost();
-        }
-        for (final MagicCard card: player.getHand()){
-            costSum += card.getConvertedCost();
-            //System.err.println("MULLIGAN: card=" + card);
+        // not from the library, as the cards there are hidden from the AI and have no cost
+        for (final MagicCardDefinition card : player.getConfig().getDeck()) {
+            if (card.isValid()) {
+                costSum += card.getConvertedCost();
+            }
         }
 
         // There is more fine tuning to be done here
