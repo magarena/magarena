@@ -34,15 +34,15 @@ public class CardImageWorker extends SwingWorker<Image, Boolean> {
         // if image not returned within specified millisecs,
         // set CardImagePanel to pending state.
         final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
-        executor.schedule(() -> publish(!isCancelled() && !isDone()), 200, TimeUnit.MILLISECONDS);
+        try {
+            executor.schedule(() -> publish(!isCancelled() && !isDone()), 200, TimeUnit.MILLISECONDS);
 
 //        Thread.currentThread().sleep(ThreadLocalRandom.current().nextInt(100, 1000));
 
-        Image image = CardViewer.getCardImage(card, viewerSize);
-
-        executor.shutdownNow();
-
-        return image;
+            return CardViewer.getCardImage(card, viewerSize);
+        } finally {
+            executor.shutdownNow();
+        }
     }
 
     @Override

@@ -12,6 +12,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
 import java.awt.image.BufferedImage;
+import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -22,6 +23,7 @@ import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
 
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
 import magic.model.IRenderableCard;
 import magic.ui.dialog.prefs.ImageSizePresets;
@@ -134,6 +136,7 @@ public class CardsCanvas extends JPanel {
         return -1;
     }
 
+    /** Only waits and loads images in its own thread, as the cards are drawn in the event dispatch thread. */
     private Runnable getDealCardsRunnable(final List<CardCanvas> newCards) {
         return new Runnable() {
             @Override
@@ -150,29 +153,44 @@ public class CardsCanvas extends JPanel {
                 if (useAnimation) {
                     dealCardsAnimation();
                 } else {
-                    maxCardsVisible = cards.size();
-                    repaint();
+                    showCards(cards.size());
                 }
             }
             private void dealCardsAnimation() {
-                while (maxCardsVisible++ < cards.size()) {
-                    repaint();
+                final int count = cards.size();
+                for (int i = 1; i <= count; i++) {
+                    showCards(i);
                     pause(dealCardDelay);
                 }
-                maxCardsVisible--;
             }
             private void clearCards() {
                 if (cards != null && useAnimation) {
                     clearCardsAnimation();
                 }
-                createListOfCardCanvasObjects(newCards);
+                runInEventThread(() -> {
+                    maxCardsVisible = 0;
+                    currentCardIndex = -1;
+                    createListOfCardCanvasObjects(newCards);
+                });
             }
             private void clearCardsAnimation() {
-                if (maxCardsVisible > 0) {
-                    while (maxCardsVisible-- >= 0) {
-                        repaint();
-                        pause(removeCardDelay);
-                    }
+                for (int i = maxCardsVisible - 1; i >= 0; i--) {
+                    showCards(i);
+                    pause(removeCardDelay);
+                }
+            }
+            private void showCards(final int count) {
+                runInEventThread(() -> {
+                    // there are fewer if they were cleared in the meantime
+                    maxCardsVisible = Math.min(count, cards.size());
+                    repaint();
+                });
+            }
+            private void runInEventThread(final Runnable change) {
+                try {
+                    SwingUtilities.invokeAndWait(change);
+                } catch (InterruptedException | InvocationTargetException e) {
+                    throw new RuntimeException(e);
                 }
             }
             private void pause(final long milliseconds) {
@@ -200,6 +218,8 @@ public class CardsCanvas extends JPanel {
     private void createListOfCardCanvasObjects(final List<CardCanvas> newCards) {
         cards.clear();
         cardTypeCount.clear();
+        // these have no size yet
+        refreshLayout = true;
         if (newCards != null) {
             CardCanvas lastCard = null;
             for (final CardCanvas cardCanvas : newCards) {
@@ -458,6 +478,7 @@ public class CardsCanvas extends JPanel {
     }
 
     public void clear() {
+        maxCardsVisible = 0;
         cards.clear();
         cardTypeCount.clear();
         repaint();
