@@ -1,12 +1,8 @@
 package magic.model.target;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import magic.exception.ScriptParseException;
 import magic.grammar.RulesText;
@@ -2959,20 +2955,6 @@ public class MagicTargetFilterFactory {
         }
 
         throw new ScriptParseException("unknown target filter \"" + arg + "\"");
-    }
-
-    private static final Pattern NUM_PATTERN = Pattern.compile("\\d+");
-
-    private static final Integer[] EMPTY_INTEGER_ARRAY = new Integer[0];
-
-    private static Integer[] extractMatches(Pattern regex, String key) {
-        Matcher m = regex.matcher(key);
-        List<Integer> params = new ArrayList<>();
-
-        while(m.find()) {
-            params.add(Integer.valueOf(m.group()));
-        }
-        return params.toArray(EMPTY_INTEGER_ARRAY);
     }
 
     public static MagicTargetFilter<MagicPermanent> matchCreaturePrefix(final String arg, final String prefix, final Control control) {

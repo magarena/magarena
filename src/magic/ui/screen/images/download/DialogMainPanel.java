@@ -129,12 +129,10 @@ class DialogMainPanel extends JPanel implements PropertyChangeListener {
     }
 
     private void updateComponentState() {
-        boolean isScanning = false;
         boolean isDownloading = false;
         DownloadPanel activePanel = null;
         for (DownloadPanel panel : downloadPanels) {
             panel.setLocked(false);
-            isScanning |= panel.getState() == DownloadState.SCANNING;
             isDownloading |= panel.getState() == DownloadState.DOWNLOADING;
             if (panel.getState() == DownloadState.DOWNLOADING) {
                 activePanel = panel;

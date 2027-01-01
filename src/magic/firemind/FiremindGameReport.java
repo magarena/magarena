@@ -39,12 +39,12 @@ public class FiremindGameReport implements Thread.UncaughtExceptionHandler {
         FiremindClient.postFailure(currentDuelId, sw.toString());
     }
 
-    private static void buildCard(final MagicGame game, final String place, final MagicCard card, final StringBuilder report) {
+    private static void buildCard(final String place, final MagicCard card, final StringBuilder report) {
         report.append("   - ").append(place).append(" : ")
                 .append(card.getName()).append("\n");
     }
 
-    private static void buildPermanent(final MagicGame game, final MagicPermanent permanent, final StringBuilder report) {
+    private static void buildPermanent(final MagicPermanent permanent, final StringBuilder report) {
         report.append("   - Permanent : ").append(permanent.getName());
         if (permanent.isCreature()) {
             final MagicPowerToughness pt = permanent.getPowerToughness();
@@ -61,7 +61,7 @@ public class FiremindGameReport implements Thread.UncaughtExceptionHandler {
         report.append("\n");
     }
 
-    private static void buildPlayer(final MagicGame game, final MagicPlayer player, final StringBuilder report) {
+    private static void buildPlayer(final MagicPlayer player, final StringBuilder report) {
         report.append(player.getIndex()).append("] ");
         report.append("Player : ").append(player.getName());
         report.append("  Life : ").append(player.getLife());
@@ -69,15 +69,15 @@ public class FiremindGameReport implements Thread.UncaughtExceptionHandler {
         report.append("\n");
 
         for (final MagicCard card : player.getHand()) {
-            buildCard(game, "Hand", card, report);
+            buildCard("Hand", card, report);
         }
 
         for (final MagicCard card : player.getGraveyard()) {
-            buildCard(game, "Graveyard", card, report);
+            buildCard("Graveyard", card, report);
         }
 
         for (final MagicPermanent permanent : player.getPermanents()) {
-            buildPermanent(game, permanent, report);
+            buildPermanent(permanent, report);
         }
     }
 
@@ -117,7 +117,7 @@ public class FiremindGameReport implements Thread.UncaughtExceptionHandler {
         report.append("\n");
 
         for (final MagicPlayer player : game.getPlayers()) {
-            buildPlayer(game, player, report);
+            buildPlayer(player, report);
         }
 
         buildStack(game, report);

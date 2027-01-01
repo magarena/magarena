@@ -80,7 +80,6 @@ public class MagicPayManaCostChoice extends MagicChoice {
     @Override
     Collection<Object> getArtificialOptions(final MagicGame game, final MagicEvent event) {
         final MagicPlayer player = event.getPlayer();
-        final MagicSource source = event.getSource();
 
         final Collection<Object> options = genOptions(game, player);
 
@@ -88,7 +87,6 @@ public class MagicPayManaCostChoice extends MagicChoice {
         assert !options.isEmpty() :
             "No options to pay mana cost\n" +
             "fastMana = " + game.getFastMana() + "\n" +
-            "source = " + source + "\n" +
             "player = " + player + "\n" +
             "event = " + event + "\n";
         */

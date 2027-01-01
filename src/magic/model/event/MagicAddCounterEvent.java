@@ -13,7 +13,7 @@ public class MagicAddCounterEvent extends MagicEvent {
             permanent,
             new MagicTuple(amount, counterType),
             EVENT_ACTION,
-            genDescription(permanent,counterType,amount)
+            genDescription(counterType,amount)
         );
     }
 
@@ -27,7 +27,7 @@ public class MagicAddCounterEvent extends MagicEvent {
         ));
     };
 
-    private static String genDescription(final MagicPermanent permanent,final MagicCounterType counterType,final int amount) {
+    private static String genDescription(final MagicCounterType counterType,final int amount) {
         final StringBuilder description=new StringBuilder("Put ");
         if (amount==1) {
             description.append("a ").append(counterType.getName()).append(" counter");

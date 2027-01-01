@@ -213,12 +213,8 @@ public enum CardProperty {
             card.setTransformCardName(value);
         }
     },
-    MELD(){
-        @Override
-        public void setProperty(final MagicCardDefinition card, final String value) {
-            card.setMeldCardNames(value.split(SEMI));
-        }
-    },
+    /** Is in scripts of cards that are missing, and not used yet. */
+    MELD(),
     SPLIT() {
       @Override
       public void setProperty(final MagicCardDefinition card, final String value) {

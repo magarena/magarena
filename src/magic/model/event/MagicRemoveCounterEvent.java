@@ -19,7 +19,7 @@ public class MagicRemoveCounterEvent extends MagicEvent {
             MagicDefaultTargetPicker.create(),
             new MagicTuple(amount, counterType),
             EVENT_ACTION,
-            genDescription(permanent,counterType,amount),
+            genDescription(counterType,amount),
             sourceHas(MagicConditionFactory.CounterAtLeast(counterType, amount))
         );
     }
@@ -34,7 +34,7 @@ public class MagicRemoveCounterEvent extends MagicEvent {
         ));
     };
 
-    private static String genDescription(final MagicPermanent permanent,final MagicCounterType counterType,final int amount) {
+    private static String genDescription(final MagicCounterType counterType,final int amount) {
         final StringBuilder description=new StringBuilder("Remove ");
         if (amount==1) {
             description.append("a ").append(counterType.getName()).append(" counter");

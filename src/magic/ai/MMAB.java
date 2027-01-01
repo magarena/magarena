@@ -80,8 +80,7 @@ public class MMAB extends MagicAI {
                 final MMABWorker worker=new MMABWorker(
                     Thread.currentThread().threadId(),
                     workerGame,
-                    scoreBoard,
-                    CHEAT
+                    scoreBoard
                 );
                 worker.evaluateGame(achoice, scoreRef.get(), System.nanoTime() + slice);
                 scoreRef.update(achoice.aiScore.getScore());
@@ -130,18 +129,16 @@ public class MMAB extends MagicAI {
 
 static class MMABWorker {
 
-    private final boolean CHEAT;
     private final long id;
     private final MagicGame game;
     private final ArtificialScoreBoard scoreBoard;
 
     private int gameCount;
 
-    MMABWorker(final long id,final MagicGame game,final ArtificialScoreBoard scoreBoard, final boolean CHEAT) {
+    MMABWorker(final long id,final MagicGame game,final ArtificialScoreBoard scoreBoard) {
         this.id=id;
         this.game=game;
         this.scoreBoard=scoreBoard;
-        this.CHEAT=CHEAT;
     }
 
     /**
@@ -211,7 +208,6 @@ static class MMABWorker {
             /*
             System.out.println(
                 "EXPANSION" +
-                " cheat=" + CHEAT +
                 " choice=" + event.getChoice().getClass().getSimpleName() +
                 " time=" + timeExpansion
             );

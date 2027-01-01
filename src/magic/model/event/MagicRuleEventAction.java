@@ -1,14 +1,11 @@
 package magic.model.event;
 
 import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 import magic.data.CardDefinitions;
 import magic.data.EnglishPlural;
@@ -63,7 +60,6 @@ import magic.model.action.GoadAction;
 import magic.model.action.LoseAbilityAction;
 import magic.model.action.LoseGameAction;
 import magic.model.action.MagicPermanentAction;
-import magic.model.action.MagicPlayMod;
 import magic.model.action.ManifestAction;
 import magic.model.action.MillLibraryAction;
 import magic.model.action.MillLibraryUntilAction;
@@ -3512,16 +3508,6 @@ public enum MagicRuleEventAction {
         final String aName
     ) {
         this(aPattern, aHint, MagicDefaultTargetPicker.create(), aTiming, aName, MagicEventAction.NONE);
-    }
-
-    private MagicRuleEventAction(
-        final String aPattern,
-        final MagicTargetHint aHint,
-        final MagicTiming aTiming,
-        final String aName,
-        final MagicEventAction aAction
-    ) {
-        this(aPattern, aHint, MagicDefaultTargetPicker.create(), aTiming, aName, aAction);
     }
 
     private MagicRuleEventAction(

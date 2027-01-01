@@ -157,7 +157,7 @@ final class StaticBuilder {
         store.addAbility(GRANTS);
         switch (modifier) {
             case Always:
-                always(clause, affected, effect, store);
+                always(affected, effect, store);
                 break;
             case AsLongAs:
                 conditional(condition(sentence), affected, effect, store);
@@ -194,7 +194,6 @@ final class StaticBuilder {
     }
 
     private static void always(
-        final ParseTree clause,
         final MagicTargetFilter<MagicPermanent> affected,
         final ParseTree effect,
         final MagicAbilityStore store

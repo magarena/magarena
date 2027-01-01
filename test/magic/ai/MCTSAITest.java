@@ -8,7 +8,6 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -527,12 +526,6 @@ public class MCTSAITest {
 
     private static List<Long> getIds(final List<MagicCard> cards) {
         return cards.stream().map(MagicCard::getId).toList();
-    }
-
-    private static Set<Long> getAllIds(final MagicPlayer player) {
-        final Set<Long> ids = new HashSet<>(getIds(player.getHand()));
-        ids.addAll(getIds(player.getLibrary()));
-        return ids;
     }
 
     private static final List<String> NAMES = List.of(
