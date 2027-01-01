@@ -165,9 +165,9 @@ public class Frame {
                 //Hybrid
                 List<BufferedImage> colorFrames = new ArrayList<>(2);
                 if (hasText) {
-                    colorFrames.addAll(getColorPairOrder(cardDef).stream().map(Frame::getTokenFrameText).collect(Collectors.toList()));
+                    colorFrames.addAll(getColorPairOrder(cardDef).stream().map(enchantmentPermanent ? Frame::getNyxTokenFrameText : Frame::getTokenFrameText).collect(Collectors.toList()));
                 } else {
-                    colorFrames.addAll(getColorPairOrder(cardDef).stream().map(Frame::getTokenFrame).collect(Collectors.toList()));
+                    colorFrames.addAll(getColorPairOrder(cardDef).stream().map(enchantmentPermanent ? Frame::getNyxTokenFrame : Frame::getTokenFrame).collect(Collectors.toList()));
                 }
                 //A colorless Banner with color piping
                 BufferedImage colorlessTokenBanner = hasText ?
@@ -243,6 +243,9 @@ public class Frame {
                 if (artifact || land) {
                     return hasText ? getTokenBlendFrameText(baseFrame, color) : getTokenBlendFrame(baseFrame, color);
                 } else {
+                    if (enchantmentPermanent) {
+                        return hasText ? getNyxTokenFrameText(color) : getNyxTokenFrame(color);
+                    }
                     return hasText ? getTokenFrameText(color) : getTokenFrame(color);
                 }
             }
